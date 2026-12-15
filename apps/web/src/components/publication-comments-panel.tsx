@@ -1,7 +1,9 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { EmptyState } from '@/components/empty-state'
 import {
     PublicationRepliesPanel,
     usePublicationReplies,
@@ -60,11 +62,12 @@ export function PublicationCommentsPanel({
         canRefresh && !reconnectRequired && !destinationChanged && !applicationDisabled
     const date = (timestamp: number) => formatDateTime(timestamp, timeZone, locale)
     return (
-        <details
+        <Disclosure
             className="mt-5 min-w-0 rounded-md bg-surface-inset/35 px-4 py-3"
             open={open}
-            onToggle={event => setOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm font-medium">{m.comments_title()}</summary>
+            onToggle={event => setOpen(event.currentTarget.open)}
+            summary={<>{m.comments_title()}</>}
+            summaryClassName="cursor-pointer text-sm font-medium">
             {open ? (
                 <div className="mt-4 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -148,9 +151,7 @@ export function PublicationCommentsPanel({
                                               m.comments_limited_view(platform))}
                                     </p>
                                     {snapshot.comments.length === 0 ? (
-                                        <p className="text-sm text-muted-foreground">
-                                            {m.comments_empty()}
-                                        </p>
+                                        <EmptyState layout="compact" title={m.comments_empty()} />
                                     ) : (
                                         <ol className="space-y-3" aria-label={m.comments_title()}>
                                             {snapshot.comments.map((comment, index) => (
@@ -247,7 +248,7 @@ export function PublicationCommentsPanel({
                     )}
                 </div>
             ) : null}
-        </details>
+        </Disclosure>
     )
 }
 

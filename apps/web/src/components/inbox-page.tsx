@@ -20,7 +20,7 @@ import { useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -107,14 +107,14 @@ export function InboxPage({
     }
 
     return (
-        <ProjectPage
-            width="wide"
+        <PageFrame
+            column="management"
             action={
                 <Button
                     aria-busy={inbox.isFetching}
                     disabled={inbox.isFetching}
                     onClick={() => void inbox.refetch()}
-                    size="sm"
+
                     type="button"
                     variant="outline">
                     <RefreshIcon aria-hidden="true" />
@@ -256,7 +256,7 @@ export function InboxPage({
                     </div>
                 ) : null}
             </div>
-        </ProjectPage>
+        </PageFrame>
     )
 }
 

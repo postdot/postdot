@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogClose,
@@ -20,7 +21,6 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
@@ -29,7 +29,7 @@ import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertic
 import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
@@ -210,45 +210,17 @@ export function SelectionCheckbox({
     readonly label: string
     readonly onChange: (checked: boolean) => void
 }) {
-    const inputRef = useRef<HTMLInputElement>(null)
-
-    useEffect(() => {
-        if (inputRef.current !== null) inputRef.current.indeterminate = indeterminate
-    }, [indeterminate])
-
     return (
-        <label
-            className={cn(
-                'flex size-6 shrink-0 cursor-pointer items-center justify-center',
-                className
-            )}
+        <Checkbox
+            aria-label={label}
+            checked={checked}
+            className={cn('size-5', className)}
             data-publication-selection-toggle={dataPublicationSelectionToggle ? 'true' : undefined}
-            data-queue-select-all={dataQueueSelectAll ? 'true' : undefined}>
-            <input
-                ref={inputRef}
-                aria-label={label}
-                checked={checked}
-                className="peer sr-only"
-                disabled={disabled}
-                onChange={event => onChange(event.currentTarget.checked)}
-                type="checkbox"
-            />
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'flex size-5 items-center justify-center rounded-[5px] border border-muted-foreground/45 bg-transparent text-transparent transition-[background-color,border-color,box-shadow]',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
-                    'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
-                    (checked || indeterminate) &&
-                        'border-primary bg-primary text-primary-foreground shadow-control'
-                )}>
-                {checked ? (
-                    <CheckIcon className="size-3.5" />
-                ) : indeterminate ? (
-                    <span className="h-0.5 w-2.5 rounded-full bg-current" />
-                ) : null}
-            </span>
-        </label>
+            data-queue-select-all={dataQueueSelectAll ? 'true' : undefined}
+            disabled={disabled}
+            indeterminate={indeterminate}
+            onCheckedChange={onChange}
+        />
     )
 }
 

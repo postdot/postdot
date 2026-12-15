@@ -42,7 +42,7 @@ export function PostCancellationDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md" data-post-cancel-dialog="true">
+            <DialogContent data-post-cancel-dialog="true">
                 <DialogHeader>
                     <DialogTitle>{m.post_cancel_all_title({ count })}</DialogTitle>
                     <DialogDescription>

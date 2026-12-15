@@ -79,9 +79,11 @@ export function MediaDeletionDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 data-media-delete-dialog="true"
                 showCloseButton={false}
-                className="min-w-0 max-w-md gap-0 overflow-hidden p-0 sm:max-w-lg">
+                className="min-w-0 gap-0 overflow-hidden">
                 <DialogHeader className="min-w-0 border-b border-border/60 px-5 py-4">
                     <DialogTitle>{m.media_delete_title()}</DialogTitle>
                 </DialogHeader>

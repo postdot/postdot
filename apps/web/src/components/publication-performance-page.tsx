@@ -14,10 +14,10 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 
-import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { DeliveryAnalyticsDashboard } from '@/components/delivery-analytics-dashboard'
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu } from '@/components/filter-controls'
+import { PageFrame } from '@/components/page-frame'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, formatApiError, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -602,45 +602,41 @@ export function PublicationPerformancePage({
     }
 
     return (
-        <main className="min-w-0 px-4 py-7 page-sm:px-6 page-lg:px-8 page-lg:py-8">
-            <DashboardPageHeader
-                title={m.performance_title()}
-                action={
-                    <>
-                        {publicationsQuery.isSuccess &&
-                        publications.length === 0 &&
-                        !publicationsQuery.hasNextPage ? undefined : (
-                            <div className="flex items-center gap-2">
-                                {exportState === 'pending' ? (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => {
-                                            exportAbort.current?.abort()
-                                            setExportState('idle')
-                                        }}>
-                                        {m.performance_export_cancel()}
-                                    </Button>
-                                ) : null}
+        <PageFrame
+            title={m.performance_title()}
+            action={
+                <>
+                    {publicationsQuery.isSuccess &&
+                    publications.length === 0 &&
+                    !publicationsQuery.hasNextPage ? undefined : (
+                        <div className="flex items-center gap-2">
+                            {exportState === 'pending' ? (
                                 <Button
-                                    variant="outline"
-                                    size="sm"
-                                    aria-busy={exportState === 'pending'}
-                                    disabled={
-                                        exportState === 'pending' ||
-                                        publicationsQuery.isPending ||
-                                        publicationsQuery.isError
-                                    }
-                                    onClick={() => void exportCsv()}>
-                                    {exportState === 'pending'
-                                        ? m.performance_export_pending()
-                                        : m.performance_export_csv()}
+                                    variant="ghost"
+                                    onClick={() => {
+                                        exportAbort.current?.abort()
+                                        setExportState('idle')
+                                    }}>
+                                    {m.performance_export_cancel()}
                                 </Button>
-                            </div>
-                        )}
-                    </>
-                }
-            />
+                            ) : null}
+                            <Button
+                                variant="outline"
+                                aria-busy={exportState === 'pending'}
+                                disabled={
+                                    exportState === 'pending' ||
+                                    publicationsQuery.isPending ||
+                                    publicationsQuery.isError
+                                }
+                                onClick={() => void exportCsv()}>
+                                {exportState === 'pending'
+                                    ? m.performance_export_pending()
+                                    : m.performance_export_csv()}
+                            </Button>
+                        </div>
+                    )}
+                </>
+            }>
             <Tabs value={view} onValueChange={value => setView(String(value))}>
                 <TabsList variant="line" aria-label={m.performance_title()}>
                     <TabsTrigger value="engagement">{m.delivery_engagement_title()}</TabsTrigger>
@@ -973,6 +969,6 @@ export function PublicationPerformancePage({
                     )}
                 </TabsContent>
             </Tabs>
-        </main>
+        </PageFrame>
     )
 }

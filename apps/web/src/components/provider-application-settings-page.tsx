@@ -344,7 +344,8 @@ export function ProviderApplicationSettingsPage() {
                 </SettingsSection>
             </SettingsPage>
             <DialogContent
-                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised sm:max-w-2xl"
+                size="form"
+                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised"
                 showCloseButton={!pending}>
                 <DialogTitle className="shrink-0 pr-6">
                     {editingId === null ? m.provider_apps_new() : m.provider_apps_edit()}
@@ -372,7 +373,7 @@ export function ProviderApplicationSettingsPage() {
                     if (!open && !pending) closeDisableDialog()
                 }}>
                 <DialogContent
-                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised"
                     showCloseButton={!pending}>
                     <DialogHeader className="shrink-0 pr-8">
                         <DialogTitle>

@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { EyeIcon } from '@solar-icons/react/linear/eye'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { Link } from '@tanstack/react-router'
@@ -407,17 +408,17 @@ export function PostChannelPanel({
                     onAccessRefused={onAccessRefused}
                 />
             ) : null}
-            <details className="group rounded-lg border border-border bg-surface-raised px-3">
-                <summary className="cursor-pointer py-3 text-sm font-medium">
-                    {m.editor_activity_details()}
-                </summary>
+            <Disclosure
+                className="group rounded-lg border border-border bg-surface-raised px-3"
+                summary={<>{m.editor_activity_details()}</>}
+                summaryClassName="cursor-pointer py-3 text-sm font-medium">
                 <PublicationActivityTimeline
                     projectId={publication.projectId}
                     publicationId={publication.id}
                     refreshKey={publication.updatedAt}
                     timeZone={timeZone}
                 />
-            </details>
+            </Disclosure>
         </div>
     )
 }

@@ -275,7 +275,7 @@ export function InstanceAccessSettingsPage({
             title={m.access_instance_title()}
             action={
                 access?.isAdmin ? (
-                    <Button size="sm" onClick={() => setInviteOpen(true)}>
+                    <Button onClick={() => setInviteOpen(true)}>
                         <UserPlusRoundedIcon aria-hidden="true" />
                         {m.access_invite_button()}
                     </Button>
@@ -618,7 +618,7 @@ export function InstanceAccessSettingsPage({
                                         }
                                     }}>
                                     <DialogContent
-                                        className="bg-surface-raised sm:max-w-md"
+                                        className="bg-surface-raised"
                                         showCloseButton={pendingAction === null}>
                                         <DialogHeader className="pr-8">
                                             <DialogTitle>
@@ -805,7 +805,7 @@ export function InstanceAccessSettingsPage({
                     if (!open && pendingAction === null) setInvitationToRevoke(null)
                 }}>
                 <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
+                    className="bg-surface-raised"
                     showCloseButton={pendingAction === null}>
                     <DialogHeader className="pr-8">
                         <DialogTitle>

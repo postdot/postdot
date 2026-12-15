@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Label } from '@postdot/ui/components/label'
 import {
     Select,
@@ -28,10 +29,11 @@ export function ChannelManagementTransfer({
     if (projects.length === 0)
         return managerLabel ? <p className="text-xs text-muted-foreground">{managerLabel}</p> : null
     return (
-        <details data-channel-transfer className="space-y-3 text-sm">
-            <summary className="cursor-pointer text-muted-foreground">
-                {managerLabel ?? m.channel_transfer_title()}
-            </summary>
+        <Disclosure
+            data-channel-transfer
+            className="space-y-3 text-sm"
+            summary={<>{managerLabel ?? m.channel_transfer_title()}</>}
+            summaryClassName="cursor-pointer text-muted-foreground">
             <p className="mt-3 text-sm text-muted-foreground">{m.channel_transfer_description()}</p>
             <div className="space-y-2">
                 <Label htmlFor={id}>{m.channel_transfer_project()}</Label>
@@ -64,6 +66,6 @@ export function ChannelManagementTransfer({
                 }}>
                 {m.channel_transfer_confirm()}
             </Button>
-        </details>
+        </Disclosure>
     )
 }

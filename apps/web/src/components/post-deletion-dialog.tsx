@@ -75,7 +75,7 @@ export function PostDeletionDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md" data-post-delete-dialog="true">
+            <DialogContent data-post-delete-dialog="true">
                 <DialogHeader>
                     <DialogTitle>{m.post_delete_title()}</DialogTitle>
                     <DialogDescription>

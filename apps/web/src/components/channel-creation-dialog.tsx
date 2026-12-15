@@ -299,7 +299,8 @@ export function ChannelCreationDialog({
                 }}>
                 <DialogContent
                     aria-describedby={undefined}
-                    className={`max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex min-h-0 flex-col overflow-hidden ${step === 'rules' ? 'sm:max-w-5xl' : 'sm:max-w-2xl'}`}>
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden"
+                    size={step === 'rules' ? 'wide' : 'form'}>
                     <DialogHeader className="shrink-0">
                         <DialogTitle className="pr-6">
                             {step === 'rules'

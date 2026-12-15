@@ -182,7 +182,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                 </Button>
             </div>
             <Dialog open={payloadOpen} onOpenChange={setPayloadOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.usage_telemetry_see_what_is_sent()}</DialogTitle>
                     </DialogHeader>

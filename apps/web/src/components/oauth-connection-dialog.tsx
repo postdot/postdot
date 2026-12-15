@@ -123,7 +123,7 @@ export function OAuthConnectionDialog({
                         setDestinationKind('member')
                     }
                 }}>
-                <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto bg-background sm:max-w-sm">
+                <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto bg-background">
                     <form
                         className="grid gap-4"
                         aria-busy={submitting}

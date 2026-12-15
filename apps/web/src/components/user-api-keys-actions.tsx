@@ -1,3 +1,4 @@
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import type { Dispatch, SetStateAction } from 'react'
 
 import type { UserApiKeyCapability } from '@/lib/api'
@@ -148,18 +149,17 @@ export function ApiKeyActionAccessFieldset({
             <label
                 className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted'}`}
                 key={capability}>
-                <input
+                <Checkbox
                     checked={checked}
-                    className="size-4 shrink-0 accent-primary"
+                    className="shrink-0"
                     disabled={disabled}
-                    onChange={() =>
+                    onCheckedChange={() =>
                         onCapabilitiesChange(current =>
                             current.includes(capability)
                                 ? current.filter(item => item !== capability)
                                 : [...current, capability]
                         )
                     }
-                    type="checkbox"
                     value={capability}
                 />
                 <span className="min-w-0 flex-1">

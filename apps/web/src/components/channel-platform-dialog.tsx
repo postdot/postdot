@@ -69,7 +69,9 @@ export function ChannelPlatformDialog({
             onOpenChange={open => {
                 if (!open && !pending) onClose()
             }}>
-            <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col overflow-hidden sm:max-w-2xl">
+            <DialogContent
+                size="form"
+                className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
                     <DialogTitle className="pr-6">
                         {m.channel_choose_platform_title({ channel: channel.name })}

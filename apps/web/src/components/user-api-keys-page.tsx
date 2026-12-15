@@ -394,16 +394,11 @@ export function UserApiKeysPage() {
             <SettingsPage
                 action={
                     <div className="flex items-center gap-2">
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="secondary"
-                            onClick={openAgentConnect}>
+                        <Button type="button" variant="secondary" onClick={openAgentConnect}>
                             <BotIcon aria-hidden="true" />
                             {m.agent_connect_title()}
                         </Button>
                         <Button
-                            size="sm"
                             type="button"
                             onClick={() => {
                                 setError(null)
@@ -633,7 +628,9 @@ export function UserApiKeysPage() {
                         resetCreateForm()
                     }
                 }}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+                <DialogContent
+                    size="form"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_create()}</DialogTitle>
                         <DialogDescription className="sr-only">
@@ -825,7 +822,9 @@ export function UserApiKeysPage() {
             <Dialog
                 open={keyToEditActions !== null}
                 onOpenChange={open => !open && !pending && setKeyToEditActions(null)}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-xl">
+                <DialogContent
+                    size="form"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_edit_actions_title()}</DialogTitle>
                         <DialogDescription>{keyToEditActions?.name ?? ''}</DialogDescription>

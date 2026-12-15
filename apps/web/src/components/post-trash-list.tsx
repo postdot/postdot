@@ -171,7 +171,7 @@ export function PostTrashList({
                 onOpenChange={open => {
                     if (!open && !pending) setPostToPurge(null)
                 }}>
-                <DialogContent className="max-w-md" data-post-purge-dialog="true">
+                <DialogContent data-post-purge-dialog="true">
                     <DialogHeader>
                         <DialogTitle>{m.post_purge_title()}</DialogTitle>
                         <DialogDescription>{m.post_purge_description()}</DialogDescription>

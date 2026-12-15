@@ -100,9 +100,11 @@ export function MediaInformationDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 showCloseButton={false}
                 data-media-info-dialog="true"
-                className="max-h-[min(46rem,calc(100dvh-2rem))] gap-0 overflow-hidden bg-surface-raised p-0 sm:max-w-3xl">
+                className="max-h-[min(46rem,calc(100dvh-2rem))] gap-0 overflow-hidden bg-surface-raised">
                 <DialogHeader className="px-5 pt-5 pb-3 sm:px-6">
                     <DialogTitle className="flex min-w-0 items-center gap-2 pr-8">
                         {m.media_info_title()}

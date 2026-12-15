@@ -8,6 +8,7 @@ import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { Suspense, type ReactNode } from 'react'
 
+import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { CopyableText, MediaCopyTools } from '@/components/preview-copy'
@@ -293,11 +294,11 @@ export function PublicationDraftPreview({
             ) : null}
 
             {!preview.hasText && media.length === 0 ? (
-                <p
+                <EmptyState
                     data-publication-preview-empty="true"
-                    className="py-4 text-sm text-muted-foreground">
-                    {m.publication_new_preview_empty()}
-                </p>
+                    layout="compact"
+                    title={m.publication_new_preview_empty()}
+                />
             ) : null}
         </>
     )

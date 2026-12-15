@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { useEffect, useRef, useState } from 'react'
 
 import {
@@ -259,17 +260,16 @@ export function PublicationProfileAdoption({
                             ))}
                         </ul>
                     ) : null}
-                    <details>
-                        <summary className="cursor-pointer text-sm font-medium">
-                            {m.profile_adoption_previous()}
-                        </summary>
+                    <Disclosure
+                        summary={<>{m.profile_adoption_previous()}</>}
+                        summaryClassName="cursor-pointer text-sm font-medium">
                         <PublicationTargetEditor
                             readOnly
                             profile={baseEditor.profile.profile}
                             target={previous}
                             onTargetChange={() => {}}
                         />
-                    </details>
+                    </Disclosure>
                     <div className="flex flex-wrap gap-2">
                         <Button
                             variant="secondary"

@@ -5,6 +5,7 @@ import {
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
 import { Checkbox } from '@postdot/ui/components/checkbox'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import {
     Select,
     SelectContent,
@@ -17,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
 import type { Channel } from '@/lib/api'
@@ -121,12 +123,16 @@ export function GuidelineForm({
                 />
             </div>
             {options.length > 0 ? (
-                <details className="text-sm">
-                    <summary className="cursor-pointer">
-                        {selected.length
-                            ? m.guideline_selected_channels({ count: selected.length })
-                            : m.guideline_all_channels()}
-                    </summary>
+                <Disclosure
+                    className="text-sm"
+                    summary={
+                        <>
+                            {selected.length
+                                ? m.guideline_selected_channels({ count: selected.length })
+                                : m.guideline_all_channels()}
+                        </>
+                    }
+                    summaryClassName="cursor-pointer">
                     <ul className="mt-2 space-y-1">
                         {options.map(channel => (
                             <li key={channel.id}>
@@ -152,7 +158,7 @@ export function GuidelineForm({
                             </li>
                         ))}
                     </ul>
-                </details>
+                </Disclosure>
             ) : null}
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" size="sm" disabled={pending || !statement.trim()}>
@@ -270,7 +276,7 @@ export function ProjectGuidelinesSection() {
                 />
             ) : null}
             {query.isSuccess && entries.length === 0 && editing !== 'new' ? (
-                <p className="text-sm text-muted-foreground">{m.guideline_empty()}</p>
+                <EmptyState layout="compact" title={m.guideline_empty()} />
             ) : null}
             {editing === 'new' && canManage ? (
                 <SettingsCard>

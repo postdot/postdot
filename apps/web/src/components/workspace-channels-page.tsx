@@ -28,7 +28,7 @@ import { DashboardPageHeader } from '@/components/dashboard-page-header'
 import { channelProfileLabel } from '@/components/dashboard-publication-parts'
 import { EmptyState } from '@/components/empty-state'
 import { channelHasBrandIcon } from '@/components/identity-visuals'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
 import {
     api,
     ApiError,
@@ -145,8 +145,8 @@ function WorkspaceChannelContent({
         }
     }
     return (
-        <ProjectPage
-            width="wide"
+        <PageFrame
+            column="management"
             title={m.channels_title()}
             action={
                 canCreate.length ? (
@@ -164,7 +164,7 @@ function WorkspaceChannelContent({
                         setPickerOpen(open)
                         if (!open) setPickerProjectId(null)
                     }}>
-                    <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+                    <DialogContent aria-describedby={undefined}>
                         <DialogHeader>
                             <DialogTitle>{m.channel_add()}</DialogTitle>
                             {workspaceName !== null ? (
@@ -379,6 +379,6 @@ function WorkspaceChannelContent({
                     onChanged={refresh}
                 />
             ) : null}
-        </ProjectPage>
+        </PageFrame>
     )
 }

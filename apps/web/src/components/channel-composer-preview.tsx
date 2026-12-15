@@ -1,3 +1,4 @@
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { useId, useMemo, useState } from 'react'
 
@@ -59,12 +60,12 @@ export function ChannelComposerPreview({
                             />
                         )
                         return field.semantic === 'language' ? (
-                            <details key={field.bindingId}>
-                                <summary className="cursor-pointer text-xs text-muted-foreground">
-                                    {m.builder_content_language()}
-                                </summary>
+                            <Disclosure
+                                key={field.bindingId}
+                                summary={<>{m.builder_content_language()}</>}
+                                summaryClassName="cursor-pointer text-xs text-muted-foreground">
                                 <div className="mt-3">{control}</div>
-                            </details>
+                            </Disclosure>
                         ) : (
                             <div key={field.bindingId}>{control}</div>
                         )

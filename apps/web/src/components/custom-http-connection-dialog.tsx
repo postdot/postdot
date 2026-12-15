@@ -145,7 +145,7 @@ export function CustomHttpConnectionDialog({
                     setOpen(nextOpen)
                     if (!nextOpen) reset()
                 }}>
-                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-sm flex min-h-0 flex-col overflow-hidden bg-background sm:max-w-sm">
+                <DialogContent className="max-h-[min(42rem,calc(100dvh-2rem))] flex min-h-0 flex-col overflow-hidden bg-background">
                     <form
                         noValidate
                         className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-4 overflow-hidden"

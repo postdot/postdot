@@ -33,7 +33,7 @@ export function PublicationCancellationDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{m.publication_cancel_title()}</DialogTitle>
                     <DialogDescription>{m.publication_cancel_description()}</DialogDescription>

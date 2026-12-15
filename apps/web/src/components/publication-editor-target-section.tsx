@@ -1,4 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 
 import { isChannelOption } from '@/components/post-composer/channel-options'
@@ -99,10 +100,11 @@ export function PublicationEditorTargetSection({
                 </p>
             ) : null}
             {validationIssues.length > 0 ? (
-                <details className="mt-4 text-sm" data-validation-diagnostics="true">
-                    <summary className="cursor-pointer py-2 text-muted-foreground">
-                        {m.editor_validation_diagnostics()}
-                    </summary>
+                <Disclosure
+                    className="mt-4 text-sm"
+                    data-validation-diagnostics="true"
+                    summary={<>{m.editor_validation_diagnostics()}</>}
+                    summaryClassName="cursor-pointer py-2 text-muted-foreground">
                     <div>
                         <ul className="mt-1 space-y-1">
                             {validationIssues.map((issue, index) => (
@@ -110,7 +112,7 @@ export function PublicationEditorTargetSection({
                             ))}
                         </ul>
                     </div>
-                </details>
+                </Disclosure>
             ) : null}
         </>
     )
@@ -158,38 +160,41 @@ export function PublicationEditorTargetSection({
                       />
                   ))
                 : null}
-            <details
+            <Disclosure
                 data-publication-customization="true"
                 className="group rounded-lg border border-border bg-surface-raised px-3"
                 open={open}
-                onToggle={event => onOpenChange?.(event.currentTarget.open)}>
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0">
-                        <span className="block font-medium">
-                            {summaryTitle ?? m.editor_channel_details()}
-                        </span>
-                        {summaryDescription ? (
-                            <span
-                                className="mt-0.5 block text-xs text-muted-foreground"
-                                data-channel-version-mode="true">
-                                {summaryDescription}
+                onToggle={event => onOpenChange?.(event.currentTarget.open)}
+                summary={
+                    <>
+                        <span className="min-w-0">
+                            <span className="block font-medium">
+                                {summaryTitle ?? m.editor_channel_details()}
                             </span>
-                        ) : null}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-3">
-                        {reviewState !== 'compatible' ||
-                        validationIssues.length > 0 ||
-                        targetError !== null ? (
-                            <StatusText tone="attention">
-                                {m.editor_target_review_required()}
-                            </StatusText>
-                        ) : null}
-                        <AltArrowDownIcon
-                            aria-hidden="true"
-                            className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-                        />
-                    </span>
-                </summary>
+                            {summaryDescription ? (
+                                <span
+                                    className="mt-0.5 block text-xs text-muted-foreground"
+                                    data-channel-version-mode="true">
+                                    {summaryDescription}
+                                </span>
+                            ) : null}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-3">
+                            {reviewState !== 'compatible' ||
+                            validationIssues.length > 0 ||
+                            targetError !== null ? (
+                                <StatusText tone="attention">
+                                    {m.editor_target_review_required()}
+                                </StatusText>
+                            ) : null}
+                            <AltArrowDownIcon
+                                aria-hidden="true"
+                                className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                            />
+                        </span>
+                    </>
+                }
+                summaryClassName="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm [&::-webkit-details-marker]:hidden">
                 <div className="pb-4 pt-1">
                     <PublicationTargetEditor
                         omitPaths={
@@ -212,7 +217,7 @@ export function PublicationEditorTargetSection({
                     />
                     {diagnostics}
                 </div>
-            </details>
+            </Disclosure>
         </section>
     )
 }

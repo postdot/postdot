@@ -51,9 +51,11 @@ export default function ThreadSplitDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 initialFocus={applyButton}
                 data-thread-split-dialog
-                className="flex max-h-[min(44rem,calc(100dvh-2rem))] min-w-0 max-w-lg flex-col gap-0 overflow-hidden p-0">
+                className="flex max-h-[min(44rem,calc(100dvh-2rem))] min-w-0 flex-col gap-0 overflow-hidden">
                 <DialogHeader className="min-w-0 px-5 pb-2 pt-4">
                     <DialogTitle>{m.thread_split_action()}</DialogTitle>
                     <DialogDescription>{m.thread_split_description()}</DialogDescription>

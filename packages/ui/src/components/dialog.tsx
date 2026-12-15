@@ -8,6 +8,26 @@ import { cn } from '../lib/utils'
 import { Button } from './button'
 import { DialogCloseLabel } from './dialog-close-label'
 
+/**
+ * One dialog specification (ADR-103 §2, audit S10). A dialog is a scrim, a panel
+ * with one padding and one of three widths chosen by its job: a short
+ * confirmation, a form, or a wide editing surface. Callers never pass their own
+ * `max-w-*`, and the footer shares the panel's padding so its buttons line up
+ * with the fields above them.
+ */
+export type DialogSize = 'confirm' | 'form' | 'wide'
+export type DialogPadding = 'default' | 'none'
+
+const dialogSizes: Record<DialogSize, string> = {
+    confirm: 'sm:max-w-md',
+    form: 'sm:max-w-2xl',
+    wide: 'sm:max-w-5xl',
+}
+
+// The footer only needs to know whether the panel supplies the horizontal
+// padding: when it does not, the footer brings its own and skips the bleed.
+const DialogPaddingContext = React.createContext<DialogPadding>('default')
+
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
     return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
@@ -40,10 +60,14 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 function DialogContent({
     className,
     children,
+    padding = 'default',
     showCloseButton = true,
+    size = 'confirm',
     ...props
 }: DialogPrimitive.Popup.Props & {
+    padding?: DialogPadding
     showCloseButton?: boolean
+    size?: DialogSize
 }) {
     const closeLabel = React.useContext(DialogCloseLabel)
 
@@ -52,12 +76,17 @@ function DialogContent({
             <DialogOverlay />
             <DialogPrimitive.Popup
                 data-slot="dialog-content"
+                data-dialog-size={size}
                 className={cn(
-                    'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover p-5 text-sm text-popover-foreground shadow-overlay duration-(--duration-normal) ease-(--ease-out-quart) outline-none [scroll-padding-bottom:5rem] sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:pointer-events-none',
+                    'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-x-hidden overflow-y-auto rounded-lg border border-border bg-popover text-sm text-popover-foreground shadow-overlay duration-(--duration-normal) ease-(--ease-out-quart) outline-none [scroll-padding-bottom:5rem] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:pointer-events-none',
+                    dialogSizes[size],
+                    padding === 'default' ? 'p-5' : 'p-0',
                     className
                 )}
                 {...props}>
-                {children}
+                <DialogPaddingContext.Provider value={padding}>
+                    {children}
+                </DialogPaddingContext.Provider>
                 {showCloseButton && (
                     <DialogPrimitive.Close
                         data-slot="dialog-close"
@@ -89,8 +118,10 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
     )
 }
 
-// Sticky with z-10 so actions stay visible in a scrolling popup and paint
-// above scroll-region fades that would otherwise wash the buttons out.
+// Sticky with z-10 so actions stay visible in a scrolling popup and paint above
+// scroll-region fades that would otherwise wash the buttons out. The band bleeds
+// to the panel edge, and its inner padding equals the panel's, so buttons sit on
+// the same column as the fields (audit S10).
 function DialogFooter({
     className,
     showCloseButton = false,
@@ -99,11 +130,13 @@ function DialogFooter({
 }: React.ComponentProps<'div'> & {
     showCloseButton?: boolean
 }) {
+    const padding = React.useContext(DialogPaddingContext)
     return (
         <div
             data-slot="dialog-footer"
             className={cn(
-                '-mx-5 -mb-5 sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-lg bg-popover p-4 sm:flex-row sm:justify-end',
+                'sticky bottom-0 z-10 flex flex-col-reverse gap-2 rounded-b-lg bg-popover px-5 pt-3 pb-5 sm:flex-row sm:justify-end',
+                padding === 'default' && '-mx-5 -mb-5',
                 className
             )}
             {...props}>

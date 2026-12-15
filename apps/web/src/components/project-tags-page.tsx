@@ -90,7 +90,7 @@ export function ProjectTagsPage() {
                     column="management"
                     action={
                         canManage && loaded ? (
-                            <Button onClick={() => setCreateOpen(true)} size="sm">
+                            <Button onClick={() => setCreateOpen(true)}>
                                 <AddIcon aria-hidden="true" />
                                 {m.project_tags_create()}
                             </Button>

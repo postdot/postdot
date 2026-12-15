@@ -304,7 +304,7 @@ function EmailSettingsFields({
                 onOpenChange={open => {
                     if (!open && pending === null) setDisableConfirmOpen(false)
                 }}>
-                <DialogContent className="bg-surface-raised sm:max-w-md">
+                <DialogContent className="bg-surface-raised">
                     <DialogHeader className="pr-8">
                         <DialogTitle>{m.smtp_disable_confirm_title()}</DialogTitle>
                         <DialogDescription>

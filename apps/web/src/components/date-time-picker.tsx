@@ -14,9 +14,8 @@ import {
     parseClockTime,
     parseDateTimeLocal,
     projectZoneSuffix,
-    usesTwelveHourClock,
 } from '@/lib/date-time'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, usesTwelveHourClock } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 

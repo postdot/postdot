@@ -1,5 +1,6 @@
 import { parseAssistantPublishedUrl, type AssistantApprovalTarget } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import type { ReactNode } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -235,12 +236,14 @@ export function ApprovalCard({
                         <ul className="space-y-1">{data.preview.map(row)}</ul>
                     ) : null}
                     {data.hidden > 0 ? (
-                        <details data-approval-all-targets>
-                            <summary className="cursor-pointer text-muted-foreground">
-                                {m.assistant_approval_all({ count: data.targets.length })}
-                            </summary>
+                        <Disclosure
+                            data-approval-all-targets
+                            summary={
+                                <>{m.assistant_approval_all({ count: data.targets.length })}</>
+                            }
+                            summaryClassName="cursor-pointer text-muted-foreground">
                             <ul className="mt-1 space-y-1">{data.targets.map(row)}</ul>
-                        </details>
+                        </Disclosure>
                     ) : null}
                     {snapshot.targetsTruncated ? (
                         <p className="text-muted-foreground">{m.assistant_approval_truncated()}</p>

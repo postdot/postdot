@@ -146,7 +146,7 @@ export function PublicationRemoteEditDialog(props: Props) {
             onOpenChange={open => {
                 if (!open && !pending) props.onClose()
             }}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+            <DialogContent size="form" className="max-h-[90dvh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>
                         {m.publication_edit_action({ platform: props.platform })}

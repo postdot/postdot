@@ -153,7 +153,7 @@ function SecuritySettingsFields({
             ) : null}
             <Dialog onOpenChange={handleDialogOpenChange} open={confirmStep !== null}>
                 <DialogContent
-                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised sm:max-w-md"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised"
                     showCloseButton={false}>
                     {!dialogBusy ? (
                         <DialogClose

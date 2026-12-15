@@ -1,3 +1,4 @@
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import {
@@ -152,8 +153,10 @@ export function ChannelRequestBuilder({
                 disabled={disabled}
                 onValidityChange={setBodyValid}
             />
-            <details className="space-y-3">
-                <summary className="cursor-pointer text-sm">{m.request_responses()}</summary>
+            <Disclosure
+                className="space-y-3"
+                summary={<>{m.request_responses()}</>}
+                summaryClassName="cursor-pointer text-sm">
                 <div className="grid gap-3 pt-2 page-sm:grid-cols-2">
                     {requestOutcomeKeys.map(key => (
                         <Field key={key} className="gap-1.5">
@@ -217,7 +220,7 @@ export function ChannelRequestBuilder({
                         ) : null}
                     </Field>
                 ))}
-            </details>
+            </Disclosure>
             <p className="text-xs text-muted-foreground">{m.request_preserved()}</p>
         </fieldset>
     )

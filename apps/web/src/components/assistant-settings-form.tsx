@@ -589,7 +589,7 @@ function AssistantFields({
                 onOpenChange={open => {
                     if (!open && !confirmPending) setConfirmAction(null)
                 }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent>
                     {confirmAction !== null ? (
                         <>
                             <DialogHeader>

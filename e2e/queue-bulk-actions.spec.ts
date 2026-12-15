@@ -206,9 +206,10 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     const agenda = page.locator('[data-queue-agenda]')
     const initialListTop = await agenda.evaluate(element => element.getBoundingClientRect().top)
     // Checkboxes rest faintly visible (PUB-21) and reach full opacity for the pointer or
-    // the keyboard; "Select all" lives in the floating bar.
+    // the keyboard; "Select all" lives in the floating bar. The toggle itself is the
+    // focusable checkbox, so a keyboard user lands on it rather than on a hidden input.
     await expect(selectionToggles.first()).toHaveCSS('opacity', '0.4')
-    await selectionToggles.first().locator('input').focus()
+    await selectionToggles.first().focus()
     await expect(selectionToggles.first()).toHaveCSS('opacity', '1')
     await selectionToggles.first().click()
     const selectAllControl = queueBulkActionBar.locator('[data-bulk-select-all="true"]')
