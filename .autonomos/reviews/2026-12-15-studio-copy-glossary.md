@@ -3,7 +3,7 @@
 Date: 2026-12-15 (Europe/Paris)
 Status: reference for Studio copy; enforces nothing on its own, the guardrails below do
 Provenance: step 1 of [the Studio experience audit](2026-11-14-studio-experience-audit.md) (W1, W2, W3), [ADR-103](../decisions/ADR-103-studio-experience-principles.md) section 1, `DESIGN.md` "Content and state contract"
-Scope: every string rendered by `apps/web`, in all 22 catalogs under `apps/web/messages/`
+Scope: every string rendered by `apps/web`, in all 21 catalogs under `apps/web/messages/`
 
 This file records the vocabulary the interface uses, the words it must not use, and the
 rules a new string follows. `ADR-103` decides the principle; this file decides the words.

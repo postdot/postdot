@@ -11,8 +11,8 @@
  *    it exactly.
  * 2. No cell can be read as a formula (CWE-1236). Excel, Google Sheets and
  *    LibreOffice evaluate a cell that starts with `=`, `+`, `-` or `@`, also
- *    after leading spaces, and some versions after a leading tab or CR. Such
- *    a value gets a leading apostrophe, which forces plain text.
+ *    after leading spaces or line feeds, and some versions after a leading tab
+ *    or CR. Such a value gets a leading apostrophe, which forces plain text.
  */
 import type { PublicationCsvExportRow } from '@postdot/db'
 
@@ -22,12 +22,12 @@ const formulaTriggers = new Set(['=', '+', '-', '@', '\t', '\r'])
 /**
  * Force a value to be read as text.
  *
- * The check skips leading spaces because a spreadsheet trims them before it
- * evaluates a cell. A leading tab or CR is a trigger on its own, so it is not
- * skipped.
+ * The check skips leading spaces and line feeds because a spreadsheet trims them
+ * before it evaluates a cell, so a cell reading `\n=1+1` is as dangerous as
+ * `=1+1`. A leading tab or CR is a trigger on its own, so it is not skipped.
  */
 export function neutralizeCsvFormula(value: string): string {
-    const candidate = value.replace(/^ +/, '')[0]
+    const candidate = value.replace(/^[ \n]+/, '')[0]
     if (candidate === undefined) return value
     return formulaTriggers.has(candidate) ? `'${value}` : value
 }

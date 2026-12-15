@@ -6,11 +6,11 @@ sentence, and no measured number moved.
 
 ## What reproduced at HEAD
 
-| ID  | Reproduced | Evidence                                                                                                                                                                                                                                                                                                                                                                                   |
-| --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| R1  | partly     | The two disclaimer paragraphs were deleted by the vocabulary pass (`44cb6323d`, 2026-11-14) and are absent from all 21 catalogs. Still open: the page had no toolbar — the engagement `Filter` floated on a line of its own _above_ its heading while the publishing controls sat at the end of theirs — and the period button printed the raw project zone (`Last 30 days Europe/Paris`). |
-| R2  | no         | `isReportEmpty` renders one `EmptyState`, `visibleCounterKeys` hides non-published counters at zero and the comparison line is skipped for a zero counter. Rendered at 1440 and 390: one state, no zeros, no `0 vs previous period`.                                                                                                                                                       |
-| R3  | yes        | The platform list was stated twice — `performance_never_published_description` in the empty state and `performance_empty_description` in a paragraph under `Latest engagement by post and channel` — and a third, unused copy of it (`performance_description`) sat in every catalog. The list also omitted X, whose channel analytics the page already lists.                             |
+| ID  | Reproduced | Evidence                                                                                                                                                                                                                                                                                                                                                                                 |
+| --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | partly     | The two disclaimer paragraphs were deleted by the vocabulary pass (`44cb6323d`, 2026-11-14) and are absent from all 21 catalogs. Still open: the page had no toolbar (the engagement `Filter` floated on a line of its own _above_ its heading while the publishing controls sat at the end of theirs) and the period button printed the raw project zone (`Last 30 days Europe/Paris`). |
+| R2  | no         | `isReportEmpty` renders one `EmptyState`, `visibleCounterKeys` hides non-published counters at zero and the comparison line is skipped for a zero counter. Rendered at 1440 and 390: one state, no zeros, no `0 vs previous period`.                                                                                                                                                     |
+| R3  | yes        | The platform list was stated twice (`performance_never_published_description` in the empty state and `performance_empty_description` in a paragraph under `Latest engagement by post and channel`), and a third, unused copy of it (`performance_description`) sat in every catalog. The list also omitted X, whose channel analytics the page already lists.                            |
 
 ## Decisions
 
@@ -19,7 +19,7 @@ sentence, and no measured number moved.
   sit at its trailing edge, and it wraps to the trailing edge on a phone. Both tabs use it.
   A single page-level bar above the tabs was rejected: on the engagement tab it would sit above
   `Account overview`, which tags do not narrow, so the bar would have claimed a filter scope the
-  measures do not have — the same lie R1 was fixing. `Account overview` therefore keeps its place
+  measures do not have, the same lie R1 was fixing. `Account overview` therefore keeps its place
   above the rows, and the bar stays with the cohort it filters.
 - **Export CSV moved beside the tags it ships.** It was a page-header action visible on both tabs,
   although `readPerformanceCsv` exports saved engagement readings. That is why the removed
@@ -33,7 +33,7 @@ sentence, and no measured number moved.
 - **The platform limitation is stated once, where it applies: the empty engagement state.** The
   paragraph under the heading is gone, and so are the two duplicate catalog keys. The surviving
   sentence now names X, which has reported channel analytics since the X lot while the list still
-  said otherwise, and it no longer says "here" — a narrower sentence that fits the copy-length
+  said otherwise, and it no longer says "here": a narrower sentence that fits the copy-length
   budget for a `description`.
 - **R2 left alone.** It is closed; nothing about the empty report needed a second fix.
 - **What is measured did not change.** No request, query key, period, tag filter, counter, bucket,
@@ -47,7 +47,7 @@ sentence, and no measured number moved.
 - Browser: `delivery-analytics` (8) and `performance-insights` (5), neither removed, none retried.
   Three assertions changed with the surface they cover:
     - `Export CSV` is now expected absent while `Publishing` is active and present again on
-      `Engagement` — it pins the moved action instead of the old header placement, and it is
+      `Engagement`: it pins the moved action instead of the old header placement, and it is
       stronger than the assertion it replaces, which allowed the button on either tab.
     - The period control is expected to name only the period, and the dates to carry the zone
       once. `delivery-analytics.spec.ts` now declares `timezoneId: 'UTC'` so that expectation
@@ -60,8 +60,8 @@ sentence, and no measured number moved.
 ## Open, not fixed here
 
 - At 390 px the `By channel` table breaks its `Unconfirmed` column header inside the word, in a
-  fixed quarter-width column. It is a table layout defect outside R1–R3 and needs its own decision
-  (a shorter header, or a two-column stack on phones).
+  fixed quarter-width column. It is a table layout defect outside R1 to R3 and needs its own
+  decision (a shorter header, or a two-column stack on phones).
 - `delivery_reload` ("Refresh") and `performance_refresh` ("Refresh") are two keys for the same
   word, and `realtime_refreshing` / `performance_refreshing` repeat for "Refreshing…". One word
   per concept (WAY-04), one cleanup.
