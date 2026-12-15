@@ -534,6 +534,7 @@
     "queue_all": "Tout",
     "queue_attention": "Action requise",
     "queue_browser_signed_out": "Navigateur du projet déconnecté. Reconnectez-vous pour publier.",
+    "queue_browser_signed_out_label": "Navigateur déconnecté",
     "queue_drafts": "Brouillons",
     "queue_scheduled": "Planifiées",
     "queue_manual": "Manuelles",

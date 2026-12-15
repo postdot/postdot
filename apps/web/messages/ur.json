@@ -534,6 +534,7 @@
     "queue_all": "سب",
     "queue_attention": "توجہ درکار",
     "queue_browser_signed_out": "منصوبے کا براؤزر سائن آؤٹ ہو گیا۔ اشاعت کے لیے دوبارہ سائن اِن کریں۔",
+    "queue_browser_signed_out_label": "براؤزر سائن آؤٹ",
     "queue_drafts": "مسودے",
     "queue_scheduled": "شیڈول شدہ",
     "queue_manual": "دستی",

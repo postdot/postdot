@@ -534,6 +534,7 @@
     "queue_all": "Tümü",
     "queue_attention": "İlgi gerekiyor",
     "queue_browser_signed_out": "Proje tarayıcısının oturumu kapandı. Yayınlamak için tekrar oturum açın.",
+    "queue_browser_signed_out_label": "Tarayıcı oturumu kapalı",
     "queue_drafts": "Taslaklar",
     "queue_scheduled": "Zamanlandı",
     "queue_manual": "Elle",

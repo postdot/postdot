@@ -534,6 +534,7 @@
     "queue_all": "الكل",
     "queue_attention": "يحتاج إلى انتباه",
     "queue_browser_signed_out": "خُرِج من متصفح المشروع. سجّل الدخول من جديد للنشر.",
+    "queue_browser_signed_out_label": "خرج المتصفح",
     "queue_drafts": "المسودات",
     "queue_scheduled": "المجدولة",
     "queue_manual": "اليدوية",

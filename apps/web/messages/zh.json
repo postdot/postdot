@@ -534,6 +534,7 @@
     "queue_all": "全部",
     "queue_attention": "需要处理",
     "queue_browser_signed_out": "项目浏览器已退出登录。请重新登录后再发布。",
+    "queue_browser_signed_out_label": "浏览器已退出登录",
     "queue_drafts": "草稿",
     "queue_scheduled": "已排期",
     "queue_manual": "手动",

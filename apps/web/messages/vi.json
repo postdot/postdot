@@ -534,6 +534,7 @@
     "queue_all": "Tất cả",
     "queue_attention": "Cần chú ý",
     "queue_browser_signed_out": "Trình duyệt của dự án đã đăng xuất. Đăng nhập lại để đăng bài.",
+    "queue_browser_signed_out_label": "Trình duyệt đã đăng xuất",
     "queue_drafts": "Bản nháp",
     "queue_scheduled": "Đã lên lịch",
     "queue_manual": "Thủ công",

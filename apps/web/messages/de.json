@@ -534,6 +534,7 @@
     "queue_all": "Alle",
     "queue_attention": "Handlungsbedarf",
     "queue_browser_signed_out": "Projektbrowser abgemeldet. Melden Sie sich erneut an, um zu veröffentlichen.",
+    "queue_browser_signed_out_label": "Browser abgemeldet",
     "queue_drafts": "Entwürfe",
     "queue_scheduled": "Geplant",
     "queue_manual": "Manuell",
