@@ -1,7 +1,7 @@
 import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
 import type { PublicationApprovalRequest } from '@postdot/client'
 import * as Haptics from 'expo-haptics'
-import { Image } from 'expo-image'
+import { Image, type ImageSource } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
@@ -15,6 +15,7 @@ import {
     approvalTimePassed,
     hasApprovalThumbnail,
 } from '../components/approvals/approval-card'
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -38,6 +39,8 @@ import {
     isInsufficientApiKeyError,
     isTimeoutError,
     listApprovalRequests,
+    channelImageUrl,
+    listChannels,
     listPublicationsPage,
     MobileApiError,
     rejectRequest,
@@ -74,7 +77,7 @@ function successTick() {
 }
 
 export function ApprovalsScreen() {
-    const { t, client, projectId, theme, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, expireSession } = useApp()
     const [inspecting, setInspecting] = useState<QueuePublication | null>(null)
 
     const loadRequests = useCallback(
@@ -107,6 +110,34 @@ export function ApprovalsScreen() {
                 (publicationList.data?.publications ?? []).map(item => [item.id, item] as const)
             ),
         [publicationList.data]
+    )
+    // Summaries carry no channel image: take each channel's real profile
+    // picture from the shared channels list for the row avatars.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(
+        () =>
+            new Map(
+                (channelList.data ?? []).map(channel => [
+                    channel.id,
+                    channelAvatarSource({
+                        channelId: channel.id,
+                        imageUrl: channelImageUrl(channel),
+                        serverUrl: connection?.serverUrl ?? null,
+                        credentials: connection?.credentials ?? null,
+                    }),
+                ])
+            ),
+        [channelList.data, connection]
     )
     const failure = approvals.error !== null ? approvals.error : publicationList.error
     const error = failure === null ? null : isTimeoutError(failure) ? 'timeout' : 'error'
@@ -169,11 +200,16 @@ export function ApprovalsScreen() {
                 key={row.request.id}
                 request={row.request}
                 publication={row.publication}
+                channelImageSource={
+                    row.publication === undefined
+                        ? null
+                        : (avatarByChannelId.get(row.publication.channelId) ?? null)
+                }
                 onDecided={onDecided}
                 onInspect={openInspector}
             />
         ),
-        [onDecided, openInspector]
+        [onDecided, openInspector, avatarByChannelId]
     )
 
     const renderHeader = useCallback(() => {
@@ -270,11 +306,13 @@ export function ApprovalsScreen() {
 function ApprovalCard({
     request,
     publication,
+    channelImageSource: avatarSource,
     onDecided,
     onInspect,
 }: {
     readonly request: PublicationApprovalRequest
     readonly publication: QueuePublication | undefined
+    readonly channelImageSource: ImageSource | null
     readonly onDecided: () => void
     readonly onInspect: (item: QueuePublication) => void
 }) {
@@ -523,6 +561,7 @@ function ApprovalCard({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <ChannelAvatar
                         name={channelName}
+                        imageSource={avatarSource}
                         profileId={publication?.channelProfileId}
                         size={40}
                         showBadge

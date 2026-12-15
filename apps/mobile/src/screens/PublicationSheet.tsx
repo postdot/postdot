@@ -5,6 +5,7 @@ import { Image } from 'expo-image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccessibilityInfo, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -21,6 +22,7 @@ import {
 } from '../components/ui'
 import {
     cancelPublication,
+    channelImageUrl,
     getPublicationEditor,
     isAuthenticationError,
     isCadenceConflict,
@@ -450,6 +452,12 @@ export function PublicationSheet({
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                     <ChannelAvatar
                         name={channelName}
+                        imageSource={channelAvatarSource({
+                            channelId: editor?.channel.id ?? item.channelId,
+                            imageUrl: editor === null ? null : channelImageUrl(editor.channel),
+                            serverUrl: connection?.serverUrl ?? null,
+                            credentials: connection?.credentials ?? null,
+                        })}
                         profileId={editor?.channel.profileId ?? item.channelProfileId}
                         size={40}
                         showBadge

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { hasCardThumbnail } from '../components/queue/publication-card'
@@ -13,6 +14,8 @@ import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
 import {
     isAuthenticationError,
     isTimeoutError,
+    channelImageUrl,
+    listChannels,
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
@@ -124,7 +127,7 @@ function FilterTab({
 }
 
 export function QueueScreen() {
-    const { t, client, projectId, theme, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, expireSession } = useApp()
     const router = useRouter()
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
@@ -142,6 +145,34 @@ export function QueueScreen() {
         projectId === null ? null : queryKeys.publications(projectId),
         loadPage
     )
+    // Publication summaries carry no channel image, so the rows take the
+    // channel's real profile picture from the channels list, shared with
+    // the composer cache. A failed read only costs the initials fallback.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(() => {
+        const map = new Map(
+            (channelList.data ?? []).map(channel => [
+                channel.id,
+                channelAvatarSource({
+                    channelId: channel.id,
+                    imageUrl: channelImageUrl(channel),
+                    serverUrl: connection?.serverUrl ?? null,
+                    credentials: connection?.credentials ?? null,
+                }),
+            ])
+        )
+        return map
+    }, [channelList.data, connection])
     const { refresh, revalidate, mutate } = queue
     const page = queue.data ?? null
     const items = page === null ? null : page.publications
@@ -244,9 +275,15 @@ export function QueueScreen() {
                     </Text>
                 )
             }
-            return <PublicationCard item={row.item} onPress={openPublication} />
+            return (
+                <PublicationCard
+                    item={row.item}
+                    onPress={openPublication}
+                    channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+                />
+            )
         },
-        [theme.background, theme.muted, theme.border, t, openPublication]
+        [theme.background, theme.muted, theme.border, t, openPublication, avatarByChannelId]
     )
 
     const renderEmpty = useCallback(() => {

@@ -4,12 +4,19 @@ import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { PublicationCard } from '../components/queue/PublicationCard'
 import { ComposerFab } from '../components/tabs/ComposerFab'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
-import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
+import {
+    isAuthenticationError,
+    isTimeoutError,
+    channelImageUrl,
+    listAllPublications,
+    listChannels,
+} from '../lib/api'
 import {
     buildWeekStrip,
     dayMarksForCells,
@@ -305,7 +312,8 @@ function DayCell({
 }
 
 export function CalendarScreen() {
-    const { t, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, locale, rtl, projectTimeZone, expireSession } =
+        useApp()
     const router = useRouter()
     const todayCivil = useMemo(
         () => getZonedDateTimeParts(Date.now(), projectTimeZone),
@@ -359,6 +367,34 @@ export function CalendarScreen() {
     const calendar = useCachedQuery(
         projectId === null ? null : queryKeys.calendar(projectId, monthRange.from, monthRange.to),
         loadMonth
+    )
+    // Summaries carry no channel image: the agenda rows take the channel's
+    // real profile picture from the shared channels list.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(
+        () =>
+            new Map(
+                (channelList.data ?? []).map(channel => [
+                    channel.id,
+                    channelAvatarSource({
+                        channelId: channel.id,
+                        imageUrl: channelImageUrl(channel),
+                        serverUrl: connection?.serverUrl ?? null,
+                        credentials: connection?.credentials ?? null,
+                    }),
+                ])
+            ),
+        [channelList.data, connection]
     )
     const { refresh, revalidate } = calendar
     const items = calendar.data ?? null
@@ -463,9 +499,15 @@ export function CalendarScreen() {
                     </Text>
                 )
             }
-            return <PublicationCard item={row.item} onPress={openPublication} />
+            return (
+                <PublicationCard
+                    item={row.item}
+                    onPress={openPublication}
+                    channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+                />
+            )
         },
-        [theme.background, theme.muted, theme.border, t, openPublication]
+        [theme.background, theme.muted, theme.border, t, openPublication, avatarByChannelId]
     )
 
     const renderHeader = useCallback(

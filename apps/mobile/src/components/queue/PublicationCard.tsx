@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics'
-import { Image } from 'expo-image'
+import { Image, type ImageSource } from 'expo-image'
 import { memo, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
@@ -42,9 +42,12 @@ const THUMBNAIL_SIZE = 44
 export const PublicationCard = memo(function PublicationCard({
     item,
     onPress,
+    channelImageSource,
 }: {
     readonly item: QueuePublication
     readonly onPress: (item: QueuePublication) => void
+    /** The channel's real profile image when the API gives one, else null for initials. */
+    readonly channelImageSource?: ImageSource | null
 }) {
     const { t, theme, locale, projectTimeZone, connection, projectId } = useApp()
     const reducedMotion = useReducedMotion()
@@ -140,6 +143,7 @@ export const PublicationCard = memo(function PublicationCard({
                 }}>
                 <ChannelAvatar
                     name={item.channelName}
+                    imageSource={channelImageSource ?? null}
                     profileId={item.channelProfileId}
                     size={AVATAR_SIZE}
                     showBadge
