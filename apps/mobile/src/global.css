@@ -2,12 +2,14 @@
 
 /*
  * Postdot semantic tokens for the native app, mirroring
- * packages/ui/src/styles/globals.css (Studio) and src/lib/theme.ts:
- * crisp ink on paper in light mode, paper on ink in dark mode. The web
- * app separates the page surface (background), the recessed field and
- * inset surfaces, the neutral control fill (action), and raised cards;
- * the mobile scale keeps those roles so screens rebuilt later can use
- * className utilities against the same names Studio uses.
+ * packages/ui/src/styles/globals.css (Studio) and src/lib/theme.ts value for
+ * value: crisp ink on paper in light mode, paper on ink in dark mode. The web
+ * app separates the page surface (background), the recessed field and inset
+ * surfaces, the neutral control fill (action), and raised cards; the mobile
+ * scale keeps those roles so screens rebuilt later can use className
+ * utilities against the same names Studio uses. The native theme calls the
+ * same roles ink, surface, muted, action-ink and accent; the values below are
+ * the ones it ships.
  */
 :root {
     --background: #f4f4f4;
@@ -30,7 +32,7 @@
     --secondary: var(--surface-control);
     --secondary-foreground: #1c1c1c;
     --muted: var(--surface-inset);
-    --muted-foreground: #6b6b6b;
+    --muted-foreground: #666666;
     --accent: #ededed;
     --accent-foreground: #1c1c1c;
     --destructive: #c62828;
@@ -43,7 +45,11 @@
     --state-draft: #6d6d64;
     --state-published: #1e7d46;
     --state-failed: #c62828;
-    --radius: 3px;
+    /* The native three-step scale in src/lib/theme.ts: working corner,
+       primary action fill, sheet top. Nothing here is a capsule. */
+    --radius: 4px;
+    --radius-control: 6px;
+    --radius-sheet: 12px;
 }
 
 :root[data-theme='dark'] {
@@ -61,7 +67,7 @@
     --popover: var(--surface-overlay);
     --popover-foreground: var(--foreground);
     --action: #f4f4f4;
-    --action-foreground: #171717;
+    --action-foreground: #1c1c1c;
     --primary: #94b5ff;
     --primary-foreground: #171717;
     --secondary: var(--surface-control);
@@ -117,6 +123,6 @@
     --color-state-published: var(--state-published);
     --color-state-failed: var(--state-failed);
     --radius-sm: var(--radius);
-    --radius-md: var(--radius);
-    --radius-lg: var(--radius);
+    --radius-md: var(--radius-control);
+    --radius-lg: var(--radius-sheet);
 }

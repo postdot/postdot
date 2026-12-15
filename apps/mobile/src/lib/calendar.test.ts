@@ -2,9 +2,8 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     buildWeekStrip,
-    dayDotCount,
     dayKeyFromParts,
-    dotCountsForCells,
+    dayMarksForCells,
     parseDayKey,
     shiftDayKey,
     shiftMonthKey,
@@ -89,38 +88,41 @@ describe('shiftDayKey and shiftMonthKey', () => {
     })
 })
 
-describe('dayDotCount and dotCountsForCells', () => {
-    it('caps dots at three and floors odd counts', () => {
-        expect(dayDotCount(0)).toBe(0)
-        expect(dayDotCount(1)).toBe(1)
-        expect(dayDotCount(3)).toBe(3)
-        expect(dayDotCount(9)).toBe(3)
-        expect(dayDotCount(-2)).toBe(0)
-        expect(dayDotCount(Number.NaN)).toBe(0)
-        expect(dayDotCount(5, 2)).toBe(2)
-    })
-
-    it('keys capped counts by the visible cells only', () => {
+describe('dayMarksForCells', () => {
+    it('marks a day holding work and leaves empty days unmarked', () => {
         const cells = buildMonthGrid(2026, 11, 'UTC')
-        const byDay = new Map<string, readonly string[]>([
-            ['2026-12-15', ['a', 'b', 'c', 'd', 'e']],
-            ['2026-12-16', ['a']],
-            ['2027-05-01', ['outside']],
+        const byDay = new Map<string, readonly { state: string }[]>([
+            ['2026-12-15', [{ state: 'scheduled' }]],
+            ['2026-12-16', [{ state: 'scheduled' }, { state: 'draft' }]],
+            ['2027-05-01', [{ state: 'scheduled' }]],
             ['2026-12-17', []],
         ])
-        const counts = dotCountsForCells(cells, byDay)
-        expect(counts.get('2026-12-15')).toBe(3)
-        expect(counts.get('2026-12-16')).toBe(1)
-        expect(counts.has('2027-05-01')).toBe(false)
-        expect(counts.has('2026-12-17')).toBe(false)
-        expect(counts.size).toBe(2)
+        const marks = dayMarksForCells(cells, byDay)
+        expect(marks.get('2026-12-15')).toBe('busy')
+        expect(marks.get('2026-12-16')).toBe('busy')
+        expect(marks.has('2027-05-01')).toBe(false)
+        expect(marks.has('2026-12-17')).toBe(false)
+        expect(marks.size).toBe(2)
+    })
+
+    it('lets a failed or uncertain publication outrank everything else that day', () => {
+        const cells = buildMonthGrid(2026, 11, 'UTC')
+        const byDay = new Map<string, readonly { state: string }[]>([
+            ['2026-12-15', [{ state: 'scheduled' }, { state: 'failed' }]],
+            ['2026-12-16', [{ state: 'ambiguous' }]],
+        ])
+        const marks = dayMarksForCells(cells, byDay)
+        expect(marks.get('2026-12-15')).toBe('failed')
+        expect(marks.get('2026-12-16')).toBe('failed')
     })
 
     it('agrees with the week strip keys', () => {
         const strip = buildWeekStrip('2026-12-15', 'UTC')
-        const byDay = new Map<string, readonly number[]>([['2026-12-14', [1, 2]]])
-        const counts = dotCountsForCells(strip, byDay)
-        expect(counts.get('2026-12-14')).toBe(2)
-        expect(counts.size).toBe(1)
+        const byDay = new Map<string, readonly { state: string }[]>([
+            ['2026-12-14', [{ state: 'published' }]],
+        ])
+        const marks = dayMarksForCells(strip, byDay)
+        expect(marks.get('2026-12-14')).toBe('busy')
+        expect(marks.size).toBe(1)
     })
 })

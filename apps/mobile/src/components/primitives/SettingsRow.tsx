@@ -33,7 +33,7 @@ export function SettingsRow({
 }) {
     const { theme, rtl } = useApp()
     const chevron = showChevron ?? (onPress !== undefined && !selected)
-    const labelColor = destructive ? theme.destructive : theme.foreground
+    const labelColor = destructive ? theme.danger : theme.ink
 
     function handlePress() {
         if (onPress === undefined) return
@@ -78,7 +78,7 @@ export function SettingsRow({
                     numberOfLines={1}
                     style={{
                         flexShrink: 1,
-                        color: theme.mutedForeground,
+                        color: theme.muted,
                         fontFamily: fontFor(),
                         fontSize: 15,
                     }}>
@@ -86,11 +86,11 @@ export function SettingsRow({
                 </Text>
             ) : null}
             {selected ? (
-                <SolarIcon name="check" color={theme.link} size={20} />
+                <SolarIcon name="check" color={theme.accent} size={20} />
             ) : chevron ? (
                 <SolarIcon
                     name={rtl ? 'chevronLeft' : 'chevronRight'}
-                    color={theme.mutedForeground}
+                    color={theme.muted}
                     size={18}
                 />
             ) : null}

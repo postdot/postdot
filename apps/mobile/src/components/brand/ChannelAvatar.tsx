@@ -2,17 +2,21 @@ import { Image } from 'expo-image'
 import { useEffect, useState, type ReactElement } from 'react'
 import { Text, View } from 'react-native'
 
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { channelMonogram } from './channel-monogram'
 import { providerBrandMark } from './provider-brand-marks'
 import { ProviderLogo } from './ProviderLogo'
+
+/** Provider badge corner: one step tighter than the avatar it sits on. */
+const BADGE_RADIUS = 3
 
 /**
  * A channel identity: its remote image when one loads, otherwise a monogram
  * fallback. Images use expo-image with memory and disk caching so avatars
  * survive restarts without a network round trip. When `profileId` names a
  * built-in provider and `showBadge` is set, a crisp corner badge carries the
- * real provider mark over the image or monogram.
+ * real provider mark over the image or monogram. Both corners come from the
+ * shared scale, so an avatar never rounds into a circle.
  */
 export function ChannelAvatar({
     name,
@@ -42,12 +46,12 @@ export function ChannelAvatar({
     return (
         <View
             accessibilityLabel={name}
-            style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+            style={{ width: size, height: size, borderRadius: RADIUS_SM }}>
             <View
                 style={{
                     width: size,
                     height: size,
-                    borderRadius: size * 0.28,
+                    borderRadius: RADIUS_SM,
                     backgroundColor,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -81,7 +85,7 @@ export function ChannelAvatar({
                         bottom: -badgeSize * 0.18,
                         width: badgeSize,
                         height: badgeSize,
-                        borderRadius: badgeSize * 0.3,
+                        borderRadius: BADGE_RADIUS,
                         backgroundColor: '#ffffff',
                         alignItems: 'center',
                         justifyContent: 'center',

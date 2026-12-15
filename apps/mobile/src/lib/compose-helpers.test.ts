@@ -6,6 +6,7 @@ import {
     composeSecondaryAction,
     composeSubmitDisabled,
     formatScheduleSummary,
+    seedScheduleFromDay,
     tightestChannelLimit,
 } from './compose-helpers'
 import type { BodyTextConstraint } from './text-constraints'
@@ -93,5 +94,37 @@ describe('formatScheduleSummary', () => {
         const summary = formatScheduleSummary('en', gap, 'America/New_York', 'America/New_York')
         expect(summary).toContain('March 8, 2026')
         expect(summary).toContain('02:30')
+    })
+})
+
+describe('seedScheduleFromDay', () => {
+    // 2026-12-15 08:00 UTC.
+    const now = Date.UTC(2026, 11, 15, 8, 0)
+
+    it('opens a day still ahead on the ordinary publishing hour', () => {
+        expect(seedScheduleFromDay('2026-12-20', now, 'UTC')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 20,
+            hour: 9,
+            minute: 0,
+        })
+    })
+
+    it('falls back to the next full hour once 09:00 has passed', () => {
+        const late = Date.UTC(2026, 11, 15, 21, 30)
+        expect(seedScheduleFromDay('2026-12-15', late, 'UTC')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 15,
+            hour: 23,
+            minute: 0,
+        })
+    })
+
+    it('keeps the composer default for a key that is not a real day', () => {
+        expect(seedScheduleFromDay('', now, 'UTC')).toBeNull()
+        expect(seedScheduleFromDay('2026-02-30', now, 'UTC')).toBeNull()
+        expect(seedScheduleFromDay('tomorrow', now, 'UTC')).toBeNull()
     })
 })

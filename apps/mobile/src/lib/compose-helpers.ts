@@ -1,4 +1,5 @@
 import {
+    civilFromTimestamp,
     formatCivilDate,
     formatCivilTime,
     formatScheduledDateTime,
@@ -97,4 +98,38 @@ export function formatScheduleSummary(
         return formatScheduledDateTime(locale, parsed, projectTimeZone, viewerTimeZone)
     }
     return `${formatCivilDate(locale, civil, projectTimeZone, viewerTimeZone)} ${formatCivilTime(locale, civil, projectTimeZone, viewerTimeZone)}`
+}
+
+/**
+ * The wall-clock time a composer opens on when Calendar sends a day it was
+ * showing. A day still ahead takes 09:00, the ordinary publishing hour; a
+ * day that has already started takes the next full hour, so the prefilled
+ * schedule is never one the server has to refuse. A key that is not a real
+ * day yields null and the composer keeps its own default.
+ */
+export function seedScheduleFromDay(
+    dayKey: string,
+    now: number,
+    timeZone: string
+): CivilDateTime | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey.trim())
+    if (match === null) return null
+    const parts = {
+        year: Number(match[1]),
+        month: Number(match[2]),
+        day: Number(match[3]),
+    }
+    const probe = new Date(Date.UTC(parts.year, parts.month - 1, parts.day))
+    if (
+        probe.getUTCFullYear() !== parts.year ||
+        probe.getUTCMonth() !== parts.month - 1 ||
+        probe.getUTCDate() !== parts.day
+    ) {
+        return null
+    }
+    const morning: CivilDateTime = { ...parts, hour: 9, minute: 0 }
+    const morningTimestamp = timestampFromCivil(morning, timeZone)
+    if (typeof morningTimestamp === 'number' && morningTimestamp > now) return morning
+    const nextHour = Math.ceil((now + 3_600_000) / 3_600_000) * 3_600_000
+    return civilFromTimestamp(nextHour, timeZone)
 }

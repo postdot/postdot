@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { memo, useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
     useAnimatedStyle,
     useReducedMotion,
@@ -13,39 +13,31 @@ import { formatDateTime } from '../../lib/dates'
 import type { MessageKey } from '../../lib/i18n'
 import { deliveredAt, type QueuePublication } from '../../lib/queue'
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { SolarIcon } from '../Icon'
 import { pressSpring } from '../primitives/sheet-dismiss'
-import { StateChip } from '../ui'
 import {
     cardThumbnailSource,
+    publicationAttention,
     publicationCardText,
-    publicationPill,
     publicationThumbnail,
-    type PublicationPillTone,
 } from './publication-card'
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
-function pillColor(tone: PublicationPillTone, theme: ReturnType<typeof useApp>['theme']): string {
-    switch (tone) {
-        case 'failed':
-            return theme.failed
-        case 'attention':
-            return theme.attention
-        case 'queued':
-            return theme.queued
-        case 'draft':
-            return theme.draft
-    }
-}
+/** Start-edge state bar, the row's only colour chrome. */
+const ACCENT_BAR_WIDTH = 3
+const AVATAR_SIZE = 32
+const THUMBNAIL_SIZE = 44
 
 /**
- * One publication in the queue feed. The header answers which channel and
- * provider this belongs to, the body says what it contains, and a media
- * thumbnail shows when the publication carries attachments. Pressing the
- * card scales it slightly and fires one light haptic with the tap.
+ * One publication in the queue feed, drawn as a full-bleed hairline row on
+ * the raised surface rather than a rounded card. The channel and its time
+ * head the row, the title and excerpt carry the content, and a thumbnail
+ * appears only when the publication has media. Failed, review and due
+ * manual work add a 3 px start bar and a colored state word; a healthy
+ * scheduled or draft row carries no decoration beyond its hairline.
  */
 export const PublicationCard = memo(function PublicationCard({
     item,
@@ -60,8 +52,16 @@ export const PublicationCard = memo(function PublicationCard({
     const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
     const [imageFailed, setImageFailed] = useState(false)
 
-    const pill = publicationPill(item)
+    const attention = publicationAttention(item)
+    const toneColor =
+        attention === null ? null : attention.tone === 'failed' ? theme.danger : theme.attention
     const { title, excerpt } = publicationCardText(item)
+    const headline = title ?? excerpt
+    const errorText =
+        attention?.showsError === true && item.errorMessage !== null && item.errorMessage.length > 0
+            ? item.errorMessage
+            : null
+    const detail = errorText ?? (title === null ? null : excerpt)
     const thumbnail = publicationThumbnail(item)
     const thumbnailSource =
         connection !== null && projectId !== null
@@ -69,26 +69,25 @@ export const PublicationCard = memo(function PublicationCard({
             : null
     const showImage = thumbnailSource !== null && !imageFailed
     const thumbnailUri = thumbnailSource?.uri ?? null
+    const mediaCount = item.mediaCount > 0 ? item.mediaCount : item.mediaAssetIds.length
 
-    // LegendList recycles cards: a thumbnail failure from the previous
-    // publication must never poison the next card in this slot.
+    // LegendList recycles rows: a thumbnail failure from the previous
+    // publication must never poison the next row in this slot.
     useEffect(() => {
         setImageFailed(false)
     }, [item.id, thumbnailUri])
     const when = deliveredAt(item)
     const timeText = when === null ? null : formatDateTime(locale, when, projectTimeZone)
-    const mediaCount = item.mediaCount > 0 ? item.mediaCount : item.mediaAssetIds.length
 
     const labelParts: string[] = [item.channelName]
-    if (title !== null) labelParts.push(title)
-    else if (excerpt !== null) labelParts.push(excerpt)
-    if (pill !== null) labelParts.push(t(pill.labelKey satisfies MessageKey))
+    if (headline !== null) labelParts.push(headline)
+    if (attention !== null) labelParts.push(t(attention.labelKey satisfies MessageKey))
     if (mediaCount > 0) labelParts.push(`${t('media_label')} ${mediaCount}`)
     if (timeText !== null) labelParts.push(timeText)
 
     function pressIn() {
         if (reducedMotion) return
-        scale.set(withSpring(0.985, pressSpring))
+        scale.set(withSpring(0.99, pressSpring))
     }
 
     function pressOut() {
@@ -112,100 +111,100 @@ export const PublicationCard = memo(function PublicationCard({
             onPressOut={pressOut}
             style={[
                 {
-                    backgroundColor: theme.raised,
-                    borderWidth: 1,
-                    borderColor: theme.border,
-                    borderRadius: 16,
-                    borderCurve: 'continuous',
-                    padding: 14,
-                    gap: 10,
+                    flexDirection: 'row',
+                    alignItems: 'stretch',
+                    backgroundColor: theme.surface,
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: theme.border,
                 },
                 animatedStyle,
             ]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {/* Always present so a state never shifts the row; transparent
+                unless the publication waits on a person. */}
+            <View
+                style={{
+                    width: ACCENT_BAR_WIDTH,
+                    backgroundColor: toneColor ?? 'transparent',
+                }}
+            />
+            <View
+                style={{
+                    flex: 1,
+                    minWidth: 0,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                    paddingVertical: 12,
+                    paddingStart: 13,
+                    paddingEnd: 16,
+                }}>
                 <ChannelAvatar
                     name={item.channelName}
                     profileId={item.channelProfileId}
-                    size={40}
+                    size={AVATAR_SIZE}
                     showBadge
                     backgroundColor={theme.recessed}
-                    foregroundColor={theme.foreground}
+                    foregroundColor={theme.ink}
                 />
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text
-                        numberOfLines={1}
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(600),
-                            fontSize: 15,
-                        }}>
-                        {item.channelName}
-                    </Text>
-                    {timeText !== null ? (
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text
                             numberOfLines={1}
                             style={{
-                                color: theme.mutedForeground,
-                                fontFamily: fontFor(),
-                                fontSize: 13,
+                                flexShrink: 1,
+                                color: theme.muted,
+                                fontFamily: fontFor(500),
+                                fontSize: 12,
                             }}>
-                            {timeText}
+                            {item.channelName}
                         </Text>
-                    ) : null}
-                </View>
-                {pill !== null ? (
-                    <StateChip label={t(pill.labelKey)} color={pillColor(pill.tone, theme)} />
-                ) : null}
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                    {title !== null ? (
-                        <Text
-                            numberOfLines={2}
-                            style={{
-                                color: theme.foreground,
-                                fontFamily: fontFor(600),
-                                fontSize: 16,
-                                lineHeight: 21,
-                            }}>
-                            {title}
-                        </Text>
-                    ) : null}
-                    {excerpt !== null ? (
-                        <Text
-                            numberOfLines={3}
-                            style={{
-                                color: theme.mutedForeground,
-                                fontFamily: fontFor(),
-                                fontSize: 14,
-                                lineHeight: 19,
-                            }}>
-                            {excerpt}
-                        </Text>
-                    ) : null}
-                    {thumbnail === null && mediaCount > 0 ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <SolarIcon name="gallery" color={theme.mutedForeground} size={16} />
+                        {attention !== null && toneColor !== null ? (
                             <Text
+                                numberOfLines={1}
                                 style={{
-                                    color: theme.mutedForeground,
-                                    fontFamily: fontFor(),
-                                    fontSize: 13,
+                                    color: toneColor,
+                                    fontFamily: fontFor(600),
+                                    fontSize: 12,
                                 }}>
-                                {`${t('media_label')} ${mediaCount}`}
+                                {t(attention.labelKey)}
                             </Text>
-                        </View>
-                    ) : null}
-                    {item.errorMessage !== null && item.errorMessage.length > 0 ? (
+                        ) : null}
+                        <View style={{ flex: 1 }} />
+                        {timeText !== null ? (
+                            <Text
+                                numberOfLines={1}
+                                style={{
+                                    color: theme.muted,
+                                    fontFamily: fontFor(500),
+                                    fontSize: 12,
+                                    fontVariant: ['tabular-nums'],
+                                }}>
+                                {timeText}
+                            </Text>
+                        ) : null}
+                    </View>
+                    {headline !== null ? (
                         <Text
-                            numberOfLines={2}
+                            numberOfLines={1}
                             style={{
-                                color: theme.destructive,
+                                color: theme.ink,
+                                fontFamily: fontFor(600),
+                                fontSize: 15,
+                                lineHeight: 20,
+                            }}>
+                            {headline}
+                        </Text>
+                    ) : null}
+                    {detail !== null ? (
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                color: errorText === null ? theme.muted : theme.danger,
                                 fontFamily: fontFor(),
                                 fontSize: 13,
+                                lineHeight: 18,
                             }}>
-                            {item.errorMessage}
+                            {detail}
                         </Text>
                     ) : null}
                 </View>
@@ -215,10 +214,9 @@ export const PublicationCard = memo(function PublicationCard({
                         accessible
                         accessibilityLabel={`${t('media_label')} ${mediaCount}`}
                         style={{
-                            width: 84,
-                            height: 84,
-                            borderRadius: 12,
-                            borderCurve: 'continuous',
+                            width: THUMBNAIL_SIZE,
+                            height: THUMBNAIL_SIZE,
+                            borderRadius: RADIUS_SM,
                             overflow: 'hidden',
                             backgroundColor: theme.recessed,
                             alignItems: 'center',
@@ -230,27 +228,27 @@ export const PublicationCard = memo(function PublicationCard({
                                 contentFit="cover"
                                 cachePolicy="memory-disk"
                                 onError={() => setImageFailed(true)}
-                                style={{ width: 84, height: 84 }}
+                                style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
                             />
                         ) : (
-                            <SolarIcon name="gallery" color={theme.mutedForeground} size={28} />
+                            <SolarIcon name="gallery" color={theme.muted} size={18} />
                         )}
                         {thumbnail.extraCount > 0 ? (
                             <View
                                 style={{
                                     position: 'absolute',
-                                    right: 6,
-                                    bottom: 6,
-                                    borderRadius: 999,
+                                    right: 3,
+                                    bottom: 3,
+                                    borderRadius: 3,
                                     backgroundColor: 'rgba(0, 0, 0, 0.62)',
-                                    paddingHorizontal: 7,
-                                    paddingVertical: 2,
+                                    paddingHorizontal: 4,
+                                    paddingVertical: 1,
                                 }}>
                                 <Text
                                     style={{
                                         color: '#ffffff',
                                         fontFamily: fontFor(600),
-                                        fontSize: 12,
+                                        fontSize: 10,
                                     }}>
                                     {`+${thumbnail.extraCount}`}
                                 </Text>

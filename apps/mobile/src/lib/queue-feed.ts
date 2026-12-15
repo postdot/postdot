@@ -1,8 +1,8 @@
 import type { QueueGroups, QueuePublication } from './queue'
 
 /**
- * Pure feed shaping for the queue screen: the four filter chips, the
- * per-chip counts, and the flat row list a virtualized list renders.
+ * Pure feed shaping for the queue screen: the four underline tabs, their
+ * counts, and the flat row list a virtualized list renders.
  * Section order and grouping stay owned by `groupQueue`; this module only
  * selects and flattens what that grouping produced.
  */
@@ -24,7 +24,7 @@ export interface QueueFilterCounts {
 
 const sectionOrder: readonly QueueSectionId[] = ['attention', 'upcoming', 'drafts', 'published']
 
-/** Live counts for the filter chips, from the same groups the list shows. */
+/** Live counts for the filter tabs, from the same groups the list shows. */
 export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
     return {
         all:
@@ -38,7 +38,7 @@ export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
     }
 }
 
-/** The groups one filter chip shows. `all` keeps every section in queue order. */
+/** The groups one filter tab shows. `all` keeps every section in queue order. */
 export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGroups {
     switch (filter) {
         case 'scheduled':

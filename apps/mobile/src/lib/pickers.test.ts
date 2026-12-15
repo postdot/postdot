@@ -44,6 +44,19 @@ describe('languageOptions', () => {
             languageOptions.length
         )
     })
+
+    it('draws one distinct country flag per language', () => {
+        // A regional-indicator pair: two code points, four UTF-16 units.
+        for (const option of languageOptions) {
+            expect(Array.from(option.flag).length).toBe(2)
+            expect(option.flag.length).toBe(4)
+        }
+        expect(new Set(languageOptions.map(option => option.flag)).size).toBe(
+            languageOptions.length
+        )
+        expect(languageOptions.find(option => option.value === 'pt')?.flag).toBe('🇧🇷')
+        expect(languageOptions.find(option => option.value === 'pt-pt')?.flag).toBe('🇵🇹')
+    })
 })
 
 describe('appearanceLabelKey', () => {

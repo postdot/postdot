@@ -23,7 +23,7 @@ function Splash() {
                 alignItems: 'center',
                 justifyContent: 'center',
             }}>
-            <PostdotLogo size={32} color={theme.foreground} />
+            <PostdotLogo size={32} color={theme.ink} />
             <StatusBar style={dark ? 'light' : 'dark'} />
         </SafeAreaView>
     )
@@ -53,6 +53,7 @@ function RootLayout() {
             <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="connect" />
                 <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="compose" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
             </Stack>
             <StatusBar style={dark ? 'light' : 'dark'} />

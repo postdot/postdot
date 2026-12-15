@@ -8,34 +8,44 @@ import { needsAttention, type QueuePublication } from '../../lib/queue'
 import { SHOWCASE_ENABLED } from '../../lib/showcase'
 
 /**
- * Presentation decisions for one queue card, kept free of React Native so
- * the pill, the headline split and the thumbnail choice stay unit-testable.
+ * Presentation decisions for one queue row, kept free of React Native so the
+ * status word, the headline split and the thumbnail choice stay unit-testable.
  */
 
-export type PublicationPillTone = 'failed' | 'attention' | 'draft' | 'queued'
+export type PublicationAttentionTone = 'failed' | 'attention'
 
-export interface PublicationPill {
+export interface PublicationAttention {
     readonly labelKey: MessageKey
-    readonly tone: PublicationPillTone
+    readonly tone: PublicationAttentionTone
+    /** The row shows the failure message instead of the excerpt. */
+    readonly showsError: boolean
 }
 
 /**
- * The compact status pill a card shows when it is relevant. Failures and
- * work waiting on a person win over the plain lifecycle word; published
- * work carries no pill because its section and time already say so.
+ * What the row says beyond its channel and time: only work that waits on a
+ * person. A scheduled or draft row carries no status word at all, because
+ * the section it sits in and its time already say where it stands. The
+ * colored word turns on the row's 3 px start bar, so one state has one
+ * marker instead of a dot inside a capsule.
  */
-export function publicationPill(
+export function publicationAttention(
     item: QueuePublication,
     now: number = Date.now()
-): PublicationPill | null {
-    if (item.state === 'failed') return { labelKey: 'state_failed', tone: 'failed' }
-    if (item.state === 'ambiguous') return { labelKey: 'state_ambiguous', tone: 'failed' }
+): PublicationAttention | null {
+    if (item.state === 'failed') {
+        return { labelKey: 'state_failed', tone: 'failed', showsError: true }
+    }
+    // An uncertain outcome is not a failure: the word stays precise, the
+    // marker still says a person has to look.
+    if (item.state === 'ambiguous') {
+        return { labelKey: 'state_ambiguous', tone: 'failed', showsError: true }
+    }
     if (
         item.draftReviewState === 'review_required' &&
         item.state !== 'published' &&
         item.state !== 'cancelled'
     ) {
-        return { labelKey: 'review_required', tone: 'attention' }
+        return { labelKey: 'review_required', tone: 'attention', showsError: false }
     }
     if (
         item.deliveryMode === 'manual' &&
@@ -43,12 +53,8 @@ export function publicationPill(
         item.scheduledAt !== null &&
         item.scheduledAt <= now
     ) {
-        return { labelKey: 'queue_manual_due', tone: 'attention' }
+        return { labelKey: 'queue_manual_due', tone: 'attention', showsError: false }
     }
-    if (item.state === 'draft') return { labelKey: 'state_draft', tone: 'draft' }
-    if (item.state === 'ready') return { labelKey: 'state_ready', tone: 'queued' }
-    if (item.state === 'publishing') return { labelKey: 'state_publishing', tone: 'queued' }
-    if (item.state === 'scheduled') return { labelKey: 'state_scheduled', tone: 'queued' }
     return null
 }
 

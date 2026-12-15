@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, Text, View } from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
     approvalCardText,
@@ -54,7 +54,7 @@ import {
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_MD, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -203,11 +203,11 @@ export function ApprovalsScreen() {
                     paddingHorizontal: 24,
                     gap: 12,
                 }}>
-                <SolarIcon name="check" color={theme.mutedForeground} size={32} />
+                <SolarIcon name="check" color={theme.muted} size={32} />
                 <Text
                     accessibilityRole="header"
                     style={{
-                        color: theme.foreground,
+                        color: theme.ink,
                         fontFamily: fontFor(600),
                         fontSize: 17,
                         textAlign: 'center',
@@ -216,7 +216,7 @@ export function ApprovalsScreen() {
                 </Text>
                 <Text
                     style={{
-                        color: theme.mutedForeground,
+                        color: theme.muted,
                         fontFamily: fontFor(),
                         fontSize: 14,
                         textAlign: 'center',
@@ -498,10 +498,10 @@ function ApprovalCard({
     return (
         <View
             style={{
-                backgroundColor: theme.raised,
-                borderWidth: 1,
+                backgroundColor: theme.surface,
+                borderWidth: StyleSheet.hairlineWidth,
                 borderColor: theme.border,
-                borderRadius: 16,
+                borderRadius: RADIUS_MD,
                 borderCurve: 'continuous',
                 padding: 14,
                 gap: 12,
@@ -527,13 +527,13 @@ function ApprovalCard({
                         size={40}
                         showBadge
                         backgroundColor={theme.recessed}
-                        foregroundColor={theme.foreground}
+                        foregroundColor={theme.ink}
                     />
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <Text
                             numberOfLines={1}
                             style={{
-                                color: theme.foreground,
+                                color: theme.ink,
                                 fontFamily: fontFor(600),
                                 fontSize: 15,
                             }}>
@@ -542,7 +542,7 @@ function ApprovalCard({
                         <Text
                             numberOfLines={1}
                             style={{
-                                color: theme.mutedForeground,
+                                color: theme.muted,
                                 fontFamily: fontFor(),
                                 fontSize: 13,
                             }}>
@@ -559,7 +559,7 @@ function ApprovalCard({
                         <Text
                             numberOfLines={2}
                             style={{
-                                color: theme.foreground,
+                                color: theme.ink,
                                 fontFamily: fontFor(600),
                                 fontSize: 16,
                                 lineHeight: 21,
@@ -570,7 +570,7 @@ function ApprovalCard({
                             <Text
                                 numberOfLines={3}
                                 style={{
-                                    color: theme.mutedForeground,
+                                    color: theme.muted,
                                     fontFamily: fontFor(),
                                     fontSize: 14,
                                     lineHeight: 19,
@@ -580,10 +580,10 @@ function ApprovalCard({
                         ) : null}
                         {thumbnail === null && mediaCount > 0 ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <SolarIcon name="gallery" color={theme.mutedForeground} size={16} />
+                                <SolarIcon name="gallery" color={theme.muted} size={16} />
                                 <Text
                                     style={{
-                                        color: theme.mutedForeground,
+                                        color: theme.muted,
                                         fontFamily: fontFor(),
                                         fontSize: 13,
                                     }}>
@@ -600,7 +600,7 @@ function ApprovalCard({
                             style={{
                                 width: 84,
                                 height: 84,
-                                borderRadius: 12,
+                                borderRadius: RADIUS_SM,
                                 borderCurve: 'continuous',
                                 overflow: 'hidden',
                                 backgroundColor: theme.recessed,
@@ -616,7 +616,7 @@ function ApprovalCard({
                                     style={{ width: 84, height: 84 }}
                                 />
                             ) : (
-                                <SolarIcon name="gallery" color={theme.mutedForeground} size={28} />
+                                <SolarIcon name="gallery" color={theme.muted} size={28} />
                             )}
                             {thumbnail.extraCount > 0 ? (
                                 <View
@@ -624,7 +624,7 @@ function ApprovalCard({
                                         position: 'absolute',
                                         right: 6,
                                         bottom: 6,
-                                        borderRadius: 999,
+                                        borderRadius: 3,
                                         backgroundColor: 'rgba(0, 0, 0, 0.62)',
                                         paddingHorizontal: 7,
                                         paddingVertical: 2,
@@ -648,7 +648,7 @@ function ApprovalCard({
                 <Text
                     accessibilityLiveRegion="polite"
                     style={{
-                        color: theme.foreground,
+                        color: theme.ink,
                         fontFamily: fontFor(),
                         fontSize: 14,
                     }}>

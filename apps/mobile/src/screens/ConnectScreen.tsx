@@ -25,7 +25,7 @@ import {
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
 import { isWebTarget } from '../lib/storage'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
@@ -164,18 +164,18 @@ export function ConnectScreen() {
                             height: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: 999,
+                            borderRadius: RADIUS_SM,
                             opacity: pressed ? 0.6 : 1,
                         })}>
-                        <SolarIcon name="settings" color={theme.foreground} size={22} />
+                        <SolarIcon name="settings" color={theme.ink} size={22} />
                     </Pressable>
                 </View>
 
                 <View style={{ alignItems: 'center', gap: 16 }}>
-                    <PostdotLogo size={48} color={theme.foreground} />
+                    <PostdotLogo size={48} color={theme.ink} />
                     <Text
                         style={{
-                            color: theme.foreground,
+                            color: theme.ink,
                             fontFamily: fontFor(600),
                             fontSize: 30,
                         }}>
@@ -186,7 +186,7 @@ export function ConnectScreen() {
                             <Text
                                 accessibilityRole="header"
                                 style={{
-                                    color: theme.foreground,
+                                    color: theme.ink,
                                     fontFamily: fontFor(600),
                                     fontSize: 20,
                                     textAlign: 'center',
@@ -195,7 +195,7 @@ export function ConnectScreen() {
                             </Text>
                             <Text
                                 style={{
-                                    color: theme.mutedForeground,
+                                    color: theme.muted,
                                     fontFamily: fontFor(),
                                     fontSize: 14,
                                     lineHeight: 20,
@@ -249,16 +249,16 @@ export function ConnectScreen() {
                                 minHeight: 52,
                                 paddingStart: 16,
                                 paddingEnd: 8,
-                                borderRadius: 999,
+                                borderRadius: RADIUS_SM,
                                 borderCurve: 'continuous',
                                 backgroundColor: theme.recessed,
                             }}>
-                            <SolarIcon name="link" color={theme.mutedForeground} size={16} />
+                            <SolarIcon name="link" color={theme.muted} size={16} />
                             <Text
                                 numberOfLines={1}
                                 style={{
                                     flex: 1,
-                                    color: theme.foreground,
+                                    color: theme.ink,
                                     fontFamily: fontFor(500),
                                     fontSize: 14,
                                 }}>
@@ -277,12 +277,12 @@ export function ConnectScreen() {
                                     minHeight: 44,
                                     justifyContent: 'center',
                                     paddingHorizontal: 12,
-                                    borderRadius: 999,
+                                    borderRadius: RADIUS_SM,
                                     opacity: pressed ? 0.6 : 1,
                                 })}>
                                 <Text
                                     style={{
-                                        color: theme.link,
+                                        color: theme.accent,
                                         fontFamily: fontFor(500),
                                         fontSize: 14,
                                     }}>
@@ -295,7 +295,7 @@ export function ConnectScreen() {
                             <Text
                                 accessibilityRole="header"
                                 style={{
-                                    color: theme.foreground,
+                                    color: theme.ink,
                                     fontFamily: fontFor(600),
                                     fontSize: 22,
                                 }}>
@@ -304,7 +304,7 @@ export function ConnectScreen() {
                             {showInsecureNote ? (
                                 <Text
                                     style={{
-                                        color: theme.mutedForeground,
+                                        color: theme.muted,
                                         fontFamily: fontFor(),
                                         fontSize: 13,
                                         lineHeight: 18,
@@ -360,7 +360,7 @@ export function ConnectScreen() {
                                 {cookieNote ? (
                                     <Text
                                         style={{
-                                            color: theme.mutedForeground,
+                                            color: theme.muted,
                                             fontFamily: fontFor(),
                                             fontSize: 13,
                                             lineHeight: 18,
@@ -375,7 +375,7 @@ export function ConnectScreen() {
                             <Text
                                 accessibilityLiveRegion="polite"
                                 style={{
-                                    color: theme.destructive,
+                                    color: theme.danger,
                                     fontFamily: fontFor(),
                                     fontSize: 14,
                                     lineHeight: 19,
@@ -399,7 +399,7 @@ export function ConnectScreen() {
                         {isWebTarget ? (
                             <Text
                                 style={{
-                                    color: theme.mutedForeground,
+                                    color: theme.muted,
                                     fontFamily: fontFor(),
                                     fontSize: 13,
                                     textAlign: 'center',
@@ -416,7 +416,7 @@ export function ConnectScreen() {
                             <Text
                                 accessibilityRole="header"
                                 style={{
-                                    color: theme.foreground,
+                                    color: theme.ink,
                                     fontFamily: fontFor(600),
                                     fontSize: 22,
                                 }}>
@@ -424,7 +424,7 @@ export function ConnectScreen() {
                             </Text>
                             <Text
                                 style={{
-                                    color: theme.mutedForeground,
+                                    color: theme.muted,
                                     fontFamily: fontFor(),
                                     fontSize: 14,
                                 }}>

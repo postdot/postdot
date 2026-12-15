@@ -10,7 +10,7 @@ import { SettingsRow } from '../components/primitives/SettingsRow'
 import { currentProject, serverHostLabel } from '../components/tabs/tabs-logic'
 import { appearanceLabelKey, languageNameFor } from '../lib/pickers'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 
 /**
  * Installation, account, language, appearance and project settings
@@ -80,19 +80,19 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        borderRadius: 999,
+                        borderRadius: RADIUS_SM,
                         opacity: pressed ? 0.6 : 1,
                     })}>
                     <SolarIcon
                         name={rtl ? 'chevronRight' : 'chevronLeft'}
-                        color={theme.foreground}
+                        color={theme.ink}
                         size={24}
                     />
                 </Pressable>
                 <Text
                     accessibilityRole="header"
                     style={{
-                        color: theme.foreground,
+                        color: theme.ink,
                         fontFamily: fontFor(600),
                         fontSize: 20,
                     }}>
@@ -108,18 +108,18 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                     <SettingsRow
                         label={t('server_url_label')}
                         value={connection === null ? '' : serverHostLabel(connection.serverUrl)}
-                        icon={<SolarIcon name="link" color={theme.mutedForeground} size={20} />}
+                        icon={<SolarIcon name="link" color={theme.muted} size={20} />}
                     />
                     <SettingsRow
                         label={t('project_label')}
                         value={current?.name ?? ''}
-                        icon={<SolarIcon name="layers" color={theme.mutedForeground} size={20} />}
+                        icon={<SolarIcon name="layers" color={theme.muted} size={20} />}
                         onPress={() => setProjectOpen(true)}
                     />
                     <SettingsRow
                         label={t('account_label')}
                         value={connection?.userLabel ?? ''}
-                        icon={<SolarIcon name="user" color={theme.mutedForeground} size={20} />}
+                        icon={<SolarIcon name="user" color={theme.muted} size={20} />}
                     />
                 </GroupedSection>
 

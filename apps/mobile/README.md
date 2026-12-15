@@ -166,8 +166,10 @@ declarations when the mobile app graduates from prototype.
 
 Phase 1 only. There are no push notifications, no offline queue, no store
 submission, and no OAuth sign-in yet. Navigation is file-based Expo Router
-routes under `src/app/` (connect, the four tabs, and settings as a modal
-route), so tabs keep their state and deep links open a route directly.
+routes under `src/app/` (connect, the three tabs, compose as its own stack
+route, and settings as a modal route), so tabs keep their state and deep links
+open a route directly. Composing is an action reached from the queue, the
+calendar or its floating control, so it never takes a tab slot.
 Screenshots of the real device flow need
 a desktop browser or phone renders, which follow-up work records separately.
 

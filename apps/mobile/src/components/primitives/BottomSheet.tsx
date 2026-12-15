@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS_SHEET } from '../../lib/theme'
 import { sheetDragOffset, sheetSpring, shouldDismissSheet } from './sheet-dismiss'
 
 const HIDDEN_OFFSET = 1200
@@ -205,11 +205,11 @@ export function BottomSheet({
                         }}
                         style={[
                             {
-                                backgroundColor: theme.raised,
+                                backgroundColor: theme.surface,
                                 borderTopWidth: 1,
                                 borderTopColor: theme.border,
-                                borderTopLeftRadius: 16,
-                                borderTopRightRadius: 16,
+                                borderTopLeftRadius: RADIUS_SHEET,
+                                borderTopRightRadius: RADIUS_SHEET,
                                 borderCurve: 'continuous',
                                 maxHeight: '88%',
                             },
@@ -220,8 +220,8 @@ export function BottomSheet({
                                 <View
                                     style={{
                                         width: 36,
-                                        height: 5,
-                                        borderRadius: 999,
+                                        height: 4,
+                                        borderRadius: 2,
                                         backgroundColor: theme.border,
                                     }}
                                 />
@@ -229,7 +229,7 @@ export function BottomSheet({
                                     <Text
                                         accessibilityRole="header"
                                         style={{
-                                            color: theme.foreground,
+                                            color: theme.ink,
                                             fontFamily: fontFor(600),
                                             fontSize: 17,
                                             marginTop: 10,

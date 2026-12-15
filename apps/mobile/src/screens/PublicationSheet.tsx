@@ -54,7 +54,7 @@ import {
 import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
@@ -454,14 +454,14 @@ export function PublicationSheet({
                         size={40}
                         showBadge
                         backgroundColor={theme.recessed}
-                        foregroundColor={theme.foreground}
+                        foregroundColor={theme.ink}
                     />
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text
                             accessibilityRole="header"
                             numberOfLines={2}
                             style={{
-                                color: theme.foreground,
+                                color: theme.ink,
                                 fontFamily: fontFor(600),
                                 fontSize: 17,
                             }}>
@@ -469,7 +469,7 @@ export function PublicationSheet({
                         </Text>
                         <Text
                             style={{
-                                color: theme.mutedForeground,
+                                color: theme.muted,
                                 fontFamily: fontFor(),
                                 fontSize: 13,
                             }}>
@@ -489,14 +489,14 @@ export function PublicationSheet({
                             alignItems: 'center',
                             justifyContent: 'center',
                         }}>
-                        <SolarIcon name="close" color={theme.foreground} size={22} />
+                        <SolarIcon name="close" color={theme.ink} size={22} />
                     </Pressable>
                 </View>
 
                 {postTitle !== null && postTitle.length > 0 ? (
                     <Text
                         style={{
-                            color: theme.foreground,
+                            color: theme.ink,
                             fontFamily: fontFor(600),
                             fontSize: 16,
                         }}>
@@ -532,7 +532,7 @@ export function PublicationSheet({
                 {item.errorMessage !== null && item.errorMessage.length > 0 ? (
                     <Text
                         style={{
-                            color: theme.destructive,
+                            color: theme.danger,
                             fontFamily: fontFor(),
                             fontSize: 13,
                         }}>
@@ -549,7 +549,7 @@ export function PublicationSheet({
                         <Text
                             numberOfLines={2}
                             style={{
-                                color: theme.link,
+                                color: theme.accent,
                                 fontFamily: fontFor(),
                                 fontSize: 14,
                             }}>
@@ -560,7 +560,7 @@ export function PublicationSheet({
                     <Text
                         numberOfLines={2}
                         style={{
-                            color: theme.mutedForeground,
+                            color: theme.muted,
                             fontFamily: fontFor(),
                             fontSize: 14,
                         }}>
@@ -612,7 +612,7 @@ export function PublicationSheet({
                                 <Text
                                     accessibilityRole="header"
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(600),
                                         fontSize: 15,
                                     }}>
@@ -621,7 +621,7 @@ export function PublicationSheet({
                                 {text.headline.length > 0 ? (
                                     <Text
                                         style={{
-                                            color: theme.foreground,
+                                            color: theme.ink,
                                             fontFamily: fontFor(600),
                                             fontSize: 15,
                                         }}>
@@ -632,7 +632,7 @@ export function PublicationSheet({
                                     <Text
                                         selectable
                                         style={{
-                                            color: theme.foreground,
+                                            color: theme.ink,
                                             fontFamily: fontFor(),
                                             fontSize: 15,
                                             lineHeight: 21,
@@ -648,7 +648,7 @@ export function PublicationSheet({
                                 <Text
                                     accessibilityRole="header"
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(600),
                                         fontSize: 15,
                                     }}>
@@ -703,7 +703,7 @@ export function PublicationSheet({
                                 />
                                 <Text
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(),
                                         fontSize: 14,
                                     }}>
@@ -747,7 +747,7 @@ export function PublicationSheet({
                 item.state === 'scheduled' ? (
                     <Text
                         style={{
-                            color: theme.foreground,
+                            color: theme.ink,
                             fontFamily: fontFor(),
                             fontSize: 14,
                         }}>
@@ -786,13 +786,7 @@ export function PublicationSheet({
                                               : 'pub_copy_text'
                                       )}
                                       value={copied === block.kind ? t('pub_copied') : undefined}
-                                      icon={
-                                          <SolarIcon
-                                              name="copy"
-                                              color={theme.mutedForeground}
-                                              size={20}
-                                          />
-                                      }
+                                      icon={<SolarIcon name="copy" color={theme.muted} size={20} />}
                                       onPress={
                                           busy === null ? () => void copyBlock(block) : undefined
                                       }
@@ -811,13 +805,7 @@ export function PublicationSheet({
                                           )
                                         : undefined
                                 }
-                                icon={
-                                    <SolarIcon
-                                        name="calendar"
-                                        color={theme.mutedForeground}
-                                        size={20}
-                                    />
-                                }
+                                icon={<SolarIcon name="calendar" color={theme.muted} size={20} />}
                                 onPress={
                                     busy === null
                                         ? () => {
@@ -839,7 +827,7 @@ export function PublicationSheet({
                                 icon={
                                     <SolarIcon
                                         name="undoLeft"
-                                        color={theme.mutedForeground}
+                                        color={theme.muted}
                                         size={20}
                                         mirrored={rtl}
                                     />
@@ -861,7 +849,7 @@ export function PublicationSheet({
                             <Text
                                 accessibilityLiveRegion="polite"
                                 style={{
-                                    color: theme.destructive,
+                                    color: theme.danger,
                                     fontFamily: fontFor(),
                                     fontSize: 13,
                                 }}>
@@ -904,7 +892,7 @@ export function PublicationSheet({
                                 />
                                 <Text
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(),
                                         fontSize: 14,
                                     }}>
@@ -970,13 +958,13 @@ function MediaThumbnail({
                 style={{
                     width: 96,
                     height: 96,
-                    borderRadius: 12,
+                    borderRadius: RADIUS_SM,
                     borderCurve: 'continuous',
                     backgroundColor: theme.recessed,
                     alignItems: 'center',
                     justifyContent: 'center',
                 }}>
-                <SolarIcon name="gallery" color={theme.mutedForeground} size={28} />
+                <SolarIcon name="gallery" color={theme.muted} size={28} />
             </View>
         )
     }
@@ -990,7 +978,7 @@ function MediaThumbnail({
             style={{
                 width: 96,
                 height: 96,
-                borderRadius: 12,
+                borderRadius: RADIUS_SM,
                 backgroundColor: theme.recessed,
             }}
         />
