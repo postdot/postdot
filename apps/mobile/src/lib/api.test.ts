@@ -27,13 +27,16 @@ import {
     parseApiError,
     publicationForIntent,
     publishManualPublication,
+    REQUEST_TIMEOUT_MS,
     reschedulePublication,
     retryPublication,
     signInWithEmail,
+    signOut,
     undoManualPublication,
     unwrap,
     validateApiKey,
     uploadPickedMedia,
+    withUploadTimeout,
     type NativeUploadFileSystem,
     type UploadPolicy,
 } from './api'
@@ -79,6 +82,68 @@ function headersWith(cookies: readonly string[], getValue: string | null = null)
         get: (name: string) => (name.toLowerCase() === 'set-cookie' ? getValue : null),
         getSetCookie: () => [...cookies],
     } as unknown as Headers
+}
+
+/**
+ * Watch the request deadline instead of waiting twenty seconds for it: record
+ * which timers are armed and released, and optionally fire it at once so a body
+ * that stalls under the deadline is provable in a test.
+ */
+function watchRequestDeadlines({ fireAtOnce = false } = {}): {
+    readonly armed: readonly unknown[]
+    readonly released: readonly unknown[]
+    readonly restore: () => void
+} {
+    const originalSetTimeout = globalThis.setTimeout
+    const originalClearTimeout = globalThis.clearTimeout
+    const armed: unknown[] = []
+    const released: unknown[] = []
+    const patchedSetTimeout = (handler: never, delay?: number, ...rest: never[]): unknown => {
+        const id = originalSetTimeout(
+            handler,
+            delay === REQUEST_TIMEOUT_MS && fireAtOnce ? 0 : delay,
+            ...rest
+        )
+        if (delay === REQUEST_TIMEOUT_MS) armed.push(id)
+        return id
+    }
+    const patchedClearTimeout = (id?: never): void => {
+        released.push(id)
+        originalClearTimeout(id)
+    }
+    globalThis.setTimeout = patchedSetTimeout as unknown as typeof setTimeout
+    globalThis.clearTimeout = patchedClearTimeout as unknown as typeof clearTimeout
+    return {
+        armed,
+        released,
+        restore() {
+            globalThis.setTimeout = originalSetTimeout
+            globalThis.clearTimeout = originalClearTimeout
+        },
+    }
+}
+
+/** A fetcher whose response headers arrive but whose body never does. */
+function stallingBodyFetcher(init?: { readonly ok?: boolean; readonly status?: number }) {
+    return (_input: string | URL | Request, requestInit?: RequestInit) =>
+        Promise.resolve({
+            ok: init?.ok ?? true,
+            status: init?.status ?? 200,
+            headers: headersWith([]),
+            json: () =>
+                new Promise((_resolve, reject) => {
+                    const fail = () => {
+                        const error = new Error('aborted')
+                        error.name = 'AbortError'
+                        reject(error)
+                    }
+                    if (requestInit?.signal?.aborted) {
+                        fail()
+                        return
+                    }
+                    requestInit?.signal?.addEventListener?.('abort', fail)
+                }),
+        } as unknown as Response)
 }
 
 describe('extractSessionCookie', () => {
@@ -243,6 +308,31 @@ describe('checkServer', () => {
             reason: 'not_postdot',
         })
     })
+    it('reports a stalled version body as a timeout, not as another service', async () => {
+        const deadlines = watchRequestDeadlines({ fireAtOnce: true })
+        try {
+            await expect(
+                checkServer('https://example.com', stallingBodyFetcher())
+            ).resolves.toEqual({ ok: false, reason: 'timeout' })
+        } finally {
+            deadlines.restore()
+        }
+    })
+    it('releases its deadline on every answer that never reads the body', async () => {
+        const deadlines = watchRequestDeadlines()
+        try {
+            const other = async () => new Response('nope', { status: 404 })
+            await checkServer('https://example.com', other)
+            await checkServer(
+                'https://example.com',
+                async () => new Response(JSON.stringify({ version: '0.4.0' }), { status: 200 })
+            )
+            expect(deadlines.armed.length).toBeGreaterThan(0)
+            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
+        } finally {
+            deadlines.restore()
+        }
+    })
 })
 
 describe('signInWithEmail', () => {
@@ -282,6 +372,21 @@ describe('signInWithEmail', () => {
             signInWithEmail('https://example.com', 'owner@example.com', 'wrong', fetcher)
         ).rejects.toMatchObject({ status: 401 })
     })
+    it('keeps a stalled session body a timeout instead of a broken answer', async () => {
+        const deadlines = watchRequestDeadlines({ fireAtOnce: true })
+        try {
+            await expect(
+                signInWithEmail(
+                    'https://example.com',
+                    'owner@example.com',
+                    'password-123',
+                    stallingBodyFetcher()
+                )
+            ).rejects.toMatchObject({ code: 'timeout' })
+        } finally {
+            deadlines.restore()
+        }
+    })
 })
 
 describe('validateApiKey', () => {
@@ -306,6 +411,72 @@ describe('validateApiKey', () => {
         await expect(validateApiKey('https://example.com', 'key-1', fetcher)).resolves.toBe(
             'unreachable'
         )
+    })
+    it('releases the body deadline it never reads, so no timer outlives the call', async () => {
+        const deadlines = watchRequestDeadlines()
+        try {
+            await validateApiKey('https://example.com', 'key-1', async () => {
+                return new Response('{}', { status: 200 })
+            })
+            await validateApiKey('https://example.com', 'old', async () => {
+                return new Response('{}', { status: 401 })
+            })
+            expect(deadlines.armed.length).toBe(2)
+            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
+        } finally {
+            deadlines.restore()
+        }
+    })
+})
+
+describe('signOut', () => {
+    it('releases the body deadline it never reads, so no timer outlives the call', async () => {
+        const deadlines = watchRequestDeadlines()
+        try {
+            await signOut('https://example.com', { kind: 'apiKey', token: 'key-1' }, async () => {
+                return new Response(null, { status: 204 })
+            })
+            expect(deadlines.armed.length).toBe(1)
+            for (const id of deadlines.armed) expect(deadlines.released).toContain(id)
+        } finally {
+            deadlines.restore()
+        }
+    })
+    it('swallows the failure: the caller drops the credential either way', async () => {
+        const fetcher = async () => {
+            throw new TypeError('Network request failed')
+        }
+        await expect(
+            signOut('https://example.com', { kind: 'cookie', cookie: 'a=b' }, fetcher)
+        ).resolves.toBeUndefined()
+    })
+})
+
+describe('withUploadTimeout', () => {
+    it('reports the timeout when the uploader cannot answer in time', async () => {
+        const stuck = new Promise<never>(() => undefined)
+        const failure = await withUploadTimeout(stuck, 5).catch((caught: unknown) => caught)
+        expect(isTimeoutError(failure)).toBe(true)
+    })
+    it('absorbs an upload that rejects after the deadline already won', async () => {
+        const rejections: unknown[] = []
+        const onRejection = (reason: unknown) => rejections.push(reason)
+        process.on('unhandledRejection', onRejection)
+        try {
+            let failUpload: ((error: unknown) => void) | null = null
+            const upload = new Promise<never>((_resolve, reject) => {
+                failUpload = reject
+            })
+            const failure = await withUploadTimeout(upload, 5).catch((caught: unknown) => caught)
+            expect(isTimeoutError(failure)).toBe(true)
+            // The native uploader cannot be aborted, so it settles after the race.
+            const lateFail = failUpload as ((error: unknown) => void) | null
+            lateFail?.(new Error('native upload failed after the deadline'))
+            await new Promise(resolve => setTimeout(resolve, 20))
+            expect(rejections).toEqual([])
+        } finally {
+            process.off('unhandledRejection', onRejection)
+        }
     })
 })
 

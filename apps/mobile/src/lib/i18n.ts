@@ -235,6 +235,8 @@ const en = {
     media_file_too_large: 'This photo is larger than the server allows.',
     media_file_type_not_allowed: 'This file type is not accepted by the server.',
     media_upload_failed: 'The media could not be uploaded. Try again.',
+    media_metadata_unstrippable:
+        'This photo carries metadata that could not be removed. Choose another copy.',
     media_open_settings: 'Open device settings',
     media_pick_failed: 'The photo library could not be opened. Try again.',
     media_permission_denied_settings:
@@ -458,6 +460,8 @@ const fr: Catalog = {
     media_file_too_large: 'Cette photo dépasse la taille autorisée par le serveur.',
     media_file_type_not_allowed: 'Ce type de fichier n’est pas accepté par le serveur.',
     media_upload_failed: 'Le média n’a pas pu être envoyé. Réessayez.',
+    media_metadata_unstrippable:
+        'Cette photo contient des métadonnées qui n’ont pas pu être retirées. Choisissez une autre copie.',
     media_open_settings: 'Ouvrir les réglages de l’appareil',
     media_pick_failed: 'La photothèque n’a pas pu être ouverte. Réessayez.',
     media_permission_denied_settings:
@@ -683,6 +687,8 @@ const de: Catalog = {
     media_file_too_large: 'Dieses Foto ist größer als der Server erlaubt.',
     media_file_type_not_allowed: 'Dieser Dateityp wird vom Server nicht akzeptiert.',
     media_upload_failed: 'Das Medium konnte nicht hochgeladen werden. Versuchen Sie es erneut.',
+    media_metadata_unstrippable:
+        'Dieses Foto enthält Metadaten, die nicht entfernt werden konnten. Wählen Sie eine andere Kopie.',
     media_open_settings: 'Geräteeinstellungen öffnen',
     media_pick_failed: 'Die Fotobibliothek konnte nicht geöffnet werden. Versuchen Sie es erneut.',
     media_permission_denied_settings:
@@ -909,6 +915,8 @@ const es: Catalog = {
     media_file_too_large: 'Esta foto es más grande de lo que permite el servidor.',
     media_file_type_not_allowed: 'El servidor no acepta este tipo de archivo.',
     media_upload_failed: 'No se pudo subir el medio. Inténtalo de nuevo.',
+    media_metadata_unstrippable:
+        'Esta foto contiene metadatos que no se han podido quitar. Elige otra copia.',
     media_open_settings: 'Abrir los ajustes del dispositivo',
     media_pick_failed: 'No se pudo abrir la fototeca. Inténtalo de nuevo.',
     media_permission_denied_settings:
@@ -1129,6 +1137,8 @@ const it: Catalog = {
     media_file_too_large: 'Questa foto è più grande del limite del server.',
     media_file_type_not_allowed: 'Il server non accetta questo tipo di file.',
     media_upload_failed: 'Non è stato possibile caricare il media. Riprova.',
+    media_metadata_unstrippable:
+        'Questa foto contiene metadati che non è stato possibile rimuovere. Scegli un’altra copia.',
     media_open_settings: 'Apri le impostazioni del dispositivo',
     media_pick_failed: 'Non è stato possibile aprire la libreria foto. Riprova.',
     media_permission_denied_settings:
@@ -1350,6 +1360,8 @@ const pt: Catalog = {
     media_file_too_large: 'Esta foto é maior do que o servidor permite.',
     media_file_type_not_allowed: 'O servidor não aceita este tipo de arquivo.',
     media_upload_failed: 'Não foi possível enviar a mídia. Tente de novo.',
+    media_metadata_unstrippable:
+        'Esta foto contém metadados que não puderam ser removidos. Escolha outra cópia.',
     media_open_settings: 'Abrir as configurações do dispositivo',
     media_pick_failed: 'Não foi possível abrir a biblioteca de fotos. Tente de novo.',
     media_permission_denied_settings:
@@ -1572,6 +1584,8 @@ const ptPt: Catalog = {
     media_file_too_large: 'Esta fotografia é maior do que o servidor permite.',
     media_file_type_not_allowed: 'O servidor não aceita este tipo de ficheiro.',
     media_upload_failed: 'Não foi possível carregar a multimédia. Tente novamente.',
+    media_metadata_unstrippable:
+        'Esta foto contém metadados que não foi possível remover. Escolha outra cópia.',
     media_open_settings: 'Abrir definições do dispositivo',
     media_pick_failed: 'Não foi possível abrir a fototeca. Tente novamente.',
     media_permission_denied_settings:
@@ -1792,6 +1806,8 @@ const nl: Catalog = {
     media_file_too_large: 'Deze foto is groter dan de server toelaat.',
     media_file_type_not_allowed: 'Dit bestandstype wordt door de server niet geaccepteerd.',
     media_upload_failed: 'De media kon niet worden geüpload. Probeer het opnieuw.',
+    media_metadata_unstrippable:
+        'Deze foto bevat metadata die niet verwijderd konden worden. Kies een andere kopie.',
     media_open_settings: 'Apparaatinellingen openen',
     media_pick_failed: 'De fotobibliotheek kon niet worden geopend. Probeer het opnieuw.',
     media_permission_denied_settings:
@@ -2013,6 +2029,8 @@ const pl: Catalog = {
     media_file_too_large: 'To zdjęcie jest większe, niż pozwala serwer.',
     media_file_type_not_allowed: 'Serwer nie akceptuje tego typu pliku.',
     media_upload_failed: 'Nie udało się przesłać mediów. Spróbuj ponownie.',
+    media_metadata_unstrippable:
+        'To zdjęcie zawiera metadane, których nie udało się usunąć. Wybierz inną kopię.',
     media_open_settings: 'Otwórz ustawienia urządzenia',
     media_pick_failed: 'Nie udało się otworzyć biblioteki zdjęć. Spróbuj ponownie.',
     media_permission_denied_settings:
@@ -2235,6 +2253,8 @@ const ja: Catalog = {
     media_file_too_large: 'この写真はサーバーが許可するサイズを超えています。',
     media_file_type_not_allowed: 'サーバーはこの種類のファイルを受け付けません。',
     media_upload_failed: 'メディアをアップロードできませんでした。もう一度お試しください。',
+    media_metadata_unstrippable:
+        'この写真には削除できないメタデータが含まれています。別のコピーを選択してください。',
     media_open_settings: 'デバイスの設定を開く',
     media_pick_failed: '写真ライブラリを開けませんでした。もう一度お試しください。',
     media_permission_denied_settings:
@@ -2446,6 +2466,7 @@ const zh: Catalog = {
     media_file_too_large: '这张照片超过服务器允许的大小。',
     media_file_type_not_allowed: '服务器不接受此文件类型。',
     media_upload_failed: '无法上传媒体。请重试。',
+    media_metadata_unstrippable: '这张照片含有无法移除的元数据。请选择另一份副本。',
     media_open_settings: '打开设备设置',
     media_pick_failed: '无法打开照片图库。请重试。',
     media_permission_denied_settings:
@@ -2662,6 +2683,8 @@ const ko: Catalog = {
     media_file_too_large: '이 사진은 서버가 허용하는 크기보다 큽니다.',
     media_file_type_not_allowed: '서버가 이 파일 형식을 허용하지 않습니다.',
     media_upload_failed: '미디어를 업로드하지 못했습니다. 다시 시도하세요.',
+    media_metadata_unstrippable:
+        '이 사진에는 제거할 수 없는 메타데이터가 있습니다. 다른 사본을 선택하세요.',
     media_open_settings: '기기 설정 열기',
     media_pick_failed: '사진 보관함을 열지 못했습니다. 다시 시도하세요.',
     media_permission_denied_settings:
@@ -2880,6 +2903,8 @@ const id: Catalog = {
     media_file_too_large: 'Foto ini lebih besar dari yang diizinkan server.',
     media_file_type_not_allowed: 'Jenis file ini tidak diterima server.',
     media_upload_failed: 'Media tidak dapat diunggah. Coba lagi.',
+    media_metadata_unstrippable:
+        'Foto ini memuat metadata yang tidak dapat dihapus. Pilih salinan lain.',
     media_open_settings: 'Buka pengaturan perangkat',
     media_pick_failed: 'Galeri foto tidak dapat dibuka. Coba lagi.',
     media_permission_denied_settings:
@@ -3099,6 +3124,8 @@ const ru: Catalog = {
     media_file_too_large: 'Это фото больше, чем допускает сервер.',
     media_file_type_not_allowed: 'Сервер не принимает этот тип файла.',
     media_upload_failed: 'Не удалось загрузить медиа. Попробуйте снова.',
+    media_metadata_unstrippable:
+        'В этом фото есть метаданные, которые не удалось удалить. Выберите другую копию.',
     media_open_settings: 'Открыть настройки устройства',
     media_pick_failed: 'Не удалось открыть медиатеку. Попробуйте снова.',
     media_permission_denied_settings:
@@ -3319,6 +3346,8 @@ const tr: Catalog = {
     media_file_too_large: 'Bu fotoğraf sunucunun izin verdiğinden büyük.',
     media_file_type_not_allowed: 'Sunucu bu dosya türünü kabul etmiyor.',
     media_upload_failed: 'Medya yüklenemedi. Tekrar deneyin.',
+    media_metadata_unstrippable:
+        'Bu fotoğraf kaldırılamayan üst veriler içeriyor. Başka bir kopya seçin.',
     media_open_settings: 'Cihaz ayarlarını aç',
     media_pick_failed: 'Fotoğraf kitaplığı açılamadı. Tekrar deneyin.',
     media_permission_denied_settings:
@@ -3539,6 +3568,7 @@ const vi: Catalog = {
     media_file_too_large: 'Ảnh này lớn hơn mức máy chủ cho phép.',
     media_file_type_not_allowed: 'Máy chủ không chấp nhận loại tệp này.',
     media_upload_failed: 'Không tải phương tiện lên được. Hãy thử lại.',
+    media_metadata_unstrippable: 'Ảnh này chứa siêu dữ liệu không thể xóa. Hãy chọn bản sao khác.',
     media_open_settings: 'Mở cài đặt thiết bị',
     media_pick_failed: 'Không mở được thư viện ảnh. Hãy thử lại.',
     media_permission_denied_settings:
@@ -3750,6 +3780,7 @@ const th: Catalog = {
     media_file_too_large: 'รูปภาพนี้ใหญ่เกินที่เซิร์ฟเวอร์อนุญาต',
     media_file_type_not_allowed: 'เซิร์ฟเวอร์ไม่รับชนิดไฟล์นี้',
     media_upload_failed: 'อัปโหลดสื่อไม่ได้ ลองอีกครั้ง',
+    media_metadata_unstrippable: 'ภาพนี้มีข้อมูลเมตาที่ลบออกไม่ได้ เลือกสำเนาอื่น',
     media_open_settings: 'เปิดการตั้งค่าอุปกรณ์',
     media_pick_failed: 'เปิดคลังภาพไม่ได้ ลองอีกครั้ง',
     media_permission_denied_settings: 'การเข้าถึงคลังภาพถูกปิดอยู่ เปิดในการตั้งค่าอุปกรณ์เพื่อเพิ่มรูปภาพหรือวิดีโอ',
@@ -3962,6 +3993,7 @@ const hi: Catalog = {
     media_file_too_large: 'यह फ़ोटो सर्वर की अनुमति से बड़ी है।',
     media_file_type_not_allowed: 'सर्वर यह फ़ाइल प्रकार स्वीकार नहीं करता।',
     media_upload_failed: 'मीडिया अपलोड नहीं हो सका। फिर कोशिश करें।',
+    media_metadata_unstrippable: 'इस फ़ोटो में ऐसा मेटाडेटा है जो हटाया नहीं जा सका। कोई दूसरी प्रति चुनें।',
     media_open_settings: 'डिवाइस सेटिंग्स खोलें',
     media_pick_failed: 'फ़ोटो लाइब्रेरी नहीं खुल सकी। फिर कोशिश करें।',
     media_permission_denied_settings:
@@ -4177,6 +4209,7 @@ const ar: Catalog = {
     media_file_too_large: 'هذه الصورة أكبر مما يسمح به الخادم.',
     media_file_type_not_allowed: 'لا يقبل الخادم هذا النوع من الملفات.',
     media_upload_failed: 'تعذر رفع الوسائط. حاول مرة أخرى.',
+    media_metadata_unstrippable: 'تحتوي هذه الصورة على بيانات وصفية تعذرت إزالتها. اختر نسخة أخرى.',
     media_open_settings: 'فتح إعدادات الجهاز',
     media_pick_failed: 'تعذر فتح مكتبة الصور. حاول مرة أخرى.',
     media_permission_denied_settings:
@@ -4396,6 +4429,7 @@ const fa: Catalog = {
     media_file_too_large: 'این عکس بزرگ‌تر از حد مجاز سرور است.',
     media_file_type_not_allowed: 'سرور این نوع فایل را نمی‌پذیرد.',
     media_upload_failed: 'رسانه بارگذاری نشد. دوباره تلاش کنید.',
+    media_metadata_unstrippable: 'این عکس فراداده‌ای دارد که حذف نشد. نسخه دیگری انتخاب کنید.',
     media_open_settings: 'باز کردن تنظیمات دستگاه',
     media_pick_failed: 'کتابخانه عکس باز نشد. دوباره تلاش کنید.',
     media_permission_denied_settings:
@@ -4613,6 +4647,8 @@ const ur: Catalog = {
     media_file_too_large: 'یہ تصویر سرور کی اجازت سے بڑی ہے۔',
     media_file_type_not_allowed: 'سرور اس فائل قسم کو قبول نہیں کرتا۔',
     media_upload_failed: 'میڈیا اپ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
+    media_metadata_unstrippable:
+        'اس تصویر میں میٹا ڈیٹا ہے جو ہٹایا نہیں جا سکا۔ کوئی دوسری نقل منتخب کریں۔',
     media_open_settings: 'ڈیوائس ترتیبات کھولیں',
     media_pick_failed: 'فوٹو لائبریری نہیں کھل سکی۔ دوبارہ کوشش کریں۔',
     media_permission_denied_settings:

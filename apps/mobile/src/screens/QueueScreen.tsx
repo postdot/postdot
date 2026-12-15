@@ -327,7 +327,7 @@ export function QueueScreen() {
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
+                        contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
                         {filterOrder.map(value => (
                             <FilterChip
                                 key={value}

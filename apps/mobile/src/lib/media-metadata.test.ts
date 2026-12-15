@@ -59,6 +59,18 @@ function exifPayload(orientation: number | null): Uint8Array {
     ])
 }
 
+/** Big-endian EXIF whose IFD0 pointer the caller chooses, to test bad offsets. */
+function exifWithDirectoryPointer(pointer: readonly number[]): Uint8Array {
+    return bytesOf([
+        'Exif\u0000\u0000',
+        [0x4d, 0x4d, 0x00, 0x2a],
+        pointer,
+        // One orientation entry, read only when the pointer lands in the segment.
+        [0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00],
+        [0x00, 0x00, 0x00, 0x00],
+    ])
+}
+
 function contains(bytes: Uint8Array, text: string): boolean {
     const first = text.charCodeAt(0)
     for (let start = 0; start <= bytes.byteLength - text.length; start += 1) {
@@ -168,6 +180,53 @@ describe('stripImageMetadataBytes on a JPEG', () => {
         const stripped = stripImageMetadataBytes(truncated, 'jpeg')
         expect(stripped.changed).toBe(false)
     })
+
+    it('drops the Extended XMP segment a large payload is split into', () => {
+        const input = jpegOf([
+            { marker: 0xe0, payload: JFIF },
+            {
+                marker: 0xe1,
+                payload: bytesOf([
+                    'http://ns.adobe.com/xmp/extension/\u0000',
+                    'D8A1F4B0C29E4A7F8B3C6D02E5A91F47',
+                    GPS_TEXT,
+                ]),
+            },
+            { marker: 0xdb, payload: DQT },
+            { marker: 0xc0, payload: SOF0 },
+        ])
+        const stripped = stripImageMetadataBytes(input, 'jpeg')
+        expect(stripped.changed).toBe(true)
+        expect(contains(stripped.bytes, 'ns.adobe.com/xmp/extension')).toBe(false)
+        expect(contains(stripped.bytes, GPS_TEXT)).toBe(false)
+        expect(contains(stripped.bytes, 'JFIF')).toBe(true)
+        // A broken file still carrying the signature is refused, not uploaded.
+        expect(() => stripImageMetadataBytes(input.subarray(0, 60), 'jpeg')).toThrow()
+    })
+
+    it('reads an EXIF directory only when its pointer lands inside the segment', () => {
+        const kept = stripImageMetadataBytes(
+            jpegOf([{ marker: 0xe1, payload: exifWithDirectoryPointer([0x00, 0x00, 0x00, 0x08]) }]),
+            'jpeg'
+        )
+        expect(indexOfBytes(kept.bytes, [0xff, 0xe1, 0x00, 0x22])).toBeGreaterThan(0)
+
+        // 0xfffffff8 is -8 as a signed offset, so the directory would land in
+        // the bytes before the TIFF header and read a length field as a count.
+        for (const pointer of [
+            [0xff, 0xff, 0xff, 0xf8],
+            [0x00, 0x00, 0x00, 0x02],
+        ]) {
+            const stripped = stripImageMetadataBytes(
+                jpegOf([{ marker: 0xe1, payload: exifWithDirectoryPointer(pointer) }]),
+                'jpeg'
+            )
+            expect(stripped.changed).toBe(true)
+            expect(contains(stripped.bytes, 'Exif')).toBe(false)
+            // No orientation was read, so no minimal EXIF block was written.
+            expect(indexOfBytes(stripped.bytes, [0xff, 0xe1, 0x00, 0x22])).toBe(-1)
+        }
+    })
 })
 
 function pngChunk(type: string, data: readonly number[]): number[] {
@@ -236,6 +295,19 @@ describe('stripImageMetadataBytes on a PNG', () => {
         expect(stripped.changed).toBe(false)
         expect(stripped.bytes).toBe(truncated)
     })
+
+    it('refuses a chunk length that only reads negative as a signed integer', () => {
+        // 0xfffffff4 is -12 in a signed int32, which puts `end` before `offset`
+        // and leaves the walker on the same chunk forever. Read unsigned, the
+        // chunk runs past the end of the file and the strip stops.
+        const crafted = pngOf([
+            [0xff, 0xff, 0xff, 0xf4, 0x7a, 0x7a, 0x7a, 0x7a],
+            [1, 2, 3, 4, 5, 6, 7, 8],
+        ])
+        const stripped = stripImageMetadataBytes(crafted, 'png')
+        expect(stripped.changed).toBe(false)
+        expect(stripped.bytes).toBe(crafted)
+    })
 })
 
 function webpChunk(fourcc: string, data: readonly number[]): number[] {
@@ -301,6 +373,18 @@ describe('stripImageMetadataBytes on a WebP', () => {
         const stripped = stripImageMetadataBytes(clean, 'webp')
         expect(stripped.changed).toBe(false)
         expect(stripped.bytes).toBe(clean)
+    })
+
+    it('refuses a chunk size that only reads negative as a signed integer', () => {
+        // 0xfffffff8 is -8 in a signed int32: `end` would equal `offset` and the
+        // walker would never advance. Unsigned, the chunk overruns the file.
+        const crafted = webpOf([
+            [0x7a, 0x7a, 0x7a, 0x7a, 0xf8, 0xff, 0xff, 0xff],
+            [1, 2, 3, 4],
+        ])
+        const stripped = stripImageMetadataBytes(crafted, 'webp')
+        expect(stripped.changed).toBe(false)
+        expect(stripped.bytes).toBe(crafted)
     })
 })
 

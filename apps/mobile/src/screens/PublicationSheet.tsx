@@ -181,20 +181,23 @@ export function PublicationSheet({
      * then refresh the list behind it. A list refresh that fails is named
      * inside the sheet, where the person can see it past the modal.
      */
-    const refreshAfterAction = useCallback(async (): Promise<void> => {
-        // This action changed the project's publications, so every cached list
-        // that reads them is stale: the queue, the calendar and the badge.
-        if (projectId !== null) invalidateProjectQueries(projectId)
-        await loadEditor(false)
-        let refreshed = false
-        try {
-            refreshed = await onChanged()
-        } catch {
-            refreshed = false
-        }
-        setListRefreshFailed(!refreshed)
-        if (!refreshed) announce('pub_list_refresh_failed')
-    }, [loadEditor, onChanged, announce, projectId])
+    const refreshAfterAction = useCallback(
+        async (reloadEditor = true): Promise<void> => {
+            // This action changed the project's publications, so every cached list
+            // that reads them is stale: the queue, the calendar and the badge.
+            if (projectId !== null) invalidateProjectQueries(projectId)
+            if (reloadEditor) await loadEditor(false)
+            let refreshed = false
+            try {
+                refreshed = await onChanged()
+            } catch {
+                refreshed = false
+            }
+            setListRefreshFailed(!refreshed)
+            if (!refreshed) announce('pub_list_refresh_failed')
+        },
+        [loadEditor, onChanged, announce, projectId]
+    )
 
     const text = useMemo(() => (editor === null ? null : channelVersionText(editor)), [editor])
     const textBlocks = useMemo(() => (text === null ? [] : channelTextBlocks(text)), [text])
@@ -251,7 +254,15 @@ export function PublicationSheet({
         kind: ActionKind,
         action: () => Promise<unknown>,
         successKey: MessageKey,
-        afterSuccess?: () => Promise<void> | void
+        options: {
+            readonly afterSuccess?: () => Promise<void> | void
+            /**
+             * A cancel closes the sheet, so reloading the editor snapshot it is
+             * about to unmount throws the read away. False keeps the cache
+             * invalidation and the list refresh without that wasted round trip.
+             */
+            readonly reloadEditor?: boolean
+        } = {}
     ): Promise<boolean> {
         if (!beginAction(kind)) return false
         try {
@@ -259,8 +270,8 @@ export function PublicationSheet({
             notifySuccess()
             setNotice(successKey)
             announce(successKey)
-            await refreshAfterAction()
-            if (afterSuccess !== undefined) await afterSuccess()
+            await refreshAfterAction(options.reloadEditor ?? true)
+            if (options.afterSuccess !== undefined) await options.afterSuccess()
             return true
         } catch (caught) {
             failWith(caught)
@@ -378,6 +389,7 @@ export function PublicationSheet({
             setCadence(null)
             setNotice('pub_rescheduled')
             announce('pub_rescheduled')
+            setRescheduleOpen(false)
             await refreshAfterAction()
         } catch (caught) {
             if (isCadenceConflict(caught)) {
@@ -395,7 +407,7 @@ export function PublicationSheet({
             'cancel',
             () => cancelPublication(client!, projectId!, item.id),
             'pub_cancelled',
-            onClose
+            { afterSuccess: onClose, reloadEditor: false }
         )
     }
 
@@ -645,7 +657,7 @@ export function PublicationSheet({
                                 <ScrollView
                                     horizontal
                                     showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
+                                    contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
                                     {mediaIds.map((assetId, index) => (
                                         <MediaThumbnail
                                             key={assetId}
@@ -806,7 +818,6 @@ export function PublicationSheet({
                                         size={20}
                                     />
                                 }
-                                selected={rescheduleOpen}
                                 onPress={
                                     busy === null
                                         ? () => {
@@ -820,7 +831,9 @@ export function PublicationSheet({
                                 }
                             />
                         ) : null}
-                        {flags.canUndoPublish ? (
+                        {/* One way back, not two: while the notice under the
+                            status carries the inline Undo, this row steps aside. */}
+                        {flags.canUndoPublish && !undoOffered ? (
                             <SettingsRow
                                 label={t('pub_undo_publish')}
                                 icon={

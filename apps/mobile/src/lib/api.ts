@@ -177,6 +177,40 @@ type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Re
 const BODY_READERS = ['arrayBuffer', 'blob', 'bytes', 'json', 'text'] as const
 
 /**
+ * How each response releases its own deadline. A WeakMap keeps the hook off the
+ * response object itself, so a frozen response still gets one.
+ */
+const bodyDeadlineReleases = new WeakMap<Response, () => void>()
+
+/**
+ * Drop the deadline on a response whose body this call does not read.
+ *
+ * `fetchWithTimeout` keeps its timer armed until a body reader settles it,
+ * because a response that sends headers and then stalls would otherwise hang
+ * the caller forever. A call that answers from the status line or the headers
+ * never reads, so it has to release the deadline itself; otherwise the timer
+ * handle and its abort controller stay alive for the rest of the budget.
+ */
+export function releaseBodyDeadline(response: Response | null | undefined): void {
+    if (response === null || response === undefined) return
+    bodyDeadlineReleases.get(response)?.()
+}
+
+/**
+ * Read a body as JSON, keeping a body-read timeout separate from a body that is
+ * simply not JSON. Swallowing both into `null` reports a slow server as a wrong
+ * address or a broken response.
+ */
+async function readJsonBody(response: Response): Promise<unknown> {
+    try {
+        return await response.json()
+    } catch (error) {
+        if (isTimeoutError(error)) throw error
+        return null
+    }
+}
+
+/**
  * Keep the deadline armed while the caller reads the body.
  *
  * `fetch` resolves when the response headers arrive, not when the body lands.
@@ -192,6 +226,7 @@ function withBodyDeadline(
     settle: () => void
 ): Response {
     let wrapped = 0
+    bodyDeadlineReleases.set(response, settle)
     for (const reader of BODY_READERS) {
         const original = (response as unknown as Record<string, unknown>)[reader]
         if (typeof original !== 'function') continue
@@ -339,11 +374,19 @@ function parseCadenceWarnings(value: unknown): readonly CadenceWarning[] {
     return warnings
 }
 
-async function withUploadTimeout<T>(pending: Promise<T>, timeoutMs: number): Promise<T> {
+/**
+ * Bound how long the person waits on an upload. Exported with its budget so the
+ * late-rejection path can be proven without waiting for the production one.
+ */
+export async function withUploadTimeout<T>(pending: Promise<T>, timeoutMs: number): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => reject(new MobileApiError(0, 'timeout', '')), timeoutMs)
     })
+    // The native uploader cannot be aborted, so it can settle after the race is
+    // already lost. Nothing awaits it then, and an unhandled rejection would
+    // come out of a failure the caller already reported.
+    void pending.catch(() => undefined)
     try {
         return await Promise.race([pending, timeout])
     } finally {
@@ -411,9 +454,15 @@ export async function checkServer(
             reason: kind === 'tls' ? 'tls' : kind === 'timeout' ? 'timeout' : 'unreachable',
         }
     }
-    if (!response.ok) return { ok: false, reason: 'not_postdot' }
+    if (!response.ok) {
+        releaseBodyDeadline(response)
+        return { ok: false, reason: 'not_postdot' }
+    }
     try {
-        const body = (await response.json()) as { version?: unknown; revision?: unknown }
+        const body = ((await readJsonBody(response)) ?? {}) as {
+            version?: unknown
+            revision?: unknown
+        }
         if (typeof body.version !== 'string' && body.version !== null) {
             return { ok: false, reason: 'not_postdot' }
         }
@@ -422,8 +471,10 @@ export async function checkServer(
             version: typeof body.version === 'string' ? body.version : null,
             revision: typeof body.revision === 'string' ? body.revision : null,
         }
-    } catch {
-        return { ok: false, reason: 'not_postdot' }
+    } catch (caught) {
+        // A body that stalled under the deadline is a slow server, not a
+        // different service answering on that address.
+        return { ok: false, reason: isTimeoutError(caught) ? 'timeout' : 'not_postdot' }
     }
 }
 
@@ -484,7 +535,7 @@ export async function signInWithEmail(
     if (!response.ok) {
         throw parseApiError(response.status, await response.json().catch(() => null))
     }
-    const body = (await response.json().catch(() => null)) as {
+    const body = (await readJsonBody(response)) as {
         user?: { email?: unknown }
     } | null
     const cookie = extractSessionCookie(response.headers)
@@ -512,8 +563,11 @@ export async function fetchSessionUser(
             },
             REQUEST_TIMEOUT_MS
         )
-        if (!response.ok) return null
-        const body = (await response.json().catch(() => null)) as {
+        if (!response.ok) {
+            releaseBodyDeadline(response)
+            return null
+        }
+        const body = (await readJsonBody(response)) as {
             user?: { email?: unknown }
         } | null
         return typeof body?.user?.email === 'string' ? { email: body.user.email } : null
@@ -547,8 +601,12 @@ export async function validateApiKey(
             },
             REQUEST_TIMEOUT_MS
         )
+        // Every answer here comes from the status line, so nothing ever reads
+        // the body and settles the deadline.
+        const rejected = response.status === 401 || response.status === 403
+        releaseBodyDeadline(response)
         if (response.ok) return 'ok'
-        return response.status === 401 || response.status === 403 ? 'rejected' : 'unreachable'
+        return rejected ? 'rejected' : 'unreachable'
     } catch {
         return 'unreachable'
     }
@@ -560,7 +618,7 @@ export async function signOut(
     fetcher: Fetcher = fetch
 ): Promise<void> {
     try {
-        await fetchWithTimeout(
+        const response = await fetchWithTimeout(
             fetcher,
             `${serverUrl}/api/auth/sign-out`,
             {
@@ -572,6 +630,9 @@ export async function signOut(
             },
             REQUEST_TIMEOUT_MS
         )
+        // Signing out has no use for the answer, so this is the one path that
+        // would leave the deadline armed for its whole budget.
+        releaseBodyDeadline(response)
     } catch {
         // The local credential is dropped either way by the caller.
     }
