@@ -423,9 +423,16 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/media$/)
     await expect(page.getByRole('heading', { name: 'Media', exact: true })).toBeVisible()
     await expect(page.locator('[data-media-dropzone="true"]')).toBeVisible()
-    const libraryLoading = page.getByRole('status', { name: 'Loading media…', exact: true })
+    const libraryLoading = page.locator('[data-media-library-loading="true"]')
     await expect(libraryLoading).toBeVisible()
-    await expect(libraryLoading).toHaveText('')
+    await expect(libraryLoading).toHaveAttribute('aria-busy', 'true')
+    // The region announces the read once, and the label is spoken rather than painted:
+    // the announcement is the only text, and it sits off-canvas.
+    const libraryAnnouncement = page
+        .locator('main [role="status"]')
+        .filter({ hasText: 'Loading media…' })
+    await expect(libraryAnnouncement).toHaveCount(1)
+    await expect(libraryAnnouncement).toHaveCSS('position', 'absolute')
     await expect(libraryLoading.locator('[data-slot="skeleton"]')).toHaveCount(18)
     await captureEvidencePath(page, {
         path: '/tmp/postdot-media-library-loading.png',

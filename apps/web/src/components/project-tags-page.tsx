@@ -9,7 +9,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
-import { Skeleton } from '@postdot/ui/components/skeleton'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
@@ -133,12 +133,27 @@ export function ProjectTagsPage() {
                     ) : null}
 
                     {catalogQuery.isPending ? (
-                        <div aria-busy="true" className="mt-8 space-y-3" role="status">
-                            <span className="sr-only">{m.common_loading()}</span>
-                            <Skeleton className="h-12 rounded-md bg-surface-control motion-reduce:animate-none" />
-                            <Skeleton className="h-12 rounded-md bg-surface-control motion-reduce:animate-none" />
-                            <Skeleton className="h-12 rounded-md bg-surface-control motion-reduce:animate-none" />
-                        </div>
+                        <SkeletonRegion
+                            className="mt-8"
+                            data-project-tags-loading="true"
+                            label={m.common_loading()}>
+                            <div
+                                aria-hidden="true"
+                                data-loading-panel="true"
+                                className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised">
+                                {[0, 1, 2].map(index => (
+                                    <div
+                                        key={index}
+                                        data-loading-row="true"
+                                        className="flex min-h-12 min-w-0 items-center gap-3 px-4 py-3">
+                                        <div className="min-w-0 flex-1">
+                                            <Skeleton className="h-3.5 w-32" />
+                                        </div>
+                                        <Skeleton className="size-7 shrink-0" />
+                                    </div>
+                                ))}
+                            </div>
+                        </SkeletonRegion>
                     ) : !loaded && catalogQuery.isError ? (
                         <QueryErrorState
                             className="mt-8"

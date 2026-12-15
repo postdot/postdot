@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
@@ -254,18 +255,50 @@ export function SettingsLinkRow({
     )
 }
 
-/** Shared loading line for settings pages and sections; relies on parent stack spacing. */
+/**
+ * Placeholder for a settings card while its read is in flight (audit S19).
+ *
+ * It reproduces the shape that replaces it: a raised panel of rows of about
+ * 56 px, a label and its description on the left, the control on the right. A
+ * settings card holds rows with and without a description, so the row sits
+ * inside that band rather than matching one card exactly, and two rows is what
+ * a card of this kind usually holds: overstating it makes the page shrink when
+ * the values land, which moves whichever section a deep link or the settings
+ * search scrolled to.
+ * `inCard` renders only the rows, for a caller that already paints the panel.
+ */
 export function SettingsLoadingState({
     inCard = false,
     label,
+    rows = 2,
 }: {
     readonly inCard?: boolean
     readonly label: string
+    readonly rows?: number
 }) {
+    const rowsMarkup = (
+        <div aria-hidden="true" data-loading-panel="true" className="divide-y divide-border/60">
+            {Array.from({ length: rows }, (_, index) => (
+                <div
+                    key={index}
+                    data-loading-row="true"
+                    className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+                    <div className="min-w-0 space-y-1.5">
+                        <Skeleton className="h-4 w-40" />
+                        <Skeleton className="h-3.5 w-56" />
+                    </div>
+                    <Skeleton className="h-8 w-20 shrink-0" />
+                </div>
+            ))}
+        </div>
+    )
+
     return (
-        <p className={cn('text-sm text-muted-foreground', inCard && 'px-4 py-3')} role="status">
-            {label}
-        </p>
+        <SkeletonRegion
+            label={label}
+            {...(inCard ? {} : { className: 'overflow-hidden rounded-lg bg-surface-raised py-1' })}>
+            {rowsMarkup}
+        </SkeletonRegion>
     )
 }
 
