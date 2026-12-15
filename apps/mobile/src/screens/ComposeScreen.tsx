@@ -853,7 +853,10 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                             />
                         ) : null}
                         {error === null && loadError !== null ? (
-                            <ErrorBanner message={loadError} />
+                            <ErrorBanner
+                                message={loadError}
+                                onRetry={() => void catalog.refresh()}
+                            />
                         ) : null}
                         {cadence !== null ? (
                             <CadenceConfirm
@@ -903,7 +906,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                     flexDirection: 'row',
                                     alignItems: 'center',
                                     gap: 7,
-                                    minHeight: 36,
+                                    minHeight: 44,
                                     paddingHorizontal: 12,
                                     borderRadius: 999,
                                     borderCurve: 'continuous',

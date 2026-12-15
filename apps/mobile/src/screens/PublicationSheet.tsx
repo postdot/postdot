@@ -12,7 +12,13 @@ import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField } from '../components/primitives/TextField'
-import { CadenceConfirm, DateTimePickerFields, ErrorBanner, LoadingRow } from '../components/ui'
+import {
+    CadenceConfirm,
+    ConfirmSubject,
+    DateTimePickerFields,
+    ErrorBanner,
+    LoadingRow,
+} from '../components/ui'
 import {
     cancelPublication,
     getPublicationEditor,
@@ -39,9 +45,11 @@ import {
 import type { MessageKey } from '../lib/i18n'
 import {
     channelMediaAssetIds,
+    channelTextBlocks,
     channelVersionText,
     platformLabel,
     publicationActionFlags,
+    type ChannelTextBlock,
 } from '../lib/publication-detail'
 import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
@@ -105,7 +113,8 @@ export function PublicationSheet({
     const [listRefreshFailed, setListRefreshFailed] = useState(false)
     const [actionError, setActionError] = useState<MessageKey | null>(null)
     const [notice, setNotice] = useState<MessageKey | null>(null)
-    const [copied, setCopied] = useState(false)
+    const [copied, setCopied] = useState<'headline' | 'body' | null>(null)
+    const [publishedNow, setPublishedNow] = useState(false)
     const [publishedUrl, setPublishedUrl] = useState('')
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
@@ -139,7 +148,7 @@ export function PublicationSheet({
                 )
                 if (controller.signal.aborted) return
                 setEditor(loaded)
-                setCopied(false)
+                setCopied(null)
                 setLoadState('ready')
             } catch (caught) {
                 if (controller.signal.aborted || isQueryCanceled(caught)) return
@@ -188,8 +197,9 @@ export function PublicationSheet({
     }, [loadEditor, onChanged, announce, projectId])
 
     const text = useMemo(() => (editor === null ? null : channelVersionText(editor)), [editor])
+    const textBlocks = useMemo(() => (text === null ? [] : channelTextBlocks(text)), [text])
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])
-    const flags = publicationActionFlags(item, text !== null && text.body.length > 0)
+    const flags = publicationActionFlags(item, textBlocks.length > 0)
 
     const failWith = useCallback(
         (caught: unknown): boolean => {
@@ -223,7 +233,7 @@ export function PublicationSheet({
         setBusy(kind)
         setActionError(null)
         setNotice(null)
-        setCopied(false)
+        setCopied(null)
         setListRefreshFailed(false)
         return true
     }
@@ -260,14 +270,18 @@ export function PublicationSheet({
         }
     }
 
-    async function copyText() {
-        if (text === null || busyRef.current) return
+    /**
+     * One text block at a time, as Studio copies a hand-published channel:
+     * the clipboard never carries a headline inside the body.
+     */
+    async function copyBlock(block: ChannelTextBlock) {
+        if (busyRef.current) return
         setNotice(null)
         setActionError(null)
         try {
-            if (!(await Clipboard.setStringAsync(text.body))) throw new Error('clipboard')
+            if (!(await Clipboard.setStringAsync(block.text))) throw new Error('clipboard')
             notifySuccess()
-            setCopied(true)
+            setCopied(block.kind)
             announce('pub_copied')
         } catch {
             setActionError('pub_copy_failed')
@@ -289,15 +303,17 @@ export function PublicationSheet({
         if (ok) {
             setPublishedUrl('')
             setPublishConfirmOpen(false)
+            setPublishedNow(true)
         }
     }
 
     async function doUndo() {
-        await runAction(
+        const undone = await runAction(
             'undo',
             () => undoManualPublication(client!, projectId!, item.id),
             'pub_publish_undone'
         )
+        if (undone) setPublishedNow(false)
     }
 
     async function doRetry(cadenceConfirmation?: string) {
@@ -324,7 +340,7 @@ export function PublicationSheet({
         setCivil(initialCivil(item.scheduledAt, projectTimeZone))
         setScheduleError(null)
         setNotice(null)
-        setCopied(false)
+        setCopied(null)
         setListRefreshFailed(false)
         setRescheduleOpen(true)
     }
@@ -411,6 +427,10 @@ export function PublicationSheet({
         flags.needsReview && item.state !== 'published' && item.state !== 'cancelled'
     const statusValue = needsReviewRow ? `${t(stateKey)} · ${t('review_required')}` : t(stateKey)
     const hasActionRows = flags.canCopyText || flags.canReschedule || flags.canUndoPublish
+    // Undo sits with the outcome it reverses: marking published is one tap, so
+    // taking it back is one tap too, even before the list behind the sheet
+    // has caught up (a failed list refresh must not strand the change).
+    const undoOffered = notice === 'pub_marked_published' && (publishedNow || flags.canUndoPublish)
 
     return (
         <BottomSheet visible onClose={handleClose} canDismiss={() => !busyRef.current}>
@@ -539,15 +559,26 @@ export function PublicationSheet({
                 {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
                 {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
                 {notice !== null ? (
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={{
-                            color: theme.published,
-                            fontFamily: fontFor(),
-                            fontSize: 14,
-                        }}>
-                        {t(notice)}
-                    </Text>
+                    <View style={{ gap: 8 }}>
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={{
+                                color: theme.published,
+                                fontFamily: fontFor(),
+                                fontSize: 14,
+                            }}>
+                            {t(notice)}
+                        </Text>
+                        {undoOffered ? (
+                            <ActionButton
+                                label={t('common_undo')}
+                                variant="secondary"
+                                loading={busy === 'undo'}
+                                disabled={busy !== null}
+                                onPress={() => void doUndo()}
+                            />
+                        ) : null}
+                    </View>
                 ) : null}
 
                 {loadState === 'loading' ? <LoadingRow label={t('common_loading')} /> : null}
@@ -650,13 +681,21 @@ export function PublicationSheet({
                         />
                         {publishConfirmOpen && flags.needsMarkConfirm ? (
                             <>
+                                <ConfirmSubject
+                                    title={channelName}
+                                    detail={
+                                        item.scheduledAt !== null
+                                            ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                                            : undefined
+                                    }
+                                />
                                 <Text
                                     style={{
                                         color: theme.foreground,
                                         fontFamily: fontFor(),
                                         fontSize: 14,
                                     }}>
-                                    {`${t('pub_scheduled_for')} ${item.scheduledAt !== null ? formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone) : ''}. ${t('pub_future_consequence')}`}
+                                    {t('pub_future_consequence')}
                                 </Text>
                                 <ActionButton
                                     label={t('pub_mark_published')}
@@ -725,20 +764,29 @@ export function PublicationSheet({
 
                 {hasActionRows ? (
                     <GroupedSection title={t('pub_actions')}>
-                        {flags.canCopyText ? (
-                            <SettingsRow
-                                label={t('pub_copy_text')}
-                                value={copied ? t('pub_copied') : undefined}
-                                icon={
-                                    <SolarIcon
-                                        name="copy"
-                                        color={theme.mutedForeground}
-                                        size={20}
-                                    />
-                                }
-                                onPress={busy === null ? () => void copyText() : undefined}
-                            />
-                        ) : null}
+                        {flags.canCopyText
+                            ? textBlocks.map(block => (
+                                  <SettingsRow
+                                      key={block.kind}
+                                      label={t(
+                                          block.kind === 'headline'
+                                              ? 'pub_copy_title'
+                                              : 'pub_copy_text'
+                                      )}
+                                      value={copied === block.kind ? t('pub_copied') : undefined}
+                                      icon={
+                                          <SolarIcon
+                                              name="copy"
+                                              color={theme.mutedForeground}
+                                              size={20}
+                                          />
+                                      }
+                                      onPress={
+                                          busy === null ? () => void copyBlock(block) : undefined
+                                      }
+                                  />
+                              ))
+                            : null}
                         {flags.canReschedule ? (
                             <SettingsRow
                                 label={t('pub_reschedule')}
@@ -829,6 +877,18 @@ export function PublicationSheet({
                     <View style={{ gap: 10 }}>
                         {cancelConfirmOpen ? (
                             <>
+                                <ConfirmSubject
+                                    title={channelName}
+                                    detail={
+                                        item.scheduledAt !== null
+                                            ? formatScheduledDateTime(
+                                                  locale,
+                                                  item.scheduledAt,
+                                                  projectTimeZone
+                                              )
+                                            : undefined
+                                    }
+                                />
                                 <Text
                                     style={{
                                         color: theme.foreground,

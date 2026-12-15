@@ -73,7 +73,7 @@ function FilterChip({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 6,
-                minHeight: 36,
+                minHeight: 44,
                 paddingHorizontal: 12,
                 borderRadius: 999,
                 borderWidth: 1,
