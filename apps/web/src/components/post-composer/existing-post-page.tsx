@@ -2,6 +2,7 @@ import { detectStructuredText, plainStructuredText, profileSupportsThread } from
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
 import { Disclosure } from '@postdot/ui/components/disclosure'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@postdot/ui/components/dropdown-menu'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -13,12 +14,18 @@ import {
 import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
+import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
+import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
 
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
-import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
+import {
+    PublicationStatus,
+    formatSchedule,
+    publicationMoment,
+} from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
@@ -46,6 +53,7 @@ import {
 } from '@/lib/project-publication-actions'
 import type { PublicationCalendarView } from '@/lib/publication-calendar-events'
 import { shortExcerpt } from '@/lib/publication-identity'
+import { isManualPublicationDue } from '@/lib/publication-lifecycle'
 import { getTargetPreviewBody } from '@/lib/publication-preview'
 import { getTargetEditorFields } from '@/lib/target-editor'
 import { type MediaSelection } from '@/lib/target-media'
@@ -60,6 +68,7 @@ import { loadExistingPost } from './load-existing-post'
 import { keepQuotesThenRewrite } from './pending-quote-keeping'
 import { PostChannelPreview } from './post-channel-preview'
 import { PostComposer } from './post-composer'
+import { PostPageMenu } from './post-page-menu'
 import { forgetPendingQuotes, keepPendingQuotes, PostPendingQuotes } from './post-pending-quotes'
 import { SharedThreadHint } from './thread-split-overview'
 import { useExistingPostComposition, type ExistingPostData } from './use-existing-post-composition'
@@ -518,24 +527,30 @@ function ExistingPostEditor({
                                         {m.publication_new_schedule_settings()}
                                     </Button>
                                 ) : null}
-                                <Button
-                                    variant="ghost"
-                                    data-post-delete-action
-                                    disabled={blocked || postActions.pending || postChangesPending}
-                                    onClick={() => setDeleteOpen(true)}>
-                                    {m.post_delete()}
-                                </Button>
-                                {scheduledEditors.length > 0 ? (
-                                    <Button
-                                        variant="ghost"
-                                        data-post-cancel-all-action
-                                        disabled={
-                                            blocked || postActions.pending || postChangesPending
-                                        }
-                                        onClick={() => setCancelAllOpen(true)}>
-                                        {m.post_cancel_all()}
-                                    </Button>
-                                ) : null}
+                                {/* Cancelling and deleting are rare and destructive: they
+                                    belong in the page menu, never beside the next step
+                                    (ADR-103 §5, audit D4). */}
+                                <PostPageMenu
+                                    disabled={blocked || postActions.pending || postChangesPending}>
+                                    {scheduledEditors.length > 0 ? (
+                                        <>
+                                            <DropdownMenuItem
+                                                data-post-cancel-all-action
+                                                onClick={() => setCancelAllOpen(true)}>
+                                                <ForbiddenIcon aria-hidden="true" />
+                                                {m.post_cancel_all()}
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                        </>
+                                    ) : null}
+                                    <DropdownMenuItem
+                                        variant="destructive"
+                                        data-post-delete-action
+                                        onClick={() => setDeleteOpen(true)}>
+                                        <TrashBinTrashIcon aria-hidden="true" />
+                                        {m.post_delete()}
+                                    </DropdownMenuItem>
+                                </PostPageMenu>
                             </>
                         )
                     }
@@ -560,8 +575,26 @@ function ExistingPostEditor({
                                 ? m.editor_back_to_calendar()
                                 : m.editor_back_to_queue()}
                         </Link>
-                    }
-                />
+                    }>
+                    {/* A publication page names its channel and its state once, under the
+                        title: the page is opened to answer "where is this and what
+                        happened". The time stays on the channel chip, where DESIGN.md puts
+                        it (audit D1). */}
+                    {activeEditor ? (
+                        <div
+                            data-publication-context="true"
+                            className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                            <ChannelAvatar channel={activeEditor.channel} size="sm" />
+                            <span className="min-w-0 truncate font-medium text-foreground">
+                                {activeEditor.channel.name}
+                            </span>
+                            <PublicationStatus
+                                due={isManualPublicationDue(activeEditor.publication)}
+                                state={activeEditor.publication.state}
+                            />
+                        </div>
+                    ) : null}
+                </DashboardPageHeader>
                 {everyChannelLocked && everyChannelFinished && !readOnly ? (
                     <p data-post-locked-notice className="mb-3 text-sm text-muted-foreground">
                         {everyChannelCancelled
@@ -1041,10 +1074,13 @@ function ExistingPostEditor({
                                     <ChannelAvatar channel={editor.channel} size="sm" />
                                     <span className="truncate">{editor.channel.name}</span>
                                 </Link>
-                                <PublicationStatus state={editor.publication.state} />
+                                <PublicationStatus
+                                    due={isManualPublicationDue(editor.publication)}
+                                    state={editor.publication.state}
+                                />
                                 <span className="text-xs text-muted-foreground">
                                     {formatSchedule(
-                                        editor.publication.scheduledAt,
+                                        publicationMoment(editor.publication),
                                         project.timeZone,
                                         locale
                                     )}
@@ -1113,7 +1149,7 @@ function ExistingPostEditor({
                         }
                         aria-busy={session.applying}
                         onClick={() => void session.save()}>
-                        {session.applying ? m.editor_applying() : m.editor_apply()}
+                        {session.applying ? m.editor_saving() : m.editor_apply_draft()}
                     </Button>
                 </UnsavedChangesBar>
             ) : null}

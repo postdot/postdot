@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Navegação do projeto",
     "nav_settings": "Definições",
     "installation_general_title": "Geral",
-    "installation_general_description": "Retenção, atualizações, telemetria, Labs e recuperação.",
+    "installation_general_description": "O que se aplica a todos nesta instalação.",
     "installation_security_title": "Início de sessão e segurança",
     "installation_security_description": "Gira os requisitos de dois fatores e o início de sessão único.",
     "installation_email_title": "E-mail",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} projeto(s): {projects}",
-    "api_keys_scope_selected_chip": "{count} projeto(s)",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 projeto: {projects}",
+                "countPlural=other": "{count} projetos: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 projeto",
+                "countPlural=other": "{count} projetos"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Todas as ações",
-    "api_keys_capability_limited_chip": "{count} ação(ões)",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 ação",
+                "countPlural=other": "{count} ações"
+            }
+        }
+    ],
     "api_keys_action_access": "Ações",
     "api_keys_action_access_all": "Todas as ações disponíveis para a minha conta",
     "api_keys_action_access_selected": "Apenas as ações selecionadas",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "Opções de conteúdo",
     "editor_channel_customized": "Usa o seu próprio texto",
     "channel_reset_to_post_text": "Repor o texto da publicação",
+    "editor_channel_unsaved_tip": "Ainda não guardado",
     "editor_channel_details": "Personalizar para este canal",
     "editor_channel_details_hint": "Ajuste o que este canal recebe.",
     "editor_activity_details": "Atividade",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "Arquivados",
     "lifecycle_restore": "Restaurar",
     "lifecycle_delete": "Eliminar permanentemente",
+    "lifecycle_delete_project_description": "Elimina o projeto e as publicações locais. As já publicadas mantêm-se online.",
+    "lifecycle_delete_workspace_description": "Elimina o espaço de trabalho, os respetivos projetos e as publicações locais. As já publicadas mantêm-se online.",
     "nav_resources": "Recursos",
     "lifecycle_restore_explanation": "Restaurar torna-o novamente disponível. As publicações canceladas não são reagendadas.",
     "lifecycle_restore_workspace_explanation": "Restaurar torna este espaço de trabalho novamente disponível. Os projetos só saem do arquivo quando forem restaurados. O trabalho cancelado não é reagendado.",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "A eliminação já começou. Abra Arquivados para ver o progresso.",
     "lifecycle_error_read_only": "Este projeto ou espaço de trabalho é só de leitura. Abra Arquivados para ver o estado.",
     "profile_adoption_type_changed": "Formato do campo alterado: {field}. Reveja o valor anterior e introduza o novo valor abaixo. Não é aplicada nenhuma conversão.",
-    "profile_adoption_path_changed": "Caminho anterior: {previous}. Caminho atual: {current}.",
+    "profile_adoption_path_changed": "Campo anterior: {previous}. Agora: {current}.",
     "profile_adoption_candidate": "Conteúdo adaptado",
     "destination_changed": "A conta ligada mudou. A publicação automática fica em pausa até confirmar que conta utilizar.",
     "destination_current": "Conta atual: {name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "Gestão do canal transferida",
     "publication_move_action": "Alterar canal…",
     "publication_move_title": "Alterar canal",
-    "publication_move_description": "Mantém a publicação e a hora e cancela a versão deste canal.",
+    "publication_move_description": "Cancela esta versão do canal e mantém a publicação e a hora. O texto que não couber espera como rascunho.",
     "publication_move_channel": "Novo canal",
     "publication_move_choose": "Escolha outro canal",
     "publication_move_mode": "Como publicar",
     "publication_move_manual": "Este canal é publicado à mão.",
     "publication_move_no_channels": "Não há outro canal ativo associado a este projeto.",
-    "publication_move_review": "Se o texto não couber no novo canal, fica como rascunho à espera de ajuste.",
     "publication_move_confirm": "Confirmar alteração",
     "publication_move_original": "Ver o original",
     "publication_move_replacement": "Ver a versão movida",
@@ -3118,7 +3147,7 @@
     "release_unknown": "Estas compilações não têm versão, pelo que não podem ser comparadas.",
     "release_mismatch_title": "As compilações do Studio e da API são diferentes",
     "release_mismatch_help": "Abra um novo separador para recarregar o Studio. Se a diferença persistir, peça a um administrador que implemente o Studio e a API a partir da mesma versão.",
-    "project_timezone_label": "Fuso horário do agendamento",
+    "project_timezone_label": "Fuso horário",
     "project_timezone_title": "Fuso horário do agendamento",
     "project_timezone_description": "As horas neste projeto usam este fuso. As publicações agendadas mantêm as horas.",
     "project_timezone_search": "Pesquisar fusos horários…",
@@ -3196,7 +3225,9 @@
     "people_invited": "Convidado",
     "people_add": "Adicionar",
     "lifecycle_archive_project": "Arquivar projeto",
+    "lifecycle_archive_project_description": "A publicação pára e o projeto fica só de leitura. As publicações e a multimédia são mantidas.",
     "lifecycle_archive_workspace": "Arquivar espaço de trabalho",
+    "lifecycle_archive_workspace_description": "Os respetivos projetos deixam de publicar e ficam só de leitura. As publicações e a multimédia são mantidas.",
     "lifecycle_no_scheduled": "Não será cancelada nenhuma publicação agendada.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "Pública",
     "pixelfed_visibility_unlisted": "Não listada",
     "pixelfed_visibility_private": "Privada",
-    "editor_apply": "Aplicar",
-    "editor_applying": "A aplicar…",
     "profile_update_rules": "Atualizar para as regras mais recentes",
     "profile_update_rules_hint": "Adiciona o que o Postdot já suporta para esta plataforma. As regras que alterou para este canal são substituídas.",
     "channel_rules_update_available": "Há regras mais recentes disponíveis para este canal.",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canal alterado, ainda não aplicado",
-                "countPlural=other": "{count} canais alterados, ainda não aplicados"
+                "countPlural=one": "{count} canal alterado",
+                "countPlural=other": "{count} canais alterados"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "Abrir o lixo",
     "project_policy_title": "Política do projeto",
     "project_policy_editors_remove_published": "Os editores podem remover publicações publicadas do Postdot",
+    "project_policy_description": "O que quem tem acesso de editor pode fazer com as publicações publicadas.",
     "project_policy_editors_remove_published_description": "Remover uma publicação do Postdot nunca a elimina na plataforma: a cópia publicada mantém-se.",
     "project_policy_owner_only": "Apenas os proprietários do projeto e os gestores do espaço de trabalho podem alterar isto.",
     "trash_settings_title": "Publicações eliminadas",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "webhooks eventos integração callback http assinatura n8n zapier automação",
     "search_aliases_section_display": "ecrã aparência tema escuro claro modo idioma",
     "search_aliases_section_profile": "nome e-mail avatar fotografia foto conta",
+    "search_aliases_section_project_policy": "política editores remover publicações publicadas eliminar plataforma permissão",
     "search_aliases_section_account_security": "palavra-passe dois fatores 2fa chave de acesso autenticador início de sessão",
     "search_aliases_section_personal_memory": "memória do assistente lembrar ligado desligado ativar desativar",
     "search_aliases_section_help_learn": "documentação docs guias lançamentos registo de alterações aprender",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "Definições de telemetria guardadas.",
     "usage_telemetry_enable_description": "Apenas contagens aproximadas. Sem nomes, ligações ou conteúdo.",
     "usage_telemetry_endpoint_unset": "Nada é enviado enquanto não houver um serviço de receção configurado.",
-    "usage_telemetry_do_not_track": "Guardado: {state}. Bloqueado por DO_NOT_TRACK, por isso nada é enviado.",
+    "usage_telemetry_do_not_track": "Guardado: {state}. A telemetria está desligada nesta instalação, nada é enviado.",
     "usage_telemetry_state_off": "desativada",
     "usage_telemetry_state_on": "ativada",
     "usage_telemetry_last_sent_never": "Ainda não enviado",

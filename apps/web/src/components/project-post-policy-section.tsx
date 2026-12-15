@@ -3,7 +3,12 @@ import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-mi
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { SettingsCard, SettingsRow } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsLoadingState,
+    SettingsRow,
+    SettingsSection,
+} from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPostPolicy } from '@/lib/project-publication-actions'
@@ -13,6 +18,7 @@ import * as m from '@/paraglide/messages.js'
 /**
  * The first project policy setting (ADR-107): whether editors may remove posts with a published
  * channel from Postdot. Off by default; only project owners and workspace managers change it.
+ * A policy acts on the project, so it belongs to Project settings, not to People (ADR-103 §4).
  */
 export function ProjectPostPolicySection({ projectId }: { readonly projectId: string }) {
     useLanguage()
@@ -20,6 +26,20 @@ export function ProjectPostPolicySection({ projectId }: { readonly projectId: st
     const query = useProjectPostPolicy(projectId)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    // The section keeps its place while the policy loads: a settings page that
+    // grows after a section jump pushes the reached heading out of view.
+    if (query.isPending) {
+        return (
+            <SettingsSection
+                id="project-policy-title"
+                info={m.project_policy_description()}
+                title={m.project_policy_title()}>
+                <SettingsCard>
+                    <SettingsLoadingState inCard label={m.common_loading()} />
+                </SettingsCard>
+            </SettingsSection>
+        )
+    }
     if (!query.data) return null
     const { permissions, policy } = query.data
 
@@ -37,11 +57,11 @@ export function ProjectPostPolicySection({ projectId }: { readonly projectId: st
     }
 
     return (
-        <section className="mt-8" aria-labelledby="project-post-policy-title">
-            <h2 id="project-post-policy-title" className="font-heading text-base font-medium">
-                {m.project_policy_title()}
-            </h2>
-            <SettingsCard className="mt-2">
+        <SettingsSection
+            id="project-policy-title"
+            info={m.project_policy_description()}
+            title={m.project_policy_title()}>
+            <SettingsCard>
                 <SettingsRow
                     control={
                         <Switch
@@ -68,6 +88,6 @@ export function ProjectPostPolicySection({ projectId }: { readonly projectId: st
                     {error}
                 </p>
             ) : null}
-        </section>
+        </SettingsSection>
     )
 }

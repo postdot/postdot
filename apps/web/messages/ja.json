@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "プロジェクトのナビゲーション",
     "nav_settings": "設定",
     "installation_general_title": "一般",
-    "installation_general_description": "保存期間、更新、テレメトリ、Labs、復元。",
+    "installation_general_description": "このインストールの全員に適用される設定です。",
     "installation_security_title": "サインインとセキュリティ",
     "installation_security_description": "2要素認証の要件とシングルサインオンを管理します。",
     "installation_email_title": "メール",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count}件のプロジェクト：{projects}",
-    "api_keys_scope_selected_chip": "{count}件のプロジェクト",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件のプロジェクト: {projects}",
+                "countPlural=other": "{count}件のプロジェクト: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件のプロジェクト",
+                "countPlural=other": "{count}件のプロジェクト"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "すべての操作",
-    "api_keys_capability_limited_chip": "{count}件の操作",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件の操作",
+                "countPlural=other": "{count}件の操作"
+            }
+        }
+    ],
     "api_keys_action_access": "操作",
     "api_keys_action_access_all": "アカウントで使えるすべての操作",
     "api_keys_action_access_selected": "選択した操作のみ",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "コンテンツのオプション",
     "editor_channel_customized": "独自のテキストを使用",
     "channel_reset_to_post_text": "投稿のテキストに戻す",
+    "editor_channel_unsaved_tip": "まだ保存されていません",
     "editor_channel_details": "このチャンネル用に編集",
     "editor_channel_details_hint": "このチャンネルに渡す内容を調整します。",
     "editor_activity_details": "アクティビティ",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "アーカイブ",
     "lifecycle_restore": "復元",
     "lifecycle_delete": "完全に削除",
+    "lifecycle_delete_project_description": "プロジェクトとローカルの投稿を削除します。公開済みの投稿はオンラインに残ります。",
+    "lifecycle_delete_workspace_description": "ワークスペース、そのプロジェクト、ローカルの投稿を削除します。公開済みの投稿はオンラインに残ります。",
     "nav_resources": "資料",
     "lifecycle_restore_explanation": "復元すると再び利用できるようになります。キャンセル済みの投稿は再予約されません。",
     "lifecycle_restore_workspace_explanation": "復元するとこのワークスペースを再び利用できます。プロジェクトは個別に復元するまでアーカイブのままです。キャンセル済みの処理は再予約されません。",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "削除はすでに開始されています。アーカイブを開いて進捗を確認してください。",
     "lifecycle_error_read_only": "このプロジェクトまたはワークスペースは読み取り専用です。アーカイブを開いて状態を確認してください。",
     "profile_adoption_type_changed": "項目の形式が変わりました：{field}。以前の値を確認し、下に新しい値を入力してください。変換は行われません。",
-    "profile_adoption_path_changed": "以前のパス：{previous}。現在のパス：{current}。",
+    "profile_adoption_path_changed": "以前の項目: {previous}。現在: {current}。",
     "profile_adoption_candidate": "調整されたコンテンツ",
     "destination_changed": "接続先のアカウントが変わりました。使用するアカウントを確定するまで自動公開は停止します。",
     "destination_current": "現在のアカウント：{name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "チャンネルの管理を移しました",
     "publication_move_action": "チャンネルを変更…",
     "publication_move_title": "チャンネルを変更",
-    "publication_move_description": "投稿とその時刻はそのままに、このチャンネル版をキャンセルします。",
+    "publication_move_description": "この公開を取り消し、投稿とその時刻は残ります。収まらないテキストは下書きとして待機します。",
     "publication_move_channel": "新しいチャンネル",
     "publication_move_choose": "別のチャンネルを選択",
     "publication_move_mode": "公開方法",
     "publication_move_manual": "このチャンネルは手動で公開します。",
     "publication_move_no_channels": "このプロジェクトには他の有効なチャンネルがありません。",
-    "publication_move_review": "本文が新しいチャンネルに収まらない場合は、下書きとして調整待ちになります。",
     "publication_move_confirm": "移動を確定",
     "publication_move_original": "元の投稿を表示",
     "publication_move_replacement": "移動後の版を表示",
@@ -3118,7 +3147,7 @@
     "release_unknown": "このビルドにはバージョンがないため比較できません。",
     "release_mismatch_title": "StudioとAPIのビルドが一致しません",
     "release_mismatch_help": "新しいタブでStudioを再読み込みしてください。違いが残る場合は、管理者にStudioとAPIを同じリリースから配備するよう依頼してください。",
-    "project_timezone_label": "予約のタイムゾーン",
+    "project_timezone_label": "タイムゾーン",
     "project_timezone_title": "予約のタイムゾーン",
     "project_timezone_description": "このプロジェクトの時刻はこのタイムゾーンを使います。予約済みの投稿は時刻を保ちます。",
     "project_timezone_search": "タイムゾーンを検索…",
@@ -3196,7 +3225,9 @@
     "people_invited": "招待済み",
     "people_add": "追加",
     "lifecycle_archive_project": "プロジェクトをアーカイブ",
+    "lifecycle_archive_project_description": "公開が止まり、プロジェクトは読み取り専用になります。投稿とメディアは保持されます。",
     "lifecycle_archive_workspace": "ワークスペースをアーカイブ",
+    "lifecycle_archive_workspace_description": "そのプロジェクトは公開を停止し、読み取り専用になります。投稿とメディアは保持されます。",
     "lifecycle_no_scheduled": "キャンセルされる予約済みの投稿はありません。",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "公開",
     "pixelfed_visibility_unlisted": "未収載",
     "pixelfed_visibility_private": "非公開",
-    "editor_apply": "適用",
-    "editor_applying": "適用中…",
     "profile_update_rules": "最新のルールに更新",
     "profile_update_rules_hint": "Postdotが新たに対応した内容を追加します。このチャンネルで変更したルールは置き換わります。",
     "channel_rules_update_available": "このチャンネルには新しいルールがあります。",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネルが変更済みで、まだ適用されていません",
-                "countPlural=other": "{count}件のチャンネルが変更済みで、まだ適用されていません"
+                "countPlural=one": "{count}件のチャンネルが変更されました",
+                "countPlural=other": "{count}件のチャンネルが変更されました"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "ゴミ箱を開く",
     "project_policy_title": "プロジェクトのポリシー",
     "project_policy_editors_remove_published": "編集者が公開済みの投稿をPostdotから削除できる",
+    "project_policy_description": "編集者権限を持つ人が公開済みの投稿に対してできること。",
     "project_policy_editors_remove_published_description": "Postdotから削除してもプラットフォーム上の投稿は消えません。公開されたコピーは残ります。",
     "project_policy_owner_only": "変更できるのはプロジェクトの所有者とワークスペースの管理者のみです。",
     "trash_settings_title": "削除した投稿",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "Webhook イベント 連携 コールバック HTTP 署名 n8n Zapier 自動化",
     "search_aliases_section_display": "表示 外観 テーマ ダーク ライト モード 言語",
     "search_aliases_section_profile": "名前 メール アイコン 写真 アカウント",
+    "search_aliases_section_project_policy": "ポリシー 編集者 公開済み 投稿 削除 プラットフォーム 権限",
     "search_aliases_section_account_security": "パスワード 二段階認証 2fa パスキー 認証アプリ サインイン ログイン",
     "search_aliases_section_personal_memory": "アシスタント 記憶 オン オフ 有効 無効",
     "search_aliases_section_help_learn": "ドキュメント ガイド リリース 変更履歴 使い方",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "利用状況のテレメトリ設定を保存しました。",
     "usage_telemetry_enable_description": "大まかな件数のみ。名前、リンク、内容は含みません。",
     "usage_telemetry_endpoint_unset": "受信サービスが設定されていない間は何も送信しません。",
-    "usage_telemetry_do_not_track": "保存済み：{state}。DO_NOT_TRACKによりブロックされているため、何も送信しません。",
+    "usage_telemetry_do_not_track": "保存済み：{state}。このインストールではテレメトリが無効なため、何も送信しません。",
     "usage_telemetry_state_off": "オフ",
     "usage_telemetry_state_on": "オン",
     "usage_telemetry_last_sent_never": "まだ送信していません",

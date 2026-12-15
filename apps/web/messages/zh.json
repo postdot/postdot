@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "项目导航",
     "nav_settings": "设置",
     "installation_general_title": "通用",
-    "installation_general_description": "保留策略、更新、遥测、Labs 和恢复。",
+    "installation_general_description": "适用于此安装中所有人的设置。",
     "installation_security_title": "登录与安全",
     "installation_security_description": "管理双因素验证要求和单点登录。",
     "installation_email_title": "邮件",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} 个项目：{projects}",
-    "api_keys_scope_selected_chip": "{count} 个项目",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 个项目: {projects}",
+                "countPlural=other": "{count} 个项目: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 个项目",
+                "countPlural=other": "{count} 个项目"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "所有操作",
-    "api_keys_capability_limited_chip": "{count} 项操作",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 项操作",
+                "countPlural=other": "{count} 项操作"
+            }
+        }
+    ],
     "api_keys_action_access": "操作",
     "api_keys_action_access_all": "我的账户可用的全部操作",
     "api_keys_action_access_selected": "仅所选操作",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "内容选项",
     "editor_channel_customized": "使用自己的正文",
     "channel_reset_to_post_text": "重置为帖子正文",
+    "editor_channel_unsaved_tip": "尚未保存",
     "editor_channel_details": "为此渠道单独设置",
     "editor_channel_details_hint": "调整此渠道收到的内容。",
     "editor_activity_details": "活动记录",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "归档",
     "lifecycle_restore": "恢复",
     "lifecycle_delete": "永久删除",
+    "lifecycle_delete_project_description": "删除项目及其本地帖子。已发布的帖子仍在线。",
+    "lifecycle_delete_workspace_description": "删除工作区、其中的项目及本地帖子。已发布的帖子仍在线。",
     "nav_resources": "资源",
     "lifecycle_restore_explanation": "恢复后即可重新使用。已取消的帖子不会重新排期。",
     "lifecycle_restore_workspace_explanation": "恢复后此工作区会重新可用。其中的项目仍需单独恢复，已取消的工作不会重新排期。",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "删除已开始。请打开归档查看进度。",
     "lifecycle_error_read_only": "此项目或工作区为只读。请打开归档查看状态。",
     "profile_adoption_type_changed": "字段格式已更改：{field}。请查看其原值，并在下方输入新值。不会进行任何转换。",
-    "profile_adoption_path_changed": "原路径：{previous}。当前路径：{current}。",
+    "profile_adoption_path_changed": "原字段：{previous}。现在：{current}。",
     "profile_adoption_candidate": "已适配的内容",
     "destination_changed": "已连接的账户发生变化。确认使用哪个账户前，自动发布将暂停。",
     "destination_current": "当前账户：{name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "渠道管理权已移交",
     "publication_move_action": "更改渠道…",
     "publication_move_title": "更改渠道",
-    "publication_move_description": "保留帖子和时间，并取消此渠道的版本。",
+    "publication_move_description": "取消这条发布，保留帖子和时间。放不下的文本会作为草稿等待。",
     "publication_move_channel": "新渠道",
     "publication_move_choose": "选择其他渠道",
     "publication_move_mode": "发布方式",
     "publication_move_manual": "此渠道采用手动发布。",
     "publication_move_no_channels": "此项目没有关联其他启用的渠道。",
-    "publication_move_review": "若文本不符合新渠道的要求，会作为草稿等待你调整。",
     "publication_move_confirm": "确认移动",
     "publication_move_original": "查看原版",
     "publication_move_replacement": "查看移动后的版本",
@@ -3118,7 +3147,7 @@
     "release_unknown": "这些构建没有版本号，无法比较。",
     "release_mismatch_title": "Studio 与 API 的构建不一致",
     "release_mismatch_help": "请打开新标签页重新加载 Studio。若差异仍在，请让管理员从同一版本部署 Studio 和 API。",
-    "project_timezone_label": "排期时区",
+    "project_timezone_label": "时区",
     "project_timezone_title": "排期时区",
     "project_timezone_description": "此项目中的时间都使用该时区。已排期的帖子会保留其时间。",
     "project_timezone_search": "搜索时区…",
@@ -3196,7 +3225,9 @@
     "people_invited": "已邀请",
     "people_add": "添加",
     "lifecycle_archive_project": "归档项目",
+    "lifecycle_archive_project_description": "发布停止，项目变为只读。帖子和媒体会保留。",
     "lifecycle_archive_workspace": "归档工作区",
+    "lifecycle_archive_workspace_description": "其中的项目停止发布并变为只读。帖子和媒体会保留。",
     "lifecycle_no_scheduled": "不会取消任何已排期的发布内容。",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "公开",
     "pixelfed_visibility_unlisted": "不列出",
     "pixelfed_visibility_private": "私密",
-    "editor_apply": "应用",
-    "editor_applying": "正在应用…",
     "profile_update_rules": "更新到最新规则",
     "profile_update_rules_hint": "补充 Postdot 目前对该平台的支持项。你为此渠道修改过的规则会被替换。",
     "channel_rules_update_available": "此渠道有更新的规则可用。",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "已更改 {count} 个渠道，尚未应用",
-                "countPlural=other": "已更改 {count} 个渠道，尚未应用"
+                "countPlural=one": "{count} 个渠道已更改",
+                "countPlural=other": "{count} 个渠道已更改"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "打开回收站",
     "project_policy_title": "项目策略",
     "project_policy_editors_remove_published": "编辑者可以从 Postdot 移除已发布的帖子",
+    "project_policy_description": "具有编辑权限的人可以对已发布的帖子做什么。",
     "project_policy_editors_remove_published_description": "从 Postdot 移除帖子不会在平台上删除它，已发布的副本仍会保留。",
     "project_policy_owner_only": "只有项目所有者和工作区管理员可以更改此项。",
     "trash_settings_title": "已删除的帖子",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "Webhook 事件 集成 回调 HTTP 签名 n8n Zapier 自动化",
     "search_aliases_section_display": "显示 外观 主题 深色 浅色 语言",
     "search_aliases_section_profile": "名称 邮箱 头像 照片 账户",
+    "search_aliases_section_project_policy": "策略 编辑者 已发布 帖子 删除 平台 权限",
     "search_aliases_section_account_security": "密码 双因素 2FA 通行密钥 验证器 登录",
     "search_aliases_section_personal_memory": "助手 记忆 记住 开启 关闭 启用 停用",
     "search_aliases_section_help_learn": "文档 指南 动态 更新日志 了解",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "用量遥测设置已保存。",
     "usage_telemetry_enable_description": "仅粗略计数，不含姓名、链接或内容。",
     "usage_telemetry_endpoint_unset": "未设置接收服务时不会发送任何内容。",
-    "usage_telemetry_do_not_track": "已保存：{state}。受 DO_NOT_TRACK 阻止，不会发送任何内容。",
+    "usage_telemetry_do_not_track": "已保存：{state}。此安装已关闭遥测，不会发送任何内容。",
     "usage_telemetry_state_off": "关闭",
     "usage_telemetry_state_on": "开启",
     "usage_telemetry_last_sent_never": "尚未发送",

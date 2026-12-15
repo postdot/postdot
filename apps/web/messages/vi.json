@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Điều hướng dự án",
     "nav_settings": "Cài đặt",
     "installation_general_title": "Chung",
-    "installation_general_description": "Lưu trữ, cập nhật, dữ liệu đo lường, Phòng thí nghiệm và khôi phục.",
+    "installation_general_description": "Những gì áp dụng cho mọi người trên bản cài đặt này.",
     "installation_security_title": "Đăng nhập và bảo mật",
     "installation_security_description": "Quản lý yêu cầu xác thực hai bước và đăng nhập một lần.",
     "installation_email_title": "Email",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} dự án: {projects}",
-    "api_keys_scope_selected_chip": "{count} dự án",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 dự án: {projects}",
+                "countPlural=other": "{count} dự án: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 dự án",
+                "countPlural=other": "{count} dự án"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Mọi thao tác",
-    "api_keys_capability_limited_chip": "{count} thao tác",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 thao tác",
+                "countPlural=other": "{count} thao tác"
+            }
+        }
+    ],
     "api_keys_action_access": "Thao tác",
     "api_keys_action_access_all": "Mọi thao tác tài khoản tôi có",
     "api_keys_action_access_selected": "Chỉ thao tác đã chọn",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "Tùy chọn nội dung",
     "editor_channel_customized": "Dùng văn bản riêng",
     "channel_reset_to_post_text": "Về văn bản của bài đăng",
+    "editor_channel_unsaved_tip": "Chưa lưu",
     "editor_channel_details": "Tùy chỉnh cho kênh này",
     "editor_channel_details_hint": "Điều chỉnh nội dung kênh này nhận.",
     "editor_activity_details": "Hoạt động",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "Lưu trữ",
     "lifecycle_restore": "Khôi phục",
     "lifecycle_delete": "Xóa vĩnh viễn",
+    "lifecycle_delete_project_description": "Xóa dự án và các bài cục bộ. Bài đã đăng vẫn ở trên mạng.",
+    "lifecycle_delete_workspace_description": "Xóa không gian làm việc, các dự án và bài cục bộ. Bài đã đăng vẫn ở trên mạng.",
     "nav_resources": "Tài nguyên",
     "lifecycle_restore_explanation": "Khôi phục giúp dùng lại được. Bài đã hủy không được lên lịch lại.",
     "lifecycle_restore_workspace_explanation": "Khôi phục mở lại không gian làm việc. Các dự án vẫn trong lưu trữ cho đến khi khôi phục riêng. Việc đã hủy không được lên lịch lại.",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "Việc xóa đã bắt đầu. Mở Lưu trữ để xem tiến độ.",
     "lifecycle_error_read_only": "Dự án hoặc không gian làm việc này chỉ đọc. Mở Lưu trữ để xem trạng thái.",
     "profile_adoption_type_changed": "Định dạng ô đã đổi: {field}. Xem lại giá trị trước và nhập giá trị mới bên dưới. Không áp dụng chuyển đổi.",
-    "profile_adoption_path_changed": "Đường dẫn trước: {previous}. Đường dẫn hiện tại: {current}.",
+    "profile_adoption_path_changed": "Trường trước: {previous}. Hiện tại: {current}.",
     "profile_adoption_candidate": "Nội dung đã điều chỉnh",
     "destination_changed": "Tài khoản đã kết nối thay đổi. Đăng tự động tạm dừng cho đến khi bạn xác nhận dùng tài khoản nào.",
     "destination_current": "Tài khoản hiện tại: {name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "Đã chuyển quyền quản lý kênh",
     "publication_move_action": "Đổi kênh…",
     "publication_move_title": "Đổi kênh",
-    "publication_move_description": "Giữ bài đăng và thời gian, hủy phiên bản của kênh này.",
+    "publication_move_description": "Hủy bản phát hành này và giữ bài đăng cùng thời gian. Văn bản không vừa sẽ chờ dưới dạng bản nháp.",
     "publication_move_channel": "Kênh mới",
     "publication_move_choose": "Chọn kênh khác",
     "publication_move_mode": "Cách đăng",
     "publication_move_manual": "Kênh này được đăng thủ công.",
     "publication_move_no_channels": "Không có kênh đang hoạt động nào khác gắn với dự án này.",
-    "publication_move_review": "Nếu văn bản không vừa kênh mới, bài chờ dưới dạng bản nháp để bạn chỉnh.",
     "publication_move_confirm": "Xác nhận chuyển",
     "publication_move_original": "Xem bản gốc",
     "publication_move_replacement": "Xem bản đã chuyển",
@@ -3118,7 +3147,7 @@
     "release_unknown": "Hai bản dựng này không có phiên bản nên không so sánh được.",
     "release_mismatch_title": "Bản dựng Studio và API khác nhau",
     "release_mismatch_help": "Mở tab mới để tải lại Studio. Nếu vẫn khác, nhờ quản trị viên triển khai Studio và API từ cùng một bản phát hành.",
-    "project_timezone_label": "Múi giờ lập lịch",
+    "project_timezone_label": "Múi giờ",
     "project_timezone_title": "Múi giờ lập lịch",
     "project_timezone_description": "Thời gian trong dự án này dùng múi giờ này. Bài đã lên lịch giữ nguyên giờ.",
     "project_timezone_search": "Tìm múi giờ…",
@@ -3196,7 +3225,9 @@
     "people_invited": "Đã mời",
     "people_add": "Thêm",
     "lifecycle_archive_project": "Lưu trữ dự án",
+    "lifecycle_archive_project_description": "Việc đăng dừng lại và dự án chuyển sang chỉ đọc. Bài và phương tiện được giữ lại.",
     "lifecycle_archive_workspace": "Lưu trữ không gian làm việc",
+    "lifecycle_archive_workspace_description": "Các dự án bên trong ngừng đăng và chuyển sang chỉ đọc. Bài và phương tiện được giữ lại.",
     "lifecycle_no_scheduled": "Không bản đăng đã lên lịch nào bị hủy.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "Công khai",
     "pixelfed_visibility_unlisted": "Không niêm yết",
     "pixelfed_visibility_private": "Riêng tư",
-    "editor_apply": "Áp dụng",
-    "editor_applying": "Đang áp dụng…",
     "profile_update_rules": "Cập nhật lên quy tắc mới nhất",
     "profile_update_rules_hint": "Thêm những gì Postdot hiện hỗ trợ cho nền tảng này. Các quy tắc bạn đã sửa cho kênh này sẽ bị thay.",
     "channel_rules_update_available": "Đã có quy tắc mới hơn cho kênh này.",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kênh đã đổi, chưa áp dụng",
-                "countPlural=other": "{count} kênh đã đổi, chưa áp dụng"
+                "countPlural=one": "{count} kênh đã thay đổi",
+                "countPlural=other": "{count} kênh đã thay đổi"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "Mở thùng rác",
     "project_policy_title": "Chính sách dự án",
     "project_policy_editors_remove_published": "Biên tập viên gỡ được bài đã đăng khỏi Postdot",
+    "project_policy_description": "Người có quyền biên tập được làm gì với bài đã đăng.",
     "project_policy_editors_remove_published_description": "Gỡ bài khỏi Postdot không bao giờ xóa nó trên nền tảng: bản đã đăng vẫn còn.",
     "project_policy_owner_only": "Chỉ chủ sở hữu dự án và quản lý không gian làm việc đổi được mục này.",
     "trash_settings_title": "Bài đăng đã xóa",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "webhook sự kiện tích hợp gọi lại http chữ ký n8n zapier tự động hóa",
     "search_aliases_section_display": "hiển thị giao diện chủ đề tối sáng chế độ ngôn ngữ",
     "search_aliases_section_profile": "tên email ảnh đại diện ảnh chụp tài khoản",
+    "search_aliases_section_project_policy": "chính sách biên tập viên bài đã đăng xóa nền tảng quyền",
     "search_aliases_section_account_security": "mật khẩu hai lớp 2fa khóa truy cập ứng dụng xác thực đăng nhập",
     "search_aliases_section_personal_memory": "bộ nhớ trợ lý ghi nhớ bật tắt",
     "search_aliases_section_help_learn": "tài liệu hướng dẫn phát hành nhật ký thay đổi học",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "Đã lưu cài đặt đo từ xa.",
     "usage_telemetry_enable_description": "Chỉ số đếm thô. Không tên, liên kết hay nội dung.",
     "usage_telemetry_endpoint_unset": "Không gửi gì khi chưa thiết lập dịch vụ nhận.",
-    "usage_telemetry_do_not_track": "Đã lưu: {state}. Bị DO_NOT_TRACK chặn nên không gửi gì.",
+    "usage_telemetry_do_not_track": "Đã lưu: {state}. Dữ liệu đo lường bị tắt trên bản cài đặt này nên không gửi gì.",
     "usage_telemetry_state_off": "tắt",
     "usage_telemetry_state_on": "bật",
     "usage_telemetry_last_sent_never": "Chưa gửi",

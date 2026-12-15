@@ -52,9 +52,7 @@ for (const [locale, messages] of [
         await page.addInitScript(value => localStorage.setItem('PARAGLIDE_LOCALE', value), locale)
         await page.goto(`/dashboard/projects/${project.id}/settings`)
         const section = page.getByRole('region', { name: messages.lifecycle_title })
-        await section
-            .getByRole('button', { name: messages.lifecycle_archive_project, exact: true })
-            .click()
+        await section.getByRole('button', { name: messages.common_archive, exact: true }).click()
         const dialog = page.locator('[data-slot="dialog-content"]')
         await expect(
             dialog.getByText(messages.lifecycle_no_scheduled, { exact: true })
@@ -90,7 +88,7 @@ for (const [locale, messages] of [
         await dialog.getByRole('button', { name: messages.lifecycle_restore, exact: true }).click()
         await expect(archived).toHaveCount(0)
         await page.goto(`/dashboard/projects/${project.id}/settings`)
-        await section.getByRole('button', { name: messages.lifecycle_delete, exact: true }).click()
+        await section.getByRole('button', { name: messages.common_delete, exact: true }).click()
         await expect(
             dialog.getByRole('heading', { name: messages.lifecycle_delete, exact: true })
         ).toBeVisible()
@@ -177,7 +175,7 @@ for (const [locale, copy] of [
         await page.goto(
             `/dashboard/settings/workspace/settings?workspaceId=${workspace.id}&projectId=${project.id}`
         )
-        await page.getByRole('button', { name: copy.lifecycle_delete, exact: true }).click()
+        await page.getByRole('button', { name: copy.common_delete, exact: true }).click()
         const dialog = page.locator('[data-slot="dialog-content"]')
         const consequences = dialog.locator('[data-lifecycle-consequences] > p')
         await expect(consequences).toHaveCount(3)
@@ -274,7 +272,10 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
     // The post page names the scheduled channels the deletion cancels.
     await page.goto(`/dashboard/projects/${project.id}/posts/${scheduled.post.id}`)
     await expect(composerText(page)).toBeVisible()
-    await page.getByRole('button', { name: 'Delete post', exact: true }).click()
+    // Deleting is in the page menu, beside the next step rather than at its weight
+    // (ADR-103 §5, audit D4).
+    await page.getByRole('button', { name: 'Post actions', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Delete post', exact: true }).click()
     const dialog = page.locator('[data-post-delete-dialog]')
     await expect(dialog.getByRole('heading')).toHaveText('Move this post to the trash?')
     await expect(dialog).toContainText('These 2 scheduled channels are cancelled:')
@@ -345,7 +346,8 @@ test('lets owners open published post removal to editors', async ({ page }) => {
         data: { name: 'Policy project', timeZone: 'UTC' },
     })
     const { project } = await created.json()
-    await page.goto(`/dashboard/projects/${project.id}/access`)
+    // A policy acts on the project, so it lives in Project settings, not on People (audit T4).
+    await page.goto(`/dashboard/projects/${project.id}/settings`)
     const toggle = page.locator('[data-project-policy-editors-remove-published]')
     await expect(page.getByText('Editors can remove published posts from Postdot')).toBeVisible()
     await expect(toggle).not.toBeChecked()

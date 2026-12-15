@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Proje gezinmesi",
     "nav_settings": "Ayarlar",
     "installation_general_title": "Genel",
-    "installation_general_description": "Saklama, güncellemeler, telemetri, Laboratuvar ve kurtarma.",
+    "installation_general_description": "Bu kurulumdaki herkes için geçerli olan ayarlar.",
     "installation_security_title": "Oturum açma ve güvenlik",
     "installation_security_description": "İki adımlı doğrulama koşullarını ve tek oturum açmayı yönetin.",
     "installation_email_title": "E-posta",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} proje: {projects}",
-    "api_keys_scope_selected_chip": "{count} proje",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 proje: {projects}",
+                "countPlural=other": "{count} proje: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 proje",
+                "countPlural=other": "{count} proje"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Tüm eylemler",
-    "api_keys_capability_limited_chip": "{count} eylem",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 eylem",
+                "countPlural=other": "{count} eylem"
+            }
+        }
+    ],
     "api_keys_action_access": "Eylemler",
     "api_keys_action_access_all": "Hesabıma açık tüm eylemler",
     "api_keys_action_access_selected": "Yalnızca seçili eylemler",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "İçerik seçenekleri",
     "editor_channel_customized": "Kendi metnini kullanıyor",
     "channel_reset_to_post_text": "Gönderi metnine dön",
+    "editor_channel_unsaved_tip": "Henüz kaydedilmedi",
     "editor_channel_details": "Bu kanal için özelleştir",
     "editor_channel_details_hint": "Bu kanalın aldığı içeriği ayarlayın.",
     "editor_activity_details": "Etkinlik",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "Arşivle",
     "lifecycle_restore": "Geri yükle",
     "lifecycle_delete": "Kalıcı olarak sil",
+    "lifecycle_delete_project_description": "Projeyi ve yerel gönderilerini siler. Yayınlanmış gönderiler çevrimiçi kalır.",
+    "lifecycle_delete_workspace_description": "Çalışma alanını, projelerini ve yerel gönderileri siler. Yayınlanmış gönderiler çevrimiçi kalır.",
     "nav_resources": "Kaynaklar",
     "lifecycle_restore_explanation": "Geri yüklemek yeniden kullanılabilir yapar. İptal edilen gönderiler yeniden planlanmaz.",
     "lifecycle_restore_workspace_explanation": "Geri yüklemek bu çalışma alanını yeniden kullanılabilir yapar. Projeleri ayrı ayrı geri yüklenene kadar arşivde kalır. İptal edilen iş yeniden planlanmaz.",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "Silme başladı. İlerlemeyi görmek için Arşiv’i açın.",
     "lifecycle_error_read_only": "Bu proje veya çalışma alanı salt okunur. Durumu görmek için Arşiv’i açın.",
     "profile_adoption_type_changed": "Alan biçimi değişti: {field}. Önceki değeri inceleyip yeni değeri aşağıya girin. Dönüştürme uygulanmaz.",
-    "profile_adoption_path_changed": "Önceki yol: {previous}. Geçerli yol: {current}.",
+    "profile_adoption_path_changed": "Önceki alan: {previous}. Şimdi: {current}.",
     "profile_adoption_candidate": "Uyarlanmış içerik",
     "destination_changed": "Bağlı hesap değişti. Hangi hesabın kullanılacağını onaylayana kadar otomatik yayınlama durduruldu.",
     "destination_current": "Geçerli hesap: {name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "Kanal yönetimi aktarıldı",
     "publication_move_action": "Kanalı değiştir…",
     "publication_move_title": "Kanalı değiştir",
-    "publication_move_description": "Gönderiyi ve zamanını korur, bu kanalın sürümünü iptal eder.",
+    "publication_move_description": "Bu yayını iptal eder, gönderiyi ve zamanını korur. Sığmayan metin taslak olarak bekler.",
     "publication_move_channel": "Yeni kanal",
     "publication_move_choose": "Başka bir kanal seç",
     "publication_move_mode": "Nasıl yayınlanacak",
     "publication_move_manual": "Bu kanal elle yayınlanır.",
     "publication_move_no_channels": "Bu projeye bağlı başka etkin kanal yok.",
-    "publication_move_review": "Metin yeni kanala sığmazsa ayarlamanız için taslak olarak bekler.",
     "publication_move_confirm": "Taşımayı onayla",
     "publication_move_original": "Özgün sürümü görüntüle",
     "publication_move_replacement": "Taşınan sürümü görüntüle",
@@ -3118,7 +3147,7 @@
     "release_unknown": "Bu derlemelerin sürümü yok, bu yüzden karşılaştırılamazlar.",
     "release_mismatch_title": "Studio ve API derlemeleri farklı",
     "release_mismatch_help": "Studio’yu yeniden yüklemek için yeni bir sekme açın. Fark sürüyorsa bir yöneticiden Studio ve API’yi aynı sürümden dağıtmasını isteyin.",
-    "project_timezone_label": "Planlama saat dilimi",
+    "project_timezone_label": "Saat dilimi",
     "project_timezone_title": "Planlama saat dilimi",
     "project_timezone_description": "Bu projedeki saatler bu dilimi kullanır. Planlanan gönderiler saatlerini korur.",
     "project_timezone_search": "Saat dilimi ara…",
@@ -3196,7 +3225,9 @@
     "people_invited": "Davet edildi",
     "people_add": "Ekle",
     "lifecycle_archive_project": "Projeyi arşivle",
+    "lifecycle_archive_project_description": "Yayınlama durur ve proje salt okunur olur. Gönderiler ve medya korunur.",
     "lifecycle_archive_workspace": "Çalışma alanını arşivle",
+    "lifecycle_archive_workspace_description": "Projeleri yayınlamayı durdurur ve salt okunur olur. Gönderiler ve medya korunur.",
     "lifecycle_no_scheduled": "Planlanan hiçbir yayın iptal edilmeyecek.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "Genel",
     "pixelfed_visibility_unlisted": "Listelenmemiş",
     "pixelfed_visibility_private": "Özel",
-    "editor_apply": "Uygula",
-    "editor_applying": "Uygulanıyor…",
     "profile_update_rules": "En son kurallara güncelle",
     "profile_update_rules_hint": "Postdot’un bu platform için artık desteklediklerini ekler. Bu kanal için değiştirdiğiniz kurallar değiştirilir.",
     "channel_rules_update_available": "Bu kanal için daha yeni kurallar var.",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal değişti, henüz uygulanmadı",
-                "countPlural=other": "{count} kanal değişti, henüz uygulanmadı"
+                "countPlural=one": "{count} kanal değiştirildi",
+                "countPlural=other": "{count} kanal değiştirildi"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "Çöp kutusunu aç",
     "project_policy_title": "Proje ilkesi",
     "project_policy_editors_remove_published": "Editörler yayınlanan gönderileri Postdot’tan kaldırabilsin",
+    "project_policy_description": "Editör erişimi olanların yayınlanmış gönderilerle neler yapabileceği.",
     "project_policy_editors_remove_published_description": "Bir gönderiyi Postdot’tan kaldırmak onu platformda asla silmez: yayınlanan kopya kalır.",
     "project_policy_owner_only": "Bunu yalnızca proje sahipleri ve çalışma alanı yöneticileri değiştirebilir.",
     "trash_settings_title": "Silinen gönderiler",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "webhook’lar olaylar entegrasyon geri çağırma http imza n8n zapier otomasyon",
     "search_aliases_section_display": "görünüm görünüş tema koyu açık mod dil",
     "search_aliases_section_profile": "ad e-posta avatar fotoğraf resim hesap",
+    "search_aliases_section_project_policy": "ilke editörler yayınlanmış gönderiler silme platform izin",
     "search_aliases_section_account_security": "parola iki adımlı 2fa geçiş anahtarı kimlik doğrulayıcı oturum açma",
     "search_aliases_section_personal_memory": "asistan belleği hatırla aç kapat etkinleştir devre dışı",
     "search_aliases_section_help_learn": "belgeler kılavuzlar sürümler değişiklik günlüğü öğren",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "Kullanım telemetrisi ayarları kaydedildi.",
     "usage_telemetry_enable_description": "Yalnızca kaba sayımlar. Ad, bağlantı veya içerik yok.",
     "usage_telemetry_endpoint_unset": "Alıcı hizmet ayarlanmadığı sürece hiçbir şey gönderilmez.",
-    "usage_telemetry_do_not_track": "Kaydedildi: {state}. DO_NOT_TRACK tarafından engellendi, bu yüzden hiçbir şey gönderilmiyor.",
+    "usage_telemetry_do_not_track": "Kaydedildi: {state}. Bu kurulumda telemetri kapalı, hiçbir şey gönderilmiyor.",
     "usage_telemetry_state_off": "kapalı",
     "usage_telemetry_state_on": "açık",
     "usage_telemetry_last_sent_never": "Henüz gönderilmedi",

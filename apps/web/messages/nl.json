@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Projectnavigatie",
     "nav_settings": "Instellingen",
     "installation_general_title": "Algemeen",
-    "installation_general_description": "Bewaren, updates, telemetrie, Labs en herstel.",
+    "installation_general_description": "Wat voor iedereen op deze installatie geldt.",
     "installation_security_title": "Inloggen en beveiliging",
     "installation_security_description": "Beheer twee-factorvereisten en eenmalige aanmelding.",
     "installation_email_title": "E-mail",
@@ -1375,10 +1375,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} project(en): {projects}",
-    "api_keys_scope_selected_chip": "{count} project(en)",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 project: {projects}",
+                "countPlural=other": "{count} projecten: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 project",
+                "countPlural=other": "{count} projecten"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Alle acties",
-    "api_keys_capability_limited_chip": "{count} actie(s)",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 actie",
+                "countPlural=other": "{count} acties"
+            }
+        }
+    ],
     "api_keys_action_access": "Acties",
     "api_keys_action_access_all": "Alle acties beschikbaar voor mijn account",
     "api_keys_action_access_selected": "Alleen geselecteerde acties",
@@ -1724,6 +1751,7 @@
     "editor_content_options": "Inhoudsopties",
     "editor_channel_customized": "Gebruikt eigen tekst",
     "channel_reset_to_post_text": "Terugzetten naar de berichttekst",
+    "editor_channel_unsaved_tip": "Nog niet opgeslagen",
     "editor_channel_details": "Aanpassen voor dit kanaal",
     "editor_channel_details_hint": "Pas aan wat dit kanaal ontvangt.",
     "editor_activity_details": "Activiteit",
@@ -2649,6 +2677,8 @@
     "lifecycle_archives": "Archiveren",
     "lifecycle_restore": "Herstellen",
     "lifecycle_delete": "Definitief verwijderen",
+    "lifecycle_delete_project_description": "Verwijdert het project en de lokale berichten. Gepubliceerde berichten blijven online.",
+    "lifecycle_delete_workspace_description": "Verwijdert de werkruimte, de projecten en de lokale berichten. Gepubliceerde berichten blijven online.",
     "nav_resources": "Bronnen",
     "lifecycle_restore_explanation": "Herstellen maakt het weer beschikbaar. Geannuleerde berichten worden niet opnieuw gepland.",
     "lifecycle_restore_workspace_explanation": "Herstellen maakt deze werkruimte weer beschikbaar. Projecten blijven gearchiveerd tot ze apart worden hersteld. Geannuleerd werk wordt niet opnieuw gepland.",
@@ -2681,7 +2711,7 @@
     "lifecycle_error_started": "Verwijdering is al gestart. Open Archief om de voortgang te controleren.",
     "lifecycle_error_read_only": "Dit project of deze werkruimte is alleen-lezen. Open Archief om de status te controleren.",
     "profile_adoption_type_changed": "Veldformaat gewijzigd: {field}. Controleer de vorige waarde en voer hieronder de nieuwe waarde in. Er wordt geen omzetting toegepast.",
-    "profile_adoption_path_changed": "Vorig pad: {previous}. Huidig pad: {current}.",
+    "profile_adoption_path_changed": "Vorig veld: {previous}. Nu: {current}.",
     "profile_adoption_candidate": "Aangepaste inhoud",
     "destination_changed": "Het verbonden account veranderde. Automatisch publiceren is gepauzeerd tot je bevestigt welk account moet worden gebruikt.",
     "destination_current": "Huidig account: {name}",
@@ -2740,13 +2770,12 @@
     "channel_transfer_saved": "Kanaalbeheer overgedragen",
     "publication_move_action": "Kanaal wijzigen…",
     "publication_move_title": "Kanaal wijzigen",
-    "publication_move_description": "Behoudt het bericht en de tijd en annuleert de versie van dit kanaal.",
+    "publication_move_description": "Annuleert deze publicatie en behoudt het bericht en de tijd. Tekst die niet past, wacht als concept.",
     "publication_move_channel": "Nieuw kanaal",
     "publication_move_choose": "Kies een ander kanaal",
     "publication_move_mode": "Hoe te publiceren",
     "publication_move_manual": "Dit kanaal wordt handmatig gepubliceerd.",
     "publication_move_no_channels": "Geen ander actief kanaal is aan dit project gekoppeld.",
-    "publication_move_review": "Als de tekst niet in het nieuwe kanaal past, wacht hij als concept tot je hem aanpast.",
     "publication_move_confirm": "Verplaatsing bevestigen",
     "publication_move_original": "Origineel bekijken",
     "publication_move_replacement": "Verplaatste versie bekijken",
@@ -2916,7 +2945,7 @@
     "release_unknown": "Deze builds hebben geen versie en kunnen dus niet worden vergeleken.",
     "release_mismatch_title": "Studio- en API-builds verschillen",
     "release_mismatch_help": "Open een nieuw tabblad om Studio te herladen. Blijft het verschil, laat een beheerder Studio en API uit dezelfde release installeren.",
-    "project_timezone_label": "Tijdzone voor planning",
+    "project_timezone_label": "Tijdzone",
     "project_timezone_title": "Tijdzone voor planning",
     "project_timezone_description": "Tijden in dit project gebruiken deze zone. Geplande berichten houden hun tijden.",
     "project_timezone_search": "Tijdzones zoeken…",
@@ -2994,7 +3023,9 @@
     "people_invited": "Uitgenodigd",
     "people_add": "Toevoegen",
     "lifecycle_archive_project": "Project archiveren",
+    "lifecycle_archive_project_description": "Publiceren stopt en het project wordt alleen-lezen. Berichten en media blijven bewaard.",
     "lifecycle_archive_workspace": "Werkruimte archiveren",
+    "lifecycle_archive_workspace_description": "De projecten stoppen met publiceren en worden alleen-lezen. Berichten en media blijven bewaard.",
     "lifecycle_no_scheduled": "Er wordt geen geplande publicatie geannuleerd.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3172,8 +3203,6 @@
     "devto_ai_no_ai": "Geen AI",
     "devto_ai_some_ai": "Enige AI-hulp",
     "devto_ai_fully_autonomous": "Geschreven door AI",
-    "editor_apply": "Toepassen",
-    "editor_applying": "Toepassen…",
     "profile_update_rules": "Bijwerken naar de nieuwste regels",
     "profile_update_rules_hint": "Voegt toe wat Postdot nu ondersteunt voor dit platform. Regels die je voor dit kanaal wijzigde, worden vervangen.",
     "channel_rules_update_available": "Nieuwere regels zijn beschikbaar voor dit kanaal.",
@@ -3429,8 +3458,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanaal gewijzigd, nog niet toegepast",
-                "countPlural=other": "{count} kanalen gewijzigd, nog niet toegepast"
+                "countPlural=one": "{count} kanaal gewijzigd",
+                "countPlural=other": "{count} kanalen gewijzigd"
             }
         }
     ],
@@ -3987,6 +4016,7 @@
     "post_trash_open": "Prullenbak openen",
     "project_policy_title": "Projectbeleid",
     "project_policy_editors_remove_published": "Redacteuren kunnen gepubliceerde berichten uit Postdot verwijderen",
+    "project_policy_description": "Wat mensen met redacteurstoegang met gepubliceerde berichten mogen doen.",
     "project_policy_editors_remove_published_description": "Een bericht uit Postdot verwijderen verwijdert het nooit op het platform: de gepubliceerde kopie blijft.",
     "project_policy_owner_only": "Alleen projecteigenaren en werkruimtebeheerders kunnen dit wijzigen.",
     "trash_settings_title": "Verwijderde berichten",
@@ -4326,6 +4356,7 @@
     "search_aliases_section_webhooks": "webhooks gebeurtenissen integratie callback http handtekening n8n zapier automatisering",
     "search_aliases_section_display": "weergave thema donker licht modus taal",
     "search_aliases_section_profile": "naam e-mail avatar foto account",
+    "search_aliases_section_project_policy": "beleid redacteuren gepubliceerde berichten verwijderen platform toestemming",
     "search_aliases_section_account_security": "wachtwoord twee-factor 2fa passkey authenticator inloggen login",
     "search_aliases_section_personal_memory": "assistentgeheugen onthouden aan uit inschakelen uitschakelen",
     "search_aliases_section_help_learn": "documentatie docs handleidingen releases wijzigingslog leren",
@@ -4571,7 +4602,7 @@
     "usage_telemetry_saved": "Instellingen voor gebruikstelemetrie opgeslagen.",
     "usage_telemetry_enable_description": "Alleen grove tellingen. Geen namen, links of inhoud.",
     "usage_telemetry_endpoint_unset": "Er wordt niets verzonden zolang er geen ontvangende dienst is ingesteld.",
-    "usage_telemetry_do_not_track": "Opgeslagen: {state}. Geblokkeerd door DO_NOT_TRACK, dus er wordt niets verzonden.",
+    "usage_telemetry_do_not_track": "Opgeslagen: {state}. Telemetrie staat uit voor deze installatie, er wordt niets verzonden.",
     "usage_telemetry_state_off": "uit",
     "usage_telemetry_state_on": "aan",
     "usage_telemetry_last_sent_never": "Nog niet verzonden",

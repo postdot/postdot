@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Navigasi proyek",
     "nav_settings": "Pengaturan",
     "installation_general_title": "Umum",
-    "installation_general_description": "Retensi, pembaruan, telemetri, Labs, dan pemulihan.",
+    "installation_general_description": "Yang berlaku untuk semua orang di instalasi ini.",
     "installation_security_title": "Masuk dan keamanan",
     "installation_security_description": "Kelola kewajiban autentikasi dua faktor dan SSO.",
     "installation_email_title": "Email",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} proyek: {projects}",
-    "api_keys_scope_selected_chip": "{count} proyek",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 proyek: {projects}",
+                "countPlural=other": "{count} proyek: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 proyek",
+                "countPlural=other": "{count} proyek"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Semua tindakan",
-    "api_keys_capability_limited_chip": "{count} tindakan",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 tindakan",
+                "countPlural=other": "{count} tindakan"
+            }
+        }
+    ],
     "api_keys_action_access": "Tindakan",
     "api_keys_action_access_all": "Semua tindakan yang tersedia untuk akun saya",
     "api_keys_action_access_selected": "Hanya tindakan terpilih",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "Opsi konten",
     "editor_channel_customized": "Memakai teks sendiri",
     "channel_reset_to_post_text": "Kembalikan ke teks postingan",
+    "editor_channel_unsaved_tip": "Belum disimpan",
     "editor_channel_details": "Sesuaikan untuk kanal ini",
     "editor_channel_details_hint": "Atur apa yang diterima kanal ini.",
     "editor_activity_details": "Aktivitas",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "Arsipkan",
     "lifecycle_restore": "Pulihkan",
     "lifecycle_delete": "Hapus permanen",
+    "lifecycle_delete_project_description": "Menghapus proyek dan postingan lokalnya. Postingan yang sudah terbit tetap tayang.",
+    "lifecycle_delete_workspace_description": "Menghapus ruang kerja, proyek di dalamnya, dan postingan lokal. Postingan yang sudah terbit tetap tayang.",
     "nav_resources": "Referensi",
     "lifecycle_restore_explanation": "Memulihkan membuatnya tersedia lagi. Postingan yang dibatalkan tidak dijadwalkan ulang.",
     "lifecycle_restore_workspace_explanation": "Memulihkan membuat ruang kerja ini tersedia lagi. Proyeknya tetap diarsipkan sampai dipulihkan satu per satu. Pekerjaan yang dibatalkan tidak dijadwalkan ulang.",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "Penghapusan sudah dimulai. Buka Arsip untuk memeriksa kemajuannya.",
     "lifecycle_error_read_only": "Proyek atau ruang kerja ini hanya bisa dibaca. Buka Arsip untuk memeriksa statusnya.",
     "profile_adoption_type_changed": "Format kolom berubah: {field}. Tinjau nilai sebelumnya dan masukkan nilai baru di bawah. Tidak ada konversi yang diterapkan.",
-    "profile_adoption_path_changed": "Path sebelumnya: {previous}. Path saat ini: {current}.",
+    "profile_adoption_path_changed": "Bidang sebelumnya: {previous}. Sekarang: {current}.",
     "profile_adoption_candidate": "Konten yang disesuaikan",
     "destination_changed": "Akun yang terhubung berubah. Publikasi otomatis dijeda sampai Anda mengonfirmasi akun yang dipakai.",
     "destination_current": "Akun saat ini: {name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "Pengelolaan kanal dialihkan",
     "publication_move_action": "Ganti kanal…",
     "publication_move_title": "Ganti kanal",
-    "publication_move_description": "Postingan dan waktunya tetap, versi kanal ini dibatalkan.",
+    "publication_move_description": "Membatalkan publikasi ini serta mempertahankan postingan dan waktunya. Teks yang tidak muat menunggu sebagai draf.",
     "publication_move_channel": "Kanal baru",
     "publication_move_choose": "Pilih kanal lain",
     "publication_move_mode": "Cara memublikasikan",
     "publication_move_manual": "Kanal ini dipublikasikan manual.",
     "publication_move_no_channels": "Tidak ada kanal aktif lain yang terpasang di proyek ini.",
-    "publication_move_review": "Jika teks tidak muat di kanal baru, postingan menunggu sebagai draf untuk Anda sesuaikan.",
     "publication_move_confirm": "Konfirmasi pemindahan",
     "publication_move_original": "Lihat versi asli",
     "publication_move_replacement": "Lihat versi yang dipindahkan",
@@ -3118,7 +3147,7 @@
     "release_unknown": "Build ini tidak punya nomor versi, jadi tidak bisa dibandingkan.",
     "release_mismatch_title": "Build Studio dan API berbeda",
     "release_mismatch_help": "Buka tab baru untuk memuat ulang Studio. Jika perbedaannya tetap ada, minta admin menerapkan Studio dan API dari rilis yang sama.",
-    "project_timezone_label": "Zona waktu penjadwalan",
+    "project_timezone_label": "Zona waktu",
     "project_timezone_title": "Zona waktu penjadwalan",
     "project_timezone_description": "Waktu di proyek ini memakai zona ini. Postingan terjadwal tetap pada waktunya.",
     "project_timezone_search": "Cari zona waktu…",
@@ -3196,7 +3225,9 @@
     "people_invited": "Diundang",
     "people_add": "Tambah",
     "lifecycle_archive_project": "Arsipkan proyek",
+    "lifecycle_archive_project_description": "Publikasi berhenti dan proyek menjadi hanya-baca. Postingan dan media tetap disimpan.",
     "lifecycle_archive_workspace": "Arsipkan ruang kerja",
+    "lifecycle_archive_workspace_description": "Proyek di dalamnya berhenti menerbitkan dan menjadi hanya-baca. Postingan dan media tetap disimpan.",
     "lifecycle_no_scheduled": "Tidak ada publikasi terjadwal yang dibatalkan.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "Publik",
     "pixelfed_visibility_unlisted": "Tidak terdaftar",
     "pixelfed_visibility_private": "Privat",
-    "editor_apply": "Terapkan",
-    "editor_applying": "Menerapkan…",
     "profile_update_rules": "Perbarui ke aturan terbaru",
     "profile_update_rules_hint": "Menambahkan dukungan Postdot terbaru untuk platform ini. Aturan yang Anda ubah untuk kanal ini akan diganti.",
     "channel_rules_update_available": "Aturan baru tersedia untuk kanal ini.",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal berubah, belum diterapkan",
-                "countPlural=other": "{count} kanal berubah, belum diterapkan"
+                "countPlural=one": "{count} saluran diubah",
+                "countPlural=other": "{count} saluran diubah"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "Buka sampah",
     "project_policy_title": "Kebijakan proyek",
     "project_policy_editors_remove_published": "Editor bisa menghapus postingan terbit dari Postdot",
+    "project_policy_description": "Apa yang boleh dilakukan editor pada postingan yang sudah terbit.",
     "project_policy_editors_remove_published_description": "Menghapus postingan dari Postdot tidak pernah menghapusnya di platform: salinan terbitnya tetap ada.",
     "project_policy_owner_only": "Hanya pemilik proyek dan pengelola ruang kerja yang bisa mengubah ini.",
     "trash_settings_title": "Postingan yang dihapus",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "webhook peristiwa integrasi callback http tanda tangan n8n zapier otomasi",
     "search_aliases_section_display": "tampilan tema gelap terang mode bahasa",
     "search_aliases_section_profile": "nama email avatar foto akun",
+    "search_aliases_section_project_policy": "kebijakan editor postingan terbit hapus platform izin",
     "search_aliases_section_account_security": "kata sandi dua faktor 2fa passkey autentikator masuk login",
     "search_aliases_section_personal_memory": "memori asisten ingat aktif nonaktif",
     "search_aliases_section_help_learn": "dokumentasi panduan rilis catatan perubahan pelajari",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "Pengaturan telemetri pemakaian disimpan.",
     "usage_telemetry_enable_description": "Hanya hitungan kasar. Tanpa nama, tautan, atau konten.",
     "usage_telemetry_endpoint_unset": "Tidak ada yang dikirim selama layanan penerima belum disiapkan.",
-    "usage_telemetry_do_not_track": "Tersimpan: {state}. Diblokir DO_NOT_TRACK, jadi tidak ada yang dikirim.",
+    "usage_telemetry_do_not_track": "Tersimpan: {state}. Telemetri dimatikan untuk instalasi ini, jadi tidak ada yang dikirim.",
     "usage_telemetry_state_off": "mati",
     "usage_telemetry_state_on": "aktif",
     "usage_telemetry_last_sent_never": "Belum pernah dikirim",

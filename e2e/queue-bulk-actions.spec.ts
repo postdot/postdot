@@ -389,7 +389,10 @@ test('cancels a whole post, settles it read-only and moves it out of the active 
 
     await page.goto(`/dashboard/projects/${project.id}/posts/${cancelled.post.id}`)
     await expect(composerText(page)).toBeVisible()
-    await page.getByRole('button', { name: 'Cancel all', exact: true }).click()
+    // Cancelling every channel is a rare, destructive action: it lives in the page menu
+    // (ADR-103 §5, audit D4).
+    await page.getByRole('button', { name: 'Post actions', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Cancel all', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading')).toHaveText('Cancel 3 scheduled channels?')
     for (const name of names) await expect(dialog.getByText(name, { exact: true })).toBeVisible()
@@ -403,7 +406,9 @@ test('cancels a whole post, settles it read-only and moves it out of the active 
         'cancelled on every channel'
     )
     await expect(page.locator('[data-editor-scope]:not([hidden]) [contenteditable]')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Cancel all', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Post actions', exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: 'Cancel all', exact: true })).toHaveCount(0)
+    await page.keyboard.press('Escape')
     for (const name of names)
         await expect(
             page.locator('[data-channel-selected]').filter({ hasText: name })

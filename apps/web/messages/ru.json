@@ -333,7 +333,7 @@
     "nav_project_management_navigation": "Навигация по проекту",
     "nav_settings": "Настройки",
     "installation_general_title": "Общие",
-    "installation_general_description": "Хранение, обновления, телеметрия, Лаборатория и восстановление.",
+    "installation_general_description": "Что действует для всех в этой установке.",
     "installation_security_title": "Вход и безопасность",
     "installation_security_description": "Управляйте обязательной двухфакторной проверкой и единым входом.",
     "installation_email_title": "Почта",
@@ -1616,10 +1616,43 @@
             }
         }
     ],
-    "api_keys_scope_selected": "Проектов: {count}, {projects}",
-    "api_keys_scope_selected_chip": "Проектов: {count}",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 проект: {projects}",
+                "countPlural=few": "{count} проекта: {projects}",
+                "countPlural=many": "{count} проектов: {projects}",
+                "countPlural=other": "{count} проекта: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 проект",
+                "countPlural=few": "{count} проекта",
+                "countPlural=many": "{count} проектов",
+                "countPlural=other": "{count} проекта"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Все действия",
-    "api_keys_capability_limited_chip": "Действий: {count}",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 действие",
+                "countPlural=few": "{count} действия",
+                "countPlural=many": "{count} действий",
+                "countPlural=other": "{count} действия"
+            }
+        }
+    ],
     "api_keys_action_access": "Действия",
     "api_keys_action_access_all": "Все действия, доступные моему аккаунту",
     "api_keys_action_access_selected": "Только выбранные действия",
@@ -1967,6 +2000,7 @@
     "editor_content_options": "Параметры контента",
     "editor_channel_customized": "Свой текст",
     "channel_reset_to_post_text": "Вернуть текст поста",
+    "editor_channel_unsaved_tip": "Ещё не сохранено",
     "editor_channel_details": "Настроить для этого канала",
     "editor_channel_details_hint": "Настройте, что получает этот канал.",
     "editor_activity_details": "Активность",
@@ -2963,6 +2997,8 @@
     "lifecycle_archives": "Архив",
     "lifecycle_restore": "Восстановить",
     "lifecycle_delete": "Удалить навсегда",
+    "lifecycle_delete_project_description": "Удаляет проект и его локальные посты. Опубликованные посты останутся в сети.",
+    "lifecycle_delete_workspace_description": "Удаляет рабочее пространство, его проекты и локальные посты. Опубликованные посты останутся в сети.",
     "nav_resources": "Ресурсы",
     "lifecycle_restore_explanation": "Восстановление снова делает его доступным. Отменённые посты не перепланируются.",
     "lifecycle_restore_workspace_explanation": "Восстановление снова открывает рабочее пространство. Проекты остаются в архиве до отдельного восстановления. Отменённое не перепланируется.",
@@ -2995,7 +3031,7 @@
     "lifecycle_error_started": "Удаление уже началось. Откройте «Архив», чтобы проверить ход.",
     "lifecycle_error_read_only": "Этот проект или рабочее пространство доступны только для чтения. Откройте «Архив», чтобы проверить статус.",
     "profile_adoption_type_changed": "Формат поля изменился: {field}. Проверьте прежнее значение и введите новое ниже. Преобразование не выполняется.",
-    "profile_adoption_path_changed": "Прежний путь: {previous}. Текущий путь: {current}.",
+    "profile_adoption_path_changed": "Прежнее поле: {previous}. Теперь: {current}.",
     "profile_adoption_candidate": "Адаптированный контент",
     "destination_changed": "Подключённый аккаунт изменился. Автоматическая публикация приостановлена, пока вы не подтвердите, какой аккаунт использовать.",
     "destination_current": "Текущий аккаунт: {name}",
@@ -3054,13 +3090,12 @@
     "channel_transfer_saved": "Управление каналом передано",
     "publication_move_action": "Сменить канал…",
     "publication_move_title": "Сменить канал",
-    "publication_move_description": "Сохраняет пост и его время и отменяет версию этого канала.",
+    "publication_move_description": "Отменяет эту публикацию и сохраняет пост и его время. Текст, который не помещается, ждёт черновиком.",
     "publication_move_channel": "Новый канал",
     "publication_move_choose": "Выберите другой канал",
     "publication_move_mode": "Как публиковать",
     "publication_move_manual": "Этот канал публикуется вручную.",
     "publication_move_no_channels": "К этому проекту не подключён другой активный канал.",
-    "publication_move_review": "Если текст не подходит новому каналу, он ждёт как черновик, чтобы вы его поправили.",
     "publication_move_confirm": "Подтвердить перенос",
     "publication_move_original": "Открыть исходную версию",
     "publication_move_replacement": "Открыть перенесённую версию",
@@ -3232,7 +3267,7 @@
     "release_unknown": "У этих сборок нет версии, поэтому их нельзя сравнить.",
     "release_mismatch_title": "Сборки Studio и API различаются",
     "release_mismatch_help": "Откройте новую вкладку, чтобы перезагрузить Studio. Если разница осталась, попросите администратора развернуть Studio и API из одного релиза.",
-    "project_timezone_label": "Часовой пояс планирования",
+    "project_timezone_label": "Часовой пояс",
     "project_timezone_title": "Часовой пояс планирования",
     "project_timezone_description": "Время в этом проекте использует этот пояс. Запланированные посты сохраняют своё время.",
     "project_timezone_search": "Поиск часовых поясов…",
@@ -3310,7 +3345,9 @@
     "people_invited": "Приглашён",
     "people_add": "Добавить",
     "lifecycle_archive_project": "Отправить проект в архив",
+    "lifecycle_archive_project_description": "Публикация останавливается, проект становится доступным только для чтения. Посты и медиа сохраняются.",
     "lifecycle_archive_workspace": "Отправить рабочее пространство в архив",
+    "lifecycle_archive_workspace_description": "Его проекты перестают публиковать и становятся доступны только для чтения. Посты и медиа сохраняются.",
     "lifecycle_no_scheduled": "Запланированные публикации не будут отменены.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3537,8 +3574,6 @@
     "pixelfed_visibility_public": "Публично",
     "pixelfed_visibility_unlisted": "Без листинга",
     "pixelfed_visibility_private": "Приватно",
-    "editor_apply": "Применить",
-    "editor_applying": "Применение…",
     "profile_update_rules": "Обновить до последних правил",
     "profile_update_rules_hint": "Добавляет то, что Postdot теперь поддерживает для этой платформы. Правила, изменённые вами для этого канала, заменяются.",
     "channel_rules_update_available": "Для этого канала доступны более новые правила.",
@@ -3798,10 +3833,10 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} канал изменён, но не применён",
-                "countPlural=few": "{count} канала изменены, но не применены",
-                "countPlural=many": "{count} каналов изменены, но не применены",
-                "countPlural=other": "{count} канала изменены, но не применены"
+                "countPlural=one": "{count} канал изменён",
+                "countPlural=few": "{count} канала изменены",
+                "countPlural=many": "{count} канала изменены",
+                "countPlural=other": "{count} канала изменены"
             }
         }
     ],
@@ -4386,6 +4421,7 @@
     "post_trash_open": "Открыть корзину",
     "project_policy_title": "Политика проекта",
     "project_policy_editors_remove_published": "Редакторы могут убирать опубликованные посты из Postdot",
+    "project_policy_description": "Что могут делать с опубликованными постами люди с доступом редактора.",
     "project_policy_editors_remove_published_description": "Удаление поста из Postdot никогда не удаляет его на платформе: опубликованная копия остаётся.",
     "project_policy_owner_only": "Менять это могут только владельцы проекта и менеджеры рабочего пространства.",
     "trash_settings_title": "Удалённые посты",
@@ -4725,6 +4761,7 @@
     "search_aliases_section_webhooks": "вебхуки события интеграция колбэк http подпись n8n zapier автоматизация",
     "search_aliases_section_display": "отображение внешний вид тема тёмная светлая режим язык",
     "search_aliases_section_profile": "имя email аватар фото картинка аккаунт",
+    "search_aliases_section_project_policy": "политика редакторы опубликованные посты удалить платформа права",
     "search_aliases_section_account_security": "пароль двухфакторная 2fa ключ доступа аутентификатор вход",
     "search_aliases_section_personal_memory": "память ассистента запоминать включить выключить",
     "search_aliases_section_help_learn": "документация руководства релизы список изменений обучение",
@@ -4974,7 +5011,7 @@
     "usage_telemetry_saved": "Настройки телеметрии использования сохранены.",
     "usage_telemetry_enable_description": "Только крупные счётчики. Без имён, ссылок и контента.",
     "usage_telemetry_endpoint_unset": "Пока не настроен принимающий сервис, ничего не отправляется.",
-    "usage_telemetry_do_not_track": "Сохранено: {state}. Заблокировано DO_NOT_TRACK, поэтому ничего не отправляется.",
+    "usage_telemetry_do_not_track": "Сохранено: {state}. Телеметрия в этой установке выключена, ничего не отправляется.",
     "usage_telemetry_state_off": "выкл",
     "usage_telemetry_state_on": "вкл",
     "usage_telemetry_last_sent_never": "Пока не отправлялось",

@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "تنقل المشروع",
     "nav_settings": "الإعدادات",
     "installation_general_title": "عام",
-    "installation_general_description": "الاحتفاظ والتحديثات والقياس عن بُعد وLabs والاستعادة.",
+    "installation_general_description": "ما ينطبق على الجميع في هذا التنصيب.",
     "installation_security_title": "تسجيل الدخول والأمان",
     "installation_security_description": "أدر متطلبات العاملين والدخول الموحّد.",
     "installation_email_title": "البريد الإلكتروني",
@@ -1532,10 +1532,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} مشروع: {projects}",
-    "api_keys_scope_selected_chip": "{count} مشروع",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "مشروع واحد: {projects}",
+                "countPlural=other": "{count} مشاريع: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "مشروع واحد",
+                "countPlural=other": "{count} مشاريع"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "كل الإجراءات",
-    "api_keys_capability_limited_chip": "{count} إجراء",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "إجراء واحد",
+                "countPlural=other": "{count} إجراء"
+            }
+        }
+    ],
     "api_keys_action_access": "الإجراءات",
     "api_keys_action_access_all": "كل الإجراءات المتاحة لحسابي",
     "api_keys_action_access_selected": "الإجراءات المحددة فقط",
@@ -1881,6 +1908,7 @@
     "editor_content_options": "خيارات المحتوى",
     "editor_channel_customized": "يستخدم نصه الخاص",
     "channel_reset_to_post_text": "إعادة التعيين إلى نص المنشور",
+    "editor_channel_unsaved_tip": "لم يُحفظ بعد",
     "editor_channel_details": "تخصيص لهذه القناة",
     "editor_channel_details_hint": "عدّل ما تستقبله هذه القناة.",
     "editor_activity_details": "النشاط",
@@ -2851,6 +2879,8 @@
     "lifecycle_archives": "الأرشيف",
     "lifecycle_restore": "استعادة",
     "lifecycle_delete": "حذف نهائي",
+    "lifecycle_delete_project_description": "يحذف المشروع ومنشوراته المحلية. تبقى المنشورات المنشورة متاحة.",
+    "lifecycle_delete_workspace_description": "يحذف مساحة العمل ومشاريعها ومنشوراتها المحلية. تبقى المنشورات المنشورة متاحة.",
     "nav_resources": "الموارد",
     "lifecycle_restore_explanation": "تجعل الاستعادة العنصر متاحًا مرة أخرى. لا يُعاد جدولة المنشورات الملغاة.",
     "lifecycle_restore_workspace_explanation": "تجعل الاستعادة مساحة العمل متاحة مرة أخرى. تبقى مشاريعها مؤرشفة حتى تُستعاد كل واحدة على حدة. لا يُعاد جدولة العمل الملغى.",
@@ -2883,7 +2913,7 @@
     "lifecycle_error_started": "بدأ الحذف بالفعل. افتح الأرشيف لمتابعة تقدمه.",
     "lifecycle_error_read_only": "هذا المشروع أو مساحة العمل للقراءة فقط. افتح الأرشيف للتحقق من حالته.",
     "profile_adoption_type_changed": "تغيّر تنسيق الحقل: {field}. راجع قيمته السابقة وأدخل القيمة الجديدة أدناه. لا يُطبّق أي تحويل.",
-    "profile_adoption_path_changed": "المسار السابق: {previous}. المسار الحالي: {current}.",
+    "profile_adoption_path_changed": "الحقل السابق: {previous}. الآن: {current}.",
     "profile_adoption_candidate": "المحتوى المكيّف",
     "destination_changed": "تغيّر الحساب المتصل. النشر التلقائي موقوف حتى تؤكد الحساب المطلوب استخدامه.",
     "destination_current": "الحساب الحالي: {name}",
@@ -2942,13 +2972,12 @@
     "channel_transfer_saved": "نُقلت إدارة القناة",
     "publication_move_action": "تغيير القناة…",
     "publication_move_title": "تغيير القناة",
-    "publication_move_description": "يبقي المنشور ووقته، ويلغي نسخة هذه القناة.",
+    "publication_move_description": "يلغي هذا النشر ويبقي المنشور ووقته. النص الذي لا يتسع ينتظر كمسودة.",
     "publication_move_channel": "القناة الجديدة",
     "publication_move_choose": "اختر قناة أخرى",
     "publication_move_mode": "طريقة النشر",
     "publication_move_manual": "تُنشر هذه القناة يدويًا.",
     "publication_move_no_channels": "لا قناة نشطة أخرى مرتبطة بهذا المشروع.",
-    "publication_move_review": "إذا لم يناسب النص القناة الجديدة، ينتظر كمسودة لتعديلها.",
     "publication_move_confirm": "تأكيد النقل",
     "publication_move_original": "عرض الأصل",
     "publication_move_replacement": "عرض النسخة المنقولة",
@@ -3118,7 +3147,7 @@
     "release_unknown": "هاتان البنيتان بلا رقم إصدار، لذا لا يمكن مقارنتهما.",
     "release_mismatch_title": "بنيتا Studio وAPI مختلفتان",
     "release_mismatch_help": "افتح علامة تبويب جديدة لإعادة تحميل Studio. إذا بقي الاختلاف، فاطلب من المسؤول نشر Studio وAPI من الإصدار نفسه.",
-    "project_timezone_label": "المنطقة الزمنية للجدولة",
+    "project_timezone_label": "المنطقة الزمنية",
     "project_timezone_title": "المنطقة الزمنية للجدولة",
     "project_timezone_description": "تستخدم الأوقات في هذا المشروع هذه المنطقة. تحتفظ المنشورات المجدولة بأوقاتها.",
     "project_timezone_search": "البحث في المناطق الزمنية…",
@@ -3196,7 +3225,9 @@
     "people_invited": "مدعو",
     "people_add": "إضافة",
     "lifecycle_archive_project": "أرشفة المشروع",
+    "lifecycle_archive_project_description": "يتوقف النشر ويصبح المشروع للقراءة فقط. تُحتفظ المنشورات والوسائط.",
     "lifecycle_archive_workspace": "أرشفة مساحة العمل",
+    "lifecycle_archive_workspace_description": "تتوقف مشاريعها عن النشر وتصبح للقراءة فقط. تُحتفظ المنشورات والوسائط.",
     "lifecycle_no_scheduled": "لن تُلغى أي إصدارات مجدولة.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -3407,8 +3438,6 @@
     "pixelfed_visibility_public": "عام",
     "pixelfed_visibility_unlisted": "غير مدرج",
     "pixelfed_visibility_private": "خاص",
-    "editor_apply": "تطبيق",
-    "editor_applying": "جارٍ التطبيق…",
     "profile_update_rules": "التحديث إلى أحدث القواعد",
     "profile_update_rules_hint": "يضيف ما يدعمه Postdot الآن لهذه المنصة. تُستبدل القواعد التي غيّرتها لهذه القناة.",
     "channel_rules_update_available": "تتوفر قواعد أحدث لهذه القناة.",
@@ -3664,8 +3693,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} قناة تغيّرت ولم تُطبّق بعد",
-                "countPlural=other": "{count} قنوات تغيّرت ولم تُطبّق بعد"
+                "countPlural=one": "{count} قناة تغيّرت",
+                "countPlural=other": "{count} قنوات تغيّرت"
             }
         }
     ],
@@ -4222,6 +4251,7 @@
     "post_trash_open": "فتح المهملات",
     "project_policy_title": "سياسة المشروع",
     "project_policy_editors_remove_published": "يمكن للمحررين حذف المنشورات المنشورة من Postdot",
+    "project_policy_description": "ما يمكن لمن لديه وصول المحرر فعله بالمنشورات المنشورة.",
     "project_policy_editors_remove_published_description": "حذف منشور من Postdot لا يحذفه على المنصة أبدًا: تبقى النسخة المنشورة.",
     "project_policy_owner_only": "يمكن لمالكي المشروع ومديري مساحة العمل فقط تغيير هذا.",
     "trash_settings_title": "المنشورات المحذوفة",
@@ -4561,6 +4591,7 @@
     "search_aliases_section_webhooks": "webhooks events integration callback http signature n8n zapier automation الأحداث التكامل",
     "search_aliases_section_display": "display appearance theme dark light mode language العرض المظهر السمة اللغة",
     "search_aliases_section_profile": "name email avatar photo picture account الاسم البريد الصورة الحساب",
+    "search_aliases_section_project_policy": "سياسة المحررون المنشورات المنشورة حذف المنصة إذن",
     "search_aliases_section_account_security": "password two factor 2fa passkey authenticator sign in login كلمة المرور التحقق مفتاح المرور",
     "search_aliases_section_personal_memory": "assistant memory remember on off enable disable ذاكرة المساعد التذكّر",
     "search_aliases_section_help_learn": "documentation docs guides releases changelog learn التوثيق الأدلة الإصدارات",
@@ -4806,7 +4837,7 @@
     "usage_telemetry_saved": "حُفظت إعدادات قياس الاستخدام.",
     "usage_telemetry_enable_description": "أعداد تقريبية فقط. لا أسماء أو روابط أو محتوى.",
     "usage_telemetry_endpoint_unset": "لا يُرسل شيء ما دامت لا خدمة استقبال مُعدّة.",
-    "usage_telemetry_do_not_track": "حُفظ: {state}. محجوب بـ DO_NOT_TRACK، لذا لا يُرسل شيء.",
+    "usage_telemetry_do_not_track": "حُفظ: {state}. القياس عن بُعد معطّل في هذا التنصيب، لذا لا يُرسل شيء.",
     "usage_telemetry_state_off": "معطّل",
     "usage_telemetry_state_on": "مفعّل",
     "usage_telemetry_last_sent_never": "لم يُرسل بعد",
