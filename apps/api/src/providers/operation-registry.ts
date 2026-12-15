@@ -20,6 +20,7 @@ export const nonInteractiveConnectProviders = new Set([
     'threads',
     'tiktok',
     'lemmy',
+    'nostr',
 ])
 export const providerAnalyticsIds = new Set([
     'bluesky',
@@ -171,6 +172,14 @@ export const providerConnectionTools: readonly McpToolEntry[] = [
         confirm: true,
         guidance:
             'Connects a Lemmy installation and community using an access token stored encrypted at rest.',
+    },
+    {
+        operationId: 'createNostrPublisherConnection',
+        rename: { privateKey: 'nostrPrivateKey' },
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Connects a Nostr identity using its nsec or hex private key, stored encrypted at rest, and the wss relays Postdot publishes notes to.',
     },
     {
         operationId: 'createThreadsPublisherConnection',

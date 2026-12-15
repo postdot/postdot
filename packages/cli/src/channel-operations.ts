@@ -1,5 +1,6 @@
 import { Option, type Command } from 'commander'
 
+import { CliError } from './errors'
 import { nonnegativeInteger, positiveInteger, readJsonObject } from './input'
 import {
     commandAt,
@@ -975,6 +976,45 @@ export function registerChannelOperations(program: Command) {
                     communityName: options.community,
                 })
         )
+    }
+    {
+        const command = useProject(
+            commandAt(program, 'publishers connect-nostr', 'Create a Nostr publisher connection.')
+        )
+        requireConfirmation(command)
+        command.requiredOption('--channel <value>', 'Channel id')
+        command.option(
+            '--relay <url>',
+            'Relay address, such as wss://relay.damus.io (repeat for each relay)',
+            (value: string, previous: string[]) => [...previous, value],
+            [] as string[]
+        )
+        secretOptions(command, 'private-key', 'privateKey')
+        runOperation<{
+            channel: string
+            relay: string[]
+            privateKeyFile?: string
+            privateKeyStdin?: boolean
+        }>(command, 'project', async ({ client, projectId, options }) => {
+            if (options.relay.length === 0) {
+                throw new CliError(
+                    'Supply at least one --relay, such as wss://relay.damus.io.',
+                    'invalid_input',
+                    2
+                )
+            }
+            return client.api
+                .projects({ projectId })
+                .channels({ channelId: options.channel })
+                .publisher.nostr.connect.post({
+                    privateKey: await requiredSecret(
+                        'private key',
+                        options.privateKeyFile,
+                        options.privateKeyStdin
+                    ),
+                    relays: options.relay,
+                })
+        })
     }
     {
         const command = useProject(

@@ -88,6 +88,7 @@ async function fixture() {
         projectId: project.id,
         publicationId: publication.id,
         scheduledAt: now,
+        executionStartedAt: now,
         executionRevisionId: execution.id,
         profileVersionId: channel.profileVersionId,
         mediaReferenceCount: 0,

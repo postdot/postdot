@@ -64,6 +64,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -172,6 +173,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -261,6 +263,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -388,6 +391,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -490,6 +494,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -595,6 +600,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -717,6 +723,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_matrix_profile',
             'channel_discourse_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_threads_profile',
             'channel_pinterest_profile',
 
@@ -789,6 +796,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -851,6 +859,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -915,6 +924,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -986,6 +996,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_manual',
             'channel_mastodon_profile',
@@ -1088,6 +1099,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1155,6 +1167,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1232,6 +1245,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1306,6 +1320,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1376,6 +1391,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1454,6 +1470,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_manual',
             'channel_mastodon_profile',
@@ -1531,6 +1548,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1598,6 +1616,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',
@@ -1663,6 +1682,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'channel_hashnode_profile',
             'channel_instagram_profile',
             'channel_lemmy_profile',
+            'channel_nostr_profile', // Nostr is the protocol name in every locale.
             'channel_linkedin_profile',
             'channel_mastodon_profile',
             'channel_matrix_profile',

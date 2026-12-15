@@ -236,6 +236,16 @@ function isValidResolvedAddress(value: ResolvedNetworkAddress): boolean {
 
 type AddressClassification = 'public' | 'restricted' | 'metadata'
 
+/**
+ * The one address policy every outbound connection in Postdot applies: only a
+ * public address is a legitimate destination. Exported so a transport that
+ * does not go through the HTTP fetcher, such as a Nostr relay socket, applies
+ * the same ranges instead of restating them.
+ */
+export function classifyNetworkAddress(value: string): AddressClassification {
+    return classifyAddress(value)
+}
+
 function classifyAddress(value: string): AddressClassification {
     const family = isIP(value)
     if (family === 0) return 'restricted'

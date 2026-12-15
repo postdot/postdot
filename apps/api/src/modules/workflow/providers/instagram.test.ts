@@ -288,6 +288,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
             projectId: project.project.id,
             publicationId: publication.id,
             scheduledAt: now,
+            executionStartedAt: now,
             executionRevisionId: pinned.executionRevisionId,
             profileVersionId: channel.profileVersionId,
             mediaReferenceCount: pinnedMedia.length,

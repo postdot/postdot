@@ -46,8 +46,8 @@ test('registration rejects duplicate or blank identities before rendering', () =
     expect(() => createProviderRegistry([{ ...synthetic, id: ' ' }])).toThrow('nonblank')
 })
 
-test('all twenty-four installed modules retain their native presentation and configuration', () => {
-    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(25)
+test('all twenty-six installed modules retain their native presentation and configuration', () => {
+    expect(new Set(installedProviders.map(provider => provider.id)).size).toBe(26)
     expect(
         installedProviders
             .filter(provider => 'application' in provider)

@@ -919,9 +919,10 @@ test('persists mixed and media-only publications through the dashboard', async (
     await expect(attachmentLibrary.locator('[data-media-attachment-scroll="true"]')).toBeVisible()
     await expect(attachmentLibrary.locator('input[id^="media-alt-"]')).toHaveCount(0)
     await expect(attachmentLibrary.locator('[data-media-library-toolbar="true"]')).toBeVisible()
-    await expect(
-        attachmentLibrary.getByRole('group', { name: 'Media view', exact: true })
-    ).toBeVisible()
+    // P13: the picker keeps a search and a dense grid; the library's own filters, sorting and
+    // view modes stay on the Media page.
+    await expect(attachmentLibrary.locator('[data-media-view-controls="true"]')).toHaveCount(0)
+    await expect(attachmentLibrary.locator('[data-filter-menu="true"]')).toHaveCount(0)
     await expect(attachmentLibrary.getByText('Attach', { exact: true })).toHaveCount(0)
     const attachmentSearch = attachmentLibrary.getByRole('searchbox', {
         name: 'Search media',

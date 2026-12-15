@@ -107,3 +107,9 @@ export function mediaLibraryGridClass(viewMode: MediaLibraryViewMode) {
             return 'grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]'
     }
 }
+
+/**
+ * Picking an asset from a dialog compares thumbnails, not the library's own reading layouts:
+ * four or more across the panel instead of two tiles the size of a page.
+ */
+export const mediaAttachmentGridClass = 'grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))]'

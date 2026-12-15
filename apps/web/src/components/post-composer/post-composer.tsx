@@ -10,7 +10,6 @@ import { Disclosure } from '@postdot/ui/components/disclosure'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
-import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { useQuery } from '@tanstack/react-query'
@@ -645,21 +644,24 @@ export function PostComposer({
                                         aria-hidden="true"
                                         className="size-4 shrink-0 text-muted-foreground"
                                     />
-                                    <span className="sr-only">
-                                        {m.publication_new_schedule_settings()}
-                                    </span>
+                                    {scheduleDetailsOpen ? null : (
+                                        <span className="sr-only">
+                                            {m.publication_new_schedule_settings()}
+                                        </span>
+                                    )}
                                     <span className="min-w-0 flex-1 truncate font-medium">
-                                        {defaultScheduleLabel}
+                                        {/* Open, the fields below carry the time: the summary names
+                                            the section instead of repeating the same date in a
+                                            second format (audit P7). */}
+                                        {scheduleDetailsOpen
+                                            ? m.publication_new_schedule_settings()
+                                            : defaultScheduleLabel}
                                     </span>
                                     <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
                                         {defaultDeliveryMode === 'automatic'
                                             ? m.publication_new_automatic_publication()
                                             : m.publication_new_manual_publication()}
                                     </span>
-                                    <AltArrowDownIcon
-                                        aria-hidden="true"
-                                        className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-                                    />
                                 </>
                             }
                             summaryClassName="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">

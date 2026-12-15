@@ -27,6 +27,13 @@ const threadsIcon = {
     height: 24,
 }
 
+/** Nostr wordmark (the N of the njump mark, MIT), vendored because no installed icon set carries the brand. */
+const nostrIcon = {
+    body: '<path d="M185.3 0v212.2h-25.6c-3.8 0-7-.6-9.5-1.8-2.6-1.2-5.1-3.3-7.6-6.3L42.3 77.5c.4 3.8.7 7.5.8 11 .1 3.5.2 6.9.2 10v113.8H0V0h25.9c2.1 0 3.9.1 5.4.3 1.5.2 2.8.6 3.9 1.1 1.2.5 2.3 1.3 3.4 2.3 1.1 1 2.3 2.3 3.6 3.9l101 127.5c-.5-4.1-.8-8-1-11.9-.2-3.8-.3-7.5-.3-10.9V0z" fill="currentColor"/>',
+    width: 186,
+    height: 213,
+}
+
 export const channelIcons = {
     bluesky: blueskyIcon,
     devto: devIcon,
@@ -50,4 +57,5 @@ export const channelIcons = {
     youtube: youtubeIcon,
     tiktok: tiktokIcon,
     lemmy: lemmyIcon,
+    nostr: nostrIcon,
 } as const

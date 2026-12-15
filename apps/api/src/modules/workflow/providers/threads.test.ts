@@ -33,6 +33,7 @@ function createTarget(overrides: Partial<PublisherExecutionTarget> = {}): Publis
         projectId: 'project-threads',
         publicationId: 'publication-threads',
         scheduledAt: now,
+        executionStartedAt: now,
         executionRevisionId: 'execution-revision-1',
         profileVersionId: 'profile-version-1',
         mediaReferenceCount: 0,

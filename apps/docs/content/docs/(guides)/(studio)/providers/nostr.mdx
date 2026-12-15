@@ -1,0 +1,124 @@
+---
+title: Nostr
+description: Connect a Nostr identity and publish text notes to your relays.
+---
+
+To publish notes to Nostr, add a Nostr channel to your Postdot project and
+connect it with the private key of the identity that should publish, plus the
+relays that should receive the notes. Postdot signs each note on your server
+and sends it to those relays. There is no OAuth redirect and no application
+to register.
+
+## Understand the key pair
+
+Nostr has no accounts on a server. An identity is a key pair that works with
+every relay:
+
+- The **private key** signs your notes and proves the note came from you. It
+  is written as `nsec1...` (NIP-19) or as 64 hexadecimal characters. Postdot
+  accepts either form.
+- The **public key** is derived from the private key and is what other people
+  follow. It is written as `npub1...`, and it is also the 64 hexadecimal
+  characters that relays index by.
+
+Postdot derives the public key when you connect the channel and shows it as
+the account of the channel. Keep the private key secret: anyone who has it
+can publish as that identity. Postdot stores it encrypted and never shows it
+again, and it removes the key from error messages before they are recorded.
+
+The connection uses the key, so treat it like a password. If you generate the
+identity for publishing, create a dedicated one rather than moving an
+identity you already use in a personal client. A key generated with any
+Nostr client works, for example `nak key generate`.
+
+## Choose relays
+
+A relay is a WebSocket server that stores and forwards notes. Postdot
+publishes each note to every relay you configure, between one and ten
+addresses. The connection dialog starts with three public relays:
+
+- `wss://relay.damus.io`
+- `wss://nos.lol`
+- `wss://relay.primal.net`
+
+Keep them, replace them, or add your own. Enter one address per line. A relay
+address is a `wss://` origin: no credentials, no query string and no path
+below the origin. Plain `ws://` is accepted only for a local relay on
+`localhost`, `127.0.0.1` or `[::1]`, for development.
+
+Postdot also resolves every relay host before it opens the socket and refuses
+an address that is private, loopback, link-local or unique-local, then looks
+again when the connection is up. A name that looks public but points into your
+own network is not a relay Postdot will reach, so a relay you run yourself
+must be published under a name that resolves to a public address.
+
+Your own relay is useful when you want your notes to stay under your control,
+or when a community reads from a relay that the public list does not include.
+Publishing to more relays reaches more people and costs a little more time:
+Postdot waits for each relay up to a fixed timeout.
+
+## Connect in Studio
+
+1. Open your Nostr channel in **Channels** and start its connection with
+   **Connect Nostr**.
+2. Enter the **Nostr private key** of the publishing identity, as `nsec1...`
+   or as 64 hexadecimal characters.
+3. Check the **relay addresses**, one `wss://` address per line, up to ten.
+4. Confirm. Postdot connects to the relays, reads the `kind: 0` profile of the
+   identity when a relay has one, and shows the profile name or the `npub1...`
+   of the identity as the channel account.
+
+Verification only proves that the key is valid and that at least one relay
+answers. A relay that holds no profile for the identity is normal: the
+identity simply shows as its `npub1...` until it publishes a profile.
+
+## Publish a note
+
+Use the Nostr note profile and write the note in Studio. The note is plain
+text of at most 4,000 characters, which is the length the public relays
+accept. Postdot builds a `kind: 1` text note, signs it with the private key,
+and sends it to every configured relay at once. The note's created time is the
+publication's scheduled time, or the moment its first attempt started when the
+publication has no schedule. That time is part of the note id, and holding it
+fixed is what makes a retry the same note rather than a second one.
+
+A note counts as published when at least one relay accepts it. Postdot
+records the note identifier as `note1...` and links to the note on
+`https://njump.me`, a reader that finds the note on any relay. The note id is
+identical on every relay, so a relay that answers that it already has the
+event means the same note is published, not a duplicate.
+
+This profile does not upload media. A publication that carries media fails
+instead of publishing a note without it. Publish without attachments, or add
+the image in your own Nostr client afterwards.
+
+## If the connection or delivery fails
+
+A message that the private key is invalid means the value is not a usable
+`nsec1...` key or 64 hexadecimal characters, or it holds spaces. Copy the key
+again from the client that generated it. A key that worked before can also
+become unusable if the credential was replaced on the server; reconnect the
+channel in that case.
+
+A message that no relay could be reached means the addresses are wrong,
+private, or unreachable from your Postdot installation. Check each address
+and that your server can open an outbound WebSocket connection.
+
+A reply that starts with `invalid:` from a relay means it rejected the signed
+note, usually because of a size or format rule. A reply that starts with
+`blocked:` means the relay does not accept this identity, for example after a
+moderation decision. If every relay refuses the note, Postdot fails the
+publication permanently and the copy in Studio names what each relay
+answered.
+
+A reply that starts with `rate-limited:` means the relay is throttling this
+identity. Postdot keeps the publication and retries later. If a relay does
+not answer within the timeout, the note is not confirmed, and Postdot retries
+it with the same created time, so the retry signs the same note and carries
+the same note id. A relay that already stored it answers `duplicate:` and
+stores nothing new.
+
+If a publication ends as uncertain, some relays may already hold the note.
+Retrying it is still safe and still publishes one note, because the note id
+never changes. Open the identity in a Nostr client if you want to see which
+relays have it.

@@ -50,6 +50,18 @@ export function PublicationComposer({
                 )}>
                 {editor}
             </div>
+            {preview ? (
+                // P14: the preview follows the editor, so a phone reads what it is writing before
+                // its submit buttons. The desktop columns keep the preview beside the editor.
+                <div
+                    data-composer-preview="true"
+                    className={cn(
+                        'min-w-0 page-lg:col-start-2',
+                        channelNavigation ? 'page-lg:row-start-2' : 'page-lg:row-start-1'
+                    )}>
+                    {preview}
+                </div>
+            ) : null}
             {settings ? (
                 <div data-composer-settings="true" className="min-w-0 page-lg:col-span-full">
                     {settings}
@@ -60,16 +72,6 @@ export function PublicationComposer({
                     data-composer-actions="true"
                     className="flex min-w-0 justify-end page-lg:col-span-full">
                     {footer}
-                </div>
-            ) : null}
-            {preview ? (
-                <div
-                    data-composer-preview="true"
-                    className={cn(
-                        'min-w-0 page-lg:col-start-2',
-                        channelNavigation ? 'page-lg:row-start-2' : 'page-lg:row-start-1'
-                    )}>
-                    {preview}
                 </div>
             ) : null}
         </div>

@@ -442,7 +442,15 @@
         "northwindstudio",
         "uniwind",
         "Uniwind",
-        "worklets"
+        "worklets",
+        "bech",
+        "damus",
+        "EOSE",
+        "njump",
+        "npub",
+        "schnorr",
+        "scure",
+        "sslip"
     ],
     "ignoreWords": [
         "aede",
