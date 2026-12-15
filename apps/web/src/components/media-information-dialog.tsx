@@ -22,6 +22,7 @@ import { MediaPreview, readyRepresentation } from '@/components/media-asset-card
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
 import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import * as m from '@/paraglide/messages.js'
 
@@ -81,13 +82,12 @@ export function MediaInformationDialog({
         representation.height !== undefined
             ? `${formatNumber(representation.width, locale)} × ${formatNumber(representation.height, locale)}`
             : null
-    const contentType =
-        representation?.detectedContentType ?? representation?.declaredContentType ?? null
-    const format = (
-        representation?.detectedFormat ??
-        contentType?.split('/')[1] ??
+    const format =
+        mediaFormatLabel(
+            representation?.detectedContentType ?? representation?.declaredContentType
+        ) ??
+        representation?.detectedFormat?.toUpperCase() ??
         null
-    )?.toUpperCase()
     const hasAccessibilityText =
         asset.asset.defaultAccessibilityText !== null &&
         asset.asset.defaultAccessibilityText.trim() !== ''

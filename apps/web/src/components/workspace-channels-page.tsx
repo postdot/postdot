@@ -1,5 +1,5 @@
 import { Alert, AlertDescription } from '@postdot/ui/components/alert'
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     Dialog,
     DialogContent,
@@ -17,10 +17,13 @@ import {
 } from '@postdot/ui/components/select'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { LinkIcon } from '@solar-icons/react/linear/link'
+import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
 
 import { ChannelCadenceDialog } from '@/components/channel-cadence-dialog'
+import { ChannelManagingProjectDialog } from '@/components/channel-managing-project-dialog'
 import { ChannelRow, ChannelActionsMenu, channelStatus } from '@/components/channel-row'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
@@ -38,6 +41,7 @@ import {
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { useProviderSetup } from '@/lib/use-provider-setup'
 import * as m from '@/paraglide/messages.js'
 
 // The creation dialog builds a channel content preview, which reaches the uploader
@@ -64,6 +68,7 @@ export function WorkspaceChannelsPage({ projectId }: { readonly projectId?: stri
         <WorkspaceChannelContent
             key={global.selectedWorkspaceId}
             workspaceId={global.selectedWorkspaceId}
+            isInstanceAdmin={global.isInstanceAdmin}
             workspaceName={
                 global.workspaces.find(workspace => workspace.id === global.selectedWorkspaceId)
                     ?.name ?? null
@@ -73,10 +78,12 @@ export function WorkspaceChannelsPage({ projectId }: { readonly projectId?: stri
     )
 }
 function WorkspaceChannelContent({
+    isInstanceAdmin,
     workspaceId,
     workspaceName,
     projectId,
 }: {
+    readonly isInstanceAdmin: boolean
     workspaceId: string
     readonly workspaceName: string | null
     projectId?: string
@@ -88,6 +95,8 @@ function WorkspaceChannelContent({
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [sharingChannelId, setSharingChannelId] = useState<string | null>(null)
+    const [managingChannelId, setManagingChannelId] = useState<string | null>(null)
+    const setup = useProviderSetup({ isInstanceAdmin, projectId })
     const [cadenceChannel, setCadenceChannel] = useState<WorkspaceChannel | null>(null)
     const queryClient = useQueryClient()
     const query = useQuery({
@@ -101,6 +110,7 @@ function WorkspaceChannelContent({
     const archivedCount = data?.channels.filter(channel => channel.state === 'archived').length ?? 0
     const projects = data?.projects ?? []
     const sharingChannel = data?.channels.find(channel => channel.id === sharingChannelId) ?? null
+    const managingChannel = data?.channels.find(channel => channel.id === managingChannelId) ?? null
     const canCreate = projects.filter(p => p.canCreate)
     async function refresh() {
         await Promise.all([
@@ -300,6 +310,23 @@ function WorkspaceChannelContent({
                             const platformName = channelHasBrandIcon(channel.profileId)
                                 ? channelProfileLabel(channel.profileId)
                                 : undefined
+                            const needsSetup =
+                                !manual &&
+                                channel.connectionState !== 'active' &&
+                                setup.needsSetupFor(channel.profileId)
+                            // Who manages the channel already names it when that project
+                            // is also its only user; saying it twice is noise.
+                            const managerProject =
+                                manager.kind === 'project' ? manager.project : null
+                            const managedByThisProject = managerProject !== null
+                            const usage =
+                                usedBy.length === 1
+                                    ? managedByThisProject && usedBy[0] === managerProject.name
+                                        ? []
+                                        : [m.channels_used_by({ projects: usedBy[0]! })]
+                                    : usedBy.length > 1
+                                      ? [m.channels_used_by_count({ count: usedBy.length })]
+                                      : []
                             return (
                                 <ChannelRow
                                     key={channel.id}
@@ -308,6 +335,7 @@ function WorkspaceChannelContent({
                                         archived: channel.state === 'archived',
                                         connectionState: channel.connectionState,
                                         manual,
+                                        needsSetup,
                                     })}
                                     secondary={[
                                         !manual
@@ -318,18 +346,47 @@ function WorkspaceChannelContent({
                                                     platform: platformName,
                                                 }),
                                         managerLabel,
-                                        ...(usedBy.length === 1
-                                            ? [m.channels_used_by({ projects: usedBy[0]! })]
-                                            : usedBy.length > 1
-                                              ? [m.channels_used_by_count({ count: usedBy.length })]
-                                              : []),
+                                        ...usage,
                                     ]}
+                                    note={
+                                        needsSetup && !isInstanceAdmin
+                                            ? m.channel_setup_waiting({
+                                                  platform: channelProfileLabel(channel.profileId),
+                                              })
+                                            : null
+                                    }
+                                    action={
+                                        needsSetup && isInstanceAdmin ? (
+                                            <Link
+                                                className={buttonVariants({
+                                                    size: 'sm',
+                                                    variant: 'outline',
+                                                })}
+                                                to="/dashboard/settings/provider-applications"
+                                                search={{
+                                                    projectId,
+                                                    workspaceId: undefined,
+                                                }}>
+                                                <SettingsIcon aria-hidden="true" />
+                                                {m.channel_setup_platform({
+                                                    platform: channelProfileLabel(
+                                                        channel.profileId
+                                                    ),
+                                                })}
+                                            </Link>
+                                        ) : undefined
+                                    }
                                     menu={
                                         <ChannelActionsMenu
                                             channel={channel}
                                             disabled={false}
                                             canManage={channel.canManage}
                                             onShare={() => setSharingChannelId(channel.id)}
+                                            onManageProjects={
+                                                channel.canManage
+                                                    ? () => setManagingChannelId(channel.id)
+                                                    : undefined
+                                            }
                                             sharingLabel={m.nav_projects()}
                                             onCadence={
                                                 channel.canManage
@@ -368,6 +425,18 @@ function WorkspaceChannelContent({
                         if (!open) setSharingChannelId(null)
                     }}
                     onChanged={refresh}
+                />
+            ) : null}
+            {managingChannel ? (
+                <ChannelManagingProjectDialog
+                    key={managingChannel.id}
+                    channel={managingChannel}
+                    workspaceId={workspaceId}
+                    open={true}
+                    onChanged={refresh}
+                    onOpenChange={open => {
+                        if (!open) setManagingChannelId(null)
+                    }}
                 />
             ) : null}
             {cadenceChannel ? (

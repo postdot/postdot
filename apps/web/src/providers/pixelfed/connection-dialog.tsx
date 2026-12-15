@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface PixelfedConnectionDialogProps {
     readonly channel: Channel
@@ -40,25 +42,32 @@ export function PixelfedConnectionDialog({
     const [instanceUrl, setInstanceUrl] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'instanceUrl' | 'accessToken'>()
 
     function reset() {
         setInstanceUrl('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedInstanceUrl = instanceUrl.trim()
-        if (normalizedInstanceUrl.length === 0) {
-            setError(m.provider_pixelfed_instance_url_required())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_pixelfed_access_token_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_pixelfed_access_token_required()
+                        : undefined,
+                instanceUrl:
+                    normalizedInstanceUrl.length === 0
+                        ? m.provider_pixelfed_instance_url_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -124,12 +133,21 @@ export function PixelfedConnectionDialog({
                                 onChange={event => {
                                     setInstanceUrl(event.target.value)
                                     setError(null)
+                                    issues.clear('instanceUrl')
                                 }}
-                                aria-describedby={`pixelfed-instance-url-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('instanceUrl'),
+                                    `pixelfed-instance-url-help-${channel.id}`,
+                                    `pixelfed-instance-url-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`pixelfed-instance-url-help-${channel.id}`}>
                                 {m.provider_pixelfed_instance_url_help()}
                             </FieldDescription>
+                            <ConnectionFieldError
+                                id={`pixelfed-instance-url-error-${channel.id}`}
+                                message={issues.at('instanceUrl')}
+                            />
                         </Field>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`pixelfed-access-token-${channel.id}`}>
@@ -144,18 +162,27 @@ export function PixelfedConnectionDialog({
                                 onChange={event => {
                                     setAccessToken(event.target.value)
                                     setError(null)
+                                    issues.clear('accessToken')
                                 }}
-                                aria-describedby={`pixelfed-access-token-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('accessToken'),
+                                    `pixelfed-access-token-help-${channel.id}`,
+                                    `pixelfed-access-token-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`pixelfed-access-token-help-${channel.id}`}>
                                 {m.provider_pixelfed_access_token_help()}
                             </FieldDescription>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`pixelfed-access-token-error-${channel.id}`}
+                                message={issues.at('accessToken')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

@@ -18,18 +18,14 @@ import { IconButton } from '@postdot/ui/components/icon-button'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { api, formatApiError, ApiError, type Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { useChannelSharing } from '@/lib/use-channel-sharing'
 import * as m from '@/paraglide/messages.js'
-
-import { ChannelManagementTransfer } from './channel-management-transfer'
-
-const sharingKey = (projectId: string, channelId: string) =>
-    ['channel-sharing', projectId, channelId] as const
 
 /** Use one channel in other projects of the same workspace; the server remains the authority. */
 export function ChannelSharingDialog({
@@ -54,21 +50,7 @@ export function ChannelSharingDialog({
     useLanguage()
     const queryClient = useQueryClient()
     const channelId = channel?.id ?? ''
-    const contextId = workspaceId ?? projectId ?? ''
-    const queryKey = [...sharingKey(contextId, channelId), workspaceId ? 'workspace' : 'project']
-    const sharing = useQuery({
-        queryKey,
-        queryFn: async () => {
-            if (workspaceId) {
-                const data = await api.listWorkspaceChannels(workspaceId, true)
-                const found = data.channels.find(candidate => candidate.id === channelId)
-                if (!found) throw new Error(m.channels_unavailable())
-                return { channel: found, usages: found.usages }
-            }
-            return api.getChannelSharing(projectId!, channelId)
-        },
-        enabled: open && channel !== null,
-    })
+    const sharing = useChannelSharing({ channel, open, projectId, workspaceId })
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [lastProject, setLastProject] = useState<{
@@ -97,9 +79,7 @@ export function ChannelSharingDialog({
         setError(null)
         try {
             await operation()
-            await queryClient.invalidateQueries({
-                queryKey,
-            })
+            await queryClient.invalidateQueries({ queryKey: ['channel-sharing'] })
             await onChanged()
             toast.add({ title: success, type: 'success' })
             setLastProject(null)
@@ -168,9 +148,9 @@ export function ChannelSharingDialog({
 
                     {view ? (
                         <>
-                            {managerLabel && !canChange ? (
+                            {managerLabel === null ? null : (
                                 <p className="text-xs text-muted-foreground">{managerLabel}</p>
-                            ) : null}
+                            )}
                             {canChange ? null : (
                                 <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
                                     {m.channel_share_unavailable()}
@@ -352,44 +332,6 @@ export function ChannelSharingDialog({
                                         </Button>
                                     </AlertDescription>
                                 </Alert>
-                            ) : null}
-
-                            {canChange ? (
-                                <ChannelManagementTransfer
-                                    managerLabel={managerLabel}
-                                    pending={pending}
-                                    projects={active
-                                        .filter(
-                                            usage =>
-                                                usage.canAcceptManagement &&
-                                                (manager?.kind !== 'project' ||
-                                                    manager.project?.id !== usage.projectId)
-                                        )
-                                        .map(usage => ({
-                                            id: usage.projectId,
-                                            name: usage.name,
-                                        }))}
-                                    onTransfer={async targetId => {
-                                        let success = false
-                                        await run(async () => {
-                                            await (workspaceId
-                                                ? api.transferWorkspaceChannelManagement(
-                                                      workspaceId,
-                                                      channel.id,
-                                                      targetId,
-                                                      revision
-                                                  )
-                                                : api.transferChannelManagement(
-                                                      projectId!,
-                                                      channel.id,
-                                                      targetId,
-                                                      revision
-                                                  ))
-                                            success = true
-                                        }, m.channel_transfer_saved())
-                                        return success
-                                    }}
-                                />
                             ) : null}
                         </>
                     ) : null}

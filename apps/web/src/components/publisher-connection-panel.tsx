@@ -1,7 +1,7 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type { ChannelLifecycleAction } from '@/components/channel-lifecycle-dialog'
 import { ChannelActionsMenu, ChannelRow, channelStatus } from '@/components/channel-row'
@@ -11,15 +11,14 @@ import type {
     Channel,
     ChannelListItem,
     CustomHttpAuthentication,
-    ProviderApplication,
     ProviderApplicationProvider,
     PublisherConnection,
 } from '@/lib/api'
-import { api } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { useProviderSetup } from '@/lib/use-provider-setup'
 import * as m from '@/paraglide/messages.js'
 import { ProviderConnection } from '@/providers/connection'
-import { providerRegistry, installedProviders } from '@/providers/registry'
+import { providerRegistry } from '@/providers/registry'
 
 interface PublisherConnectionPanelProps {
     readonly channels: readonly ChannelListItem[]
@@ -31,6 +30,7 @@ interface PublisherConnectionPanelProps {
     readonly onAssistantInstruction?: (channel: Channel) => void
     readonly onCadence?: (channel: Channel) => void
     readonly onShare?: (channel: Channel) => void
+    readonly onManageProjects?: (channel: Channel) => void
     /** GH #146: offered on channels published by hand with generic rules. */
     readonly onChoosePlatform?: (channel: Channel) => void
     readonly onConnectCustomHttpPublisher: (
@@ -58,6 +58,7 @@ export function PublisherConnectionPanel({
     onAssistantInstruction,
     assistantProjectId,
     onShare,
+    onManageProjects,
     onChoosePlatform,
     onConnectCustomHttpPublisher,
     onPublisherConnected,
@@ -66,84 +67,17 @@ export function PublisherConnectionPanel({
     readOnly = false,
 }: PublisherConnectionPanelProps) {
     useLanguage()
-    const [oauthReadiness, setOauthReadiness] = useState<
-        Partial<Record<ProviderApplicationProvider, 'ready' | 'not_configured' | 'unavailable'>>
-    >({})
-    const [readinessAttempt, setReadinessAttempt] = useState(0)
+    const setup = useProviderSetup({
+        enabled: !readOnly,
+        isInstanceAdmin,
+        projectId: channels[0]?.projectId,
+    })
     const readinessProjectId = channels[0]?.projectId
-    useEffect(() => {
-        if (readOnly || !readinessProjectId) return
-        let cancelled = false
-        setOauthReadiness({})
-        void api
-            .listPublisherConnections(readinessProjectId)
-            .then(response => {
-                if (!cancelled) setOauthReadiness(response.oauthReadiness)
-            })
-            .catch(() => {
-                if (!cancelled)
-                    setOauthReadiness(
-                        Object.fromEntries(
-                            installedProviders.flatMap(definition => {
-                                const provider = providerRegistry.get(
-                                    definition.id
-                                )?.applicationProvider
-                                return provider ? [[provider, 'unavailable' as const]] : []
-                            })
-                        )
-                    )
-            })
-        return () => {
-            cancelled = true
-        }
-    }, [readOnly, readinessProjectId, readinessAttempt])
-    const [providerApplications, setProviderApplications] = useState<ProviderApplication[]>([])
     const [selectedProviderApplications, setSelectedProviderApplications] = useState<
         Partial<Record<ProviderApplicationProvider, string>>
     >({})
-    const connectableChannels = channels.filter(channel => channel.executionMode !== 'manual')
 
-    const needsProviderApplications =
-        !readOnly &&
-        isInstanceAdmin &&
-        connectableChannels.some(channel => {
-            if (
-                channel.execution.kind !== 'built_in' ||
-                !isProviderApplicationProvider(channel.execution.contractId)
-            )
-                return false
-            const connection = connections.find(item => item.channelId === channel.id)
-            return connection === undefined || connection.state !== 'active'
-        })
-
-    useEffect(() => {
-        if (!needsProviderApplications) {
-            setProviderApplications([])
-            return
-        }
-
-        let cancelled = false
-
-        void api
-            .listProviderApplications()
-            .then(response => {
-                if (cancelled) return
-                setProviderApplications(
-                    response.applications.filter(application => application.state === 'active')
-                )
-            })
-            .catch(() => {
-                if (!cancelled) setProviderApplications([])
-            })
-
-        return () => {
-            cancelled = true
-        }
-    }, [needsProviderApplications])
-
-    function applicationsFor(provider: ProviderApplicationProvider) {
-        return providerApplications.filter(application => application.providerId === provider)
-    }
+    const applicationsFor = setup.applicationsFor
 
     function selectedApplicationId(provider: ProviderApplicationProvider): string | undefined {
         const applications = applicationsFor(provider)
@@ -171,20 +105,9 @@ export function PublisherConnectionPanel({
         connections.map(connection => [connection.channelId, connection])
     )
     function needsPlatformSetup(channel: ChannelListItem): boolean {
-        if (
-            readOnly ||
-            channel.state === 'archived' ||
-            channel.executionMode === 'manual' ||
-            channel.execution.kind !== 'built_in'
-        )
-            return false
+        if (readOnly) return false
         if (connectionsByChannel.get(channel.id)?.state === 'active') return false
-        const provider = channel.execution.contractId
-        return (
-            isProviderApplicationProvider(provider) &&
-            oauthReadiness[provider] === 'not_configured' &&
-            applicationsFor(provider).length === 0
-        )
+        return setup.needsSetup(channel)
     }
     if (channels.length === 0) return null
 
@@ -221,11 +144,7 @@ export function PublisherConnectionPanel({
                     isProviderApplicationProvider(channel.execution.contractId)
                         ? channel.execution.contractId
                         : undefined
-                const readinessUnavailable =
-                    canConnect &&
-                    provider !== undefined &&
-                    oauthReadiness[provider] === 'unavailable' &&
-                    applicationsFor(provider).length === 0
+                const readinessUnavailable = canConnect && setup.readinessUnavailable(channel)
                 const status = channelStatus({
                     archived,
                     connectionState: connection?.state ?? 'none',
@@ -298,9 +217,9 @@ export function PublisherConnectionPanel({
                                     </Link>
                                 ) : null
                             ) : provider !== undefined &&
-                              oauthReadiness[provider] !== 'ready' &&
+                              setup.readiness[provider] !== 'ready' &&
                               applicationsFor(provider).length === 0 ? (
-                                oauthReadiness[provider] === 'unavailable' ? (
+                                setup.readiness[provider] === 'unavailable' ? (
                                     isInstanceAdmin ? (
                                         <Link
                                             className={buttonVariants({
@@ -315,10 +234,7 @@ export function PublisherConnectionPanel({
                                             {m.diagnostics_title()}
                                         </Link>
                                     ) : (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => setReadinessAttempt(value => value + 1)}>
+                                        <Button size="sm" variant="outline" onClick={setup.recheck}>
                                             {m.common_retry()}
                                         </Button>
                                     )
@@ -380,6 +296,11 @@ export function PublisherConnectionPanel({
                                     onCadence={onCadence ? () => onCadence(channel) : undefined}
                                     onShare={
                                         onShare && !archived ? () => onShare(channel) : undefined
+                                    }
+                                    onManageProjects={
+                                        onManageProjects && !archived && channel.canManage !== false
+                                            ? () => onManageProjects(channel)
+                                            : undefined
                                     }
                                     onChoosePlatform={
                                         onChoosePlatform &&

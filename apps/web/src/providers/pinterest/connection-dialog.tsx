@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface PinterestConnectionDialogProps {
     readonly channel: Channel
@@ -39,25 +41,32 @@ export function PinterestConnectionDialog({
     const [accessToken, setAccessToken] = useState('')
     const [boardId, setBoardId] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'accessToken' | 'boardId'>()
 
     function reset() {
         setAccessToken('')
         setBoardId('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_pinterest_access_token_required())
-            return
-        }
         const normalizedBoardId = boardId.trim()
-        if (normalizedBoardId.length === 0 || !/^[A-Za-z0-9_-]+$/u.test(normalizedBoardId)) {
-            setError(m.provider_pinterest_board_id_invalid())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_pinterest_access_token_required()
+                        : undefined,
+                boardId:
+                    normalizedBoardId.length === 0 || !/^[A-Za-z0-9_-]+$/u.test(normalizedBoardId)
+                        ? m.provider_pinterest_board_id_invalid()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -126,12 +135,21 @@ export function PinterestConnectionDialog({
                                     onChange={event => {
                                         setAccessToken(event.target.value)
                                         setError(null)
+                                        issues.clear('accessToken')
                                     }}
-                                    aria-describedby={`pinterest-access-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('accessToken'),
+                                        `pinterest-access-token-help-${channel.id}`,
+                                        `pinterest-access-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`pinterest-access-token-help-${channel.id}`}>
                                     {m.provider_pinterest_access_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`pinterest-access-token-error-${channel.id}`}
+                                    message={issues.at('accessToken')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`pinterest-board-id-${channel.id}`}>
@@ -146,19 +164,28 @@ export function PinterestConnectionDialog({
                                     onChange={event => {
                                         setBoardId(event.target.value)
                                         setError(null)
+                                        issues.clear('boardId')
                                     }}
-                                    aria-describedby={`pinterest-board-id-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('boardId'),
+                                        `pinterest-board-id-help-${channel.id}`,
+                                        `pinterest-board-id-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`pinterest-board-id-help-${channel.id}`}>
                                     {m.provider_pinterest_board_id_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`pinterest-board-id-error-${channel.id}`}
+                                    message={issues.at('boardId')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

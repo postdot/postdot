@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 import type { TikTokConnectInput } from './api'
 
@@ -40,6 +42,9 @@ export function TikTokConnectionDialog({
     const [clientKey, setClientKey] = useState('')
     const [clientSecret, setClientSecret] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<
+        'accessToken' | 'refreshToken' | 'clientKey' | 'clientSecret'
+    >()
 
     function reset() {
         setAccessToken('')
@@ -47,26 +52,32 @@ export function TikTokConnectionDialog({
         setClientKey('')
         setClientSecret('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedAccessToken = accessToken.trim()
-        if (normalizedAccessToken.length === 0 || /\s/.test(normalizedAccessToken)) {
-            setError(m.provider_tiktok_access_token_required())
-            return
-        }
         const normalizedRefreshToken = refreshToken.trim()
         const normalizedClientKey = clientKey.trim()
         const normalizedClientSecret = clientSecret.trim()
-        if (normalizedRefreshToken.length > 0 && /\s/.test(normalizedRefreshToken)) {
-            setError(m.provider_tiktok_access_token_required())
+        const clientPairIncomplete =
+            (normalizedClientKey.length === 0) !== (normalizedClientSecret.length === 0)
+        if (
+            issues.report({
+                accessToken:
+                    normalizedAccessToken.length === 0 || /\s/.test(normalizedAccessToken)
+                        ? m.provider_tiktok_access_token_required()
+                        : undefined,
+                clientKey: clientPairIncomplete ? m.provider_tiktok_client_help() : undefined,
+                clientSecret: clientPairIncomplete ? m.provider_tiktok_client_help() : undefined,
+                refreshToken:
+                    normalizedRefreshToken.length > 0 && /\s/.test(normalizedRefreshToken)
+                        ? m.provider_tiktok_access_token_required()
+                        : undefined,
+            })
+        )
             return
-        }
-        if ((normalizedClientKey.length === 0) !== (normalizedClientSecret.length === 0)) {
-            setError(m.provider_tiktok_client_help())
-            return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -91,6 +102,7 @@ export function TikTokConnectionDialog({
 
     const fields = [
         {
+            key: 'accessToken' as const,
             id: `tiktok-access-token-${channel.id}`,
             label: m.provider_tiktok_access_token(),
             help: m.provider_tiktok_access_token_help(),
@@ -98,6 +110,7 @@ export function TikTokConnectionDialog({
             setValue: setAccessToken,
         },
         {
+            key: 'refreshToken' as const,
             id: `tiktok-refresh-token-${channel.id}`,
             label: m.provider_tiktok_refresh_token(),
             help: m.provider_tiktok_refresh_token_help(),
@@ -105,6 +118,7 @@ export function TikTokConnectionDialog({
             setValue: setRefreshToken,
         },
         {
+            key: 'clientKey' as const,
             id: `tiktok-client-key-${channel.id}`,
             label: m.provider_tiktok_client_key(),
             help: m.provider_tiktok_client_help(),
@@ -112,6 +126,7 @@ export function TikTokConnectionDialog({
             setValue: setClientKey,
         },
         {
+            key: 'clientSecret' as const,
             id: `tiktok-client-secret-${channel.id}`,
             label: m.provider_tiktok_client_secret(),
             help: m.provider_tiktok_client_help(),
@@ -170,12 +185,21 @@ export function TikTokConnectionDialog({
                                     onChange={event => {
                                         field.setValue(event.target.value)
                                         setError(null)
+                                        issues.clear(field.key)
                                     }}
-                                    aria-describedby={`${field.id}-help`}
+                                    {...connectionFieldLink(
+                                        issues.at(field.key),
+                                        `${field.id}-help`,
+                                        `${field.id}-error`
+                                    )}
                                 />
                                 <FieldDescription id={`${field.id}-help`}>
                                     {field.help}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`${field.id}-error`}
+                                    message={issues.at(field.key)}
+                                />
                             </Field>
                         ))}
                         {error === null ? null : (

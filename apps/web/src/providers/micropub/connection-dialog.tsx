@@ -15,7 +15,9 @@ import { useState } from 'react'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface MicropubConnectionDialogProps {
     readonly channel: Channel
@@ -38,25 +40,32 @@ export function MicropubConnectionDialog({
     const [endpointUrl, setEndpointUrl] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'endpointUrl' | 'accessToken'>()
 
     function reset() {
         setEndpointUrl('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedEndpointUrl = endpointUrl.trim()
-        if (normalizedEndpointUrl.length === 0) {
-            setError(m.provider_micropub_endpoint_url_required())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_micropub_access_token_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_micropub_access_token_required()
+                        : undefined,
+                endpointUrl:
+                    normalizedEndpointUrl.length === 0
+                        ? m.provider_micropub_endpoint_url_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -125,12 +134,21 @@ export function MicropubConnectionDialog({
                                     onChange={event => {
                                         setEndpointUrl(event.target.value)
                                         setError(null)
+                                        issues.clear('endpointUrl')
                                     }}
-                                    aria-describedby={`micropub-endpoint-url-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('endpointUrl'),
+                                        `micropub-endpoint-url-help-${channel.id}`,
+                                        `micropub-endpoint-url-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`micropub-endpoint-url-help-${channel.id}`}>
                                     {m.provider_micropub_endpoint_url_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`micropub-endpoint-url-error-${channel.id}`}
+                                    message={issues.at('endpointUrl')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`micropub-access-token-${channel.id}`}>
@@ -145,19 +163,28 @@ export function MicropubConnectionDialog({
                                     onChange={event => {
                                         setAccessToken(event.target.value)
                                         setError(null)
+                                        issues.clear('accessToken')
                                     }}
-                                    aria-describedby={`micropub-access-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('accessToken'),
+                                        `micropub-access-token-help-${channel.id}`,
+                                        `micropub-access-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`micropub-access-token-help-${channel.id}`}>
                                     {m.provider_micropub_access_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`micropub-access-token-error-${channel.id}`}
+                                    message={issues.at('accessToken')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

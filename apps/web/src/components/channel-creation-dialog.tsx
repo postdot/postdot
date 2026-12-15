@@ -603,7 +603,9 @@ function templateDescription(templateId: string) {
  */
 function PlatformReadiness({ profile }: { readonly profile: string }) {
     const { isInstanceAdmin } = useDashboardGlobal()
-    const applicationProvider = providerRegistry.get(profile)?.applicationProvider
+    const definition = providerRegistry.get(profile)
+    const platform = definition?.profileLabel() ?? profile
+    const applicationProvider = definition?.applicationProvider
     const applications = useQuery({
         enabled: isInstanceAdmin && applicationProvider !== undefined,
         queryFn: () => api.listProviderApplications(),
@@ -633,9 +635,13 @@ function PlatformReadiness({ profile }: { readonly profile: string }) {
             </p>
         )
     }
+    // A person who cannot set the platform up is told who can, in the same words
+    // the channel row uses once the channel exists (SPEC-010 JRN-03).
     if (!isInstanceAdmin || applications.data === undefined) {
         return (
-            <p className="text-sm text-muted-foreground">{m.channel_provider_application_help()}</p>
+            <p className="text-sm text-muted-foreground" data-platform-setup-missing="true">
+                {m.channel_setup_waiting({ platform })}
+            </p>
         )
     }
     if (ready) {
@@ -645,12 +651,12 @@ function PlatformReadiness({ profile }: { readonly profile: string }) {
     }
     return (
         <p className="text-sm text-state-attention" data-platform-setup-missing="true">
-            {m.channel_platform_setup_missing()}{' '}
+            {m.channel_platform_setup_missing({ platform })}{' '}
             <Link
                 className="font-medium text-primary underline-offset-4 hover:underline"
                 search={{ projectId: undefined, workspaceId: undefined }}
                 to="/dashboard/settings/provider-applications">
-                {m.provider_apps_title()}
+                {m.channel_setup_platform({ platform })}
             </Link>
         </p>
     )

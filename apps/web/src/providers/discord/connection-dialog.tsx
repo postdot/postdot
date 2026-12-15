@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface DiscordConnectionDialogProps {
     readonly channel: Channel
@@ -39,23 +41,26 @@ export function DiscordConnectionDialog({
     const [botToken, setBotToken] = useState('')
     const [targetChannelId, setTargetChannelId] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'channel' | 'token'>()
 
     function reset() {
         setBotToken('')
         setTargetChannelId('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
-        if (!/^\d{17,20}$/.test(targetChannelId.trim())) {
-            setError(m.provider_discord_channel_invalid())
+        if (
+            issues.report({
+                channel: /^\d{17,20}$/.test(targetChannelId.trim())
+                    ? undefined
+                    : m.provider_discord_channel_invalid(),
+                token: botToken.length < 32 ? m.provider_bot_token_required() : undefined,
+            })
+        )
             return
-        }
-        if (botToken.length < 32) {
-            setError(m.provider_bot_token_required())
-            return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -123,12 +128,22 @@ export function DiscordConnectionDialog({
                                     onChange={event => {
                                         setTargetChannelId(event.target.value)
                                         setError(null)
+                                        issues.clear('channel')
                                     }}
                                     placeholder={m.provider_discord_channel_placeholder()}
+                                    {...connectionFieldLink(
+                                        issues.at('channel'),
+                                        undefined,
+                                        `discord-channel-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription>
                                     {m.provider_discord_channel_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`discord-channel-error-${channel.id}`}
+                                    message={issues.at('channel')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`discord-token-${channel.id}`}>
@@ -143,18 +158,28 @@ export function DiscordConnectionDialog({
                                     onChange={event => {
                                         setBotToken(event.target.value)
                                         setError(null)
+                                        issues.clear('token')
                                     }}
+                                    {...connectionFieldLink(
+                                        issues.at('token'),
+                                        undefined,
+                                        `discord-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription>
                                     {m.provider_discord_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`discord-token-error-${channel.id}`}
+                                    message={issues.at('token')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

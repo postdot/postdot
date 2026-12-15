@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface DiscourseConnectionDialogProps {
     readonly channel: Channel
@@ -41,6 +43,7 @@ export function DiscourseConnectionDialog({
     const [apiKey, setApiKey] = useState('')
     const [categoryId, setCategoryId] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'siteUrl' | 'apiUsername' | 'apiKey' | 'categoryId'>()
 
     function reset() {
         setSiteUrl('')
@@ -48,34 +51,40 @@ export function DiscourseConnectionDialog({
         setApiKey('')
         setCategoryId('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedSiteUrl = siteUrl.trim()
-        if (normalizedSiteUrl.length === 0) {
-            setError(m.provider_discourse_site_url_required())
-            return
-        }
         const normalizedUsername = apiUsername.trim()
-        if (normalizedUsername.length === 0 || /\s/u.test(normalizedUsername)) {
-            setError(m.provider_discourse_api_username_required())
-            return
-        }
         const normalizedKey = apiKey.trim()
-        if (normalizedKey.length === 0 || /\s/u.test(normalizedKey)) {
-            setError(m.provider_discourse_api_key_required())
-            return
-        }
         const trimmedCategory = categoryId.trim()
-        let normalizedCategory: number | undefined
-        if (trimmedCategory.length > 0) {
-            if (!/^\d+$/u.test(trimmedCategory) || Number(trimmedCategory) <= 0) {
-                setError(m.provider_discourse_category_id_invalid())
-                return
-            }
-            normalizedCategory = Number(trimmedCategory)
-        }
+        const categoryInvalid =
+            trimmedCategory.length > 0 &&
+            (!/^\d+$/u.test(trimmedCategory) || Number(trimmedCategory) <= 0)
+        if (
+            issues.report({
+                apiKey:
+                    normalizedKey.length === 0 || /\s/u.test(normalizedKey)
+                        ? m.provider_discourse_api_key_required()
+                        : undefined,
+                apiUsername:
+                    normalizedUsername.length === 0 || /\s/u.test(normalizedUsername)
+                        ? m.provider_discourse_api_username_required()
+                        : undefined,
+                categoryId: categoryInvalid
+                    ? m.provider_discourse_category_id_invalid()
+                    : undefined,
+                siteUrl:
+                    normalizedSiteUrl.length === 0
+                        ? m.provider_discourse_site_url_required()
+                        : undefined,
+            })
+        )
+            return
+        const normalizedCategory =
+            categoryInvalid || trimmedCategory.length === 0 ? undefined : Number(trimmedCategory)
 
         setError(null)
         const connected = await run(() =>
@@ -147,12 +156,21 @@ export function DiscourseConnectionDialog({
                                     onChange={event => {
                                         setSiteUrl(event.target.value)
                                         setError(null)
+                                        issues.clear('siteUrl')
                                     }}
-                                    aria-describedby={`discourse-site-url-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('siteUrl'),
+                                        `discourse-site-url-help-${channel.id}`,
+                                        `discourse-site-url-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`discourse-site-url-help-${channel.id}`}>
                                     {m.provider_discourse_site_url_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`discourse-site-url-error-${channel.id}`}
+                                    message={issues.at('siteUrl')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`discourse-api-username-${channel.id}`}>
@@ -167,12 +185,21 @@ export function DiscourseConnectionDialog({
                                     onChange={event => {
                                         setApiUsername(event.target.value)
                                         setError(null)
+                                        issues.clear('apiUsername')
                                     }}
-                                    aria-describedby={`discourse-api-username-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('apiUsername'),
+                                        `discourse-api-username-help-${channel.id}`,
+                                        `discourse-api-username-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`discourse-api-username-help-${channel.id}`}>
                                     {m.provider_discourse_api_username_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`discourse-api-username-error-${channel.id}`}
+                                    message={issues.at('apiUsername')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`discourse-api-key-${channel.id}`}>
@@ -187,12 +214,21 @@ export function DiscourseConnectionDialog({
                                     onChange={event => {
                                         setApiKey(event.target.value)
                                         setError(null)
+                                        issues.clear('apiKey')
                                     }}
-                                    aria-describedby={`discourse-api-key-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('apiKey'),
+                                        `discourse-api-key-help-${channel.id}`,
+                                        `discourse-api-key-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`discourse-api-key-help-${channel.id}`}>
                                     {m.provider_discourse_api_key_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`discourse-api-key-error-${channel.id}`}
+                                    message={issues.at('apiKey')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`discourse-category-id-${channel.id}`}>
@@ -208,19 +244,28 @@ export function DiscourseConnectionDialog({
                                     onChange={event => {
                                         setCategoryId(event.target.value)
                                         setError(null)
+                                        issues.clear('categoryId')
                                     }}
-                                    aria-describedby={`discourse-category-id-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('categoryId'),
+                                        `discourse-category-id-help-${channel.id}`,
+                                        `discourse-category-id-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`discourse-category-id-help-${channel.id}`}>
                                     {m.provider_discourse_category_id_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`discourse-category-id-error-${channel.id}`}
+                                    message={issues.at('categoryId')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface RedditConnectionDialogProps {
     readonly channel: Channel
@@ -46,29 +48,34 @@ export function RedditConnectionDialog({
     const [subreddit, setSubreddit] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'subreddit' | 'accessToken'>()
 
     function reset() {
         setSubreddit('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedSubreddit = normalizeSubredditInput(subreddit)
-        if (normalizedSubreddit.length === 0) {
-            setError(m.provider_reddit_subreddit_required())
-            return
-        }
-        if (!/^[A-Za-z0-9_]{3,21}$/u.test(normalizedSubreddit)) {
-            setError(m.provider_reddit_subreddit_invalid())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_reddit_access_token_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_reddit_access_token_required()
+                        : undefined,
+                subreddit:
+                    normalizedSubreddit.length === 0
+                        ? m.provider_reddit_subreddit_required()
+                        : !/^[A-Za-z0-9_]{3,21}$/u.test(normalizedSubreddit)
+                          ? m.provider_reddit_subreddit_invalid()
+                          : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -135,12 +142,21 @@ export function RedditConnectionDialog({
                                     onChange={event => {
                                         setSubreddit(event.target.value)
                                         setError(null)
+                                        issues.clear('subreddit')
                                     }}
-                                    aria-describedby={`reddit-subreddit-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('subreddit'),
+                                        `reddit-subreddit-help-${channel.id}`,
+                                        `reddit-subreddit-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`reddit-subreddit-help-${channel.id}`}>
                                     {m.provider_reddit_subreddit_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`reddit-subreddit-error-${channel.id}`}
+                                    message={issues.at('subreddit')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`reddit-access-token-${channel.id}`}>
@@ -155,19 +171,28 @@ export function RedditConnectionDialog({
                                     onChange={event => {
                                         setAccessToken(event.target.value)
                                         setError(null)
+                                        issues.clear('accessToken')
                                     }}
-                                    aria-describedby={`reddit-access-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('accessToken'),
+                                        `reddit-access-token-help-${channel.id}`,
+                                        `reddit-access-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`reddit-access-token-help-${channel.id}`}>
                                     {m.provider_reddit_access_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`reddit-access-token-error-${channel.id}`}
+                                    message={issues.at('accessToken')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

@@ -11,6 +11,7 @@ import {
     ChannelLifecycleDialog,
     type ChannelLifecycleAction,
 } from '@/components/channel-lifecycle-dialog'
+import { ChannelManagingProjectDialog } from '@/components/channel-managing-project-dialog'
 import { ChannelPlatformDialog } from '@/components/channel-platform-dialog'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
@@ -105,6 +106,7 @@ export function ChannelManagementPage({
     const [instructionChannel, setInstructionChannel] = useState<Channel | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<Channel | null>(null)
     const [sharingChannel, setSharingChannel] = useState<Channel | null>(null)
+    const [managingChannel, setManagingChannel] = useState<Channel | null>(null)
     const [platformChannel, setPlatformChannel] = useState<Channel | null>(null)
     const [lifecycle, setLifecycle] = useState<{
         readonly action: ChannelLifecycleAction
@@ -199,6 +201,7 @@ export function ChannelManagementPage({
                         assistantProjectId={sharedEnabled ? project.id : undefined}
                         onAssistantInstruction={canUseBrowser ? setInstructionChannel : undefined}
                         onShare={canEditProject ? setSharingChannel : undefined}
+                        onManageProjects={canEditProject ? setManagingChannel : undefined}
                         onChoosePlatform={canEditProject ? setPlatformChannel : undefined}
                         onPublisherConnected={onPublisherConnected}
                         onConnectCustomHttpPublisher={onConnectCustomHttpPublisher}
@@ -253,6 +256,17 @@ export function ChannelManagementPage({
                         onRefreshProject={onRefreshProject}
                     />
                 </Suspense>
+            ) : null}
+            {canEditProject ? (
+                <ChannelManagingProjectDialog
+                    channel={managingChannel}
+                    open={managingChannel !== null}
+                    projectId={project.id}
+                    onChanged={onRefreshProject}
+                    onOpenChange={open => {
+                        if (!open) setManagingChannel(null)
+                    }}
+                />
             ) : null}
             {canEditProject ? (
                 <ChannelSharingDialog

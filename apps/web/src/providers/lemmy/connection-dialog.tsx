@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface LemmyConnectionDialogProps {
     readonly channel: Channel
@@ -40,31 +42,39 @@ export function LemmyConnectionDialog({
     const [accessToken, setAccessToken] = useState('')
     const [communityName, setCommunityName] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'installationUrl' | 'accessToken' | 'communityName'>()
 
     function reset() {
         setInstanceUrl('')
         setAccessToken('')
         setCommunityName('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedInstanceUrl = instanceUrl.trim()
-        if (normalizedInstanceUrl.length === 0) {
-            setError(m.provider_lemmy_installation_url_required())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_lemmy_access_token_required())
-            return
-        }
         const normalizedCommunity = communityName.trim()
-        if (normalizedCommunity.length === 0 || !/^[a-zA-Z0-9_]+$/u.test(normalizedCommunity)) {
-            setError(m.provider_lemmy_community_name_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_lemmy_access_token_required()
+                        : undefined,
+                communityName:
+                    normalizedCommunity.length === 0 ||
+                    !/^[a-zA-Z0-9_]+$/u.test(normalizedCommunity)
+                        ? m.provider_lemmy_community_name_required()
+                        : undefined,
+                installationUrl:
+                    normalizedInstanceUrl.length === 0
+                        ? m.provider_lemmy_installation_url_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -133,12 +143,21 @@ export function LemmyConnectionDialog({
                                     onChange={event => {
                                         setInstanceUrl(event.target.value)
                                         setError(null)
+                                        issues.clear('installationUrl')
                                     }}
-                                    aria-describedby={`lemmy-installation-url-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('installationUrl'),
+                                        `lemmy-installation-url-help-${channel.id}`,
+                                        `lemmy-installation-url-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`lemmy-installation-url-help-${channel.id}`}>
                                     {m.provider_lemmy_installation_url_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`lemmy-installation-url-error-${channel.id}`}
+                                    message={issues.at('installationUrl')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`lemmy-access-token-${channel.id}`}>
@@ -153,12 +172,21 @@ export function LemmyConnectionDialog({
                                     onChange={event => {
                                         setAccessToken(event.target.value)
                                         setError(null)
+                                        issues.clear('accessToken')
                                     }}
-                                    aria-describedby={`lemmy-access-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('accessToken'),
+                                        `lemmy-access-token-help-${channel.id}`,
+                                        `lemmy-access-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`lemmy-access-token-help-${channel.id}`}>
                                     {m.provider_lemmy_access_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`lemmy-access-token-error-${channel.id}`}
+                                    message={issues.at('accessToken')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`lemmy-community-name-${channel.id}`}>
@@ -173,19 +201,28 @@ export function LemmyConnectionDialog({
                                     onChange={event => {
                                         setCommunityName(event.target.value)
                                         setError(null)
+                                        issues.clear('communityName')
                                     }}
-                                    aria-describedby={`lemmy-community-name-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('communityName'),
+                                        `lemmy-community-name-help-${channel.id}`,
+                                        `lemmy-community-name-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`lemmy-community-name-help-${channel.id}`}>
                                     {m.provider_lemmy_community_name_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`lemmy-community-name-error-${channel.id}`}
+                                    message={issues.at('communityName')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

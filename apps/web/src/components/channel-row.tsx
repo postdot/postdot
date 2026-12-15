@@ -7,6 +7,7 @@ import {
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { Buildings2Icon } from '@solar-icons/react/linear/buildings-2'
 import { ChatRoundIcon } from '@solar-icons/react/linear/chat-round'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
 import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle'
@@ -127,6 +128,7 @@ export function ChannelActionsMenu({
     onShare,
     onChoosePlatform,
     sharingLabel,
+    onManageProjects,
 }: {
     readonly canManage?: boolean
     readonly channel: Pick<Channel, 'id' | 'name' | 'state'>
@@ -138,6 +140,8 @@ export function ChannelActionsMenu({
     readonly onCadence?: () => void
     readonly sharingLabel?: string
     readonly onShare?: () => void
+    /** Moving which project manages the channel is its own dialog (audit H6). */
+    readonly onManageProjects?: () => void
     /** A channel published by hand with generic rules can follow a platform (GH #146). */
     readonly onChoosePlatform?: () => void
     readonly onLifecycleAction?: (action: ChannelLifecycleAction) => void
@@ -208,6 +212,12 @@ export function ChannelActionsMenu({
                     <DropdownMenuItem onClick={onShare}>
                         <ShareIcon aria-hidden="true" />
                         {sharingLabel ?? m.channel_share_action()}
+                    </DropdownMenuItem>
+                ) : null}
+                {onManageProjects ? (
+                    <DropdownMenuItem onClick={onManageProjects}>
+                        <Buildings2Icon aria-hidden="true" />
+                        {m.channel_managing_project_action()}
                     </DropdownMenuItem>
                 ) : null}
                 {canManage && onDisconnect ? (

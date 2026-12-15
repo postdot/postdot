@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface WordPressConnectionDialogProps {
     readonly channel: Channel
@@ -42,31 +44,38 @@ export function WordPressConnectionDialog({
     const [username, setUsername] = useState('')
     const [applicationPassword, setApplicationPassword] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'siteUrl' | 'username' | 'applicationPassword'>()
 
     function reset() {
         setSiteUrl('')
         setUsername('')
         setApplicationPassword('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedSiteUrl = siteUrl.trim()
-        if (normalizedSiteUrl.length === 0) {
-            setError(m.provider_wordpress_site_url_required())
-            return
-        }
         const normalizedUsername = username.trim()
-        if (normalizedUsername.length === 0 || normalizedUsername.includes(':')) {
-            setError(m.provider_wordpress_username_required())
-            return
-        }
         const normalizedPassword = applicationPassword.trim()
-        if (normalizedPassword.length === 0) {
-            setError(m.provider_wordpress_application_password_required())
+        if (
+            issues.report({
+                applicationPassword:
+                    normalizedPassword.length === 0
+                        ? m.provider_wordpress_application_password_required()
+                        : undefined,
+                siteUrl:
+                    normalizedSiteUrl.length === 0
+                        ? m.provider_wordpress_site_url_required()
+                        : undefined,
+                username:
+                    normalizedUsername.length === 0 || normalizedUsername.includes(':')
+                        ? m.provider_wordpress_username_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -132,12 +141,21 @@ export function WordPressConnectionDialog({
                                 onChange={event => {
                                     setSiteUrl(event.target.value)
                                     setError(null)
+                                    issues.clear('siteUrl')
                                 }}
-                                aria-describedby={`wordpress-site-url-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('siteUrl'),
+                                    `wordpress-site-url-help-${channel.id}`,
+                                    `wordpress-site-url-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`wordpress-site-url-help-${channel.id}`}>
                                 {m.provider_wordpress_site_url_help()}
                             </FieldDescription>
+                            <ConnectionFieldError
+                                id={`wordpress-site-url-error-${channel.id}`}
+                                message={issues.at('siteUrl')}
+                            />
                         </Field>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`wordpress-username-${channel.id}`}>
@@ -152,12 +170,21 @@ export function WordPressConnectionDialog({
                                 onChange={event => {
                                     setUsername(event.target.value)
                                     setError(null)
+                                    issues.clear('username')
                                 }}
-                                aria-describedby={`wordpress-username-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('username'),
+                                    `wordpress-username-help-${channel.id}`,
+                                    `wordpress-username-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`wordpress-username-help-${channel.id}`}>
                                 {m.provider_wordpress_username_help()}
                             </FieldDescription>
+                            <ConnectionFieldError
+                                id={`wordpress-username-error-${channel.id}`}
+                                message={issues.at('username')}
+                            />
                         </Field>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`wordpress-application-password-${channel.id}`}>
@@ -172,19 +199,28 @@ export function WordPressConnectionDialog({
                                 onChange={event => {
                                     setApplicationPassword(event.target.value)
                                     setError(null)
+                                    issues.clear('applicationPassword')
                                 }}
-                                aria-describedby={`wordpress-application-password-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('applicationPassword'),
+                                    `wordpress-application-password-help-${channel.id}`,
+                                    `wordpress-application-password-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription
                                 id={`wordpress-application-password-help-${channel.id}`}>
                                 {m.provider_wordpress_application_password_help()}
                             </FieldDescription>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`wordpress-application-password-error-${channel.id}`}
+                                message={issues.at('applicationPassword')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"
