@@ -263,25 +263,39 @@ export function ResourceLifecycleSection({
             ) : inArchives ? null : (
                 <>
                     <SettingsRow
-                        title={data.state === 'active' ? archiveLabel : m.lifecycle_restore()}
+                        description={
+                            data.state === 'active'
+                                ? kind === 'project'
+                                    ? m.lifecycle_archive_project_description()
+                                    : m.lifecycle_archive_workspace_description()
+                                : kind === 'project'
+                                  ? m.lifecycle_restore_explanation()
+                                  : m.lifecycle_restore_workspace_explanation()
+                        }
+                        title={data.state === 'active' ? archiveLabel : stateLabel(data.state)}
                         control={
                             <Button
                                 variant="outline"
                                 onClick={() =>
                                     open(data.state === 'active' ? 'archive' : 'restore')
                                 }>
-                                {data.state === 'active' ? archiveLabel : m.lifecycle_restore()}
+                                {data.state === 'active' ? m.common_archive() : m.common_restore()}
                             </Button>
                         }
                     />
                     <SettingsRow
+                        description={
+                            kind === 'project'
+                                ? m.lifecycle_delete_project_description()
+                                : m.lifecycle_delete_workspace_description()
+                        }
                         title={m.lifecycle_delete()}
                         control={
                             <Button
                                 variant="ghost"
                                 className="text-muted-foreground"
                                 onClick={() => open('delete')}>
-                                {m.lifecycle_delete()}
+                                {m.common_delete()}
                             </Button>
                         }
                     />

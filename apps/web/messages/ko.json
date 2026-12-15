@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "프로젝트 탐색",
     "nav_settings": "설정",
     "installation_general_title": "일반",
-    "installation_general_description": "보관 기간, 업데이트, 원격 측정, Labs, 복구를 관리합니다.",
+    "installation_general_description": "이 설치의 모든 사람에게 적용되는 설정입니다.",
     "installation_security_title": "로그인 및 보안",
     "installation_security_description": "2단계 인증 요구 사항과 싱글 사인온을 관리합니다.",
     "installation_email_title": "이메일",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "프로젝트 {count}개: {projects}",
-    "api_keys_scope_selected_chip": "프로젝트 {count}개",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "프로젝트 1개: {projects}",
+                "countPlural=other": "프로젝트 {count}개: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "프로젝트 1개",
+                "countPlural=other": "프로젝트 {count}개"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "모든 작업",
-    "api_keys_capability_limited_chip": "작업 {count}개",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "작업 1개",
+                "countPlural=other": "작업 {count}개"
+            }
+        }
+    ],
     "api_keys_action_access": "작업",
     "api_keys_action_access_all": "내 계정에서 사용할 수 있는 모든 작업",
     "api_keys_action_access_selected": "선택한 작업만",
@@ -2851,6 +2878,8 @@
     "lifecycle_archives": "보관",
     "lifecycle_restore": "복원",
     "lifecycle_delete": "영구 삭제",
+    "lifecycle_delete_project_description": "프로젝트와 로컬 게시물을 삭제합니다. 게시된 게시물은 온라인에 남습니다.",
+    "lifecycle_delete_workspace_description": "워크스페이스, 프로젝트, 로컬 게시물을 삭제합니다. 게시된 게시물은 온라인에 남습니다.",
     "nav_resources": "참고 자료",
     "lifecycle_restore_explanation": "복원하면 다시 사용할 수 있습니다. 취소된 게시물은 다시 예약되지 않습니다.",
     "lifecycle_restore_workspace_explanation": "복원하면 이 워크스페이스를 다시 사용할 수 있습니다. 프로젝트는 별도로 복원할 때까지 보관 상태로 남습니다. 취소된 작업은 다시 예약되지 않습니다.",
@@ -3117,7 +3146,7 @@
     "release_unknown": "이 빌드에는 버전이 없어 비교할 수 없습니다.",
     "release_mismatch_title": "Studio와 API 빌드가 다릅니다",
     "release_mismatch_help": "새 탭을 열어 Studio를 다시 불러오세요. 차이가 계속되면 관리자에게 같은 릴리스의 Studio와 API를 배포하도록 요청하세요.",
-    "project_timezone_label": "예약 시간대",
+    "project_timezone_label": "시간대",
     "project_timezone_title": "예약 시간대",
     "project_timezone_description": "이 프로젝트의 시간은 이 시간대를 사용합니다. 예약된 게시물은 기존 시간을 유지합니다.",
     "project_timezone_search": "시간대 검색…",
@@ -3195,7 +3224,9 @@
     "people_invited": "초대됨",
     "people_add": "추가",
     "lifecycle_archive_project": "프로젝트 보관",
+    "lifecycle_archive_project_description": "게시가 중단되고 프로젝트가 읽기 전용이 됩니다. 게시물과 미디어는 보관됩니다.",
     "lifecycle_archive_workspace": "워크스페이스 보관",
+    "lifecycle_archive_workspace_description": "이 워크스페이스의 프로젝트는 게시를 멈추고 읽기 전용이 됩니다. 게시물과 미디어는 보관됩니다.",
     "lifecycle_no_scheduled": "취소될 예약 게시물이 없습니다.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4219,6 +4250,7 @@
     "post_trash_open": "휴지통 열기",
     "project_policy_title": "프로젝트 정책",
     "project_policy_editors_remove_published": "편집자가 게시된 게시물을 Postdot에서 삭제할 수 있음",
+    "project_policy_description": "편집자 권한을 가진 사람이 게시된 게시물로 할 수 있는 일입니다.",
     "project_policy_editors_remove_published_description": "Postdot에서 게시물을 삭제해도 플랫폼에서는 지워지지 않습니다. 게시된 사본은 그대로 남습니다.",
     "project_policy_owner_only": "프로젝트 소유자와 워크스페이스 관리자만 변경할 수 있습니다.",
     "trash_settings_title": "삭제된 게시물",
@@ -4558,6 +4590,7 @@
     "search_aliases_section_webhooks": "웹훅 이벤트 연동 콜백 http 서명 n8n zapier 자동화",
     "search_aliases_section_display": "화면 표시 테마 다크 라이트 모드 언어",
     "search_aliases_section_profile": "이름 이메일 아바타 사진 계정",
+    "search_aliases_section_project_policy": "정책 편집자 게시된 게시물 삭제 플랫폼 권한",
     "search_aliases_section_account_security": "비밀번호 2단계 2fa 패스키 인증 앱 로그인",
     "search_aliases_section_personal_memory": "어시스턴트 메모리 기억 켜기 끄기 사용 중지",
     "search_aliases_section_help_learn": "문서 가이드 릴리스 변경 내역 알아보기",
@@ -4803,7 +4836,7 @@
     "usage_telemetry_saved": "사용 텔레메트리 설정을 저장했습니다.",
     "usage_telemetry_enable_description": "큰 단위 집계만 보냅니다. 이름, 링크, 콘텐츠는 포함되지 않습니다.",
     "usage_telemetry_endpoint_unset": "수신 서비스가 설정되지 않으면 아무것도 전송되지 않습니다.",
-    "usage_telemetry_do_not_track": "저장됨: {state}. DO_NOT_TRACK으로 차단되어 아무것도 전송되지 않습니다.",
+    "usage_telemetry_do_not_track": "저장됨: {state}. 이 설치에서는 원격 측정이 꺼져 있어 아무것도 전송되지 않습니다.",
     "usage_telemetry_state_off": "꺼짐",
     "usage_telemetry_state_on": "켜짐",
     "usage_telemetry_last_sent_never": "아직 보내지 않음",

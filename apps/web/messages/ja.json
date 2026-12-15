@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "プロジェクトのナビゲーション",
     "nav_settings": "設定",
     "installation_general_title": "一般",
-    "installation_general_description": "保存期間、更新、テレメトリ、Labs、復元。",
+    "installation_general_description": "このインストールの全員に適用される設定です。",
     "installation_security_title": "サインインとセキュリティ",
     "installation_security_description": "2要素認証の要件とシングルサインオンを管理します。",
     "installation_email_title": "メール",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count}件のプロジェクト：{projects}",
-    "api_keys_scope_selected_chip": "{count}件のプロジェクト",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件のプロジェクト: {projects}",
+                "countPlural=other": "{count}件のプロジェクト: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件のプロジェクト",
+                "countPlural=other": "{count}件のプロジェクト"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "すべての操作",
-    "api_keys_capability_limited_chip": "{count}件の操作",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1件の操作",
+                "countPlural=other": "{count}件の操作"
+            }
+        }
+    ],
     "api_keys_action_access": "操作",
     "api_keys_action_access_all": "アカウントで使えるすべての操作",
     "api_keys_action_access_selected": "選択した操作のみ",
@@ -2851,6 +2878,8 @@
     "lifecycle_archives": "アーカイブ",
     "lifecycle_restore": "復元",
     "lifecycle_delete": "完全に削除",
+    "lifecycle_delete_project_description": "プロジェクトとローカルの投稿を削除します。公開済みの投稿はオンラインに残ります。",
+    "lifecycle_delete_workspace_description": "ワークスペース、そのプロジェクト、ローカルの投稿を削除します。公開済みの投稿はオンラインに残ります。",
     "nav_resources": "資料",
     "lifecycle_restore_explanation": "復元すると再び利用できるようになります。キャンセル済みの投稿は再予約されません。",
     "lifecycle_restore_workspace_explanation": "復元するとこのワークスペースを再び利用できます。プロジェクトは個別に復元するまでアーカイブのままです。キャンセル済みの処理は再予約されません。",
@@ -3117,7 +3146,7 @@
     "release_unknown": "このビルドにはバージョンがないため比較できません。",
     "release_mismatch_title": "StudioとAPIのビルドが一致しません",
     "release_mismatch_help": "新しいタブでStudioを再読み込みしてください。違いが残る場合は、管理者にStudioとAPIを同じリリースから配備するよう依頼してください。",
-    "project_timezone_label": "予約のタイムゾーン",
+    "project_timezone_label": "タイムゾーン",
     "project_timezone_title": "予約のタイムゾーン",
     "project_timezone_description": "このプロジェクトの時刻はこのタイムゾーンを使います。予約済みの投稿は時刻を保ちます。",
     "project_timezone_search": "タイムゾーンを検索…",
@@ -3195,7 +3224,9 @@
     "people_invited": "招待済み",
     "people_add": "追加",
     "lifecycle_archive_project": "プロジェクトをアーカイブ",
+    "lifecycle_archive_project_description": "公開が止まり、プロジェクトは読み取り専用になります。投稿とメディアは保持されます。",
     "lifecycle_archive_workspace": "ワークスペースをアーカイブ",
+    "lifecycle_archive_workspace_description": "そのプロジェクトは公開を停止し、読み取り専用になります。投稿とメディアは保持されます。",
     "lifecycle_no_scheduled": "キャンセルされる予約済みの投稿はありません。",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4219,6 +4250,7 @@
     "post_trash_open": "ゴミ箱を開く",
     "project_policy_title": "プロジェクトのポリシー",
     "project_policy_editors_remove_published": "編集者が公開済みの投稿をPostdotから削除できる",
+    "project_policy_description": "編集者権限を持つ人が公開済みの投稿に対してできること。",
     "project_policy_editors_remove_published_description": "Postdotから削除してもプラットフォーム上の投稿は消えません。公開されたコピーは残ります。",
     "project_policy_owner_only": "変更できるのはプロジェクトの所有者とワークスペースの管理者のみです。",
     "trash_settings_title": "削除した投稿",
@@ -4558,6 +4590,7 @@
     "search_aliases_section_webhooks": "Webhook イベント 連携 コールバック HTTP 署名 n8n Zapier 自動化",
     "search_aliases_section_display": "表示 外観 テーマ ダーク ライト モード 言語",
     "search_aliases_section_profile": "名前 メール アイコン 写真 アカウント",
+    "search_aliases_section_project_policy": "ポリシー 編集者 公開済み 投稿 削除 プラットフォーム 権限",
     "search_aliases_section_account_security": "パスワード 二段階認証 2fa パスキー 認証アプリ サインイン ログイン",
     "search_aliases_section_personal_memory": "アシスタント 記憶 オン オフ 有効 無効",
     "search_aliases_section_help_learn": "ドキュメント ガイド リリース 変更履歴 使い方",
@@ -4803,7 +4836,7 @@
     "usage_telemetry_saved": "利用状況のテレメトリ設定を保存しました。",
     "usage_telemetry_enable_description": "大まかな件数のみ。名前、リンク、内容は含みません。",
     "usage_telemetry_endpoint_unset": "受信サービスが設定されていない間は何も送信しません。",
-    "usage_telemetry_do_not_track": "保存済み：{state}。DO_NOT_TRACKによりブロックされているため、何も送信しません。",
+    "usage_telemetry_do_not_track": "保存済み：{state}。このインストールではテレメトリが無効なため、何も送信しません。",
     "usage_telemetry_state_off": "オフ",
     "usage_telemetry_state_on": "オン",
     "usage_telemetry_last_sent_never": "まだ送信していません",

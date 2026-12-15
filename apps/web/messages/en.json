@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Project navigation",
     "nav_settings": "Settings",
     "installation_general_title": "General",
-    "installation_general_description": "Retention, updates, telemetry, Labs and recovery.",
+    "installation_general_description": "What applies to everyone on this installation.",
     "installation_security_title": "Sign-in and security",
     "installation_security_description": "Manage two-factor requirements and single sign-on.",
     "installation_email_title": "Email",
@@ -1533,10 +1533,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} project(s): {projects}",
-    "api_keys_scope_selected_chip": "{count} project(s)",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 project: {projects}",
+                "countPlural=other": "{count} projects: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 project",
+                "countPlural=other": "{count} projects"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "All actions",
-    "api_keys_capability_limited_chip": "{count} action(s)",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 action",
+                "countPlural=other": "{count} actions"
+            }
+        }
+    ],
     "api_keys_action_access": "Actions",
     "api_keys_action_access_all": "All actions available to my account",
     "api_keys_action_access_selected": "Only selected actions",
@@ -2851,6 +2878,8 @@
     "lifecycle_archives": "Archive",
     "lifecycle_restore": "Restore",
     "lifecycle_delete": "Delete permanently",
+    "lifecycle_delete_project_description": "Deletes the project and its local posts. Published posts stay online.",
+    "lifecycle_delete_workspace_description": "Deletes the workspace, its projects and local posts. Published posts stay online.",
     "nav_resources": "Resources",
     "lifecycle_restore_explanation": "Restoring makes it available again. Cancelled posts are not rescheduled.",
     "lifecycle_restore_workspace_explanation": "Restoring makes this workspace available again. Its projects remain archived until restored separately. Cancelled work is not rescheduled.",
@@ -3117,7 +3146,7 @@
     "release_unknown": "These builds carry no version, so they can’t be compared.",
     "release_mismatch_title": "Studio and API builds differ",
     "release_mismatch_help": "Open a new tab to reload Studio. If the difference remains, have an administrator deploy Studio and API from the same release.",
-    "project_timezone_label": "Scheduling timezone",
+    "project_timezone_label": "Time zone",
     "project_timezone_title": "Scheduling timezone",
     "project_timezone_description": "Times in this project use this zone. Scheduled posts keep their times.",
     "project_timezone_search": "Search timezones…",
@@ -3195,7 +3224,9 @@
     "people_invited": "Invited",
     "people_add": "Add",
     "lifecycle_archive_project": "Archive project",
+    "lifecycle_archive_project_description": "Publishing stops and the project becomes read-only. Posts and media are kept.",
     "lifecycle_archive_workspace": "Archive workspace",
+    "lifecycle_archive_workspace_description": "Its projects stop publishing and become read-only. Posts and media are kept.",
     "lifecycle_no_scheduled": "No scheduled publications will be cancelled.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4219,6 +4250,7 @@
     "post_trash_open": "Open the trash",
     "project_policy_title": "Project policy",
     "project_policy_editors_remove_published": "Editors can remove published posts from Postdot",
+    "project_policy_description": "What people with editor access may do with published posts.",
     "project_policy_editors_remove_published_description": "Removing a post from Postdot never deletes it on the platform: the published copy stays.",
     "project_policy_owner_only": "Only project owners and workspace managers can change this.",
     "trash_settings_title": "Deleted posts",
@@ -4558,6 +4590,7 @@
     "search_aliases_section_webhooks": "webhooks events integration callback http signature n8n zapier automation",
     "search_aliases_section_display": "display appearance theme dark light mode language",
     "search_aliases_section_profile": "name email avatar photo picture account",
+    "search_aliases_section_project_policy": "policy editors remove published posts delete platform permission",
     "search_aliases_section_account_security": "password two factor 2fa passkey authenticator sign in login",
     "search_aliases_section_personal_memory": "assistant memory remember on off enable disable",
     "search_aliases_section_help_learn": "documentation docs guides releases changelog learn",
@@ -4803,7 +4836,7 @@
     "usage_telemetry_saved": "Usage telemetry settings saved.",
     "usage_telemetry_enable_description": "Coarse counts only. No names, links or content.",
     "usage_telemetry_endpoint_unset": "Nothing sends while no receiving service is set up.",
-    "usage_telemetry_do_not_track": "Saved: {state}. Blocked by DO_NOT_TRACK, so nothing is sent.",
+    "usage_telemetry_do_not_track": "Saved: {state}. Telemetry is turned off for this installation, so nothing is sent.",
     "usage_telemetry_state_off": "off",
     "usage_telemetry_state_on": "on",
     "usage_telemetry_last_sent_never": "Not sent yet",

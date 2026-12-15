@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "प्रोजेक्ट नेविगेशन",
     "nav_settings": "सेटिंग्स",
     "installation_general_title": "सामान्य",
-    "installation_general_description": "रिटेंशन, अपडेट, टेलीमेट्री, लैब्स और रिकवरी।",
+    "installation_general_description": "इस इंस्टॉलेशन पर सभी पर लागू होने वाली सेटिंग्स।",
     "installation_security_title": "साइन-इन और सुरक्षा",
     "installation_security_description": "दो-चरणीय पुष्टि की शर्तें और सिंगल साइन-ऑन प्रबंधित करें।",
     "installation_email_title": "ईमेल",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} प्रोजेक्ट: {projects}",
-    "api_keys_scope_selected_chip": "{count} प्रोजेक्ट",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 प्रोजेक्ट: {projects}",
+                "countPlural=other": "{count} प्रोजेक्ट: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 प्रोजेक्ट",
+                "countPlural=other": "{count} प्रोजेक्ट"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "सभी क्रियाएँ",
-    "api_keys_capability_limited_chip": "{count} क्रियाएँ",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 क्रिया",
+                "countPlural=other": "{count} क्रियाएँ"
+            }
+        }
+    ],
     "api_keys_action_access": "क्रियाएँ",
     "api_keys_action_access_all": "मेरे खाते को उपलब्ध सभी क्रियाएँ",
     "api_keys_action_access_selected": "सिर्फ़ चुनी गई क्रियाएँ",
@@ -2851,6 +2878,8 @@
     "lifecycle_archives": "संग्रहित करें",
     "lifecycle_restore": "बहाल करें",
     "lifecycle_delete": "हमेशा के लिए हटाएँ",
+    "lifecycle_delete_project_description": "प्रोजेक्ट और उसके स्थानीय पोस्ट हटाता है। प्रकाशित पोस्ट ऑनलाइन रहते हैं।",
+    "lifecycle_delete_workspace_description": "वर्कस्पेस, उसके प्रोजेक्ट और स्थानीय पोस्ट हटाता है। प्रकाशित पोस्ट ऑनलाइन रहते हैं।",
     "nav_resources": "संसाधन",
     "lifecycle_restore_explanation": "बहाल करने से यह फिर उपलब्ध होता है। रद्द पोस्ट फिर से शेड्यूल नहीं होते।",
     "lifecycle_restore_workspace_explanation": "बहाल करने से यह वर्कस्पेस फिर उपलब्ध होता है। इसके प्रोजेक्ट तब तक संग्रहित रहते हैं जब तक अलग से बहाल न हों। रद्द काम फिर से शेड्यूल नहीं होता।",
@@ -3117,7 +3146,7 @@
     "release_unknown": "इन बिल्ड का कोई वर्ज़न नहीं है, इसलिए तुलना नहीं हो सकती।",
     "release_mismatch_title": "Studio और API के बिल्ड अलग हैं",
     "release_mismatch_help": "Studio फिर लोड करने के लिए नया टैब खोलें। अगर अंतर बना है, तो व्यवस्थापक से Studio और API एक ही रिलीज़ से तैनात करने को कहें।",
-    "project_timezone_label": "शेड्यूलिंग समय क्षेत्र",
+    "project_timezone_label": "समय क्षेत्र",
     "project_timezone_title": "शेड्यूलिंग समय क्षेत्र",
     "project_timezone_description": "इस प्रोजेक्ट के समय इस क्षेत्र का उपयोग करते हैं। शेड्यूल किए पोस्ट अपना समय रखते हैं।",
     "project_timezone_search": "समय क्षेत्र खोजें…",
@@ -3195,7 +3224,9 @@
     "people_invited": "आमंत्रित",
     "people_add": "जोड़ें",
     "lifecycle_archive_project": "प्रोजेक्ट संग्रहित करें",
+    "lifecycle_archive_project_description": "प्रकाशन रुक जाता है और प्रोजेक्ट केवल-पढ़ने योग्य हो जाता है। पोस्ट और मीडिया सुरक्षित रहते हैं।",
     "lifecycle_archive_workspace": "वर्कस्पेस संग्रहित करें",
+    "lifecycle_archive_workspace_description": "इसके प्रोजेक्ट प्रकाशन रोककर केवल-पढ़ने योग्य हो जाते हैं। पोस्ट और मीडिया सुरक्षित रहते हैं।",
     "lifecycle_no_scheduled": "कोई शेड्यूल किया प्रकाशन रद्द नहीं होगा।",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4219,6 +4250,7 @@
     "post_trash_open": "ट्रैश खोलें",
     "project_policy_title": "प्रोजेक्ट नीति",
     "project_policy_editors_remove_published": "एडिटर प्रकाशित पोस्ट Postdot से हटा सकें",
+    "project_policy_description": "एडिटर एक्सेस वाले लोग प्रकाशित पोस्ट के साथ क्या कर सकते हैं।",
     "project_policy_editors_remove_published_description": "पोस्ट को Postdot से हटाना उसे प्लैटफ़ॉर्म पर कभी नहीं हटाता: प्रकाशित प्रति रहती है।",
     "project_policy_owner_only": "इसे केवल प्रोजेक्ट मालिक और वर्कस्पेस प्रबंधक बदल सकते हैं।",
     "trash_settings_title": "हटाए पोस्ट",
@@ -4558,6 +4590,7 @@
     "search_aliases_section_webhooks": "वेबहुक घटनाएँ एकीकरण कॉलबैक http हस्ताक्षर n8n zapier ऑटोमेशन",
     "search_aliases_section_display": "प्रदर्शन रूप थीम गहरा उजला मोड भाषा",
     "search_aliases_section_profile": "नाम ईमेल अवतार फ़ोटो चित्र खाता",
+    "search_aliases_section_project_policy": "नीति एडिटर प्रकाशित पोस्ट हटाना प्लेटफ़ॉर्म अनुमति",
     "search_aliases_section_account_security": "पासवर्ड दो-कारक 2fa पासकी प्रमाणक साइन इन",
     "search_aliases_section_personal_memory": "सहायक की स्मृति याद रखें चालू बंद",
     "search_aliases_section_help_learn": "दस्तावेज़ गाइड रिलीज़ बदलाव लॉग सीखें",
@@ -4803,7 +4836,7 @@
     "usage_telemetry_saved": "उपयोग टेलीमेट्री सेटिंग्स सहेजी गईं।",
     "usage_telemetry_enable_description": "केवल मोटी गिनती। कोई नाम, लिंक या सामग्री नहीं।",
     "usage_telemetry_endpoint_unset": "जब तक कोई प्राप्त करने वाली सेवा सेट न हो, कुछ नहीं भेजा जाता।",
-    "usage_telemetry_do_not_track": "सहेजा: {state}। DO_NOT_TRACK से अवरुद्ध, इसलिए कुछ नहीं भेजा जाता।",
+    "usage_telemetry_do_not_track": "सहेजा: {state}। इस इंस्टॉलेशन में टेलीमेट्री बंद है, इसलिए कुछ नहीं भेजा जाता।",
     "usage_telemetry_state_off": "बंद",
     "usage_telemetry_state_on": "चालू",
     "usage_telemetry_last_sent_never": "अभी नहीं भेजा",

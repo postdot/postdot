@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Navegação do projeto",
     "nav_settings": "Definições",
     "installation_general_title": "Geral",
-    "installation_general_description": "Retenção, atualizações, telemetria, Labs e recuperação.",
+    "installation_general_description": "O que se aplica a todos nesta instalação.",
     "installation_security_title": "Início de sessão e segurança",
     "installation_security_description": "Gira os requisitos de dois fatores e o início de sessão único.",
     "installation_email_title": "E-mail",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} projeto(s): {projects}",
-    "api_keys_scope_selected_chip": "{count} projeto(s)",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 projeto: {projects}",
+                "countPlural=other": "{count} projetos: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 projeto",
+                "countPlural=other": "{count} projetos"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Todas as ações",
-    "api_keys_capability_limited_chip": "{count} ação(ões)",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 ação",
+                "countPlural=other": "{count} ações"
+            }
+        }
+    ],
     "api_keys_action_access": "Ações",
     "api_keys_action_access_all": "Todas as ações disponíveis para a minha conta",
     "api_keys_action_access_selected": "Apenas as ações selecionadas",
@@ -2851,6 +2878,8 @@
     "lifecycle_archives": "Arquivados",
     "lifecycle_restore": "Restaurar",
     "lifecycle_delete": "Eliminar permanentemente",
+    "lifecycle_delete_project_description": "Elimina o projeto e as publicações locais. As já publicadas mantêm-se online.",
+    "lifecycle_delete_workspace_description": "Elimina o espaço de trabalho, os respetivos projetos e as publicações locais. As já publicadas mantêm-se online.",
     "nav_resources": "Recursos",
     "lifecycle_restore_explanation": "Restaurar torna-o novamente disponível. As publicações canceladas não são reagendadas.",
     "lifecycle_restore_workspace_explanation": "Restaurar torna este espaço de trabalho novamente disponível. Os projetos só saem do arquivo quando forem restaurados. O trabalho cancelado não é reagendado.",
@@ -3117,7 +3146,7 @@
     "release_unknown": "Estas compilações não têm versão, pelo que não podem ser comparadas.",
     "release_mismatch_title": "As compilações do Studio e da API são diferentes",
     "release_mismatch_help": "Abra um novo separador para recarregar o Studio. Se a diferença persistir, peça a um administrador que implemente o Studio e a API a partir da mesma versão.",
-    "project_timezone_label": "Fuso horário do agendamento",
+    "project_timezone_label": "Fuso horário",
     "project_timezone_title": "Fuso horário do agendamento",
     "project_timezone_description": "As horas neste projeto usam este fuso. As publicações agendadas mantêm as horas.",
     "project_timezone_search": "Pesquisar fusos horários…",
@@ -3195,7 +3224,9 @@
     "people_invited": "Convidado",
     "people_add": "Adicionar",
     "lifecycle_archive_project": "Arquivar projeto",
+    "lifecycle_archive_project_description": "A publicação pára e o projeto fica só de leitura. As publicações e a multimédia são mantidas.",
     "lifecycle_archive_workspace": "Arquivar espaço de trabalho",
+    "lifecycle_archive_workspace_description": "Os respetivos projetos deixam de publicar e ficam só de leitura. As publicações e a multimédia são mantidas.",
     "lifecycle_no_scheduled": "Não será cancelada nenhuma publicação agendada.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4219,6 +4250,7 @@
     "post_trash_open": "Abrir o lixo",
     "project_policy_title": "Política do projeto",
     "project_policy_editors_remove_published": "Os editores podem remover publicações publicadas do Postdot",
+    "project_policy_description": "O que quem tem acesso de editor pode fazer com as publicações publicadas.",
     "project_policy_editors_remove_published_description": "Remover uma publicação do Postdot nunca a elimina na plataforma: a cópia publicada mantém-se.",
     "project_policy_owner_only": "Apenas os proprietários do projeto e os gestores do espaço de trabalho podem alterar isto.",
     "trash_settings_title": "Publicações eliminadas",
@@ -4558,6 +4590,7 @@
     "search_aliases_section_webhooks": "webhooks eventos integração callback http assinatura n8n zapier automação",
     "search_aliases_section_display": "ecrã aparência tema escuro claro modo idioma",
     "search_aliases_section_profile": "nome e-mail avatar fotografia foto conta",
+    "search_aliases_section_project_policy": "política editores remover publicações publicadas eliminar plataforma permissão",
     "search_aliases_section_account_security": "palavra-passe dois fatores 2fa chave de acesso autenticador início de sessão",
     "search_aliases_section_personal_memory": "memória do assistente lembrar ligado desligado ativar desativar",
     "search_aliases_section_help_learn": "documentação docs guias lançamentos registo de alterações aprender",
@@ -4803,7 +4836,7 @@
     "usage_telemetry_saved": "Definições de telemetria guardadas.",
     "usage_telemetry_enable_description": "Apenas contagens aproximadas. Sem nomes, ligações ou conteúdo.",
     "usage_telemetry_endpoint_unset": "Nada é enviado enquanto não houver um serviço de receção configurado.",
-    "usage_telemetry_do_not_track": "Guardado: {state}. Bloqueado por DO_NOT_TRACK, por isso nada é enviado.",
+    "usage_telemetry_do_not_track": "Guardado: {state}. A telemetria está desligada nesta instalação, nada é enviado.",
     "usage_telemetry_state_off": "desativada",
     "usage_telemetry_state_on": "ativada",
     "usage_telemetry_last_sent_never": "Ainda não enviado",

@@ -105,10 +105,10 @@ for (const [locale, copy] of [
         ).toBeVisible()
         const danger = page.getByRole('region', { name: copy.lifecycle_title, exact: true })
         const archive = danger.getByRole('button', {
-            name: copy.lifecycle_archive_project,
+            name: copy.common_archive,
             exact: true,
         })
-        const remove = danger.getByRole('button', { name: copy.lifecycle_delete, exact: true })
+        const remove = danger.getByRole('button', { name: copy.common_delete, exact: true })
         await expect(archive).toBeVisible()
         expect((await remove.boundingBox())!.y).toBeGreaterThan(
             (await archive.boundingBox())!.y + (await archive.boundingBox())!.height
@@ -151,11 +151,11 @@ for (const [locale, copy] of [
         ).toBeVisible()
         const wsDanger = page.getByRole('region', { name: copy.lifecycle_title, exact: true })
         const wsArchive = wsDanger.getByRole('button', {
-            name: copy.lifecycle_archive_workspace,
+            name: copy.common_archive,
             exact: true,
         })
         const wsRemove = wsDanger.getByRole('button', {
-            name: copy.lifecycle_delete,
+            name: copy.common_delete,
             exact: true,
         })
         await expect(wsArchive).toBeVisible()
