@@ -1,6 +1,10 @@
 .git
 **/.turbo
 /apps/web/.i18n
+# inlang's own per-checkout repository and plugin cache. The catalog stage
+# recreates them inside the build, so a local copy must not reach the context.
+/apps/web/project.inlang/.lix
+/apps/web/project.inlang/cache
 **/.vite
 **/build
 **/coverage
