@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
-import { composerText } from './support/post-editor'
+import { composerText, replaceComposerText } from './support/post-editor'
 import { authenticateAsAdmin } from './support/session'
 // The viewer reads Europe/Berlin while the project below runs UTC, so scheduled
 // times must carry their project zone label (PUB-05); with both UTC the label
@@ -90,14 +90,14 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     const draft = page.getByRole('button', { name: names[2], exact: true })
     await draft.click()
     const draftText = 'Field teams get an early preview on Friday.'
-    await composerText(page).fill(draftText)
+    await replaceComposerText(page, draftText)
     await expect.poll(async () => (await editor(2)).draft.content.body).toBe(draftText)
     await expect(page.getByRole('button', { name: 'Apply', exact: true })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
     const pending =
         'Join us on Tuesday for the launch briefing and a live walkthrough. Bring your questions for the product team.'
-    await composerText(page).fill(pending)
+    await replaceComposerText(page, pending)
     const bar = page
         .locator('[data-unsaved-changes-bar]')
         .filter({ has: page.getByText(/changed, not applied/i) })
@@ -136,7 +136,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await expect(composerText(page)).toHaveText(text)
     await expect(bar).toHaveCount(0)
 
-    await composerText(page).fill(pending)
+    await replaceComposerText(page, pending)
     await bar.getByRole('button', { name: 'Apply', exact: true }).click()
     await expect.poll(async () => (await editor(0)).selectedTarget.content.body).toBe(pending)
     await expect.poll(async () => (await editor(1)).selectedTarget.content.body).toBe(pending)
@@ -169,7 +169,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
                 })
             ).ok()
         ).toBe(true)
-        await composerText(page).fill('Local edits for the briefing')
+        await replaceComposerText(page, 'Local edits for the briefing')
         const before = await editor(0)
         const change = await other.request.patch(
             `${api}/publications/${publications[0].id}/draft`,

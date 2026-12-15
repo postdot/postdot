@@ -10,6 +10,26 @@ export function composerText(page: Page): Locator {
     return page.getByRole('textbox', { name: /^(Content|Channel content)$/ })
 }
 
+/**
+ * Replaces the active composer text as a person would.
+ *
+ * The composer is a ProseMirror editor, and `fill()` only focuses it: the insert
+ * then follows ProseMirror's own selection, which still sits at the start of a
+ * channel editor opened for the first time. The typed text lands before the
+ * existing paragraph instead of replacing it, intermittently, depending on
+ * whether ProseMirror had synced the DOM selection yet. Clicking first, selecting
+ * all through the keymap and inserting through the keyboard keeps the editor's
+ * selection authoritative, so the document is replaced.
+ */
+export async function replaceComposerText(page: Page, text: string): Promise<Locator> {
+    const editor = composerText(page)
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.insertText(text)
+    await expect(editor).toHaveText(text)
+    return editor
+}
+
 /** The media of the active tab, under its editor (thumbnails, order and descriptions). */
 export function composerMedia(page: Page): Locator {
     return page.locator('[data-new-publication-editor="true"] > [data-media-picker="true"]')
