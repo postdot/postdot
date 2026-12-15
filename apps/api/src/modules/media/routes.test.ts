@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,10 +7,11 @@ import { join } from 'node:path'
 import { createAuth } from '@postdot/auth'
 import { createMediaAssetStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
-import { createLocalMediaStore, type MediaStore } from '@postdot/media'
+import { createLocalMediaStore, stripImageMetadata, type MediaStore } from '@postdot/media'
 
 import { previewFixturePng } from '../../../../../packages/db/src/image-preview-fixture'
 import { createApp } from '../../app'
+import { animatedPngWithText, jpegWithGps, pngWithoutEndChunk } from '../../image-metadata-fixture'
 import { apiRequestBodyMaxBytes } from '../../request-body'
 import { createPublisherRuntime } from '../publishers/runtime'
 import { createMediaPublicDelivery } from './public-delivery'
@@ -738,6 +740,151 @@ describe('media HTTP routes', () => {
                 videoRetentionDays: null,
                 defaultRetentionDays: 3,
             })
+        } finally {
+            await closeTestDatabase(database)
+            await rm(rootDirectory, { recursive: true, force: true })
+        }
+    })
+
+    it('persists stripped still images and leaves animated images and videos untouched', async () => {
+        const rootDirectory = await mkdtemp(join(tmpdir(), 'postdot-api-media-metadata-'))
+        const database = (await openTestDatabase()).database
+        const publisher = createPublisherRuntime(database, {
+            apiOrigin: baseURL,
+            webOrigin: 'http://localhost:5173',
+            publisherEncryptionKey,
+            publisherEncryptionKeyId: 'test-v1',
+        })
+        const auth = createAuth(database, { baseURL, secret })
+        const uploadLimit = apiRequestBodyMaxBytes + 1
+        const notes: Array<{ readonly code: string; readonly source: string }> = []
+        const media = createMediaAssetStore(
+            database,
+            createLocalMediaStore({
+                storeId: 'local-metadata-test',
+                rootDirectory,
+                maxObjectBytes: uploadLimit,
+            }),
+            {
+                now: () => now,
+                maxSourceBytes: uploadLimit * 6,
+                onProcessingFailure: failure =>
+                    notes.push({ code: failure.code, source: failure.source }),
+            }
+        )
+        const app = createApp({ auth, database, publisher, media })
+        const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+
+        try {
+            const cookie = await signUp(app)
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Metadata Project' }),
+            })
+            expect(projectResponse.status).toBe(201)
+            const projectBody = (await projectResponse.json()) as { project: { id: string } }
+            const projectPath = `/api/projects/${projectBody.project.id}/media/uploads`
+
+            const upload = async (originalFilename: string, bytes: Uint8Array) => {
+                const reserve = await jsonRequest(app, projectPath, cookie, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        originalFilename,
+                        expectedSize: bytes.byteLength,
+                    }),
+                })
+                expect(reserve.status).toBe(201)
+                const { intent } = (await reserve.json()) as { intent: { id: string } }
+                const put = await app.handle(
+                    new Request(`${baseURL}${projectPath}/${intent.id}`, {
+                        method: 'PUT',
+                        headers: { cookie, 'content-type': 'application/octet-stream' },
+                        body: new Uint8Array(bytes),
+                    })
+                )
+                expect(put.status).toBe(200)
+                const finalize = await jsonRequest(
+                    app,
+                    `${projectPath}/${intent.id}/finalize`,
+                    cookie,
+                    {
+                        method: 'POST',
+                    }
+                )
+                const body = (await finalize.json()) as {
+                    status: string
+                    media: {
+                        asset: { state: string; failureCode: string | null }
+                        representations: Array<{
+                            kind: string
+                            sha256: string | null
+                            byteSize: number | null
+                            width: number | null
+                            height: number | null
+                            isAnimated: boolean | null
+                        }>
+                    }
+                }
+                return {
+                    responseStatus: finalize.status,
+                    body,
+                    original: body.media.representations.find(item => item.kind === 'original')!,
+                }
+            }
+
+            // A phone photo is stored as the stripper's output, upright, so the
+            // APP1 segment and its GPS tags never reach object storage.
+            const photo = await jpegWithGps(6)
+            const photoResult = await upload('photo.jpg', photo)
+            expect(photoResult.responseStatus).toBe(200)
+            expect(photoResult.body.status).toBe('ready')
+            const cleaned = await stripImageMetadata(photo, 'jpeg')
+            expect(photoResult.original.sha256).toBe(sha256(cleaned.bytes))
+            expect(photoResult.original.sha256).not.toBe(sha256(photo))
+            expect(photoResult.original.byteSize).toBe(cleaned.bytes.byteLength)
+            expect(photoResult.original.width).toBe(2)
+            expect(photoResult.original.height).toBe(3)
+
+            // Animated images never reach the stripper: re-encoding would drop
+            // frames, so the text chunk survives and the bytes stay identical.
+            const animated = animatedPngWithText(4, 2)
+            const animatedResult = await upload('loop.png', animated)
+            expect(animatedResult.body.status).toBe('ready')
+            expect(animatedResult.original.isAnimated).toBe(true)
+            expect(animatedResult.original.sha256).toBe(sha256(animated))
+            expect(animatedResult.original.byteSize).toBe(animated.byteLength)
+
+            // Videos are never passed to the image stripper.
+            const video = new Uint8Array(
+                await Bun.file(
+                    new URL(
+                        '../../../../../packages/db/src/fixtures/video-h264.mp4',
+                        import.meta.url
+                    )
+                ).arrayBuffer()
+            )
+            const videoResult = await upload('clip.mp4', video)
+            expect(videoResult.body.status).toBe('ready')
+            expect(videoResult.original.sha256).toBe(sha256(video))
+            expect(videoResult.original.byteSize).toBe(video.byteLength)
+
+            // Truncated input has nothing to remove, so the bytes pass through
+            // unchanged and the bail is recorded as a processing note.
+            const bailed = pngWithoutEndChunk(4, 2)
+            const bailedResult = await upload('truncated.png', bailed)
+            expect(bailedResult.body.status).toBe('ready')
+            expect(bailedResult.original.sha256).toBe(sha256(bailed))
+            expect(
+                notes.some(
+                    note => note.code === 'metadata_strip_skipped' && note.source === 'media'
+                )
+            ).toBe(true)
+
+            // Truncated input that does carry metadata stays fail-closed.
+            const corrupt = photo.subarray(0, Math.floor(photo.byteLength * 0.6))
+            const corruptResult = await upload('corrupt.jpg', corrupt)
+            expect(corruptResult.body.status).toBe('failed')
+            expect(corruptResult.body.media.asset.failureCode).toBe('metadata_strip_failed')
         } finally {
             await closeTestDatabase(database)
             await rm(rootDirectory, { recursive: true, force: true })
