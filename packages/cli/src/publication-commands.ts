@@ -1,3 +1,6 @@
+import { writeFileSync } from 'node:fs'
+
+import { exportProjectPublicationsCsv, type PublicationCsvExportStatus } from '@postdot/client'
 import { Option, type Command } from 'commander'
 
 import {
@@ -349,6 +352,80 @@ export function registerPublicationCommands(program: Command) {
                 })
             )
             output(body, JSON.stringify(body, null, 2), options)
+        })
+
+    scoped('export-csv', 'Download the publications of the project as a CSV file.')
+        .addOption(
+            new Option('--status <state>', 'Only publications in this state').choices([
+                'draft',
+                'scheduled',
+                'ready',
+                'publishing',
+                'published',
+                'failed',
+                'ambiguous',
+                'cancelled',
+            ])
+        )
+        .option('--channel <id>', 'Channel identifier')
+        .option('--from <date>', 'ISO 8601 start of the due range, inclusive')
+        .option('--to <date>', 'ISO 8601 end of the due range, exclusive')
+        .option('--limit <n>', 'Rows to export, at most 5000 (default 1000)', positiveInteger)
+        .option('-o, --output <file>', 'Write the CSV to a file instead of stdout')
+        .addHelpText(
+            'after',
+            '\nExample:\n  postdot publications export-csv --project "$PROJECT_ID" --status published --output published.csv\n  postdot publications export-csv --from 2026-01-01 --to 2026-02-01 --json\nThe range bounds the time a publication is due: its scheduled time, or its publish time when it has no schedule. Timestamps are UTC. A cell a spreadsheet could read as a formula arrives as plain text.'
+        )
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & {
+                    status?: string
+                    channel?: string
+                    from?: string
+                    to?: string
+                    limit?: number
+                    output?: string
+                }
+            >()
+            if (options.limit !== undefined && options.limit > 5000) {
+                throw new CliError('--limit must be between 1 and 5000.', 'invalid_input', 2)
+            }
+            const { client, projectId } = projectConnection(options)
+            const download = await result(
+                exportProjectPublicationsCsv(client, projectId, {
+                    // Commander validated the value against the choices above.
+                    status: options.status as PublicationCsvExportStatus | undefined,
+                    channelId: options.channel,
+                    from: options.from,
+                    to: options.to,
+                    limit: options.limit,
+                })
+            )
+            if (options.output !== undefined) {
+                const target = options.output.trim()
+                if (!target) {
+                    throw new CliError('--output must not be empty.', 'invalid_input', 2)
+                }
+                try {
+                    writeFileSync(target, download.csv, 'utf8')
+                } catch {
+                    throw new CliError(`Could not write the CSV to ${target}.`, 'io_error', 1)
+                }
+                const bytes = Buffer.byteLength(download.csv, 'utf8')
+                output(
+                    { path: target, bytes, filename: download.filename },
+                    `Publications exported to ${target} (${bytes} bytes).`,
+                    options
+                )
+                return
+            }
+            if (options.json) {
+                process.stdout.write(
+                    `${JSON.stringify({ filename: download.filename, csv: download.csv })}\n`
+                )
+                return
+            }
+            process.stdout.write(download.csv)
         })
     single('show', 'Inspect the publication, draft revision and source/destination context.')
         .option('--expected-user <id>', 'Require the current key owner identifier')

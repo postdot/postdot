@@ -1691,6 +1691,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/posts/{postId}/duplicate',
                 '/api/projects/{projectId}/posts/{postId}/destinations',
                 '/api/projects/{projectId}/posts/import-csv',
+                '/api/projects/{projectId}/posts/import/template.csv',
                 '/api/projects/{projectId}/posts',
                 '/api/projects/{projectId}/posts/{postId}/pending-quotes',
                 '/api/projects/{projectId}/posts/{postId}/pending-quotes/{quoteId}',
@@ -1707,6 +1708,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/confirm-destination',
                 '/api/projects/{projectId}/publication-composer-draft',
                 '/api/projects/{projectId}/publications',
+                '/api/projects/{projectId}/publications/export.csv',
                 '/api/projects/{projectId}/publications/due',
                 '/api/projects/{projectId}/publications/approval-requests',
                 '/api/projects/{projectId}/publications/schedule',
@@ -1887,6 +1889,14 @@ describe('Postdot API', () => {
                 specification.paths['/api/projects/{projectId}/invitations/{invitationId}/resend']
                     ?.post?.operationId
             ).toBe('resendProjectInvitation')
+            expect(
+                specification.paths['/api/projects/{projectId}/publications/export.csv']?.get
+                    ?.operationId
+            ).toBe('exportProjectPublicationsCsv')
+            expect(
+                specification.paths['/api/projects/{projectId}/posts/import/template.csv']?.get
+                    ?.operationId
+            ).toBe('downloadPostImportTemplateCsv')
             expect(
                 specification.paths['/api/projects/{projectId}/publications/schedule']?.patch
                     ?.operationId

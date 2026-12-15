@@ -315,6 +315,8 @@ export type {
     PublicationSummaryPageOptions,
     PublicationListState,
     PublicationListSort,
+    PublicationCsvExportOptions,
+    PublicationCsvExportRow,
     PublicationComposerDraft,
     PublicationComposerDraftContent,
     SavePublicationComposerDraftInput,

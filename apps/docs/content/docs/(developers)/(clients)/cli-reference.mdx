@@ -606,6 +606,22 @@ withdraws a mistaken record so the publication is due by hand again; nothing
 changes at the destination. Existing reconciliation commands
 remain available for ambiguous outcomes.
 
+### Export publications as CSV
+
+```sh
+postdot publications export-csv --project "$PROJECT_ID" --output publications.csv
+postdot publications export-csv --project "$PROJECT_ID" --status published --from 2026-01-01 --limit 500
+```
+
+The command writes the document to stdout unless `--output` names a file. The
+columns are `id`, `channel`, `status`, `scheduled_at`, `published_at`, `title`,
+`body`, `tags` and `platform_url`. `--from` and `--to` take ISO 8601 dates or
+date-times and bound the time a publication is due: its scheduled time, or its
+publish time when it has no schedule. `--limit` defaults to 1000 and accepts at
+most 5000. A cell a spreadsheet could read as a formula is delivered as plain
+text. `--json` returns the filename and the document together. For the import
+side, see [Bulk CSV import and export](/docs/bulk-csv).
+
 ## Output and failures
 
 With `--json`, success writes the API JSON to stdout. Failure writes one

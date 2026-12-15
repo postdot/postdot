@@ -5,6 +5,7 @@ import { Type } from 'typebox'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { postImportTemplateDocument } from './csv-export'
 import {
     csvImportTextPreview,
     importRowErrorMessage,
@@ -677,6 +678,41 @@ export function registerPostRoutes<const Routes extends Record<string, unknown>>
                 }
                 if (createdCount > 0) options.onWorkScheduled?.()
                 return { dryRun, createdCount, failedCount, rows }
+            }
+        )
+        .get(
+            '/api/projects/:projectId/posts/import/template.csv',
+            {
+                auth: true,
+                params: projectParams,
+                response: {
+                    200: Type.String(),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'downloadPostImportTemplateCsv',
+                    summary: 'Download the Bulk CSV import template for this project',
+                    tags: ['Posts'],
+                    description:
+                        'Returns the canonical CSV a person edits before importing posts: the text, channels, scheduled_at and title headers the import reads, then one example row. The example is a draft with no scheduled time, and it names the first active channel of the project so the file passes validation as it stands. The file is UTF-8, sent as text/csv; charset=utf-8, and is never cached. Reading needs project:read access.',
+                },
+            },
+            async ({ params, set, status, user }) => {
+                const channels = await manualStore.listChannels(params.projectId, user.id)
+                if (channels === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                set.headers['content-type'] = 'text/csv; charset=utf-8'
+                set.headers['content-disposition'] =
+                    'attachment; filename="postdot-import-template.csv"'
+                set.headers['cache-control'] = 'no-store'
+                return postImportTemplateDocument(
+                    channels.find(channel => channel.state === 'active')?.name
+                )
             }
         )
         .post(

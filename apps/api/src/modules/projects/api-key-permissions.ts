@@ -734,6 +734,13 @@ export function requiredApiKeyCapability(
         if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:manage'
         if (detail.length === 1 && detail[0] === 'import-csv' && normalizedMethod === 'POST')
             return 'publication:manage'
+        if (
+            detail.length === 2 &&
+            detail[0] === 'import' &&
+            detail[1] === 'template.csv' &&
+            normalizedMethod === 'GET'
+        )
+            return 'project:read'
         if (detail.length === 1 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 1 && normalizedMethod === 'PATCH') return 'publication:manage'
         if (detail.length === 2 && detail[1] === 'destinations' && normalizedMethod === 'POST')
@@ -819,6 +826,9 @@ export function requiredApiKeyCapability(
 
         if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
         if (detail.length === 1 && detail[0] === 'due' && normalizedMethod === 'GET') {
+            return 'project:read'
+        }
+        if (detail.length === 1 && detail[0] === 'export.csv' && normalizedMethod === 'GET') {
             return 'project:read'
         }
         if (
