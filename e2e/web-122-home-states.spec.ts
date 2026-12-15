@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { formatDate } from '../apps/web/src/lib/format'
 import { openLanguageMenu } from './locale'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { createAuthenticatedProject } from './support/session'
@@ -483,10 +484,13 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
     expect(newPublicationUrl.searchParams.get('date')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(newPublicationUrl.searchParams.get('time')).toBe('00:00')
     await expect(page.locator('[data-new-publication-editor="true"]')).toBeVisible()
-    const expectedScheduleDate = new Intl.DateTimeFormat('en-US', {
-        dateStyle: 'medium',
-        timeZone: 'UTC',
-    }).format(new Date(`${newPublicationUrl.searchParams.get('date')}T00:00:00.000Z`))
+    // The schedule trigger reads the slot through the shared formatter, which omits the
+    // current year, so the assertion asks that formatter for the label it must show.
+    const expectedScheduleDate = formatDate(
+        new Date(`${newPublicationUrl.searchParams.get('date')}T00:00:00.000Z`).getTime(),
+        'UTC',
+        'en'
+    )
     await expect(page.getByLabel('Schedule', { exact: true }).first()).toContainText(
         expectedScheduleDate
     )
