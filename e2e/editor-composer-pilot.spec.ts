@@ -211,7 +211,11 @@ test('recovers composition text, target formatting and media through the existin
     // The post text is plain: it offers no markup mode.
     await expect(activeScope.getByRole('button', { name: 'Markup', exact: true })).toHaveCount(0)
     const sourceSaved = compositionSaved(page)
+    // This editor was hidden until the tab opened; selecting inside it first replaces the
+    // text it holds instead of relying on a browser-wide select-all it has not synced yet.
+    await sourceBody.press('Control+a')
     await sourceBody.fill('Updated common copy')
+    await expect(sourceBody).toHaveText('Updated common copy')
     await sourceSaved
     const articleBody = await openChannel(page, 'Pilot article')
     await expect(articleBody.locator('h2')).toHaveText('Shared 👋 draft')
