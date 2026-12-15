@@ -13,8 +13,8 @@ const now = new Date(2026, 11, 14, 8).getTime()
 const data = buildShowcaseData(now)
 
 function dayOffset(timestamp: number): number {
-    const a = new Date(dayKey(now))
-    const b = new Date(dayKey(timestamp))
+    const a = new Date(dayKey(now, 'Europe/Lisbon'))
+    const b = new Date(dayKey(timestamp, 'Europe/Lisbon'))
     return Math.round((b.getTime() - a.getTime()) / 86_400_000)
 }
 
@@ -41,6 +41,16 @@ describe('buildShowcaseData', () => {
             expect(channel.state).toBe('active')
             expect(channel.name.length).toBeGreaterThan(0)
         }
+    })
+
+    it('anchors fixture today to the project zone, on a device in any zone', () => {
+        // 23:30 UTC is 15 December in Lisbon but already 16 December in
+        // Auckland; the fixture today posts still fall on 15 December.
+        const anchor = Date.UTC(2026, 11, 15, 23, 30)
+        const fixture = buildShowcaseData(anchor)
+        const today = fixture.publications.find(row => row.id === 'pub-today-1')!
+        expect(dayKey(today.scheduledAt!, 'Europe/Lisbon')).toBe('2026-12-15')
+        expect(dayKey(anchor, 'Europe/Lisbon')).toBe('2026-12-15')
     })
 
     it('schedules work today, tomorrow, and later', () => {

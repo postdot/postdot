@@ -1,4 +1,4 @@
-import { deviceTimeZone, isValidTimeZone, parseDateTimeLocal } from './date-time'
+import { dayKeyInTimeZone, deviceTimeZone, isValidTimeZone, parseDateTimeLocal } from './date-time'
 import type { MonthCell } from './queue'
 
 /**
@@ -21,6 +21,11 @@ function pad(part: number): string {
 
 export function dayKeyFromParts(parts: DayParts): string {
     return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`
+}
+
+/** Today's day key for an instant in a zone: the calendar's selected day. */
+export function todayKeyInTimeZone(now: number, timeZone?: string): string {
+    return dayKeyInTimeZone(now, resolveTimeZone(timeZone))
 }
 
 /** Parse a `YYYY-MM-DD` day key, or null when the parts are not a real day. */

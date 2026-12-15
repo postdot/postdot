@@ -23,9 +23,10 @@ import {
     parseDayKey,
     shiftDayKey,
     shiftMonthKey,
+    todayKeyInTimeZone,
     type DayMark,
 } from '../lib/calendar'
-import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
+import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { queryKeys } from '../lib/query-cache'
 import { buildMonthGrid, groupByDay, type MonthCell, type QueuePublication } from '../lib/queue'
@@ -36,9 +37,11 @@ import { PublicationSheet } from './PublicationSheet'
 
 type CalendarViewMode = 'week' | 'month'
 
-type AgendaRow =
-    | { readonly kind: 'publication'; readonly key: string; readonly item: QueuePublication }
-    | { readonly kind: 'unscheduledHeader'; readonly key: string }
+type AgendaRow = {
+    readonly kind: 'publication'
+    readonly key: string
+    readonly item: QueuePublication
+}
 
 const DAY_SQUARE = 32
 const MONTH_DAY_SQUARE = 30
@@ -284,12 +287,10 @@ function DayCell({
                     alignItems: 'center',
                     justifyContent: 'center',
                     backgroundColor: selected ? theme.action : 'transparent',
-                    borderWidth: isToday && !selected ? 1 : 0,
-                    borderColor: theme.accent,
                 }}>
                 <Text
                     style={{
-                        color: selected ? theme.actionInk : theme.ink,
+                        color: selected ? theme.actionInk : isToday ? theme.accent : theme.ink,
                         fontFamily: fontFor(selected || isToday ? 600 : 400),
                         fontSize: 14,
                         fontVariant: ['tabular-nums'],
@@ -313,12 +314,11 @@ export function CalendarScreen() {
     const { t, client, projectId, theme, connection, locale, rtl, projectTimeZone, expireSession } =
         useApp()
     const router = useRouter()
-    const todayCivil = useMemo(
-        () => getZonedDateTimeParts(Date.now(), projectTimeZone),
+    const todayKey = useMemo(
+        () => todayKeyInTimeZone(Date.now(), projectTimeZone),
         [projectTimeZone]
     )
-    const pad = (part: number) => String(part).padStart(2, '0')
-    const todayKey = `${todayCivil.year}-${pad(todayCivil.month)}-${pad(todayCivil.day)}`
+    const todayCivil = useMemo(() => parseDayKey(todayKey), [todayKey])
     const [viewMode, setViewMode] = useState<CalendarViewMode>('week')
     const [anchorKey, setAnchorKey] = useState<string | null>(null)
     const selectedKey = anchorKey ?? todayKey
@@ -326,7 +326,11 @@ export function CalendarScreen() {
 
     const selectedParts = useMemo(() => parseDayKey(selectedKey), [selectedKey])
     const viewCivil = useMemo(() => {
-        if (selectedParts === null) return { year: todayCivil.year, month: todayCivil.month - 1 }
+        if (selectedParts === null)
+            return {
+                year: todayCivil?.year ?? 2026,
+                month: (todayCivil?.month ?? 12) - 1,
+            }
         return { year: selectedParts.year, month: selectedParts.month - 1 }
     }, [selectedParts, todayCivil])
     const monthCells = useMemo(
@@ -413,16 +417,6 @@ export function CalendarScreen() {
         [items, projectTimeZone]
     )
     const marks = useMemo(() => dayMarksForCells(visibleCells, byDay), [visibleCells, byDay])
-    const unscheduled = useMemo(
-        () =>
-            (items ?? []).filter(
-                item =>
-                    item.scheduledAt === null &&
-                    item.state !== 'published' &&
-                    item.state !== 'cancelled'
-            ),
-        [items]
-    )
     const selectedItems = byDay.get(selectedKey) ?? []
     const selectedDate = useMemo(() => {
         const parsed = parseDateTimeLocal(`${selectedKey}T12:00`, projectTimeZone)
@@ -432,18 +426,10 @@ export function CalendarScreen() {
     const labels = useMemo(() => weekdayLabels(locale, projectTimeZone), [locale, projectTimeZone])
     const isViewingToday = selectedKey === todayKey
 
-    const rows = useMemo<readonly AgendaRow[]>(() => {
-        const agenda: AgendaRow[] = selectedItems.map(item => ({
-            kind: 'publication',
-            key: item.id,
-            item,
-        }))
-        if (unscheduled.length > 0) {
-            agenda.push({ kind: 'unscheduledHeader', key: 'unscheduled-header' })
-            for (const item of unscheduled) agenda.push({ kind: 'publication', key: item.id, item })
-        }
-        return agenda
-    }, [selectedItems, unscheduled])
+    const rows = useMemo<readonly AgendaRow[]>(
+        () => selectedItems.map(item => ({ kind: 'publication', key: item.id, item })),
+        [selectedItems]
+    )
 
     const openPublication = useCallback((item: QueuePublication) => {
         setSelected(item)
@@ -477,35 +463,14 @@ export function CalendarScreen() {
     }
 
     const renderRow = useCallback(
-        ({ item: row }: LegendListRenderItemProps<AgendaRow>) => {
-            if (row.kind === 'unscheduledHeader') {
-                return (
-                    <Text
-                        accessibilityRole="header"
-                        style={{
-                            backgroundColor: theme.background,
-                            color: theme.muted,
-                            fontFamily: fontFor(600),
-                            fontSize: 12,
-                            paddingHorizontal: 16,
-                            paddingTop: 16,
-                            paddingBottom: 8,
-                            borderBottomWidth: StyleSheet.hairlineWidth,
-                            borderBottomColor: theme.border,
-                        }}>
-                        {t('calendar_unscheduled')}
-                    </Text>
-                )
-            }
-            return (
-                <PublicationCard
-                    item={row.item}
-                    onPress={openPublication}
-                    channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
-                />
-            )
-        },
-        [theme.background, theme.muted, theme.border, t, openPublication, avatarByChannelId]
+        ({ item: row }: LegendListRenderItemProps<AgendaRow>) => (
+            <PublicationCard
+                item={row.item}
+                onPress={openPublication}
+                channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+            />
+        ),
+        [openPublication, avatarByChannelId]
     )
 
     const renderHeader = useCallback(
@@ -562,34 +527,36 @@ export function CalendarScreen() {
     const renderEmpty = useCallback(() => {
         if (items === null || selectedItems.length > 0) return null
         return (
-            <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+            <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 2 }}>
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(),
+                        fontSize: 14,
+                    }}>
+                    {t('calendar_no_posts')}
+                </Text>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${t('queue_empty_cta')}: ${formatDay(locale, selectedDate, projectTimeZone)}`}
+                    accessibilityLabel={`${t('calendar_schedule_post')}: ${formatDay(locale, selectedDate, projectTimeZone)}`}
                     onPress={() => {
                         selectionTick()
                         composeForDay(selectedKey)
                     }}
                     style={({ pressed }) => ({
-                        flexDirection: 'row',
-                        alignItems: 'center',
+                        alignSelf: 'flex-start',
+                        minHeight: 44,
                         justifyContent: 'center',
-                        gap: 8,
-                        minHeight: 52,
-                        borderRadius: RADIUS_SM,
-                        borderWidth: 1,
-                        borderStyle: 'dashed',
-                        borderColor: theme.border,
+                        paddingHorizontal: 2,
                         opacity: pressed ? 0.7 : 1,
                     })}>
-                    <SolarIcon name="pen" color={theme.muted} size={16} />
                     <Text
                         style={{
                             color: theme.ink,
                             fontFamily: fontFor(500),
-                            fontSize: 14,
+                            fontSize: 15,
                         }}>
-                        {t('queue_empty_cta')}
+                        {t('calendar_schedule_post')}
                     </Text>
                 </Pressable>
             </View>
@@ -705,11 +672,7 @@ export function CalendarScreen() {
                     data={rows}
                     keyExtractor={(row: AgendaRow) => row.key}
                     getItemType={(row: AgendaRow) =>
-                        row.kind === 'unscheduledHeader'
-                            ? 'header'
-                            : hasCardThumbnail(row.item)
-                              ? 'media'
-                              : 'text'
+                        hasCardThumbnail(row.item) ? 'media' : 'text'
                     }
                     recycleItems
                     estimatedItemSize={68}

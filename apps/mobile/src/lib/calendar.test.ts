@@ -7,6 +7,7 @@ import {
     parseDayKey,
     shiftDayKey,
     shiftMonthKey,
+    todayKeyInTimeZone,
 } from './calendar'
 import { buildMonthGrid } from './queue'
 
@@ -124,5 +125,19 @@ describe('dayMarksForCells', () => {
         const marks = dayMarksForCells(strip, byDay)
         expect(marks.get('2026-12-14')).toBe('busy')
         expect(marks.size).toBe(1)
+    })
+})
+
+describe('todayKeyInTimeZone', () => {
+    it('names the day an instant falls on in the given zone', () => {
+        // 04:30 UTC on 1 January is still 31 December in New York.
+        const newYearUtc = Date.UTC(2026, 0, 1, 4, 30)
+        expect(todayKeyInTimeZone(newYearUtc, 'America/New_York')).toBe('2025-12-31')
+        expect(todayKeyInTimeZone(newYearUtc, 'UTC')).toBe('2026-01-01')
+        // 23:30 UTC on 15 December is already 16 December in Auckland
+        // while Lisbon still has the 15th: the zones name different todays.
+        const lateUtc = Date.UTC(2026, 11, 15, 23, 30)
+        expect(todayKeyInTimeZone(lateUtc, 'Europe/Lisbon')).toBe('2026-12-15')
+        expect(todayKeyInTimeZone(lateUtc, 'Pacific/Auckland')).toBe('2026-12-16')
     })
 })

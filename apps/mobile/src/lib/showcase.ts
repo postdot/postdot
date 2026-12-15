@@ -6,6 +6,8 @@ import type {
     PublicationSummary,
 } from '@postdot/client'
 
+import { getZonedDateTimeParts, parseDateTimeLocal } from './date-time'
+
 /**
  * Deterministic showcase mode, enabled only when the build sets
  * `EXPO_PUBLIC_SHOWCASE=1`. It boots an authenticated session against a
@@ -16,6 +18,9 @@ import type {
 export const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === '1'
 
 export const showcaseServerUrl = 'https://showcase.postdot.local'
+
+/** The fixture project's zone: fixture clock times are wall times here. */
+export const showcaseTimeZone = 'Europe/Lisbon'
 export const showcaseUserLabel = 'Showcase'
 
 export interface ShowcaseData {
@@ -27,10 +32,14 @@ export interface ShowcaseData {
 
 /** Milliseconds at `hour`:00 `dayOffset` days after the anchor day. */
 function atHour(anchor: number, dayOffset: number, hour: number, minute = 0): number {
-    const date = new Date(anchor)
-    date.setHours(hour, minute, 0, 0)
-    date.setDate(date.getDate() + dayOffset)
-    return date.getTime()
+    // Fixture times are wall-clock times in the project zone, so a fixture
+    // "today" post lands on the project's today on a device in any zone.
+    const pad = (part: number) => String(part).padStart(2, '0')
+    const civil = getZonedDateTimeParts(anchor, showcaseTimeZone)
+    const day = new Date(Date.UTC(civil.year, civil.month - 1, civil.day + dayOffset))
+    const key = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`
+    const parsed = parseDateTimeLocal(`${key}T${pad(hour)}:${pad(minute)}`, showcaseTimeZone)
+    return typeof parsed === 'number' ? parsed : anchor
 }
 
 function publication(
@@ -67,7 +76,7 @@ export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
     const project: Project = {
         id: 'showcase-project',
         name: 'Northwind Studio',
-        timeZone: 'Europe/Lisbon',
+        timeZone: showcaseTimeZone,
     }
 
     const channels: readonly Channel[] = [
