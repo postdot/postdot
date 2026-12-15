@@ -46,7 +46,7 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                         return (
                             <li key={project.id}>
                                 <Link
-                                    className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring page-sm:grid-cols-[auto_minmax(0,16rem)_minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)_auto] page-sm:px-5"
+                                    className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3.5 outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring page-sm:grid-cols-[auto_minmax(0,14rem)_minmax(0,2.35fr)_minmax(0,1.35fr)_minmax(0,1fr)_auto] page-sm:px-5"
                                     params={{ projectId: project.id }}
                                     to="/dashboard/projects/$projectId/overview">
                                     <ResourceAvatar
@@ -59,7 +59,10 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                                     <span className="min-w-0 truncate text-sm font-medium">
                                         {project.name}
                                     </span>
-                                    <span className="col-span-2 col-start-2 grid gap-1 page-sm:col-span-3 page-sm:col-start-3 page-sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,1fr)] page-sm:gap-x-4">
+                                    {/* Two lines on a phone, one aligned line on a page: the facts
+                                        become columns of the row itself, so each keeps the width
+                                        its fragment needs (audit: the values were cut mid-word). */}
+                                    <span className="col-span-2 col-start-2 grid gap-1 page-sm:contents">
                                         <span className="block truncate text-xs text-muted-foreground">
                                             {nextText(summary, locale)}
                                         </span>
@@ -115,28 +118,27 @@ function attentionPhrases(summary: ProjectOverview): readonly ReactNode[] {
     return phrases
 }
 
+/** "Next · Dec 15, 10:56 PM · The spring issue": the value first, the label never repeated. */
 function nextText(summary: ProjectOverview | undefined, locale: string): string {
     if (summary?.nextScheduled === undefined || summary.nextScheduled === null) {
-        return `${m.projects_home_next_label()}: ${m.projects_home_nothing_scheduled()}`
+        return `${m.projects_home_next_label()} · ${m.projects_home_nothing_scheduled()}`
     }
     const item = summary.nextScheduled
     const parts = [
-        ...(item.title === null ? [] : [item.title]),
-        item.channelName,
         formatProjectDateTime(item.scheduledAt, summary.timeZone, locale),
+        item.title ?? item.channelName,
     ]
-    return `${m.projects_home_next_label()}: ${parts.join(' · ')}`
+    return `${m.projects_home_next_label()} · ${parts.join(' · ')}`
 }
 
+/** "Last · 3 days ago": when it went out, which is the fact the row answers with. */
 function lastText(summary: ProjectOverview | undefined, locale: string): string {
     if (summary?.lastPublished === undefined || summary.lastPublished === null) {
-        return `${m.projects_home_last_label()}: ${m.projects_home_not_published_yet()}`
+        return `${m.projects_home_last_label()} · ${m.projects_home_not_published_yet()}`
     }
     const item = summary.lastPublished
     const when = notificationTime(item.publishedAt, summary.timeZone, locale)
-    return item.title === null
-        ? `${m.projects_home_last_label()}: ${when}`
-        : `${m.projects_home_last_label()}: ${when} · ${item.title}`
+    return `${m.projects_home_last_label()} · ${when}`
 }
 
 function summaryText(summaries: readonly ProjectOverview[], projectCount: number): string {

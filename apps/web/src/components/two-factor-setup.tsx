@@ -404,7 +404,7 @@ function EnableTwoFactorDialog({ onEnabled }: { readonly onEnabled: () => void }
             <DialogTrigger render={<Button size="sm" variant="secondary" />}>
                 {m.two_factor_turn_on()}
             </DialogTrigger>
-            <DialogContent className="bg-surface-raised" showCloseButton={false}>
+            <DialogContent showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
@@ -496,7 +496,7 @@ function RegenerateBackupCodesDialog() {
             <DialogTrigger render={<Button size="sm" variant="outline" />}>
                 {m.two_factor_new_backup_codes()}
             </DialogTrigger>
-            <DialogContent className="bg-surface-raised" showCloseButton={false}>
+            <DialogContent showCloseButton={false}>
                 {!pending ? (
                     <DialogClose
                         render={
@@ -607,7 +607,7 @@ function DisableTwoFactorDialog({
                 {m.two_factor_turn_off()}
             </DialogTrigger>
             <DialogContent
-                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised"
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden"
                 showCloseButton={false}>
                 {!pending ? (
                     <DialogClose

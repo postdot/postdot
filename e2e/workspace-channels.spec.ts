@@ -109,6 +109,9 @@ for (const [locale, messages] of [
                     name: messages.channel_manage.replace('{channel}', channel.name),
                 })
                 .click()
+            // The menu opens a frame after the click; read it once it is there, so the
+            // list is the menu's and not an empty snapshot of the moment before it.
+            await expect(page.getByRole('menu')).toBeVisible()
             const items = await page.getByRole('menuitem').allTextContents()
             await page.keyboard.press('Escape')
             await expect(page.getByRole('menu')).toHaveCount(0)
@@ -118,7 +121,7 @@ for (const [locale, messages] of [
             messages.channel_edit_profile,
             messages.channel_rename,
             messages.cadence_action,
-            messages.nav_projects,
+            messages.channel_share_action,
             messages.channel_managing_project_action,
             messages.channel_archive,
         ])
@@ -139,7 +142,7 @@ for (const [locale, messages] of [
             messages.channel_edit_profile,
             messages.channel_rename,
             messages.cadence_action,
-            messages.nav_projects,
+            messages.channel_share_action,
             messages.channel_managing_project_action,
             messages.channel_archive,
         ])
@@ -166,7 +169,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         const workspaceSharing = page.getByRole('dialog')
         await workspaceSharing
             .getByRole('button', { name: messages.channel_share_available, exact: true })
@@ -243,7 +248,9 @@ for (const [locale, messages] of [
                     name: messages.channel_manage.replace('{channel}', channel.name),
                 })
                 .click()
-            await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+            await page
+                .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+                .click()
             const navigation = page
                 .getByRole('dialog')
                 .getByRole('link', { name: `Target ${suffix}`, exact: true })
@@ -268,7 +275,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         await page
             .getByRole('dialog')
             .getByRole('link', { name: `Target ${suffix}`, exact: true })
@@ -328,7 +337,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         const retirement = page.getByRole('dialog')
         for (const name of [`Source ${suffix}`, `Target ${suffix}`, `Third ${suffix}`]) {
             await retirement
@@ -380,7 +391,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         await expect(
             page.getByRole('dialog').getByText(messages.workspace_channel_detached, { exact: true })
         ).toHaveCount(3)

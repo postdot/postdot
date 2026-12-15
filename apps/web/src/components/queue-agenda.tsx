@@ -719,9 +719,9 @@ function ChannelMarks({
             <div className="flex min-w-0 items-center gap-1.5">
                 {shown.map(publication => {
                     const due = duePublicationIds.has(publication.id)
-                    const state = due
-                        ? m.publication_due_manual()
-                        : publicationStateLabel(publication.state)
+                    // The mark names the state and its time; the attention colour marks the
+                    // work that waits for a person. The delivery mode stays in the composer.
+                    const state = publicationStateLabel(publication.state)
                     const when = deliveredAt(publication)
                     const label = [
                         publication.channelName,

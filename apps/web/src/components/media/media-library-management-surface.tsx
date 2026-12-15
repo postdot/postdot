@@ -206,11 +206,15 @@ export function MediaLibraryManagementSurface({
                             ? { ...libraryFeatures, filters: false, viewModes: false }
                             : libraryFeatures
                     }
-                    navigationAction={trashButton}
                     totalAssets={totalAssets}
                 />
-            ) : view === 'library' && trashCount > 0 && trashButton !== undefined ? (
-                <div className="flex justify-end">{trashButton}</div>
+            ) : null}
+
+            {/* The trash is a place, not a command: it follows the controls on its own line,
+                where it cannot be read as "delete" (audit). It keeps the toolbar's own
+                visibility rule, plus the bin's, which an empty library does not show. */}
+            {view === 'library' && trashButton !== undefined && (showToolbar || trashCount > 0) ? (
+                <div className="mt-2 flex justify-end">{trashButton}</div>
             ) : null}
 
             {statusMessage !== null ? (

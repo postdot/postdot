@@ -105,9 +105,11 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible()
 
     const overviewSummary = page.getByLabel('Overview summary', { exact: true })
-    // Overview surfaces actionable work and the next publication without zero-value totals.
-    await expect(overviewSummary).toContainText('To publish by hand')
+    // Overview surfaces the next publication and the states that ask for a decision, without
+    // zero-value totals and without a delivery mode among them (audit: one kind of thing).
     await expect(overviewSummary).toContainText('Next')
+    await expect(overviewSummary).toContainText('Scheduled')
+    await expect(overviewSummary).not.toContainText('To publish by hand')
     await expect(overviewSummary).not.toContainText('4 scheduled')
     const overviewCalendar = page.locator('[data-calendar="reui"]')
     await expect(overviewCalendar).toBeVisible()

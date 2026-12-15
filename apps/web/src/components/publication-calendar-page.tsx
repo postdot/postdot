@@ -282,7 +282,6 @@ export function PublicationCalendarPage({
                             ariaLabel={m.overview_summary_aria()}
                             calendarDate={calendarDateKey}
                             calendarView={initialCalendarView}
-                            dueCount={due.length}
                             failedCount={failedCount}
                             locale={locale}
                             nextChannel={

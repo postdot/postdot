@@ -127,7 +127,6 @@ export function ChannelActionsMenu({
     assistantProjectId,
     onShare,
     onChoosePlatform,
-    sharingLabel,
     onManageProjects,
 }: {
     readonly canManage?: boolean
@@ -138,7 +137,6 @@ export function ChannelActionsMenu({
     readonly onAssistantInstruction?: () => void
     readonly assistantProjectId?: string
     readonly onCadence?: () => void
-    readonly sharingLabel?: string
     readonly onShare?: () => void
     /** Moving which project manages the channel is its own dialog (audit H6). */
     readonly onManageProjects?: () => void
@@ -211,7 +209,7 @@ export function ChannelActionsMenu({
                 {onShare ? (
                     <DropdownMenuItem onClick={onShare}>
                         <ShareIcon aria-hidden="true" />
-                        {sharingLabel ?? m.channel_share_action()}
+                        {m.channel_share_action()}
                     </DropdownMenuItem>
                 ) : null}
                 {onManageProjects ? (

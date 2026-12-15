@@ -18,7 +18,6 @@ export function PublicationSummaryBar({
     ariaLabel,
     calendarDate,
     calendarView,
-    dueCount,
     failedCount,
     locale,
     nextChannel,
@@ -32,7 +31,6 @@ export function PublicationSummaryBar({
     /** Where "back" should return to: this overview, at this date and view (PUB-14). */
     readonly calendarDate?: string
     readonly calendarView?: PublicationCalendarView
-    readonly dueCount: number
     readonly failedCount: number
     readonly locale: string
     readonly nextChannel: Pick<Channel, 'id' | 'name' | 'profileId'> | null
@@ -102,16 +100,6 @@ export function PublicationSummaryBar({
                         label={m.overview_status_unscheduled()}
                         locale={locale}
                         projectId={projectId}
-                    />
-                ) : null}
-                {dueCount > 0 ? (
-                    <StatusFigure
-                        count={dueCount}
-                        filter="attention"
-                        label={m.overview_widget_manual_due()}
-                        locale={locale}
-                        projectId={projectId}
-                        tone="text-state-attention"
                     />
                 ) : null}
                 {failedCount > 0 ? (

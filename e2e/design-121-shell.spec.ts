@@ -426,7 +426,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${projectId}/overview$`))
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Interface', exact: true })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('projectId')).toBe(projectId)
     await expect(page.locator('[data-context-kind="project"]')).toContainText(
         `E2E navigation project ${suffix}`
@@ -477,20 +477,20 @@ test('keeps navigation entries aligned with their route and context', async ({ p
 
     await page
         .getByRole('navigation', { name: 'Installation administration', exact: true })
-        .getByRole('link', { name: 'People', exact: true })
+        .getByRole('link', { name: 'Access', exact: true })
         .click()
     await expect(page).toHaveURL(/\/dashboard\/settings\/access(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'People', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Access', exact: true }).first()).toBeVisible()
     await expect(
         page
             .getByRole('navigation', { name: 'Installation administration', exact: true })
-            .getByRole('link', { name: 'People', exact: true })
+            .getByRole('link', { name: 'Access', exact: true })
     ).toHaveAttribute('aria-current', 'page')
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard\/preferences(?:\?.*)?$/)
-    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Interface', exact: true })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('projectId')).toBe(projectId)
     await expect(page.locator('[data-context-kind="project"]')).toContainText(
         `E2E navigation project ${suffix}`
@@ -498,7 +498,7 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     await expect(page.getByRole('navigation', { name: 'Personal', exact: true })).toBeVisible()
     await expect(
         page.getByRole('navigation', { name: 'Personal', exact: true }).getByRole('link', {
-            name: 'General',
+            name: 'Interface',
             exact: true,
         })
     ).toHaveAttribute('aria-current', 'page')

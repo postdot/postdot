@@ -182,7 +182,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(editorNotice).toHaveAttribute('role', 'status')
     await expect(editorNotice).toContainText('The publication changed in the background.')
     await expect(editorNotice).not.toContainText('Editor status')
-    await expect(page.locator('[data-channel-active]')).toContainText('Publish by hand')
+    await expect(page.locator('[data-channel-active]')).toContainText('Scheduled')
 
     await captureEvidenceScreenshot(page, testInfo, 'manual-detail-desktop.png', { fullPage: true })
     lifecycleState = 'failed'

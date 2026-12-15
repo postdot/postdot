@@ -20,7 +20,7 @@ test('an installation admin can create, copy, revoke, and accept invitations', a
     const account = await createAccountAndProject(page, suffix)
     await page.goto(`/dashboard/settings/access?projectId=${account.projectId}`)
 
-    await expect(page.getByRole('heading', { name: 'People', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Access', exact: true }).first()).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Your access', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Members', exact: true })).toBeVisible()
     await expect(page.getByText('Administrator', { exact: true }).first()).toBeVisible()
@@ -120,7 +120,7 @@ test('a member cannot enter installation administration', async ({ page }) => {
 
     await page.goto(`/dashboard/settings/access?projectId=${account.projectId}`)
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${account.projectId}/overview$`))
-    await expect(page.getByRole('heading', { name: 'People', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Access', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Invite', exact: true })).toHaveCount(0)
 })
 
@@ -134,7 +134,7 @@ test('phone raw tap confirms invitation revocation', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/dashboard/settings/access?projectId=${account.projectId}`)
 
-    await expect(page.getByRole('heading', { name: 'People', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Access', exact: true }).first()).toBeVisible()
     const pendingEmail = `phone-revoke-${suffix}@postdot.local`
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
     await page.getByRole('textbox', { name: 'Email', exact: true }).fill(pendingEmail)

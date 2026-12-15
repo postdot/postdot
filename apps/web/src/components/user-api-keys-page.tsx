@@ -574,12 +574,14 @@ export function UserApiKeysPage() {
                         info={m.oauth_grants_description()}
                         id="connected-agents"
                         title={m.oauth_grants_title()}>
-                        <SettingsCard>
-                            {grants.length === 0 ? (
-                                <p className="px-4 py-3 text-sm text-muted-foreground">
-                                    {m.oauth_grants_empty()}
-                                </p>
-                            ) : (
+                        {grants.length === 0 ? (
+                            <EmptyState
+                                icon={<BotIcon aria-hidden="true" />}
+                                layout="compact"
+                                title={m.oauth_grants_empty()}
+                            />
+                        ) : (
+                            <SettingsCard>
                                 <ul aria-label={m.oauth_grants_title()} className="grid">
                                     {grants.map(grant => (
                                         <li key={grant.id}>
@@ -614,8 +616,8 @@ export function UserApiKeysPage() {
                                         </li>
                                     ))}
                                 </ul>
-                            )}
-                        </SettingsCard>
+                            </SettingsCard>
+                        )}
                     </SettingsSection>
                 ) : null}
             </SettingsPage>
@@ -630,7 +632,7 @@ export function UserApiKeysPage() {
                 }}>
                 <DialogContent
                     size="form"
-                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised">
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_create()}</DialogTitle>
                         <DialogDescription className="sr-only">
@@ -824,7 +826,7 @@ export function UserApiKeysPage() {
                 onOpenChange={open => !open && !pending && setKeyToEditActions(null)}>
                 <DialogContent
                     size="form"
-                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised">
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{m.api_keys_edit_actions_title()}</DialogTitle>
                         <DialogDescription>{keyToEditActions?.name ?? ''}</DialogDescription>
@@ -880,7 +882,7 @@ export function UserApiKeysPage() {
             <Dialog
                 open={keyToRevoke !== null}
                 onOpenChange={open => !open && setKeyToRevoke(null)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.api_keys_revoke_title()}</DialogTitle>
                         <DialogDescription>
@@ -914,7 +916,7 @@ export function UserApiKeysPage() {
                 onOpenChange={open => {
                     if (!open && !cancellingConnection) setCancelConfirmOpen(false)
                 }}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.agent_connect_cancel_title()}</DialogTitle>
                         <DialogDescription>
@@ -951,7 +953,7 @@ export function UserApiKeysPage() {
             <Dialog
                 open={agentToRevoke !== null}
                 onOpenChange={open => !open && setAgentToRevoke(null)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.oauth_grants_revoke_title()}</DialogTitle>
                         <DialogDescription>
