@@ -99,6 +99,26 @@ export function channelVersionText(editor: PublicationEditorState): ChannelVersi
     }
 }
 
+export interface ChannelTextBlock {
+    readonly kind: 'headline' | 'body'
+    readonly text: string
+}
+
+/**
+ * The text blocks a hand-published channel is copied from, in the order the
+ * channel shows them. One block at a time, as in Studio: a headline is never
+ * pasted along with the body. Blank blocks are dropped, so a channel that
+ * binds only a headline still offers something to copy.
+ */
+export function channelTextBlocks(text: ChannelVersionText): readonly ChannelTextBlock[] {
+    const blocks: ChannelTextBlock[] = []
+    const headline = text.headline.trim()
+    const body = text.body.trim()
+    if (headline.length > 0) blocks.push({ kind: 'headline', text: headline })
+    if (body.length > 0) blocks.push({ kind: 'body', text: body })
+    return blocks
+}
+
 /**
  * Media asset ids in channel order, from the ordered-media binding only.
  * A channel that binds no media shows none, never the post source media,

@@ -10,7 +10,9 @@ import {
     approvalCardText,
     approvalInspectorTarget,
     approvalMediaCount,
+    approvalNewTimeSeed,
     approvalThumbnail,
+    approvalTimePassed,
     hasApprovalThumbnail,
 } from '../components/approvals/approval-card'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
@@ -21,10 +23,12 @@ import { TextField } from '../components/primitives/TextField'
 import { cardThumbnailSource } from '../components/queue/publication-card'
 import {
     CadenceConfirm,
+    ConfirmSubject,
     DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
     Screen,
+    StateChip,
     TitleRow,
 } from '../components/ui'
 import {
@@ -425,6 +429,20 @@ function ApprovalCard({
         setRejectOpen(true)
     }
 
+    /**
+     * Approving at a new time without waiting for the server to refuse the
+     * proposed one: the picker opens on a time that can still be used.
+     */
+    function openNewTime() {
+        setMenuOpen(false)
+        setFailed(false)
+        setCapabilityBlocked(false)
+        setScheduleError(null)
+        setCivil(
+            civilFromTimestamp(approvalNewTimeSeed(request.proposedScheduledAt), projectTimeZone)
+        )
+    }
+
     async function scheduleWithNewTime() {
         if (civil === null) return
         const parsed = timestampFromCivil(civil, projectTimeZone)
@@ -468,6 +486,15 @@ function ApprovalCard({
         inspectLabelParts.splice(1, 0, excerpt)
     }
 
+    // A proposed time that has gone by cannot be approved as it stands, so the
+    // card says so and its first action leads to a time that can be used.
+    const proposedPassed = approvalTimePassed(request.proposedScheduledAt)
+    const proposedText = `${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`
+    const primaryLabel = proposedPassed
+        ? t('approval_schedule_new_time')
+        : t('approval_requests_approve')
+    const subjectDetail = title ?? excerpt ?? undefined
+
     return (
         <View
             style={{
@@ -481,7 +508,11 @@ function ApprovalCard({
             }}>
             <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={inspectLabelParts.join(', ')}
+                accessibilityLabel={[
+                    ...inspectLabelParts,
+                    proposedText,
+                    ...(proposedPassed ? [t('approval_time_passed')] : []),
+                ].join(', ')}
                 accessibilityState={{ disabled: publication === undefined }}
                 disabled={publication === undefined}
                 onPress={inspect}
@@ -515,8 +546,11 @@ function ApprovalCard({
                                 fontFamily: fontFor(),
                                 fontSize: 13,
                             }}>
-                            {`${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`}
+                            {proposedText}
                         </Text>
+                        {proposedPassed ? (
+                            <StateChip label={t('approval_time_passed')} color={theme.attention} />
+                        ) : null}
                     </View>
                 </View>
 
@@ -638,7 +672,8 @@ function ApprovalCard({
                     {scheduleError !== null ? <ErrorBanner message={scheduleError} /> : null}
                     <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
                     <ActionButton
-                        label={t('approval_schedule_new_time')}
+                        label={t('approval_requests_approve')}
+                        icon="check"
                         loading={busy}
                         disabled={busy}
                         onPress={() => void scheduleWithNewTime()}
@@ -663,12 +698,15 @@ function ApprovalCard({
                 <>
                     <View style={{ flexDirection: 'row', gap: 10 }}>
                         <ActionButton
-                            label={t('approval_requests_approve')}
+                            label={primaryLabel}
                             icon="check"
                             loading={busy}
                             disabled={busy}
                             style={{ flex: 1 }}
-                            onPress={() => void decide('approve')}
+                            onPress={() => {
+                                if (proposedPassed) openNewTime()
+                                else void decide('approve')
+                            }}
                         />
                         <ActionButton
                             label={t('approval_requests_reject')}
@@ -686,12 +724,22 @@ function ApprovalCard({
                         onPress={() => setMenuOpen(open => !open)}
                     />
                     {menuOpen ? (
-                        <ActionButton
-                            label={t('approval_requests_publish_now')}
-                            variant="secondary"
-                            disabled={busy}
-                            onPress={() => void decide('publishNow')}
-                        />
+                        <>
+                            <ActionButton
+                                label={t('approval_requests_publish_now')}
+                                variant="secondary"
+                                disabled={busy}
+                                onPress={() => void decide('publishNow')}
+                            />
+                            {proposedPassed ? null : (
+                                <ActionButton
+                                    label={t('approval_change_time')}
+                                    variant="secondary"
+                                    disabled={busy}
+                                    onPress={openNewTime}
+                                />
+                            )}
+                        </>
                     ) : null}
                 </>
             )}
@@ -701,6 +749,7 @@ function ApprovalCard({
                 onClose={closeReject}
                 title={t('approval_reject_confirm')}
                 canDismiss={() => !busy}>
+                <ConfirmSubject title={channelName} detail={subjectDetail} />
                 <TextField
                     label={t('approval_note_label')}
                     value={note}

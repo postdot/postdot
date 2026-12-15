@@ -50,3 +50,22 @@ export function approvalInspectorTarget(
 ): QueuePublication | null {
     return publication ?? null
 }
+
+/**
+ * Whether the time a request proposes has already gone by. Approving then
+ * would fail on the server, so the card says so and offers a new time
+ * instead of an action that cannot succeed (SPEC-010 JRN-01).
+ */
+export function approvalTimePassed(proposedScheduledAt: number, now: number = Date.now()): boolean {
+    return proposedScheduledAt <= now
+}
+
+/**
+ * The instant a new-time picker opens on: the proposed time while it is
+ * still ahead, else the next whole hour. Never a bare "now", which would be
+ * in the past by the time the person confirms it.
+ */
+export function approvalNewTimeSeed(proposedScheduledAt: number, now: number = Date.now()): number {
+    if (!approvalTimePassed(proposedScheduledAt, now)) return proposedScheduledAt
+    return Math.ceil((now + 3_600_000) / 60_000) * 60_000
+}

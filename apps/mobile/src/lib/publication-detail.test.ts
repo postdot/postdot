@@ -4,6 +4,7 @@ import type { PublicationEditorState } from '@postdot/client'
 
 import {
     channelMediaAssetIds,
+    channelTextBlocks,
     channelVersionText,
     platformLabel,
     platformMark,
@@ -85,6 +86,26 @@ describe('channelVersionText', () => {
             draftContent: { body: 'Source shaped', headline: 'Only headline' },
         })
         expect(channelVersionText(value)).toEqual({ headline: 'Only headline', body: '' })
+    })
+})
+
+describe('channelTextBlocks', () => {
+    it('copies the headline and the body as separate blocks, headline first', () => {
+        expect(channelTextBlocks({ headline: 'Hello', body: 'Channel version' })).toEqual([
+            { kind: 'headline', text: 'Hello' },
+            { kind: 'body', text: 'Channel version' },
+        ])
+    })
+    it('offers the headline alone when the channel binds no body', () => {
+        expect(channelTextBlocks({ headline: 'Only headline', body: '' })).toEqual([
+            { kind: 'headline', text: 'Only headline' },
+        ])
+    })
+    it('drops blank blocks and trims what it keeps, never offering an empty copy', () => {
+        expect(channelTextBlocks({ headline: '   ', body: ' Body text ' })).toEqual([
+            { kind: 'body', text: 'Body text' },
+        ])
+        expect(channelTextBlocks({ headline: '', body: '' })).toEqual([])
     })
 })
 

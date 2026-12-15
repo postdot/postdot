@@ -304,7 +304,7 @@ export function Segmented<T extends string>({
                         onPress={() => onChange(option.value)}
                         style={{
                             flex: 1,
-                            minHeight: 36,
+                            minHeight: 44,
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: radius,
@@ -431,6 +431,47 @@ export function ErrorBanner({
             </View>
             {onRetry !== undefined ? (
                 <AppButton label={t('retry')} variant="secondary" onPress={onRetry} icon="check" />
+            ) : null}
+        </View>
+    )
+}
+
+/**
+ * What a confirmation acts on, stated before what happens to it: the channel
+ * and, when it has one, the time the action concerns. A destructive action
+ * names its object in the person's words (ADR-103, SPEC-010 COH-02), so
+ * "Cancel publication" never asks about an unnamed publication.
+ */
+export function ConfirmSubject({
+    title,
+    detail,
+}: {
+    readonly title: string
+    readonly detail?: string
+}) {
+    const { theme } = useApp()
+    return (
+        <View style={{ gap: 2 }}>
+            <Text
+                accessibilityRole="header"
+                numberOfLines={2}
+                style={{
+                    color: theme.foreground,
+                    fontFamily: fontFor(600),
+                    fontSize: 15,
+                }}>
+                {title}
+            </Text>
+            {detail !== undefined ? (
+                <Text
+                    numberOfLines={2}
+                    style={{
+                        color: theme.mutedForeground,
+                        fontFamily: fontFor(),
+                        fontSize: 13,
+                    }}>
+                    {detail}
+                </Text>
             ) : null}
         </View>
     )

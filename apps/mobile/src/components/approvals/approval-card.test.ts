@@ -5,7 +5,9 @@ import {
     approvalCardText,
     approvalInspectorTarget,
     approvalMediaCount,
+    approvalNewTimeSeed,
     approvalThumbnail,
+    approvalTimePassed,
     hasApprovalThumbnail,
 } from './approval-card'
 
@@ -82,5 +84,26 @@ describe('approvalInspectorTarget', () => {
 
     it('returns null when there is nothing to inspect', () => {
         expect(approvalInspectorTarget(undefined)).toBeNull()
+    })
+})
+
+describe('approvalTimePassed', () => {
+    it('reports a proposed time that has gone by, boundary included', () => {
+        expect(approvalTimePassed(999, 1_000)).toBe(true)
+        expect(approvalTimePassed(1_000, 1_000)).toBe(true)
+        expect(approvalTimePassed(1_001, 1_000)).toBe(false)
+    })
+})
+
+describe('approvalNewTimeSeed', () => {
+    it('keeps the proposed time while it is still ahead', () => {
+        expect(approvalNewTimeSeed(10_000, 1_000)).toBe(10_000)
+    })
+
+    it('seeds the next whole hour when the proposed time has passed, never now', () => {
+        const now = 1_000
+        const seed = approvalNewTimeSeed(500, now)
+        expect(seed).toBeGreaterThan(now + 3_600_000 - 60_000)
+        expect(seed % 60_000).toBe(0)
     })
 })
