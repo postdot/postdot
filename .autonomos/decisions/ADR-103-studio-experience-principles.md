@@ -58,6 +58,8 @@ One sidebar, with two states. The product state lists the work (Overview, Queue,
 
 Project, workspace, personal and installation settings are reached from visible entries, never only from inside a selector menu. Settings that act on an object live on that object's settings page, with destructive actions in a danger zone at the end. One concept has one page: project members and invitations share People; the project's channels and the workspace's channels share Channels, with a scope switch (`This project` / `Whole workspace`) instead of a second sidebar entry (owner decision, 2026-11-15, audit H7); the time zone and archiving share Project settings. The header carries scope, search, notifications and the account menu; language and theme sit in the account menu and in personal settings, never as loose header buttons.
 
+A language selector shows a decorative country flag beside each native language name, in Studio and in Mobile (owner decision, 2026-12-15). The flag never replaces or translates the name and is hidden from assistive technology, so a language keeps its native name as its accessible name.
+
 ### 5. Weight follows frequency
 
 The primary flow (write, choose channels, choose time, confirm) is the most prominent thing on its surface. Rare, technical and destructive controls go into a menu or a disclosure. A destructive action is never the most prominent control and never sits beside its safe sibling at equal weight.

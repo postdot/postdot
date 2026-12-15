@@ -11,7 +11,10 @@ import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { type Locale, locales } from '@/paraglide/runtime.js'
 
-/** Languages are named in their own language, never by a flag and never translated (ADR-103). */
+/**
+ * Languages are named in their own language and never translated. A decorative country flag
+ * sits beside the name since the owner decision of 2026-12-15 (ADR-103).
+ */
 const nativeLanguageNames: Record<Locale, string> = {
     en: 'English',
     fr: 'Français',
@@ -60,6 +63,43 @@ export const languageLabels: Record<Locale, () => string> = {
     ur: () => nativeLanguageNames.ur,
 }
 
+/** The flag is decorative: a language keeps its native name as its accessible name (ADR-103). */
+export const languageFlags: Record<Locale, string> = {
+    en: '🇬🇧',
+    fr: '🇫🇷',
+    es: '🇪🇸',
+    de: '🇩🇪',
+    it: '🇮🇹',
+    pt: '🇧🇷',
+    nl: '🇳🇱',
+    pl: '🇵🇱',
+    ja: '🇯🇵',
+    zh: '🇨🇳',
+    ko: '🇰🇷',
+    id: '🇮🇩',
+    ru: '🇷🇺',
+    tr: '🇹🇷',
+    vi: '🇻🇳',
+    th: '🇹🇭',
+    hi: '🇮🇳',
+    'pt-pt': '🇵🇹',
+    ar: '🇸🇦',
+    fa: '🇮🇷',
+    ur: '🇵🇰',
+}
+
+/** The flag beside a language name. Both Studio selectors render this, so they stay identical. */
+export function LanguageLabel({ locale }: { readonly locale: Locale }) {
+    return (
+        <span className="flex min-w-0 items-center gap-2">
+            <span aria-hidden="true" className="shrink-0">
+                {languageFlags[locale]}
+            </span>
+            <span className="truncate">{languageLabels[locale]()}</span>
+        </span>
+    )
+}
+
 export function isLocale(value: unknown): value is Locale {
     return typeof value === 'string' && locales.includes(value as Locale)
 }
@@ -78,12 +118,14 @@ export function LanguageSelect({ id }: { readonly id?: string }) {
                 className="w-44"
                 data-slot="language-select"
                 id={id}>
-                <SelectValue>{languageLabels[locale]()}</SelectValue>
+                <SelectValue>
+                    <LanguageLabel locale={locale} />
+                </SelectValue>
             </SelectTrigger>
             <SelectContent align="end">
                 {locales.map(language => (
                     <SelectItem key={language} value={language}>
-                        {languageLabels[language]()}
+                        <LanguageLabel locale={language} />
                     </SelectItem>
                 ))}
             </SelectContent>

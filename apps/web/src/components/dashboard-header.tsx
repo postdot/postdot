@@ -29,7 +29,7 @@ import {
     reopenFirstRunChecklist,
 } from '@/components/first-run-checklist'
 import { UserAvatar } from '@/components/identity-visuals'
-import { isLocale, languageLabels } from '@/components/language-switcher'
+import { isLocale, LanguageLabel } from '@/components/language-switcher'
 import { NotificationInbox } from '@/components/notification-inbox'
 import { selectedThemeOption, themeLabel, themeOptions } from '@/components/theme-toggle'
 import { UpdateNotice } from '@/components/update-notice'
@@ -251,7 +251,7 @@ export function DashboardHeader({
                                             if (locale !== language && isLocale(language))
                                                 void setLocale(language)
                                         }}>
-                                        {languageLabels[language]()}
+                                        <LanguageLabel locale={language} />
                                         {locale === language ? (
                                             <CheckIcon aria-hidden="true" className="ml-auto" />
                                         ) : null}
