@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "پیمایش پروژه",
     "nav_settings": "تنظیمات",
     "installation_general_title": "عمومی",
-    "installation_general_description": "نگهداشت، به‌روزرسانی‌ها، سنجش از دور، Labs و بازیابی.",
+    "installation_general_description": "آنچه برای همه در این نصب اعمال می‌شود.",
     "installation_security_title": "ورود و امنیت",
     "installation_security_description": "الزامات دو مرحله‌ای و ورود یکپارچه را مدیریت کنید.",
     "installation_email_title": "ایمیل",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} پروژه: {projects}",
-    "api_keys_scope_selected_chip": "{count} پروژه",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 پروژه: {projects}",
+                "countPlural=other": "{count} پروژه: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 پروژه",
+                "countPlural=other": "{count} پروژه"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "همه کنش‌ها",
-    "api_keys_capability_limited_chip": "{count} کنش",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 کنش",
+                "countPlural=other": "{count} کنش"
+            }
+        }
+    ],
     "api_keys_action_access": "کنش‌ها",
     "api_keys_action_access_all": "همه کنش‌های در دسترس حساب من",
     "api_keys_action_access_selected": "فقط کنش‌های انتخاب‌شده",
@@ -2850,6 +2877,8 @@
     "lifecycle_archives": "بایگانی",
     "lifecycle_restore": "بازیابی",
     "lifecycle_delete": "حذف برای همیشه",
+    "lifecycle_delete_project_description": "پروژه و پست‌های محلی آن را حذف می‌کند. پست‌های منتشرشده آنلاین می‌مانند.",
+    "lifecycle_delete_workspace_description": "فضای کاری، پروژه‌ها و پست‌های محلی آن را حذف می‌کند. پست‌های منتشرشده آنلاین می‌مانند.",
     "nav_resources": "منابع",
     "lifecycle_restore_explanation": "بازیابی آن را دوباره در دسترس می‌کند. پست‌های لغوشده دوباره زمان‌بندی نمی‌شوند.",
     "lifecycle_restore_workspace_explanation": "بازیابی این فضای کاری را دوباره در دسترس می‌کند. پروژه‌هایش تا بازیابی جداگانه بایگانی می‌مانند. کارهای لغوشده دوباره زمان‌بندی نمی‌شوند.",
@@ -3117,7 +3146,7 @@
     "release_unknown": "این ساخت‌ها نسخه ندارند، پس قابل مقایسه نیستند.",
     "release_mismatch_title": "ساخت‌های Studio و API تفاوت دارند",
     "release_mismatch_help": "برای بارگذاری دوباره Studio یک زبانه تازه باز کنید. اگر تفاوت ماند، از مدیر بخواهید Studio و API را از یک انتشار مستقر کند.",
-    "project_timezone_label": "منطقه زمانی زمان‌بندی",
+    "project_timezone_label": "منطقه زمانی",
     "project_timezone_title": "منطقه زمانی زمان‌بندی",
     "project_timezone_description": "زمان‌ها در این پروژه با این منطقه زمانی محاسبه می‌شوند. پست‌های زمان‌بندی‌شده زمان خود را نگه می‌دارند.",
     "project_timezone_search": "جستجوی منطقه زمانی…",
@@ -3195,7 +3224,9 @@
     "people_invited": "دعوت‌شده",
     "people_add": "افزودن",
     "lifecycle_archive_project": "بایگانی پروژه",
+    "lifecycle_archive_project_description": "انتشار متوقف می‌شود و پروژه فقط‌خواندنی می‌شود. پست‌ها و رسانه‌ها نگه داشته می‌شوند.",
     "lifecycle_archive_workspace": "بایگانی فضای کاری",
+    "lifecycle_archive_workspace_description": "پروژه‌هایش انتشار را متوقف می‌کنند و فقط‌خواندنی می‌شوند. پست‌ها و رسانه‌ها نگه داشته می‌شوند.",
     "lifecycle_no_scheduled": "هیچ انتشار زمان‌بندی‌شده‌ای لغو نمی‌شود.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4221,6 +4252,7 @@
     "post_trash_open": "گشودن زباله‌دان",
     "project_policy_title": "سیاست پروژه",
     "project_policy_editors_remove_published": "ویرایشگران می‌توانند پست‌های منتشرشده را از Postdot بردارند",
+    "project_policy_description": "کاری که افراد دارای دسترسی ویرایشگر با پست‌های منتشرشده می‌توانند انجام دهند.",
     "project_policy_editors_remove_published_description": "برداشتن پست از Postdot هرگز آن را در پلتفرم حذف نمی‌کند: نسخه منتشرشده می‌ماند.",
     "project_policy_owner_only": "فقط مالکان پروژه و مدیران فضای کاری می‌توانند این را تغییر دهند.",
     "trash_settings_title": "پست‌های حذف‌شده",
@@ -4560,6 +4592,7 @@
     "search_aliases_section_webhooks": "وب‌هوک رویدادها یکپارچه‌سازی بازگردانی http امضا n8n zapier خودکارسازی",
     "search_aliases_section_display": "نمایش ظاهر پوسته تیره روشن حالت زبان",
     "search_aliases_section_profile": "نام ایمیل آواتار عکس تصویر حساب",
+    "search_aliases_section_project_policy": "سیاست ویرایشگران پست‌های منتشرشده حذف پلتفرم اجازه",
     "search_aliases_section_account_security": "گذرواژه دو مرحله‌ای 2fa کلید عبور احرازکننده ورود",
     "search_aliases_section_personal_memory": "حافظه دستیار به‌خاطرسپاری روشن خاموش فعال غیرفعال",
     "search_aliases_section_help_learn": "مستندات راهنما انتشارها تغییرها آموزش",
@@ -4805,7 +4838,7 @@
     "usage_telemetry_saved": "تنظیمات سنجش از دور ذخیره شد.",
     "usage_telemetry_enable_description": "فقط شمارش‌های کلی. بدون نام، پیوند یا محتوا.",
     "usage_telemetry_endpoint_unset": "تا زمانی که سرویس دریافت‌کننده پیکربندی نشده باشد، چیزی فرستاده نمی‌شود.",
-    "usage_telemetry_do_not_track": "ذخیره شد: {state}. به دلیل DO_NOT_TRACK مسدود است، پس چیزی فرستاده نمی‌شود.",
+    "usage_telemetry_do_not_track": "ذخیره شد: {state}. سنجش از دور در این نصب خاموش است، بنابراین چیزی فرستاده نمی‌شود.",
     "usage_telemetry_state_off": "خاموش",
     "usage_telemetry_state_on": "روشن",
     "usage_telemetry_last_sent_never": "هنوز فرستاده نشده",

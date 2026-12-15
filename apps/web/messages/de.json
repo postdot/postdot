@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Projektnavigation",
     "nav_settings": "Einstellungen",
     "installation_general_title": "Allgemein",
-    "installation_general_description": "Aufbewahrung, Updates, Telemetrie, Labs und Wiederherstellung.",
+    "installation_general_description": "Was für alle auf dieser Installation gilt.",
     "installation_security_title": "Anmeldung und Sicherheit",
     "installation_security_description": "Verwalten Sie die Zwei-Faktor-Authentifizierung und Single Sign-on.",
     "installation_email_title": "E-Mail",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} Projekt(e): {projects}",
-    "api_keys_scope_selected_chip": "{count} Projekt(e)",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 Projekt: {projects}",
+                "countPlural=other": "{count} Projekte: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 Projekt",
+                "countPlural=other": "{count} Projekte"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Alle Aktionen",
-    "api_keys_capability_limited_chip": "{count} Aktion(en)",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 Aktion",
+                "countPlural=other": "{count} Aktionen"
+            }
+        }
+    ],
     "api_keys_action_access": "Aktionen",
     "api_keys_action_access_all": "Alle für mein Konto verfügbaren Aktionen",
     "api_keys_action_access_selected": "Nur ausgewählte Aktionen",
@@ -2850,6 +2877,8 @@
     "lifecycle_archives": "Archiv",
     "lifecycle_restore": "Wiederherstellen",
     "lifecycle_delete": "Dauerhaft löschen",
+    "lifecycle_delete_project_description": "Löscht das Projekt und seine lokalen Beiträge. Veröffentlichte Beiträge bleiben online.",
+    "lifecycle_delete_workspace_description": "Löscht den Arbeitsbereich, seine Projekte und lokalen Beiträge. Veröffentlichte Beiträge bleiben online.",
     "nav_resources": "Ressourcen",
     "lifecycle_restore_explanation": "Wiederherstellen macht es wieder verfügbar. Abgebrochene Beiträge werden nicht neu geplant.",
     "lifecycle_restore_workspace_explanation": "Die Wiederherstellung macht diesen Arbeitsbereich wieder verfügbar. Seine Projekte bleiben archiviert, bis sie separat wiederhergestellt werden. Abgebrochene Aufgaben werden nicht neu geplant.",
@@ -3117,7 +3146,7 @@
     "release_unknown": "Diese Builds tragen keine Version und lassen sich nicht vergleichen.",
     "release_mismatch_title": "Studio und API verwenden unterschiedliche Builds",
     "release_mismatch_help": "Öffnen Sie einen neuen Tab, um Studio neu zu laden. Wenn der Unterschied bleibt, muss ein Administrator Studio und API aus demselben Release bereitstellen.",
-    "project_timezone_label": "Planungszeitzone",
+    "project_timezone_label": "Zeitzone",
     "project_timezone_title": "Planungszeitzone",
     "project_timezone_description": "Zeiten in diesem Projekt verwenden diese Zeitzone. Geplante Beiträge behalten ihre Zeiten.",
     "project_timezone_search": "Zeitzonen suchen…",
@@ -3195,7 +3224,9 @@
     "people_invited": "Eingeladen",
     "people_add": "Hinzufügen",
     "lifecycle_archive_project": "Projekt archivieren",
+    "lifecycle_archive_project_description": "Das Veröffentlichen stoppt und das Projekt wird schreibgeschützt. Beiträge und Medien bleiben erhalten.",
     "lifecycle_archive_workspace": "Arbeitsbereich archivieren",
+    "lifecycle_archive_workspace_description": "Seine Projekte stellen das Veröffentlichen ein und werden schreibgeschützt. Beiträge und Medien bleiben erhalten.",
     "lifecycle_no_scheduled": "Es werden keine geplanten Veröffentlichungen abgebrochen.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4221,6 +4252,7 @@
     "post_trash_open": "Papierkorb öffnen",
     "project_policy_title": "Projektregeln",
     "project_policy_editors_remove_published": "Bearbeiter können veröffentlichte Beiträge aus Postdot entfernen",
+    "project_policy_description": "Was Personen mit Bearbeiterzugriff mit veröffentlichten Beiträgen tun dürfen.",
     "project_policy_editors_remove_published_description": "Wenn Sie einen Beitrag aus Postdot entfernen, wird er nie auf der Plattform gelöscht: Die veröffentlichte Kopie bleibt.",
     "project_policy_owner_only": "Nur Projektinhaber und Verwalter des Arbeitsbereichs können dies ändern.",
     "trash_settings_title": "Gelöschte Beiträge",
@@ -4560,6 +4592,7 @@
     "search_aliases_section_webhooks": "webhooks ereignisse integration callback http signatur n8n zapier automatisierung",
     "search_aliases_section_display": "anzeige darstellung design dunkel hell modus sprache",
     "search_aliases_section_profile": "name e-mail avatar foto bild konto",
+    "search_aliases_section_project_policy": "regeln bearbeiter veröffentlichte beiträge entfernen plattform berechtigung",
     "search_aliases_section_account_security": "passwort zwei faktor 2fa passkey authenticator anmeldung login",
     "search_aliases_section_personal_memory": "assistent gedächtnis merken aktivieren deaktivieren",
     "search_aliases_section_help_learn": "dokumentation docs anleitungen versionen änderungen lernen",
@@ -4805,7 +4838,7 @@
     "usage_telemetry_saved": "Nutzungstelemetrie gespeichert.",
     "usage_telemetry_enable_description": "Nur grobe Zählungen. Keine Namen, Links oder Inhalte.",
     "usage_telemetry_endpoint_unset": "Es wird nichts gesendet, solange kein Empfangsdienst eingerichtet ist.",
-    "usage_telemetry_do_not_track": "Gespeichert: {state}. Von DO_NOT_TRACK blockiert, also wird nichts gesendet.",
+    "usage_telemetry_do_not_track": "Gespeichert: {state}. Telemetrie ist für diese Installation aus, es wird nichts gesendet.",
     "usage_telemetry_state_off": "aus",
     "usage_telemetry_state_on": "an",
     "usage_telemetry_last_sent_never": "Noch nicht gesendet",

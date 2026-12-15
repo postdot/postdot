@@ -192,7 +192,7 @@ test('restores a workspace separately from its projects and keeps cancelled work
         `/dashboard/settings/workspace/settings?workspaceId=${workspace.id}&projectId=${project.id}`
     )
     const section = page.getByRole('region', { name: en.lifecycle_title, exact: true })
-    await section.getByRole('button', { name: en.lifecycle_archive_workspace, exact: true }).click()
+    await section.getByRole('button', { name: en.common_archive, exact: true }).click()
     const dialog = page.locator('[data-slot="dialog-content"]')
     await expect(
         dialog.getByRole('button', { name: en.lifecycle_archive_workspace, exact: true })

@@ -86,9 +86,33 @@ test('API key details render chips and labelled meta instead of one joined sente
         <ApiKeyDetails apiKey={apiKey} locale="en" projectNames={new Map()} />
     )
     expect(html).toContain('All projects')
-    expect(html).toContain('2 action(s)')
+    expect(html).toContain('2 actions')
     expect(html).toContain('Never expires')
     expect(html).toContain('Never used')
     expect(html).not.toContain('All projects ·')
     expect(html).not.toContain('Never expires ·')
+})
+
+test('API key chips write one project and one action in the singular', () => {
+    const apiKey = {
+        actionAccess: ['project:read'],
+        expiresAt: null,
+        id: 'key-2',
+        lastClient: null,
+        lastUsedAt: null,
+        name: 'Bounded key',
+        origin: 'quick-start',
+        projectAccess: ['project-1'],
+    } as unknown as UserApiKey
+    const html = renderToStaticMarkup(
+        <ApiKeyDetails
+            apiKey={apiKey}
+            locale="en"
+            projectNames={new Map([['project-1', 'Launch']])}
+        />
+    )
+    expect(html).toContain('1 project')
+    expect(html).toContain('1 action')
+    expect(html).not.toContain('project(s)')
+    expect(html).not.toContain('action(s)')
 })

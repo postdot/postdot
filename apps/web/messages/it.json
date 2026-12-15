@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "Navigazione del progetto",
     "nav_settings": "Impostazioni",
     "installation_general_title": "Generali",
-    "installation_general_description": "Conservazione, aggiornamenti, telemetria, Labs e ripristino.",
+    "installation_general_description": "Ciò che vale per tutti su questa installazione.",
     "installation_security_title": "Accesso e sicurezza",
     "installation_security_description": "Gestisci i requisiti di autenticazione a due fattori e il single sign-on.",
     "installation_email_title": "Email",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} progetto/i: {projects}",
-    "api_keys_scope_selected_chip": "{count} progetto/i",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 progetto: {projects}",
+                "countPlural=other": "{count} progetti: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 progetto",
+                "countPlural=other": "{count} progetti"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "Tutte le azioni",
-    "api_keys_capability_limited_chip": "{count} azione/i",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 azione",
+                "countPlural=other": "{count} azioni"
+            }
+        }
+    ],
     "api_keys_action_access": "Azioni",
     "api_keys_action_access_all": "Tutte le azioni disponibili per il mio account",
     "api_keys_action_access_selected": "Solo le azioni selezionate",
@@ -2850,6 +2877,8 @@
     "lifecycle_archives": "Archivio",
     "lifecycle_restore": "Ripristina",
     "lifecycle_delete": "Elimina definitivamente",
+    "lifecycle_delete_project_description": "Elimina il progetto e i suoi post locali. I post pubblicati restano online.",
+    "lifecycle_delete_workspace_description": "Elimina lo spazio di lavoro, i suoi progetti e i post locali. I post pubblicati restano online.",
     "nav_resources": "Risorse",
     "lifecycle_restore_explanation": "Il ripristino lo rende di nuovo disponibile. I post annullati non vengono riprogrammati.",
     "lifecycle_restore_workspace_explanation": "Il ripristino rende di nuovo disponibile questo spazio di lavoro. I suoi progetti restano archiviati finché non vengono ripristinati separatamente. Il lavoro annullato non viene riprogrammato.",
@@ -3117,7 +3146,7 @@
     "release_unknown": "Queste build non hanno una versione, quindi non possono essere confrontate.",
     "release_mismatch_title": "Le build di Studio e API sono diverse",
     "release_mismatch_help": "Apri una nuova scheda per ricaricare Studio. Se la differenza persiste, chiedi a un amministratore di distribuire Studio e API dalla stessa release.",
-    "project_timezone_label": "Fuso orario di programmazione",
+    "project_timezone_label": "Fuso orario",
     "project_timezone_title": "Fuso orario di programmazione",
     "project_timezone_description": "Gli orari di questo progetto usano questo fuso. I post programmati mantengono i loro orari.",
     "project_timezone_search": "Cerca fusi orari…",
@@ -3195,7 +3224,9 @@
     "people_invited": "Invito inviato",
     "people_add": "Aggiungi",
     "lifecycle_archive_project": "Archivia progetto",
+    "lifecycle_archive_project_description": "La pubblicazione si ferma e il progetto diventa di sola lettura. Post e media vengono conservati.",
     "lifecycle_archive_workspace": "Archivia spazio di lavoro",
+    "lifecycle_archive_workspace_description": "I suoi progetti smettono di pubblicare e diventano di sola lettura. Post e media vengono conservati.",
     "lifecycle_no_scheduled": "Nessuna pubblicazione programmata verrà annullata.",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4221,6 +4252,7 @@
     "post_trash_open": "Apri il cestino",
     "project_policy_title": "Criteri del progetto",
     "project_policy_editors_remove_published": "Gli editor possono rimuovere da Postdot i post pubblicati",
+    "project_policy_description": "Cosa possono fare i post pubblicati per chi ha accesso editor.",
     "project_policy_editors_remove_published_description": "Rimuovere un post da Postdot non lo elimina mai dalla piattaforma: la copia pubblicata resta.",
     "project_policy_owner_only": "Solo i proprietari del progetto e i gestori dello spazio di lavoro possono modificarlo.",
     "trash_settings_title": "Post eliminati",
@@ -4560,6 +4592,7 @@
     "search_aliases_section_webhooks": "webhook eventi integrazione callback http firma n8n zapier automazione",
     "search_aliases_section_display": "visualizzazione aspetto tema scuro chiaro modalità lingua",
     "search_aliases_section_profile": "nome email avatar foto immagine account",
+    "search_aliases_section_project_policy": "criteri editor rimuovere post pubblicati eliminare piattaforma permesso",
     "search_aliases_section_account_security": "password due fattori 2fa passkey autenticatore accesso login",
     "search_aliases_section_personal_memory": "assistente memoria ricordare attivare disattivare",
     "search_aliases_section_help_learn": "documentazione docs guide versioni novità imparare",
@@ -4805,7 +4838,7 @@
     "usage_telemetry_saved": "Impostazioni di telemetria salvate.",
     "usage_telemetry_enable_description": "Solo conteggi indicativi. Nessun nome, link o contenuto.",
     "usage_telemetry_endpoint_unset": "Non viene inviato nulla finché non è configurato un servizio di ricezione.",
-    "usage_telemetry_do_not_track": "Salvato: {state}. Bloccato da DO_NOT_TRACK, quindi non viene inviato nulla.",
+    "usage_telemetry_do_not_track": "Salvato: {state}. La telemetria è disattivata per questa installazione, non viene inviato nulla.",
     "usage_telemetry_state_off": "disattivato",
     "usage_telemetry_state_on": "attivato",
     "usage_telemetry_last_sent_never": "Non ancora inviato",

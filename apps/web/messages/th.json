@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "การนำทางโปรเจกต์",
     "nav_settings": "การตั้งค่า",
     "installation_general_title": "ทั่วไป",
-    "installation_general_description": "การเก็บรักษา การอัปเดต เทเลเมทรี ห้องแล็บ และการกู้คืน",
+    "installation_general_description": "สิ่งที่ใช้กับทุกคนในระบบติดตั้งนี้",
     "installation_security_title": "การลงชื่อเข้าใช้และความปลอดภัย",
     "installation_security_description": "จัดการข้อกำหนดการยืนยันสองขั้นตอนและการลงชื่อเข้าใช้ครั้งเดียว",
     "installation_email_title": "อีเมล",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} โปรเจกต์: {projects}",
-    "api_keys_scope_selected_chip": "{count} โปรเจกต์",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 โปรเจกต์: {projects}",
+                "countPlural=other": "{count} โปรเจกต์: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 โปรเจกต์",
+                "countPlural=other": "{count} โปรเจกต์"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "ทุกการกระทำ",
-    "api_keys_capability_limited_chip": "{count} การกระทำ",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 การกระทำ",
+                "countPlural=other": "{count} การกระทำ"
+            }
+        }
+    ],
     "api_keys_action_access": "การกระทำ",
     "api_keys_action_access_all": "ทุกการกระทำที่บัญชีของฉันมี",
     "api_keys_action_access_selected": "เฉพาะการกระทำที่เลือก",
@@ -2850,6 +2877,8 @@
     "lifecycle_archives": "เก็บถาวร",
     "lifecycle_restore": "กู้คืน",
     "lifecycle_delete": "ลบถาวร",
+    "lifecycle_delete_project_description": "ลบโปรเจกต์และโพสต์ในเครื่อง โพสต์ที่เผยแพร่แล้วยังออนไลน์",
+    "lifecycle_delete_workspace_description": "ลบเวิร์กสเปซ โปรเจกต์ และโพสต์ในเครื่อง โพสต์ที่เผยแพร่แล้วยังออนไลน์",
     "nav_resources": "ทรัพยากร",
     "lifecycle_restore_explanation": "การกู้คืนทำให้ใช้ได้อีกครั้ง โพสต์ที่ยกเลิกไม่ถูกตั้งเวลาใหม่",
     "lifecycle_restore_workspace_explanation": "การกู้คืนทำให้เวิร์กสเปซนี้ใช้ได้อีกครั้ง โปรเจกต์ยังอยู่ในที่เก็บถาวรจนกว่าจะกู้คืนแยก งานที่ยกเลิกไม่ถูกตั้งเวลาใหม่",
@@ -3117,7 +3146,7 @@
     "release_unknown": "บิลด์เหล่านี้ไม่มีเวอร์ชัน จึงเทียบกันไม่ได้",
     "release_mismatch_title": "บิลด์ของ Studio และ API ต่างกัน",
     "release_mismatch_help": "เปิดแท็บใหม่เพื่อโหลด Studio ใหม่ หากยังต่าง ให้ผู้ดูแลติดตั้ง Studio และ API จากรีลีสเดียวกัน",
-    "project_timezone_label": "เขตเวลาการตั้งเวลา",
+    "project_timezone_label": "เขตเวลา",
     "project_timezone_title": "เขตเวลาการตั้งเวลา",
     "project_timezone_description": "เวลาในโปรเจกต์นี้ใช้เขตเวลานี้ โพสต์ที่ตั้งเวลาไว้ยังคงเวลาเดิม",
     "project_timezone_search": "ค้นหาเขตเวลา…",
@@ -3195,7 +3224,9 @@
     "people_invited": "เชิญแล้ว",
     "people_add": "เพิ่ม",
     "lifecycle_archive_project": "เก็บโปรเจกต์ถาวร",
+    "lifecycle_archive_project_description": "การเผยแพร่หยุดลงและโปรเจกต์เป็นแบบอ่านอย่างเดียว โพสต์และสื่อยังถูกเก็บไว้",
     "lifecycle_archive_workspace": "เก็บเวิร์กสเปซถาวร",
+    "lifecycle_archive_workspace_description": "โปรเจกต์ในนั้นหยุดเผยแพร่และเป็นแบบอ่านอย่างเดียว โพสต์และสื่อยังถูกเก็บไว้",
     "lifecycle_no_scheduled": "ไม่มีการเผยแพร่ที่ตั้งเวลาไว้ถูกยกเลิก",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4221,6 +4252,7 @@
     "post_trash_open": "เปิดถังขยะ",
     "project_policy_title": "นโยบายโปรเจกต์",
     "project_policy_editors_remove_published": "ให้บรรณาธิการเอาที่เผยแพร่แล้วออกจาก Postdot ได้",
+    "project_policy_description": "สิ่งที่ผู้มีสิทธิ์บรรณาธิการทำกับโพสต์ที่เผยแพร่แล้วได้",
     "project_policy_editors_remove_published_description": "การเอาออกจาก Postdot ไม่เคยลบบนแพลตฟอร์ม สำเนาที่เผยแพร่ยังอยู่",
     "project_policy_owner_only": "เฉพาะเจ้าของโปรเจกต์และผู้จัดการเวิร์กสเปซเปลี่ยนได้",
     "trash_settings_title": "โพสต์ที่ลบแล้ว",
@@ -4560,6 +4592,7 @@
     "search_aliases_section_webhooks": "เว็บฮุก เหตุการณ์ การเชื่อมต่อ เรียกกลับ http ลายเซ็น n8n zapier ระบบอัตโนมัติ",
     "search_aliases_section_display": "การแสดงผล รูปลักษณ์ ธีม มืด สว่าง โหมด ภาษา",
     "search_aliases_section_profile": "ชื่อ อีเมล อวตาร รูป ถ่าย บัญชี",
+    "search_aliases_section_project_policy": "นโยบาย บรรณาธิการ โพสต์ที่เผยแพร่ ลบ แพลตฟอร์ม สิทธิ์",
     "search_aliases_section_account_security": "รหัสผ่าน สองขั้น 2fa พาสคีย์ ตัวยืนยัน ลงชื่อเข้าใช้",
     "search_aliases_section_personal_memory": "ความจำของผู้ช่วย จดจำ เปิด ปิด",
     "search_aliases_section_help_learn": "เอกสาร คู่มือ รีลีส บันทึกการเปลี่ยนแปลง เรียนรู้",
@@ -4805,7 +4838,7 @@
     "usage_telemetry_saved": "บันทึกการตั้งค่าข้อมูลการใช้งานแล้ว",
     "usage_telemetry_enable_description": "เฉพาะจำนวนแบบหยาบ ไม่มีชื่อ ลิงก์ หรือเนื้อหา",
     "usage_telemetry_endpoint_unset": "ไม่มีการส่งขณะยังไม่ได้ตั้งค่าบริการรับ",
-    "usage_telemetry_do_not_track": "บันทึกแล้ว: {state} ถูกบล็อกโดย DO_NOT_TRACK จึงไม่มีการส่ง",
+    "usage_telemetry_do_not_track": "บันทึกแล้ว: {state} ระบบปิดเทเลเมทรีสำหรับการติดตั้งนี้ จึงไม่มีการส่งข้อมูล",
     "usage_telemetry_state_off": "ปิด",
     "usage_telemetry_state_on": "เปิด",
     "usage_telemetry_last_sent_never": "ยังไม่เคยส่ง",

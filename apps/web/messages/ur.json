@@ -311,7 +311,7 @@
     "nav_project_management_navigation": "منصوبے کی نیویگیشن",
     "nav_settings": "ترتیبات",
     "installation_general_title": "عمومی",
-    "installation_general_description": "نگہداشت، تازہ کاریاں، ٹیلی میٹری، Labs اور بحالی۔",
+    "installation_general_description": "جو اس انسٹالیشن پر سب کے لیے لاگو ہے۔",
     "installation_security_title": "سائن اِن اور سیکیورٹی",
     "installation_security_description": "دو مرحلہ تقاضے اور واحد سائن اِن منظم کریں۔",
     "installation_email_title": "ای میل",
@@ -1531,10 +1531,37 @@
             }
         }
     ],
-    "api_keys_scope_selected": "{count} منصوبہ: {projects}",
-    "api_keys_scope_selected_chip": "{count} منصوبہ",
+    "api_keys_scope_selected": [
+        {
+            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 منصوبہ: {projects}",
+                "countPlural=other": "{count} منصوبے: {projects}"
+            }
+        }
+    ],
+    "api_keys_scope_selected_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 منصوبہ",
+                "countPlural=other": "{count} منصوبے"
+            }
+        }
+    ],
     "api_keys_capability_all_chip": "تمام اعمال",
-    "api_keys_capability_limited_chip": "{count} عمل",
+    "api_keys_capability_limited_chip": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 عمل",
+                "countPlural=other": "{count} اعمال"
+            }
+        }
+    ],
     "api_keys_action_access": "اعمال",
     "api_keys_action_access_all": "میرے اکاؤنٹ کے لیے دستیاب تمام اعمال",
     "api_keys_action_access_selected": "صرف منتخب اعمال",
@@ -2850,6 +2877,8 @@
     "lifecycle_archives": "ارشیو",
     "lifecycle_restore": "بحال کریں",
     "lifecycle_delete": "مستقل حذف کریں",
+    "lifecycle_delete_project_description": "منصوبہ اور اس کی مقامی پوسٹیں حذف کرتا ہے۔ شائع شدہ پوسٹیں آن لائن رہتی ہیں۔",
+    "lifecycle_delete_workspace_description": "کام کی جگہ، اس کے منصوبے اور مقامی پوسٹیں حذف کرتا ہے۔ شائع شدہ پوسٹیں آن لائن رہتی ہیں۔",
     "nav_resources": "وسائل",
     "lifecycle_restore_explanation": "بحالی سے یہ دوبارہ دستیاب ہو جاتا ہے۔ منسوخ پوسٹیں دوبارہ شیڈول نہیں ہوتیں۔",
     "lifecycle_restore_workspace_explanation": "بحالی سے یہ کام کی جگہ دوبارہ دستیاب ہو جاتی ہے۔ اس کے منصوبے الگ سے بحال ہونے تک ارشیو رہتے ہیں۔ منسوخ کام دوبارہ شیڈول نہیں ہوتا۔",
@@ -3117,7 +3146,7 @@
     "release_unknown": "ان بلڈز کا کوئی ورژن نہیں، اس لیے موازنہ نہیں ہو سکتا۔",
     "release_mismatch_title": "Studio اور API بلڈ مختلف ہیں",
     "release_mismatch_help": "Studio دوبارہ لوڈ کرنے کے لیے نیا ٹیب کھولیں۔ فرق برقرار رہے تو منتظم سے Studio اور API ایک ہی ریلیز سے تعینات کروائیں۔",
-    "project_timezone_label": "شیڈول کا منطقہ وقت",
+    "project_timezone_label": "منطقہ وقت",
     "project_timezone_title": "شیڈول کا منطقہ وقت",
     "project_timezone_description": "اس منصوبے کے اوقات اسی منطقے کے ہیں۔ شیڈول شدہ پوسٹیں اپنے اوقات رکھتی ہیں۔",
     "project_timezone_search": "مناطق وقت تلاش کریں…",
@@ -3195,7 +3224,9 @@
     "people_invited": "مدعو",
     "people_add": "شامل کریں",
     "lifecycle_archive_project": "منصوبہ ارشیو کریں",
+    "lifecycle_archive_project_description": "اشاعت رک جاتی ہے اور منصوبہ صرف پڑھنے کے لیے ہو جاتا ہے۔ پوسٹیں اور میڈیا محفوظ رہتے ہیں۔",
     "lifecycle_archive_workspace": "کام کی جگہ ارشیو کریں",
+    "lifecycle_archive_workspace_description": "اس کے منصوبے اشاعت روک کر صرف پڑھنے کے لیے ہو جاتے ہیں۔ پوسٹیں اور میڈیا محفوظ رہتے ہیں۔",
     "lifecycle_no_scheduled": "کوئی شیڈول شدہ اشاعت منسوخ نہیں ہو گی۔",
     "lifecycle_scheduled_cancelled": [
         {
@@ -4221,6 +4252,7 @@
     "post_trash_open": "ردی کھولیں",
     "project_policy_title": "منصوبے کی پالیسی",
     "project_policy_editors_remove_published": "مدیران Postdot سے شائع شدہ پوسٹیں ہٹا سکتے ہیں",
+    "project_policy_description": "ایڈیٹر رسائی رکھنے والے شائع شدہ پوسٹوں کے ساتھ کیا کر سکتے ہیں۔",
     "project_policy_editors_remove_published_description": "Postdot سے پوسٹ ہٹانے سے یہ پلیٹ فارم پر کبھی حذف نہیں ہوتی: شائع شدہ نقل رہتی ہے۔",
     "project_policy_owner_only": "یہ صرف منصوبے کے مالکان اور کام کی جگہ کے منتظمین بدل سکتے ہیں۔",
     "trash_settings_title": "حذف شدہ پوسٹیں",
@@ -4560,6 +4592,7 @@
     "search_aliases_section_webhooks": "ویب ہکس واقعات انٹیگریشن کال بیک http دستخط n8n zapier خودکاری",
     "search_aliases_section_display": "نمائش ظاہری شکل تھیم گہرا روشن موڈ زبان",
     "search_aliases_section_profile": "نام ای میل اواتار تصویر اکاؤنٹ",
+    "search_aliases_section_project_policy": "پالیسی ایڈیٹر شائع شدہ پوسٹیں حذف پلیٹ فارم اجازت",
     "search_aliases_section_account_security": "پاس ورڈ دو مرحلہ 2fa پاس کی تصدیق کنندہ سائن اِن لاگ اِن",
     "search_aliases_section_personal_memory": "معاون یادداشت یاد رکھنا فعال غیر فعال",
     "search_aliases_section_help_learn": "دستاویزات رہنما ہدایات ریلیز تبدیلیاں سیکھیں",
@@ -4805,7 +4838,7 @@
     "usage_telemetry_saved": "استعمال کی ٹیلی میٹری کی ترتیبات محفوظ ہو گئیں۔",
     "usage_telemetry_enable_description": "صرف کھردری گنتی۔ کوئی نام، لنک یا مواد نہیں۔",
     "usage_telemetry_endpoint_unset": "جب تک کوئی وصول کرنے والی سروس ترتیب نہ دی جائے، کچھ نہیں بھیجا جاتا۔",
-    "usage_telemetry_do_not_track": "محفوظ: {state}۔ DO_NOT_TRACK کی وجہ سے روکا گیا، اس لیے کچھ نہیں بھیجا جاتا۔",
+    "usage_telemetry_do_not_track": "محفوظ: {state}۔ اس انسٹالیشن میں ٹیلی میٹری بند ہے، اس لیے کچھ نہیں بھیجا جاتا۔",
     "usage_telemetry_state_off": "بند",
     "usage_telemetry_state_on": "فعال",
     "usage_telemetry_last_sent_never": "ابھی نہیں بھیجا گیا",

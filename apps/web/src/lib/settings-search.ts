@@ -291,6 +291,11 @@ const pages: readonly PageDefinition[] = [
                 keywords: m.search_aliases_section_webhooks,
                 visible: viewer => viewer.projectRole === 'owner',
             },
+            {
+                anchor: 'project-policy-title',
+                title: m.project_policy_title,
+                keywords: m.search_aliases_section_project_policy,
+            },
             lifecycleSection(
                 'project',
                 viewer => viewer.projectRole === 'owner' || managesWorkspace(viewer)
