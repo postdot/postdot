@@ -284,7 +284,9 @@ test('walks all five steps in My workspace without jumping context', async ({
     // name starts empty with its suggestion as a placeholder only.
     const channelDialog = page.getByRole('dialog', { name: en.channel_create_title, exact: true })
     await expect(channelDialog).toBeVisible()
-    await expect(channelDialog).toContainText(/new channel in/i)
+    await expect(channelDialog).toContainText(
+        en.channel_create_in_project.replace('{project}', projectName)
+    )
     await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
     const nameInput = channelDialog.getByLabel(en.channel_name, { exact: true })
     await expect(nameInput).toHaveValue('')
@@ -581,7 +583,9 @@ test('workspace channels ask for the project in a dialog and carry it into creat
         exact: true,
     })
     await expect(channelDialog).toBeVisible()
-    await expect(channelDialog).toContainText(`New channel in ${projectName}`)
+    await expect(channelDialog).toContainText(
+        en.channel_create_in_project.replace('{project}', projectName)
+    )
     await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
     await channelDialog.getByLabel(en.channel_name, { exact: true }).fill(channelName)
     await channelDialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
