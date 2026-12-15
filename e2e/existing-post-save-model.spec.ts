@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
-import { composerText, replaceComposerText } from './support/post-editor'
+import { composerText, openAllChannels, replaceComposerText } from './support/post-editor'
 import { authenticateAsAdmin } from './support/session'
 // The viewer reads Europe/Berlin while the project below runs UTC, so scheduled
 // times must carry their project zone label (PUB-05); with both UTC the label
@@ -94,6 +94,45 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await replaceComposerText(page, draftText)
     await expect.poll(async () => (await editor(2)).draft.content.body).toBe(draftText)
     await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
+
+    // D2: a scheduled post that saves itself says so instead of saving in silence.
+    // Its channel has its own text, so the post text is the only thing that changes
+    // and no pending-changes bar is involved.
+    const scheduledResponse = await page.request.post(`${api}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text }, media: [] },
+            publications: [
+                {
+                    channelId: channels[1],
+                    deliveryMode: 'manual',
+                    targetContent: { body: 'Field notes go out by hand.', media: [] },
+                    scheduledAt: at,
+                },
+            ],
+        },
+    })
+    expect(scheduledResponse.ok()).toBe(true)
+    const scheduled = await scheduledResponse.json()
+    const scheduledPublicationId = scheduled.publications[0].id as string
+    await page.goto(`/dashboard/projects/${project.id}/posts/${scheduled.post.id}`)
+    await expect(composerText(page)).toHaveText(text)
+    const editedText = 'A later paragraph lands with the same post text.'
+    await openAllChannels(page)
+    await replaceComposerText(page, editedText)
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0)
+    await expect(
+        page.locator('main p[role="status"]').filter({ hasText: en.editor_saved })
+    ).toHaveCount(1)
+    await expect
+        .poll(async () => {
+            const response = await page.request.get(
+                `${api}/publications/${scheduledPublicationId}/editor`
+            )
+            return (await response.json()).editor.post.sourceContent.body.text
+        })
+        .toBe(editedText)
+    await page.goto(url)
+    await expect(composerText(page)).toHaveText(text)
 
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
     const pending =

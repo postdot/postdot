@@ -253,7 +253,7 @@ test('keeps personal and installation settings open when changing workspace cont
         expect(new URL(page.url()).searchParams.get('projectId')).toBe('none')
         await expect(
             page.getByRole('combobox', { name: en.nav_select_project, exact: true })
-        ).toContainText(en.nav_no_project_selected)
+        ).toContainText(en.nav_all_projects)
         await page.reload()
         await expect(workspaceSelector).toContainText(second!.name)
         expect(new URL(page.url()).pathname).toBe(path)
@@ -267,7 +267,7 @@ test('keeps personal and installation settings open when changing workspace cont
         expect(new URL(page.url()).searchParams.get('workspaceId')).toBe(second!.id)
         await expect(
             page.getByRole('combobox', { name: en.nav_select_project, exact: true })
-        ).toContainText(en.nav_no_project_selected)
+        ).toContainText(en.nav_all_projects)
     }
     await page.goto(`/dashboard/projects/${first!.projectId}/overview`)
     await expect(

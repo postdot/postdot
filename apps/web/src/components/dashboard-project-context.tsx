@@ -290,7 +290,9 @@ export function DashboardProjectContext({
     const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
     const previousSelectedProjectId = useRef(selectedProjectId)
     const previousSelectedWorkspaceId = useRef(selectedWorkspaceId)
-    const noProject = m.nav_no_project_selected()
+    // With no project chosen the header's subject is the workspace itself, and the
+    // all-projects home is that scope (audit: a negative state is not a scope name).
+    const workspaceScope = m.nav_all_projects()
     const workspaceProjects =
         selectedWorkspaceId === null
             ? projects
@@ -347,11 +349,11 @@ export function DashboardProjectContext({
             />
         ),
     }))
-    const noProjectOption: ContextSelectorItem = {
+    const workspaceScopeOption: ContextSelectorItem = {
         icon: <EmptyContextIcon />,
         id: '__none__',
         kind: 'none',
-        label: noProject,
+        label: workspaceScope,
     }
 
     function handleProjectChange(projectId: string | null) {
@@ -473,11 +475,11 @@ export function DashboardProjectContext({
                             </Link>
                         )
                     }
-                    items={[noProjectOption, ...projectOptions]}
+                    items={[workspaceScopeOption, ...projectOptions]}
                     layout="breadcrumb"
                     onCreate={() => setCreateProjectOpen(true)}
                     onValueChange={value => handleProjectChange(value)}
-                    placeholder={noProject}
+                    placeholder={workspaceScope}
                     searchPlaceholder={m.nav_search_project()}
                     segment="project"
                     value={selectedProjectId}

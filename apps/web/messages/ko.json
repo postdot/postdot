@@ -301,7 +301,6 @@
     "nav_new_workspace": "이름",
     "nav_workspace_name": "워크스페이스 이름",
     "nav_add_workspace": "워크스페이스 만들기",
-    "nav_no_project_selected": "선택한 프로젝트 없음",
     "nav_back_to_projects": "프로젝트 목록으로",
     "nav_back_to_project": "프로젝트로 돌아가기",
     "nav_back_to_queue": "대기열로 돌아가기",
