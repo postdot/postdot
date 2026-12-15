@@ -33,9 +33,19 @@
 
 - [x] **[UX-967]** Studio performance page: one filter bar, one empty state, the platform limit stated once `Priority: 🔵` `Complexity: S` Completed: 2026-12-15 (PR #436)
 
-- [/] **[UX-968]** Studio loading states: one skeleton primitive instead of the painted `Loading…` lines `Priority: 🔵` `Complexity: M` (PR #435)
+- [x] **[UX-968]** Studio loading states: one skeleton primitive instead of the painted `Loading…` lines `Priority: 🔵` `Complexity: M` Completed: 2026-12-15 (PR #435)
 
-- [/] **[UX-969]** Studio channel configuration: content rules with one save, posting limits with units and a real timezone picker, one media entry point `Priority: 🟠` `Complexity: L`
+- [x] **[UX-969]** Studio channel configuration: content rules with one save, posting limits with units and a real timezone picker, one media entry point `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #434)
+
+- [x] **[UX-970]** Studio coherence pass after the audit lots: six regressions the lots themselves introduced, found by a rendered audit of HEAD `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #439, #440, #441)
+
+- [x] **[BUILD-1]** The edge container image publishes again: the 30 s `open` deadline inside `@lix-js/sdk` aborted the paraglide compile on a cold build, freezing `ghcr.io/postdot/postdot:edge` at `1a4c78c4` for 15 consecutive runs `Priority: 🔴` `Complexity: M` Completed: 2026-12-15 (PR #438)
+
+- [ ] **[MOBILE-QA-2]** Render the mobile app on a real device: Arabic, Persian and Urdu right-to-left layout, the publication sheet gestures, and the composer above the keyboard. Nothing in this environment can do it `Priority: 🟠` `Complexity: S`
+
+- [ ] **[MEDIA-STRIP-2]** `packages/db` strips image metadata after the first `put`, so raw bytes sit in storage between upload and finalize. Move the strip ahead of the write `Priority: 🔵` `Complexity: M`
+
+- [ ] **[E2E-EDITOR-1]** Two browser scenarios still fill a ProseMirror composer through the DOM selection (`editor-composer-pilot.spec.ts`, `realtime-automatic-acceptance.spec.ts`). Use `replaceComposerText` there too `Priority: ⚪` `Complexity: S`
 
 - [x] **[CSV-101]** Bulk CSV export of project publications, an import template and a `export-csv` CLI command, with formula-injection neutralization `Priority: 🔵` `Complexity: M` Completed: 2026-12-15 (PR #424)
 
