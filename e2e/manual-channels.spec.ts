@@ -195,7 +195,9 @@ test('creates an X channel published by hand and copies its thread message by me
     await expect(
         dialog.getByText(fill(en.channel_by_hand_platform_help, { platform: 'X' }))
     ).toBeVisible()
-    await expect(dialog.getByText(en.channel_platform_setup_missing)).toHaveCount(0)
+    await expect(
+        dialog.getByText(fill(en.channel_platform_setup_missing, { platform: 'X' }))
+    ).toHaveCount(0)
     await dialog.getByLabel(en.channel_name, { exact: true }).fill('X.com (@postdotapp) (manual)')
     await dialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
     await expect(dialog).toBeHidden()

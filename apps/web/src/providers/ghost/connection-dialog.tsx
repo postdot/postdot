@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface GhostConnectionDialogProps {
     readonly channel: Channel
@@ -40,25 +42,32 @@ export function GhostConnectionDialog({
     const [siteUrl, setSiteUrl] = useState('')
     const [adminApiKey, setAdminApiKey] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'siteUrl' | 'adminApiKey'>()
 
     function reset() {
         setSiteUrl('')
         setAdminApiKey('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedSiteUrl = siteUrl.trim()
-        if (normalizedSiteUrl.length === 0) {
-            setError(m.provider_ghost_site_url_required())
-            return
-        }
         const normalizedKey = adminApiKey.trim()
-        if (normalizedKey.length === 0 || /\s/.test(normalizedKey)) {
-            setError(m.provider_ghost_admin_api_key_required())
+        if (
+            issues.report({
+                adminApiKey:
+                    normalizedKey.length === 0 || /\s/.test(normalizedKey)
+                        ? m.provider_ghost_admin_api_key_required()
+                        : undefined,
+                siteUrl:
+                    normalizedSiteUrl.length === 0
+                        ? m.provider_ghost_site_url_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() => onConnect(channel.id, normalizedSiteUrl, normalizedKey))
@@ -120,12 +129,21 @@ export function GhostConnectionDialog({
                                 onChange={event => {
                                     setSiteUrl(event.target.value)
                                     setError(null)
+                                    issues.clear('siteUrl')
                                 }}
-                                aria-describedby={`ghost-site-url-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('siteUrl'),
+                                    `ghost-site-url-help-${channel.id}`,
+                                    `ghost-site-url-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`ghost-site-url-help-${channel.id}`}>
                                 {m.provider_ghost_site_url_help()}
                             </FieldDescription>
+                            <ConnectionFieldError
+                                id={`ghost-site-url-error-${channel.id}`}
+                                message={issues.at('siteUrl')}
+                            />
                         </Field>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`ghost-admin-api-key-${channel.id}`}>
@@ -140,18 +158,27 @@ export function GhostConnectionDialog({
                                 onChange={event => {
                                     setAdminApiKey(event.target.value)
                                     setError(null)
+                                    issues.clear('adminApiKey')
                                 }}
-                                aria-describedby={`ghost-admin-api-key-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('adminApiKey'),
+                                    `ghost-admin-api-key-help-${channel.id}`,
+                                    `ghost-admin-api-key-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`ghost-admin-api-key-help-${channel.id}`}>
                                 {m.provider_ghost_admin_api_key_help()}
                             </FieldDescription>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`ghost-admin-api-key-error-${channel.id}`}
+                                message={issues.at('adminApiKey')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

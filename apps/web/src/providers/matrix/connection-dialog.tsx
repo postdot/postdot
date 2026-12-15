@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface MatrixConnectionDialogProps {
     readonly channel: Channel
@@ -50,31 +52,37 @@ export function MatrixConnectionDialog({
     const [roomId, setRoomId] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'homeserver' | 'room' | 'accessToken'>()
 
     function reset() {
         setHomeserverUrl('')
         setRoomId('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedHomeserverUrl = homeserverUrl.trim()
-        if (normalizedHomeserverUrl.length === 0) {
-            setError(m.provider_matrix_homeserver_url_required())
-            return
-        }
         const normalizedRoomId = roomId.trim()
-        if (!isMatrixRoomId(normalizedRoomId)) {
-            setError(m.provider_matrix_room_invalid())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_matrix_access_token_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_matrix_access_token_required()
+                        : undefined,
+                homeserver:
+                    normalizedHomeserverUrl.length === 0
+                        ? m.provider_matrix_homeserver_url_required()
+                        : undefined,
+                room: isMatrixRoomId(normalizedRoomId)
+                    ? undefined
+                    : m.provider_matrix_room_invalid(),
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -143,12 +151,21 @@ export function MatrixConnectionDialog({
                                     onChange={event => {
                                         setHomeserverUrl(event.target.value)
                                         setError(null)
+                                        issues.clear('homeserver')
                                     }}
-                                    aria-describedby={`matrix-homeserver-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('homeserver'),
+                                        `matrix-homeserver-help-${channel.id}`,
+                                        `matrix-homeserver-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`matrix-homeserver-help-${channel.id}`}>
                                     {m.provider_matrix_homeserver_url_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`matrix-homeserver-error-${channel.id}`}
+                                    message={issues.at('homeserver')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`matrix-room-${channel.id}`}>
@@ -162,13 +179,22 @@ export function MatrixConnectionDialog({
                                     onChange={event => {
                                         setRoomId(event.target.value)
                                         setError(null)
+                                        issues.clear('room')
                                     }}
                                     placeholder={m.provider_matrix_room_placeholder()}
-                                    aria-describedby={`matrix-room-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('room'),
+                                        `matrix-room-help-${channel.id}`,
+                                        `matrix-room-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`matrix-room-help-${channel.id}`}>
                                     {m.provider_matrix_room_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`matrix-room-error-${channel.id}`}
+                                    message={issues.at('room')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`matrix-access-token-${channel.id}`}>
@@ -183,19 +209,28 @@ export function MatrixConnectionDialog({
                                     onChange={event => {
                                         setAccessToken(event.target.value)
                                         setError(null)
+                                        issues.clear('accessToken')
                                     }}
-                                    aria-describedby={`matrix-access-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('accessToken'),
+                                        `matrix-access-token-help-${channel.id}`,
+                                        `matrix-access-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`matrix-access-token-help-${channel.id}`}>
                                     {m.provider_matrix_access_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`matrix-access-token-error-${channel.id}`}
+                                    message={issues.at('accessToken')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

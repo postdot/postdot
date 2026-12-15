@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface MediumConnectionDialogProps {
     readonly channel: Channel
@@ -39,25 +41,32 @@ export function MediumConnectionDialog({
     const [publicationId, setPublicationId] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'accessToken' | 'publicationId'>()
 
     function reset() {
         setPublicationId('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_medium_access_token_required())
-            return
-        }
         const normalizedPublicationId = publicationId.trim()
-        if (normalizedPublicationId.length > 0 && /\s/u.test(normalizedPublicationId)) {
-            setError(m.provider_medium_publication_id_invalid())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_medium_access_token_required()
+                        : undefined,
+                publicationId:
+                    normalizedPublicationId.length > 0 && /\s/u.test(normalizedPublicationId)
+                        ? m.provider_medium_publication_id_invalid()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -126,12 +135,21 @@ export function MediumConnectionDialog({
                                     onChange={event => {
                                         setAccessToken(event.target.value)
                                         setError(null)
+                                        issues.clear('accessToken')
                                     }}
-                                    aria-describedby={`medium-access-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('accessToken'),
+                                        `medium-access-token-help-${channel.id}`,
+                                        `medium-access-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`medium-access-token-help-${channel.id}`}>
                                     {m.provider_medium_access_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`medium-access-token-error-${channel.id}`}
+                                    message={issues.at('accessToken')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`medium-publication-id-${channel.id}`}>
@@ -145,19 +163,28 @@ export function MediumConnectionDialog({
                                     onChange={event => {
                                         setPublicationId(event.target.value)
                                         setError(null)
+                                        issues.clear('publicationId')
                                     }}
-                                    aria-describedby={`medium-publication-id-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('publicationId'),
+                                        `medium-publication-id-help-${channel.id}`,
+                                        `medium-publication-id-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`medium-publication-id-help-${channel.id}`}>
                                     {m.provider_medium_publication_id_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`medium-publication-id-error-${channel.id}`}
+                                    message={issues.at('publicationId')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

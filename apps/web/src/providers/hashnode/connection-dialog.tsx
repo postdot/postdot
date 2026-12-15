@@ -15,7 +15,9 @@ import { useState } from 'react'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface HashnodeConnectionDialogProps {
     readonly channel: Channel
@@ -39,25 +41,32 @@ export function HashnodeConnectionDialog({
     const [publicationHost, setPublicationHost] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'publicationHost' | 'accessToken'>()
 
     function reset() {
         setPublicationHost('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedHost = publicationHost.trim()
-        if (normalizedHost.length === 0) {
-            setError(m.provider_hashnode_publication_host_required())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/.test(normalizedToken)) {
-            setError(m.provider_hashnode_access_token_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/.test(normalizedToken)
+                        ? m.provider_hashnode_access_token_required()
+                        : undefined,
+                publicationHost:
+                    normalizedHost.length === 0
+                        ? m.provider_hashnode_publication_host_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() => onConnect(channel.id, normalizedHost, normalizedToken))
@@ -120,12 +129,21 @@ export function HashnodeConnectionDialog({
                                 onChange={event => {
                                     setPublicationHost(event.target.value)
                                     setError(null)
+                                    issues.clear('publicationHost')
                                 }}
-                                aria-describedby={`hashnode-publication-host-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('publicationHost'),
+                                    `hashnode-publication-host-help-${channel.id}`,
+                                    `hashnode-publication-host-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`hashnode-publication-host-help-${channel.id}`}>
                                 {m.provider_hashnode_publication_host_help()}
                             </FieldDescription>
+                            <ConnectionFieldError
+                                id={`hashnode-publication-host-error-${channel.id}`}
+                                message={issues.at('publicationHost')}
+                            />
                         </Field>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`hashnode-access-token-${channel.id}`}>
@@ -140,18 +158,27 @@ export function HashnodeConnectionDialog({
                                 onChange={event => {
                                     setAccessToken(event.target.value)
                                     setError(null)
+                                    issues.clear('accessToken')
                                 }}
-                                aria-describedby={`hashnode-access-token-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('accessToken'),
+                                    `hashnode-access-token-help-${channel.id}`,
+                                    `hashnode-access-token-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`hashnode-access-token-help-${channel.id}`}>
                                 {m.provider_hashnode_access_token_help()}
                             </FieldDescription>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`hashnode-access-token-error-${channel.id}`}
+                                message={issues.at('accessToken')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

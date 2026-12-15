@@ -22,6 +22,7 @@ import { useState } from 'react'
 import { api, type MediaReference } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaImageSources } from '@/lib/media-image-sources'
 import { formatMediaDeletionDeadline } from '@/lib/media-retention'
 import type { MediaSelection } from '@/lib/target-media'
@@ -724,21 +725,4 @@ function MediaPreviewImage({
             className={className ?? 'size-12 rounded-md object-cover shadow-field'}
         />
     )
-}
-
-const mediaFormatNames: Record<string, string> = {
-    'image/gif': 'GIF',
-    'image/jpeg': 'JPEG',
-    'image/png': 'PNG',
-    'image/svg+xml': 'SVG',
-    'image/webp': 'WebP',
-    'video/mp4': 'MP4',
-    'video/quicktime': 'MOV',
-    'video/webm': 'WebM',
-}
-
-function mediaFormatLabel(contentType: string | null | undefined) {
-    if (!contentType) return undefined
-    const base = contentType.split(';')[0]!.trim().toLowerCase()
-    return mediaFormatNames[base] ?? base.split('/').pop()?.toUpperCase()
 }

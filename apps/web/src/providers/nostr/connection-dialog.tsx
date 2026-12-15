@@ -17,7 +17,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 /**
  * The relays Nostr guides recommend first, so a new channel publishes without
@@ -47,35 +49,38 @@ export function NostrConnectionDialog({
     const [privateKey, setPrivateKey] = useState('')
     const [relays, setRelays] = useState(DEFAULT_RELAYS.join('\n'))
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'privateKey' | 'relays'>()
 
     function reset() {
         setPrivateKey('')
         setRelays(DEFAULT_RELAYS.join('\n'))
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedKey = privateKey.trim()
-        if (normalizedKey.length === 0 || /\s/u.test(normalizedKey)) {
-            setError(m.provider_nostr_private_key_required())
-            return
-        }
         const normalizedRelays = relays
             .split(/\r?\n/u)
             .map(line => line.trim())
             .filter(line => line.length > 0)
-        if (normalizedRelays.length === 0) {
-            setError(m.provider_nostr_relays_required())
-            return
-        }
         if (
-            normalizedRelays.length > 10 ||
-            normalizedRelays.some(relay => !/^wss:\/\/[^\s/]+$/u.test(relay))
-        ) {
-            setError(m.provider_nostr_relays_invalid())
+            issues.report({
+                privateKey:
+                    normalizedKey.length === 0 || /\s/u.test(normalizedKey)
+                        ? m.provider_nostr_private_key_required()
+                        : undefined,
+                relays:
+                    normalizedRelays.length === 0
+                        ? m.provider_nostr_relays_required()
+                        : normalizedRelays.length > 10 ||
+                            normalizedRelays.some(relay => !/^wss:\/\/[^\s/]+$/u.test(relay))
+                          ? m.provider_nostr_relays_invalid()
+                          : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -141,12 +146,21 @@ export function NostrConnectionDialog({
                                     onChange={event => {
                                         setPrivateKey(event.target.value)
                                         setError(null)
+                                        issues.clear('privateKey')
                                     }}
-                                    aria-describedby={`nostr-private-key-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('privateKey'),
+                                        `nostr-private-key-help-${channel.id}`,
+                                        `nostr-private-key-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`nostr-private-key-help-${channel.id}`}>
                                     {m.provider_nostr_private_key_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`nostr-private-key-error-${channel.id}`}
+                                    message={issues.at('privateKey')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`nostr-relays-${channel.id}`}>
@@ -162,19 +176,28 @@ export function NostrConnectionDialog({
                                     onChange={event => {
                                         setRelays(event.target.value)
                                         setError(null)
+                                        issues.clear('relays')
                                     }}
-                                    aria-describedby={`nostr-relays-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('relays'),
+                                        `nostr-relays-help-${channel.id}`,
+                                        `nostr-relays-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`nostr-relays-help-${channel.id}`}>
                                     {m.provider_nostr_relays_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`nostr-relays-error-${channel.id}`}
+                                    message={issues.at('relays')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

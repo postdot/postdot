@@ -91,7 +91,16 @@ for (const [locale, messages] of [
         ).toHaveCount(0)
         const row = page.locator(`[data-channel-row="${channel.id}"]`)
         await expect(row).toBeVisible()
-        await expect(row).toContainText(messages.channel_needs_connection)
+        // Audit H1: one status component, so the workspace scope reports the
+        // platform that is not set up exactly as the project scope does,
+        // instead of calling the same channel "not connected".
+        await expect(row).toContainText(messages.publisher_setup_required)
+        await expect(
+            row.getByRole('link', {
+                name: messages.channel_setup_platform.replace('{platform}', 'Bluesky'),
+                exact: true,
+            })
+        ).toHaveAttribute('href', /settings\/provider-applications/)
         await row
             .getByRole('button', {
                 name: messages.channel_manage.replace('{channel}', channel.name),
@@ -103,10 +112,22 @@ for (const [locale, messages] of [
             .getByRole('button', { name: messages.channel_share_available, exact: true })
             .click()
         await page.getByRole('menuitem', { name: `Target ${suffix}`, exact: true }).click()
-        await workspaceSharing.locator('[data-channel-transfer] > summary').click()
         await workspaceSharing
-            .getByRole('combobox', { name: messages.channel_transfer_project })
+            .getByRole('button', { name: messages.channel_share_done, exact: true })
             .click()
+        // Audit H6: the sharing dialog answers one question. Moving which
+        // project manages the channel is its own dialog, reached from the menu
+        // that already owns the channel's other decisions.
+        await row
+            .getByRole('button', {
+                name: messages.channel_manage.replace('{channel}', channel.name),
+            })
+            .click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_managing_project_action, exact: true })
+            .click()
+        const transfer = page.locator('[data-slot="dialog-content"]')
+        await transfer.getByRole('combobox', { name: messages.channel_transfer_project }).click()
         await page.getByRole('option', { name: `Target ${suffix}`, exact: true }).click()
         // A concurrent attachment changes the channel revision after the selection.
         expect(
@@ -116,19 +137,14 @@ for (const [locale, messages] of [
                 })
             ).status()
         ).toBe(200)
-        await workspaceSharing
+        await transfer
             .getByRole('button', { name: messages.channel_transfer_confirm, exact: true })
             .click()
-        await expect(workspaceSharing.getByRole('alert')).toBeVisible()
-        await workspaceSharing
+        await expect(transfer.getByRole('alert')).toBeVisible()
+        await transfer
             .getByRole('button', { name: messages.channel_transfer_confirm, exact: true })
             .click()
-        await expect(row).toContainText(
-            messages.channel_share_manager_project.replace('{project}', `Target ${suffix}`)
-        )
-        await workspaceSharing
-            .getByRole('button', { name: messages.channel_share_done, exact: true })
-            .click()
+        await expect(transfer).toHaveCount(0)
         await expect(row).toContainText(
             messages.channel_share_manager_project.replace('{project}', `Target ${suffix}`)
         )
@@ -210,12 +226,33 @@ for (const [locale, messages] of [
             .click()
         await page.getByRole('menuitem', { name: messages.channel_share_action }).click()
         const sharing = page.locator('[data-slot="dialog-content"]')
-        await sharing.locator('[data-channel-transfer] > summary').click()
-        await sharing.getByRole('combobox', { name: messages.channel_transfer_project }).click()
-        await page.getByRole('option', { name: `Source ${suffix}`, exact: true }).click()
         await sharing
+            .getByRole('button', { name: messages.channel_share_done, exact: true })
+            .click()
+        // The same split, from the project scope: management has its own dialog.
+        await page
+            .getByRole('button', {
+                name: messages.channel_manage.replace('{channel}', channel.name),
+            })
+            .click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_managing_project_action, exact: true })
+            .click()
+        const projectTransfer = page.locator('[data-slot="dialog-content"]')
+        await projectTransfer
+            .getByRole('combobox', { name: messages.channel_transfer_project })
+            .click()
+        await page.getByRole('option', { name: `Source ${suffix}`, exact: true }).click()
+        await projectTransfer
             .getByRole('button', { name: messages.channel_transfer_confirm, exact: true })
             .click()
+        await expect(projectTransfer).toHaveCount(0)
+        await page
+            .getByRole('button', {
+                name: messages.channel_manage.replace('{channel}', channel.name),
+            })
+            .click()
+        await page.getByRole('menuitem', { name: messages.channel_share_action }).click()
         await expect(sharing).toContainText(
             messages.channel_share_manager_project.replace('{project}', `Source ${suffix}`)
         )

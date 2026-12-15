@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface MisskeyConnectionDialogProps {
     readonly channel: Channel
@@ -40,25 +42,32 @@ export function MisskeyConnectionDialog({
     const [siteUrl, setSiteUrl] = useState('')
     const [accessToken, setAccessToken] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'siteUrl' | 'accessToken'>()
 
     function reset() {
         setSiteUrl('')
         setAccessToken('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
         const normalizedSiteUrl = siteUrl.trim()
-        if (normalizedSiteUrl.length === 0) {
-            setError(m.provider_misskey_site_url_required())
-            return
-        }
         const normalizedToken = accessToken.trim()
-        if (normalizedToken.length === 0 || /\s/u.test(normalizedToken)) {
-            setError(m.provider_misskey_access_token_required())
+        if (
+            issues.report({
+                accessToken:
+                    normalizedToken.length === 0 || /\s/u.test(normalizedToken)
+                        ? m.provider_misskey_access_token_required()
+                        : undefined,
+                siteUrl:
+                    normalizedSiteUrl.length === 0
+                        ? m.provider_misskey_site_url_required()
+                        : undefined,
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() => onConnect(channel.id, normalizedSiteUrl, normalizedToken))
@@ -122,12 +131,21 @@ export function MisskeyConnectionDialog({
                                 onChange={event => {
                                     setSiteUrl(event.target.value)
                                     setError(null)
+                                    issues.clear('siteUrl')
                                 }}
-                                aria-describedby={`misskey-site-url-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('siteUrl'),
+                                    `misskey-site-url-help-${channel.id}`,
+                                    `misskey-site-url-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`misskey-site-url-help-${channel.id}`}>
                                 {m.provider_misskey_site_url_help()}
                             </FieldDescription>
+                            <ConnectionFieldError
+                                id={`misskey-site-url-error-${channel.id}`}
+                                message={issues.at('siteUrl')}
+                            />
                         </Field>
                         <Field className="gap-1.5">
                             <FieldLabel htmlFor={`misskey-access-token-${channel.id}`}>
@@ -142,18 +160,27 @@ export function MisskeyConnectionDialog({
                                 onChange={event => {
                                     setAccessToken(event.target.value)
                                     setError(null)
+                                    issues.clear('accessToken')
                                 }}
-                                aria-describedby={`misskey-access-token-help-${channel.id}`}
+                                {...connectionFieldLink(
+                                    issues.at('accessToken'),
+                                    `misskey-access-token-help-${channel.id}`,
+                                    `misskey-access-token-error-${channel.id}`
+                                )}
                             />
                             <FieldDescription id={`misskey-access-token-help-${channel.id}`}>
                                 {m.provider_misskey_access_token_help()}
                             </FieldDescription>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
+                            <ConnectionFieldError
+                                id={`misskey-access-token-error-${channel.id}`}
+                                message={issues.at('accessToken')}
+                            />
                         </Field>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"

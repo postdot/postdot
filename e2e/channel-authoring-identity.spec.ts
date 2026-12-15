@@ -44,7 +44,8 @@ test('creates manual channels with defaults and explains provider setup before c
     expect(manual.execution).toEqual({ kind: 'manual' })
     await page.getByRole('button', { name: en.channel_add, exact: true }).click()
     await dialog.getByRole('radio', { name: en.channel_x_profile, exact: true }).click()
-    await expect(dialog).toContainText(en.channel_platform_setup_missing)
+    // Audit F2: the sentence names the platform and carries the action.
+    await expect(dialog).toContainText(fill(en.channel_platform_setup_missing, { platform: 'X' }))
     await dialog.getByLabel(en.channel_name).fill('X setup test')
     await dialog.getByRole('button', { name: en.channel_create_button, exact: true }).click()
     const row = page.getByRole('article').filter({ hasText: 'X setup test' })
@@ -651,7 +652,9 @@ test('directs administrators to Diagnostics if platform readiness cannot be chec
         'href',
         /\/dashboard\/settings\/diagnostics/
     )
-    await expect(dialog.getByText(en.channel_platform_setup_missing)).toBeHidden()
+    await expect(
+        dialog.getByText(fill(en.channel_platform_setup_missing, { platform: 'X' }))
+    ).toBeHidden()
 })
 
 test('projects custom channel definition errors in the creation dialog', async ({ page }) => {

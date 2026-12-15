@@ -16,7 +16,9 @@ import { SetupGuideLink } from '@/components/setup-guide-link'
 import type { Channel } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { useConnectionAction } from '@/lib/use-connection-action'
+import { useConnectionIssues } from '@/lib/use-connection-issues'
 import * as m from '@/paraglide/messages.js'
+import { ConnectionFieldError, connectionFieldLink } from '@/providers/connection-field'
 
 interface SlackConnectionDialogProps {
     readonly channel: Channel
@@ -39,28 +41,32 @@ export function SlackConnectionDialog({
     const [botToken, setBotToken] = useState('')
     const [targetChannelId, setTargetChannelId] = useState('')
     const { submitting, error, setError, run } = useConnectionAction()
+    const issues = useConnectionIssues<'channel' | 'botToken'>()
 
     function reset() {
         setBotToken('')
         setTargetChannelId('')
         setError(null)
+        issues.reset()
     }
 
     async function submit() {
         if (disabled || submitting) return
-        if (!/^[CGD][A-Z0-9]{8,}$/.test(targetChannelId.trim())) {
-            setError(m.provider_slack_channel_invalid())
-            return
-        }
         const normalizedToken = botToken.trim()
         if (
-            normalizedToken.length === 0 ||
-            !normalizedToken.startsWith('xoxb-') ||
-            /\s/u.test(normalizedToken)
-        ) {
-            setError(m.provider_slack_bot_token_required())
+            issues.report({
+                botToken:
+                    normalizedToken.length === 0 ||
+                    !normalizedToken.startsWith('xoxb-') ||
+                    /\s/u.test(normalizedToken)
+                        ? m.provider_slack_bot_token_required()
+                        : undefined,
+                channel: /^[CGD][A-Z0-9]{8,}$/.test(targetChannelId.trim())
+                    ? undefined
+                    : m.provider_slack_channel_invalid(),
+            })
+        )
             return
-        }
 
         setError(null)
         const connected = await run(() =>
@@ -125,13 +131,22 @@ export function SlackConnectionDialog({
                                     onChange={event => {
                                         setTargetChannelId(event.target.value)
                                         setError(null)
+                                        issues.clear('channel')
                                     }}
                                     placeholder={m.provider_slack_channel_placeholder()}
-                                    aria-describedby={`slack-channel-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('channel'),
+                                        `slack-channel-help-${channel.id}`,
+                                        `slack-channel-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`slack-channel-help-${channel.id}`}>
                                     {m.provider_slack_channel_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`slack-channel-error-${channel.id}`}
+                                    message={issues.at('channel')}
+                                />
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`slack-bot-token-${channel.id}`}>
@@ -146,19 +161,28 @@ export function SlackConnectionDialog({
                                     onChange={event => {
                                         setBotToken(event.target.value)
                                         setError(null)
+                                        issues.clear('botToken')
                                     }}
-                                    aria-describedby={`slack-bot-token-help-${channel.id}`}
+                                    {...connectionFieldLink(
+                                        issues.at('botToken'),
+                                        `slack-bot-token-help-${channel.id}`,
+                                        `slack-bot-token-error-${channel.id}`
+                                    )}
                                 />
                                 <FieldDescription id={`slack-bot-token-help-${channel.id}`}>
                                     {m.provider_slack_bot_token_help()}
                                 </FieldDescription>
+                                <ConnectionFieldError
+                                    id={`slack-bot-token-error-${channel.id}`}
+                                    message={issues.at('botToken')}
+                                />
                             </Field>
-                            {error === null ? null : (
-                                <p className="text-sm text-destructive" role="alert">
-                                    {error}
-                                </p>
-                            )}
                         </div>
+                        {error === null ? null : (
+                            <p className="text-sm text-destructive" role="alert">
+                                {error}
+                            </p>
+                        )}
                         <DialogFooter className="bg-transparent">
                             <Button
                                 type="button"
