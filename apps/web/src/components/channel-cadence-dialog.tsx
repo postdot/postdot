@@ -10,6 +10,7 @@ import {
 } from '@postdot/ui/components/dialog'
 import { Input } from '@postdot/ui/components/input'
 import { Label } from '@postdot/ui/components/label'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -50,7 +51,13 @@ export function ChannelCadenceDialog({
                     <DialogTitle>{m.cadence_title({ channel: channel.name })}</DialogTitle>
                     <DialogDescription>{m.cadence_description()}</DialogDescription>
                 </DialogHeader>
-                {query.isPending ? <p role="status">{m.cadence_loading()}</p> : null}
+                {query.isPending ? (
+                    <SkeletonRegion className="grid gap-3" label={m.cadence_loading()}>
+                        <Skeleton className="h-9 w-full rounded-md" />
+                        <Skeleton className="h-9 w-full rounded-md" />
+                        <Skeleton className="h-9 w-2/3 rounded-md" />
+                    </SkeletonRegion>
+                ) : null}
                 {query.isError ? (
                     <Alert variant="destructive">
                         <AlertDescription>{formatApiError(query.error)}</AlertDescription>
@@ -202,7 +209,7 @@ function CadenceForm({
                     <Alert variant="destructive" role="alert">
                         <AlertDescription>{error}</AlertDescription>
                         {stale ? (
-                            <Button variant="outline" onClick={() => void onReload()}>
+                            <Button type="button" variant="outline" onClick={() => void onReload()}>
                                 {m.cadence_reload()}
                             </Button>
                         ) : null}

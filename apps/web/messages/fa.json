@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "یک اتصال ناشر",
     "api_blocker_must_be_archived": "کانال باید بایگانی شود",
     "api_blocker_shared": "پروژه‌های دیگر هنوز از کانال استفاده می‌کنند",
+    "api_blocker_unknown": "یک شرط دیگر",
     "realtime_refreshing": "در حال تازه‌سازی…",
     "access_invite_to_scope": "دعوت به {name}",
     "access_invitation_revoke_title": "این دعوت لغو شود؟",

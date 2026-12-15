@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "koneksi penerbit",
     "api_blocker_must_be_archived": "kanal harus diarsipkan",
     "api_blocker_shared": "proyek lain masih memakai kanal ini",
+    "api_blocker_unknown": "syarat lain",
     "realtime_refreshing": "Memuat ulang…",
     "access_invite_to_scope": "Undang ke {name}",
     "access_invitation_revoke_title": "Cabut undangan ini?",

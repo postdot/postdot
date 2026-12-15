@@ -365,9 +365,18 @@ test('keeps a pending local recovery when discard detects an account change', as
                 response.request().method() === 'DELETE'
         )
         await startOver.click()
+        const discardConfirmation = page.getByRole('dialog')
+        await expect(discardConfirmation).toBeVisible()
+        await discardConfirmation
+            .getByRole('button', { name: 'Discard changes', exact: true })
+            .click()
         expect((await refusedDiscard).status()).toBe(409)
         await expect(page.getByText('Your account changed in another tab')).toBeVisible()
         await expect(form).toHaveAttribute('inert', '')
+        await discardConfirmation
+            .getByRole('button', { name: 'Keep your changes', exact: true })
+            .click()
+        await expect(discardConfirmation).toHaveCount(0)
         // Capture the settled channel rail after the recovery dialog changes page geometry.
         await expect(page.locator('[data-channel-selected]')).toHaveCSS('transform', 'none')
         await captureEvidenceScreenshot(page, info, 'account-changed-desktop.png')

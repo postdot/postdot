@@ -2161,6 +2161,7 @@
     "api_blocker_publisher": "a publisher connection",
     "api_blocker_must_be_archived": "the channel must be archived",
     "api_blocker_shared": "other projects still use the channel",
+    "api_blocker_unknown": "another requirement",
     "realtime_refreshing": "Refreshing…",
     "access_invite_to_scope": "Invite to {name}",
     "access_invitation_revoke_title": "Revoke this invitation?",

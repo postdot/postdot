@@ -612,6 +612,11 @@ test('resolves an interrupted composition before a new one can replace it', asyn
     await page.reload()
     await expect(editor).toHaveText(`Current composition ${suffix}`)
     await restored.getByRole('button', { name: 'Start over', exact: true }).click()
+    // The banner asks before it throws the saved copy away, through the same
+    // confirmation as the toolbar's (PUB-10).
+    const discard = page.getByRole('dialog')
+    await expect(discard).toBeVisible()
+    await discard.getByRole('button', { name: 'Discard changes', exact: true }).click()
     await expect(restored).toHaveCount(0)
     await expect(editor).toHaveText('')
 })

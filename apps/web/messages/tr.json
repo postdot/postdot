@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "bir yayıncı bağlantısı",
     "api_blocker_must_be_archived": "kanalın arşivlenmesi gerekiyor",
     "api_blocker_shared": "kanalı başka projeler kullanıyor",
+    "api_blocker_unknown": "başka bir koşul",
     "realtime_refreshing": "Yenileniyor…",
     "access_invite_to_scope": "{name} için davet",
     "access_invitation_revoke_title": "Bu davet iptal edilsin mi?",

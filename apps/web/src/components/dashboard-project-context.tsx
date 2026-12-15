@@ -401,7 +401,7 @@ export function DashboardProjectContext({
                     <>
                         <ContextSelector
                             ariaLabel={m.nav_select_workspace()}
-                            className="hidden sm:flex"
+                            className="hidden md:flex"
                             createLabel={m.nav_create_workspace()}
                             emptyLabel={m.nav_no_matching_workspaces()}
                             footerAction={close =>
@@ -569,10 +569,18 @@ function workspaceRoleLabel(role: WorkspaceListItem['role']) {
  * the project it is working in (audit S16). Same destination list and footer as the
  * header's parent segment, so no capability depends on the viewport.
  */
-export function DashboardWorkspaceSelector({ className }: { readonly className?: string }) {
+export function DashboardWorkspaceSelector({
+    className,
+    selectedProjectId,
+}: {
+    readonly className?: string
+    /** The project the drawer belongs to, so Settings can offer the way back to it. */
+    readonly selectedProjectId: string | null
+}) {
     useLanguage()
     const global = useDashboardGlobal()
     const [createOpen, setCreateOpen] = useState(false)
+    const previousSelectedWorkspaceId = useRef(global.selectedWorkspaceId)
     const selectedWorkspace =
         global.workspaces.find(workspace => workspace.id === global.selectedWorkspaceId) ?? null
     const canManage = selectedWorkspace?.role === 'owner' || selectedWorkspace?.role === 'admin'
@@ -591,6 +599,15 @@ export function DashboardWorkspaceSelector({ className }: { readonly className?:
         label: workspace.name,
     }))
 
+    // Creating a workspace switches straight into it, so the dialog in the drawer
+    // closes with the switch like the header's does (onboarding-20).
+    useEffect(() => {
+        if (previousSelectedWorkspaceId.current !== global.selectedWorkspaceId) {
+            setCreateOpen(false)
+        }
+        previousSelectedWorkspaceId.current = global.selectedWorkspaceId
+    }, [global.selectedWorkspaceId])
+
     return (
         <div className={cn('min-w-0 space-y-1.5', className)} data-drawer-workspace="true">
             <p className="px-2 text-xs font-medium text-muted-foreground">{m.nav_workspace()}</p>
@@ -604,7 +621,7 @@ export function DashboardWorkspaceSelector({ className }: { readonly className?:
                             onClick={close}
                             className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                             search={{
-                                projectId: 'none',
+                                projectId: selectedProjectId ?? 'none',
                                 workspaceId: global.selectedWorkspaceId ?? undefined,
                             }}
                             to="/dashboard/settings/workspace/people">

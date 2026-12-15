@@ -208,9 +208,16 @@ for (const [locale, copy] of [
                 : route.continue()
         )
         await startOver.click()
-        // A failed start over keeps the draft, says so, and leaves the text in place.
-        await expect(recovery.getByRole('alert')).toBeVisible()
-        await expect(editor).toHaveText('Keep this draft until discard succeeds')
+        const confirmation = page.getByRole('dialog')
+        await expect(confirmation).toBeVisible()
+        const discard = confirmation.getByRole('button', {
+            name: copy.editor_discard_changes,
+            exact: true,
+        })
+        await discard.click()
+        // A failed start over keeps the draft and says so where the person acted. The
+        // composer stays inert under the panel, so its text is read once the panel closes.
+        await expect(confirmation.getByRole('alert')).toBeVisible()
         expect((await (await page.request.get(draftPath)).json()).draft).toEqual(before)
         expect(
             await page.evaluate(id => {
@@ -220,10 +227,18 @@ for (const [locale, copy] of [
             }, project.id)
         ).toContain('Keep this draft until discard succeeds')
         await page.setViewportSize({ width: 390, height: 900 })
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await captureEvidenceScreenshot(page, info, 'discard-error.png')
+        await confirmation
+            .getByRole('button', { name: copy.editor_keep_changes, exact: true })
+            .click()
+        await expect(confirmation).toHaveCount(0)
+        // Closing the panel changes nothing: the decision is still open and the text stays.
+        await expect(recovery).toBeVisible()
+        await expect(editor).toHaveText('Keep this draft until discard succeeds')
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await page.unroute(endpoint)
         await startOver.click()
+        await discard.click()
         await expect(recovery).toHaveCount(0)
         await expect(editor).toHaveText('')
         expect((await (await page.request.get(draftPath)).json()).draft).toBeNull()

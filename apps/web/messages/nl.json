@@ -2002,6 +2002,7 @@
     "api_blocker_publisher": "een uitgeververbinding",
     "api_blocker_must_be_archived": "het kanaal moet worden gearchiveerd",
     "api_blocker_shared": "andere projecten gebruiken het kanaal nog",
+    "api_blocker_unknown": "een andere voorwaarde",
     "realtime_refreshing": "Vernieuwen…",
     "access_invite_to_scope": "Uitnodigen voor {name}",
     "access_invitation_revoke_title": "Deze uitnodiging intrekken?",

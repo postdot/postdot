@@ -1,5 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
@@ -608,7 +609,7 @@ export function PublicationPerformancePage({
                                 })
                             }
                             size="icon"
-                            className="size-11 sm:h-7 sm:w-auto sm:gap-1 sm:px-2.5"
+                            className="size-11 page-sm:h-7 page-sm:w-auto page-sm:gap-1 page-sm:px-2.5"
                             variant="ghost">
                             <RefreshIcon
                                 aria-hidden="true"
@@ -626,7 +627,15 @@ export function PublicationPerformancePage({
                     <div
                         id={`engagement-history-${publication.id}`}
                         className="min-w-0 page-lg:col-span-3">
-                        <Suspense fallback={<p role="status">{m.common_loading()}</p>}>
+                        <Suspense
+                            fallback={
+                                <SkeletonRegion
+                                    className="grid gap-2 pt-2"
+                                    label={m.common_loading()}>
+                                    <Skeleton className="h-8 w-40 rounded-md" />
+                                    <Skeleton className="h-24 w-full rounded-lg" />
+                                </SkeletonRegion>
+                            }>
                             <PublicationEngagementHistory
                                 key={`${provider}:${publication.id}`}
                                 projectId={project.id}
@@ -801,7 +810,7 @@ export function PublicationPerformancePage({
                                                             })
                                                         }
                                                         size="icon"
-                                                        className="size-11 sm:h-7 sm:w-auto sm:gap-1 sm:px-2.5"
+                                                        className="size-11 page-sm:h-7 page-sm:w-auto page-sm:gap-1 page-sm:px-2.5"
                                                         variant="ghost">
                                                         <RefreshIcon
                                                             aria-hidden="true"
@@ -864,9 +873,19 @@ export function PublicationPerformancePage({
                             />
                         ) : publicationsQuery.isPending ||
                           (!hasPublishedInLoaded && publishedHistoryQuery.isPending) ? (
-                            <p className="py-8 text-sm text-muted-foreground" role="status">
-                                {m.common_loading()}
-                            </p>
+                            <SkeletonRegion
+                                className="mt-4 divide-y divide-border/60 rounded-lg border border-border"
+                                label={m.common_loading()}>
+                                {[0, 1, 2, 3].map(row => (
+                                    <div key={row} className="flex items-center gap-3 p-3">
+                                        <Skeleton className="size-8 shrink-0 rounded-md" />
+                                        <div className="grid flex-1 gap-2">
+                                            <Skeleton className="h-3.5 w-2/3" />
+                                            <Skeleton className="h-3 w-1/3" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </SkeletonRegion>
                         ) : publications.length === 0 ? (
                             <EmptyState
                                 className="mt-4"
@@ -891,13 +910,12 @@ export function PublicationPerformancePage({
                                         </Button>
                                     ) : publicationsQuery.hasNextPage ? (
                                         <Button
+                                            aria-busy={publicationsQuery.isFetchingNextPage}
                                             disabled={publicationsQuery.isFetchingNextPage}
                                             onClick={() => void publicationsQuery.fetchNextPage()}
                                             size="sm"
                                             variant="ghost">
-                                            {publicationsQuery.isFetchingNextPage
-                                                ? m.common_loading()
-                                                : m.performance_load_more()}
+                                            {m.performance_load_more()}
                                         </Button>
                                     ) : canRefresh ? (
                                         <Button
@@ -956,12 +974,11 @@ export function PublicationPerformancePage({
                                 {publicationsQuery.hasNextPage ? (
                                     <div className="flex justify-center py-6">
                                         <Button
+                                            aria-busy={publicationsQuery.isFetchingNextPage}
                                             disabled={publicationsQuery.isFetchingNextPage}
                                             onClick={() => void publicationsQuery.fetchNextPage()}
                                             variant="ghost">
-                                            {publicationsQuery.isFetchingNextPage
-                                                ? m.common_loading()
-                                                : m.performance_load_more()}
+                                            {m.performance_load_more()}
                                         </Button>
                                     </div>
                                 ) : null}

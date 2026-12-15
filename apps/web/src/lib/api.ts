@@ -2539,9 +2539,11 @@ function channelLifecycleBlockerLabel(blocker: string): string {
     if (blocker === 'publisher') return m.api_blocker_publisher()
     if (blocker === 'must_be_archived') return m.api_blocker_must_be_archived()
     if (blocker === 'shared') return m.api_blocker_shared()
-    // An unrecognized blocker becomes the same sentence a person can act on; the slug stays
-    // in the API so Diagnostics can report it (ADR-103 §1).
-    return m.api_validation_issue()
+    // An unrecognized blocker becomes a neutral phrase that fits the sentence
+    // `api_blockers` builds; the slug stays in the API so Diagnostics can report it
+    // (ADR-103 §1). A full sentence here would end the line with two periods and blame
+    // a channel the error may not be about.
+    return m.api_blocker_unknown()
 }
 
 function apiErrorMessage(code: string): string | null {

@@ -14,6 +14,7 @@ import {
     DropdownMenuTrigger,
 } from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { toast } from '@postdot/ui/components/toast'
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
@@ -252,10 +253,9 @@ export function PublicationCalendarPreview({
                             ) : null}
                             <section aria-label={m.calendar_preview_content()}>
                                 {editorQuery.isPending ? (
-                                    <div
-                                        aria-busy="true"
-                                        className="h-40 animate-pulse rounded-lg bg-surface-raised"
-                                    />
+                                    <SkeletonRegion label={m.calendar_loading()}>
+                                        <Skeleton className="h-40 rounded-lg bg-surface-raised" />
+                                    </SkeletonRegion>
                                 ) : editorQuery.isError || editor === undefined ? (
                                     <p className="rounded-md bg-state-attention/10 p-3 text-sm text-muted-foreground">
                                         {m.calendar_preview_load_error()}

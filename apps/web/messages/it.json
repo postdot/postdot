@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "una connessione di pubblicazione",
     "api_blocker_must_be_archived": "il canale deve essere archiviato",
     "api_blocker_shared": "altri progetti usano ancora il canale",
+    "api_blocker_unknown": "un altro requisito",
     "realtime_refreshing": "Aggiornamento…",
     "access_invite_to_scope": "Invita in {name}",
     "access_invitation_revoke_title": "Revocare questo invito?",

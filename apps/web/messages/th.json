@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "การเชื่อมต่อตัวเผยแพร่",
     "api_blocker_must_be_archived": "ต้องเก็บช่องทางถาวรก่อน",
     "api_blocker_shared": "ช่องทางยังถูกใช้โดยโปรเจกต์อื่น",
+    "api_blocker_unknown": "เงื่อนไขอื่น",
     "realtime_refreshing": "กำลังรีเฟรช…",
     "access_invite_to_scope": "เชิญไปที่ {name}",
     "access_invitation_revoke_title": "เพิกถอนคำเชิญนี้หรือไม่",

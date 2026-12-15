@@ -30,7 +30,7 @@ export function DashboardPageHeader({
                 column === 'reading' && 'mx-auto w-full max-w-xl'
             )}
             data-page-header="true">
-            {back !== undefined ? <div className="-ml-2 mb-1 flex min-w-0">{back}</div> : null}
+            {back !== undefined ? <div className="-ms-2 mb-1 flex min-w-0">{back}</div> : null}
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <h1 className="line-clamp-2 min-w-0 break-words font-heading text-2xl leading-tight font-semibold">
                     {title}

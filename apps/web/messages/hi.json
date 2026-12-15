@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "प्रकाशक कनेक्शन",
     "api_blocker_must_be_archived": "चैनल को पहले संग्रहित करना होगा",
     "api_blocker_shared": "चैनल किसी दूसरे प्रोजेक्ट में इस्तेमाल होता है",
+    "api_blocker_unknown": "एक और शर्त",
     "realtime_refreshing": "रीफ़्रेश हो रहा है…",
     "access_invite_to_scope": "{name} में आमंत्रित करें",
     "access_invitation_revoke_title": "यह आमंत्रण वापस लें?",

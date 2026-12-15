@@ -763,19 +763,18 @@ function EventCalendarMonthCell({
     const m = segments.timed.length
     const timedSlots = expanded ? Number.MAX_SAFE_INTEGER : Math.max(0, cap - reservedLanes)
 
-    // Static (at-rest) split: what the cell shows with no drag, and - crucially -
-    // what the "+N more" popover lists. The popover carries ONLY the hidden events
-    // (hidden bars + timed past the cap), never the chips already visible in the
-    // cell, so it never duplicates them. autoFit gives up one timed row to the
-    // "+N more" indicator so the visible chips fit the clipped cell height.
+    // Static (at-rest) split: what the cell shows with no drag. autoFit gives up
+    // one timed row to the "+N more" indicator so the visible chips fit the
+    // clipped cell height.
     const staticOverflow = !expanded && (extraHidden > 0 || m > timedSlots)
     const staticShown = expanded
         ? m
         : autoFit && staticOverflow
           ? Math.max(0, timedSlots - 1)
           : timedSlots
-    // The overflow popover lists the whole day, so the reader never pieces it together
-    // from the cell and the popover (Postdot DESIGN.md calendar contract).
+    // The "+N more" popover lists the whole day, the chips already visible in the
+    // cell included, so the reader never pieces the day together out of the two
+    // (Postdot DESIGN.md calendar contract, C4).
     const overflowSegments = expanded ? [] : [...hiddenBarSegs, ...segments.timed]
 
     // Live split: while a timed chip is dragged onto this day, render the day
@@ -1065,8 +1064,8 @@ function EventCalendarMonthCell({
 interface EventCalendarMoreIndicatorProps {
     day: Date
     count: number
-    /** The OVERFLOW (hidden) segments for this day - bars first, then timed. The
-     *  popover lists only these, never the chips already visible in the cell. */
+    /** The day's segments - bars first, then timed. The popover lists all of them,
+     *  including the chips already visible in the cell, so the day reads whole. */
     segments: EventCalendarSegment[]
     /** Set while a timed chip is dragged and will land in THIS overflow bucket:
      *  the indicator itself becomes the drop placeholder (dashed, event-tinted) so
