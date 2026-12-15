@@ -192,6 +192,32 @@ function needsAttention(publication: PublicationSummary, due: ReadonlySet<string
     )
 }
 
+/**
+ * What a row leads with (audit Q2): the one state word a person reads in a list of posts,
+ * most urgent first, so a post fanned out to four channels does not hide the one that failed
+ * behind three that are fine. A by-channel row is a single publication and answers with it.
+ */
+export type QueueRowState = PublicationSummary['state'] | 'due' | 'review_required'
+
+export function queueRowState(
+    publications: readonly PublicationSummary[],
+    due: ReadonlySet<string>
+): QueueRowState | null {
+    if (publications.length === 0) return null
+    const has = (test: (publication: PublicationSummary) => boolean) => publications.some(test)
+    if (has(publication => due.has(publication.id))) return 'due'
+    if (has(publication => publication.state === 'failed')) return 'failed'
+    if (has(publication => publication.state === 'ambiguous')) return 'ambiguous'
+    if (has(publication => publication.draftReviewState === 'review_required'))
+        return 'review_required'
+    if (has(publication => publication.state === 'publishing')) return 'publishing'
+    if (has(publication => publication.state === 'ready')) return 'ready'
+    if (has(publication => publication.state === 'scheduled')) return 'scheduled'
+    if (has(publication => publication.state === 'draft')) return 'draft'
+    if (has(publication => publication.state === 'published')) return 'published'
+    return 'cancelled'
+}
+
 export function deliveredAt(publication: PublicationSummary) {
     return publication.state === 'published'
         ? (publication.publishedAt ?? publication.scheduledAt)

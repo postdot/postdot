@@ -564,6 +564,7 @@
     "queue_all": "Все",
     "queue_attention": "Требует внимания",
     "queue_browser_signed_out": "Браузер проекта вышел из аккаунта. Войдите снова, чтобы публиковать.",
+    "queue_browser_signed_out_label": "Браузер отключён",
     "queue_drafts": "Черновики",
     "queue_scheduled": "Запланировано",
     "queue_manual": "Вручную",

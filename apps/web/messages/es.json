@@ -534,6 +534,7 @@
     "queue_all": "Todo",
     "queue_attention": "Requiere atención",
     "queue_browser_signed_out": "Navegador del proyecto sin sesión. Inicia sesión de nuevo para publicar.",
+    "queue_browser_signed_out_label": "Navegador sin sesión",
     "queue_drafts": "Borradores",
     "queue_scheduled": "Programadas",
     "queue_manual": "Manual",

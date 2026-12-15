@@ -534,6 +534,7 @@
     "queue_all": "All",
     "queue_attention": "Needs attention",
     "queue_browser_signed_out": "Project browser signed out. Sign in again to publish.",
+    "queue_browser_signed_out_label": "Browser signed out",
     "queue_drafts": "Drafts",
     "queue_scheduled": "Scheduled",
     "queue_manual": "Manual",

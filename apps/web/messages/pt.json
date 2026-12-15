@@ -534,6 +534,7 @@
     "queue_all": "Tudo",
     "queue_attention": "Precisa de atenção",
     "queue_browser_signed_out": "Navegador do projeto desconectado. Entre novamente para publicar.",
+    "queue_browser_signed_out_label": "Navegador desconectado",
     "queue_drafts": "Rascunhos",
     "queue_scheduled": "Agendadas",
     "queue_manual": "Manual",

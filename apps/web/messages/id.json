@@ -534,6 +534,7 @@
     "queue_all": "Semua",
     "queue_attention": "Perlu perhatian",
     "queue_browser_signed_out": "Sesi peramban proyek berakhir. Masuk lagi untuk memublikasikan.",
+    "queue_browser_signed_out_label": "Peramban keluar",
     "queue_drafts": "Draf",
     "queue_scheduled": "Dijadwalkan",
     "queue_manual": "Manual",

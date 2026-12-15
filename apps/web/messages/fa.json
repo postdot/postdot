@@ -534,6 +534,7 @@
     "queue_all": "همه",
     "queue_attention": "نیازمند توجه",
     "queue_browser_signed_out": "مرورگر پروژه خارج شد. برای انتشار دوباره وارد شوید.",
+    "queue_browser_signed_out_label": "مرورگر خارج شد",
     "queue_drafts": "پیش‌نویس‌ها",
     "queue_scheduled": "زمان‌بندی‌شده",
     "queue_manual": "دستی",

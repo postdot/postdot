@@ -34,6 +34,7 @@ import { Link } from '@tanstack/react-router'
 import { memo, useMemo, useState, type ReactNode } from 'react'
 
 import {
+    PublicationStatus,
     SelectionCheckbox,
     formatSchedule,
     publicationStateLabel,
@@ -42,7 +43,7 @@ import {
 } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
-import { statusDotClass } from '@/components/status-text'
+import { StatusText, statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
@@ -57,6 +58,7 @@ import {
     agendaSections,
     deliveredAt,
     isEditSort,
+    queueRowState,
     type AgendaItem,
     type AgendaSectionId as SectionId,
     type PublicationQueueSort,
@@ -329,9 +331,7 @@ const AgendaRow = memo(function AgendaRow({
     const browserSignedOut = item.publications.some(publication =>
         browserSignedOutPublicationIds?.has(publication.id)
     )
-    const reviewRequired = item.publications.some(
-        publication => publication.draftReviewState === 'review_required'
-    )
+    const rowState = queueRowState(item.publications, duePublicationIds)
     const linkProps =
         view === 'posts'
             ? ({
@@ -348,17 +348,19 @@ const AgendaRow = memo(function AgendaRow({
             data-publication-selection-active={selected || undefined}
             data-queue-post-group={view === 'posts' ? item.postId : undefined}
             data-queue-row={view === 'posts' ? 'post' : 'channel'}
+            data-queue-row-state={rowState ?? undefined}
             className={cn(
-                'group/row relative grid min-w-0 items-center gap-x-0 gap-y-1 page-sm:gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-hover',
-                // Phones read time and menu, then title and thumbnail, then channels and the
-                // one action; wider pages read one line from time to menu.
-                'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
-                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                // Audit Q2: one line on a page and two on a phone, each opening the item.
+                // The excerpt moved into the title's tooltip, so the list shows about twice
+                // the work per screen instead of repeating a sentence per row.
+                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover',
+                'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+                'page-sm:flex page-sm:items-center page-sm:gap-x-3',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div
                 className={cn(
-                    'relative z-10 [grid-area:check] max-page-sm:me-2.5',
+                    'relative z-10 [grid-area:check]',
                     // On a phone with a pointer, the box takes room only once selecting.
                     !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
                 )}>
@@ -383,24 +385,40 @@ const AgendaRow = memo(function AgendaRow({
                     <span className="block w-0" />
                 )}
             </div>
-            <Tooltip disabled={!time}>
-                <TooltipTrigger
-                    render={
-                        <span
-                            className={cn(
-                                'min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm',
-                                item.attention && !showEdited && 'text-state-attention'
-                            )}
-                        />
-                    }>
-                    {time}
-                </TooltipTrigger>
-                <TooltipContent>{time}</TooltipContent>
-            </Tooltip>
-            <div className="[grid-area:thumb] max-page-sm:ms-3">
-                {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
+            {/* On a phone the time, the cover and the channel marks share the second line;
+                a page flattens them into the row's own line. */}
+            <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-sm:contents">
+                <Tooltip disabled={!time}>
+                    <TooltipTrigger
+                        render={
+                            <span
+                                className={cn(
+                                    'min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
+                                    item.attention && !showEdited && 'text-state-attention'
+                                )}
+                            />
+                        }>
+                        {time}
+                    </TooltipTrigger>
+                    <TooltipContent>{time}</TooltipContent>
+                </Tooltip>
+                <div
+                    className={cn(
+                        'shrink-0 page-sm:size-8 page-sm:block',
+                        lead.mediaCount > 0 ? undefined : 'hidden'
+                    )}>
+                    {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
+                </div>
+                <ChannelMarks
+                    channelsById={channelsById}
+                    duePublicationIds={duePublicationIds}
+                    locale={locale}
+                    publications={item.publications}
+                    timeZone={timeZone}
+                    withName={view === 'queue'}
+                />
             </div>
-            <div className="min-w-0 [grid-area:main]">
+            <div className="min-w-0 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
                 <Tooltip>
                     <TooltipTrigger
                         render={
@@ -412,50 +430,16 @@ const AgendaRow = memo(function AgendaRow({
                         }>
                         {title}
                     </TooltipTrigger>
-                    <TooltipContent>{title}</TooltipContent>
-                </Tooltip>
-                {excerpt || reviewRequired || browserSignedOut ? (
-                    <p className="truncate text-xs text-muted-foreground">
-                        {browserSignedOut ? (
-                            <span
-                                data-browser-signed-out="true"
-                                className="font-medium text-state-attention">
-                                {m.queue_browser_signed_out()}
-                                {excerpt || reviewRequired ? ' · ' : ''}
-                            </span>
-                        ) : null}
-                        {reviewRequired ? (
-                            <span
-                                data-publication-review-required="true"
-                                className="font-medium text-state-attention">
-                                {m.editor_target_review_required()}
-                                {excerpt ? ' · ' : ''}
-                            </span>
-                        ) : null}
+                    <TooltipContent>
+                        <span className="block">{title}</span>
                         {excerpt ? (
-                            <Tooltip>
-                                <TooltipTrigger render={<span className="block truncate" />}>
-                                    {excerpt}
-                                </TooltipTrigger>
-                                <TooltipContent>{excerpt}</TooltipContent>
-                            </Tooltip>
+                            <span className="mt-1 block max-w-80 opacity-80">{excerpt}</span>
                         ) : null}
-                    </p>
-                ) : null}
-            </div>
-            <div className="relative z-10 flex min-w-0 items-center gap-2 [grid-area:channels]">
-                <ChannelMarks
-                    channelsById={channelsById}
-                    duePublicationIds={duePublicationIds}
-                    locale={locale}
-                    publications={item.publications}
-                    timeZone={timeZone}
-                    withName={view === 'queue'}
-                    withNameWide={view === 'posts'}
-                />
+                    </TooltipContent>
+                </Tooltip>
             </div>
             {work ? (
-                <div className="relative z-10 flex justify-end [grid-area:work] max-page-sm:ms-3">
+                <div className="relative z-10 flex justify-end [grid-area:work]">
                     <RowWork
                         work={work}
                         actions={actions}
@@ -465,7 +449,49 @@ const AgendaRow = memo(function AgendaRow({
                     />
                 </div>
             ) : null}
-            <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
+            {/*
+             * Audit Q2: the state is a word, in a slot whose right edge is the same on every
+             * row, so a column of states reads straight down the list whether or not a row
+             * carries an action.
+             */}
+            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
+                {browserSignedOut ? (
+                    // The chip carries the fact, the tooltip the next step (ADR-103 §1).
+                    <Tooltip>
+                        <TooltipTrigger
+                            render={
+                                <StatusText
+                                    tone="attention"
+                                    variant="chip"
+                                    className="max-w-40 truncate">
+                                    <span data-browser-signed-out="true">
+                                        {m.queue_browser_signed_out_label()}
+                                    </span>
+                                </StatusText>
+                            }
+                        />
+                        <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
+                    </Tooltip>
+                ) : null}
+                {rowState === null ? null : (
+                    <span data-queue-state-chip="true">
+                        {rowState === 'review_required' ? (
+                            <StatusText tone="attention" variant="chip">
+                                <span data-publication-review-required="true">
+                                    {m.editor_target_review_required()}
+                                </span>
+                            </StatusText>
+                        ) : (
+                            <PublicationStatus
+                                due={rowState === 'due'}
+                                state={rowState === 'due' ? lead.state : rowState}
+                                variant="chip"
+                            />
+                        )}
+                    </span>
+                )}
+            </div>
+            <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
                 <RowMenu
                     actions={actions}
                     error={error}
@@ -520,14 +546,14 @@ function ComposerDraftRow({
             data-queue-row="composer-draft"
             data-publication-selection-active={selected || undefined}
             className={cn(
-                'group/row relative grid min-w-0 items-center gap-x-0 gap-y-1 page-sm:gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-surface-hover',
-                'grid-cols-[auto_minmax(0,1fr)_auto] [grid-template-areas:"check_time_actions""main_main_thumb""channels_channels_work"]',
-                'page-sm:grid-cols-[auto_11.5rem_2.5rem_minmax(0,1fr)_auto_auto_auto] page-sm:[grid-template-areas:"check_time_thumb_main_channels_work_actions"]',
+                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover',
+                'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
+                'page-sm:flex page-sm:items-center page-sm:gap-x-3',
                 selected && 'bg-primary/[0.07]'
             )}>
             <div
                 className={cn(
-                    'relative z-10 [grid-area:check] max-page-sm:me-2.5',
+                    'relative z-10 [grid-area:check]',
                     !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
                 )}>
                 {onToggleComposerDraft ? (
@@ -550,19 +576,37 @@ function ComposerDraftRow({
                     <span className="block w-0" />
                 )}
             </div>
-            <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground [grid-area:time] page-sm:text-sm">
-                {formatProjectDateTime(composerDraft.updatedAt, timeZone, locale)}
-            </span>
-            <div className="[grid-area:thumb] max-page-sm:ms-3">
+            <div className="flex min-w-0 items-center gap-2 [grid-area:meta] page-sm:contents">
+                <span className="min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm">
+                    {formatProjectDateTime(composerDraft.updatedAt, timeZone, locale)}
+                </span>
                 {composerDraft.hasMedia ? (
                     <span
                         aria-hidden="true"
-                        className="relative flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
+                        className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
                         <GalleryIcon className="size-4" />
                     </span>
                 ) : null}
+                <div className="flex min-w-0 items-center gap-2" data-queue-channels>
+                    {channels.map(channel => (
+                        <span key={channel.id} className="flex min-w-0 items-center gap-2">
+                            <ChannelAvatar
+                                channel={channel}
+                                size="sm"
+                                className="shrink-0 rounded-full"
+                            />
+                            <span
+                                className={cn(
+                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
+                                    view === 'posts' && 'hidden page-sm:block'
+                                )}>
+                                {channel.name}
+                            </span>
+                        </span>
+                    ))}
+                </div>
             </div>
-            <div className="min-w-0 [grid-area:main]">
+            <div className="min-w-0 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
                 <Tooltip>
                     <TooltipTrigger
                         render={
@@ -578,32 +622,12 @@ function ComposerDraftRow({
                     </TooltipTrigger>
                     <TooltipContent>{title}</TooltipContent>
                 </Tooltip>
-                {composerDraft.excerpt ? (
-                    <p className="truncate text-xs text-muted-foreground">
-                        {composerDraft.excerpt}
-                    </p>
-                ) : null}
             </div>
-            <div className="relative z-10 flex min-w-0 items-center gap-2 [grid-area:channels]">
-                {channels.map(channel => (
-                    <span key={channel.id} className="flex min-w-0 items-center gap-2">
-                        <ChannelAvatar
-                            channel={channel}
-                            size="sm"
-                            className="shrink-0 rounded-full"
-                        />
-                        <span
-                            className={cn(
-                                'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
-                                view === 'posts' && 'hidden page-sm:block'
-                            )}>
-                            {channel.name}
-                        </span>
-                    </span>
-                ))}
+            <div className="relative z-10 flex min-w-0 items-center gap-1.5 [grid-area:chip]">
+                <PublicationStatus state="draft" variant="chip" />
             </div>
             {!readOnly && actions.onDiscardComposerDraft ? (
-                <div className="relative z-10 flex items-center justify-end [grid-area:actions] max-page-sm:ms-3">
+                <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
                     <DropdownMenu modal={false}>
                         <DropdownMenuTrigger
                             render={
@@ -647,7 +671,7 @@ function RowThumbnail({ publication }: { readonly publication: PublicationSummar
     return (
         <span
             aria-hidden="true"
-            className="relative flex size-10 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
+            className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
             <GalleryIcon className="size-4" />
             {assetId ? (
                 <img
@@ -673,16 +697,19 @@ function ChannelMarks({
     publications,
     timeZone,
     withName,
-    withNameWide = false,
 }: {
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly duePublicationIds: ReadonlySet<string>
     readonly locale: string
     readonly publications: readonly PublicationSummary[]
     readonly timeZone: string
+    /**
+     * ADR-103 §3: the channel is named where the width pays for it. A By-channel row is one
+     * channel and names it; a By-post row carries several, so it shows their marks and the
+     * names stay in each mark's label and tooltip. Naming every channel of a four-channel post
+     * left the title a few characters wide (audit Q2).
+     */
     readonly withName: boolean
-    /** ADR-103 §3: a By-post row names its channels where space permits, so above the narrow layout. */
-    readonly withNameWide?: boolean
 }) {
     const shown = publications.slice(0, 6)
     return (
@@ -741,12 +768,8 @@ function ChannelMarks({
                                                 )}
                                             />
                                         </span>
-                                        {withName || withNameWide ? (
-                                            <span
-                                                className={cn(
-                                                    'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56',
-                                                    !withName && 'hidden page-sm:block'
-                                                )}>
+                                        {withName ? (
+                                            <span className="min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56">
                                                 {publication.channelName}
                                             </span>
                                         ) : null}
@@ -800,17 +823,19 @@ function RowWork({
         )
     const handler = kind === 'publish' ? actions.onPublish : actions.onRetry
     if (!handler) return null
+    const label =
+        kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()
     return (
         <Button
             data-publication-action={kind === 'publish' ? 'record-published' : 'retry'}
-            aria-label={
-                many
-                    ? `${kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()} · ${publication.channelName}`
-                    : undefined
-            }
+            // A row of several channels names the one this acts on (audit Q4): the same verb
+            // on four channels must not pick one silently. A phone shows the mark instead.
+            aria-label={many ? `${label} · ${publication.channelName}` : undefined}
             disabled={pending}
             onClick={() => void handler(publication.id)}
-            size="sm">
+            size="sm"
+            variant="secondary"
+            className="max-page-sm:px-2">
             {many && channel ? (
                 <ChannelAvatar channel={channel} size="xs" className="rounded-full" />
             ) : kind === 'publish' ? (
@@ -818,7 +843,13 @@ function RowWork({
             ) : (
                 <RestartIcon aria-hidden="true" />
             )}
-            {kind === 'publish' ? m.publication_record_published() : m.publication_retry_delivery()}
+            <span>{label}</span>
+            {many ? (
+                <span className="hidden max-w-40 truncate align-middle page-sm:inline-block">
+                    {' · '}
+                    {publication.channelName}
+                </span>
+            ) : null}
         </Button>
     )
 }

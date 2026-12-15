@@ -564,6 +564,7 @@
     "queue_all": "Wszystko",
     "queue_attention": "Potrzebuje uwagi",
     "queue_browser_signed_out": "Przeglądarka projektu została wylogowana. Zaloguj się ponownie, aby opublikować.",
+    "queue_browser_signed_out_label": "Przeglądarka wylogowana",
     "queue_drafts": "Szkice",
     "queue_scheduled": "Zaplanowane",
     "queue_manual": "Ręcznie",

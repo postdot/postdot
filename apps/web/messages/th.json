@@ -534,6 +534,7 @@
     "queue_all": "ทั้งหมด",
     "queue_attention": "ต้องตรวจสอบ",
     "queue_browser_signed_out": "เบราว์เซอร์ของโปรเจกต์ออกจากระบบแล้ว ลงชื่อเข้าใช้อีกครั้งเพื่อเผยแพร่",
+    "queue_browser_signed_out_label": "เบราว์เซอร์ออกจากระบบ",
     "queue_drafts": "ฉบับร่าง",
     "queue_scheduled": "ตั้งเวลาแล้ว",
     "queue_manual": "ด้วยตัวเอง",

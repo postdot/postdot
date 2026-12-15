@@ -534,6 +534,7 @@
     "queue_all": "Alles",
     "queue_attention": "Aandacht nodig",
     "queue_browser_signed_out": "Projectbrowser uitgelogd. Log opnieuw in om te publiceren.",
+    "queue_browser_signed_out_label": "Browser uitgelogd",
     "queue_drafts": "Concepten",
     "queue_scheduled": "Gepland",
     "queue_manual": "Handmatig",

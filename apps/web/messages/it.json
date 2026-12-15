@@ -534,6 +534,7 @@
     "queue_all": "Tutte",
     "queue_attention": "Richiedono attenzione",
     "queue_browser_signed_out": "Browser del progetto disconnesso. Accedi di nuovo per pubblicare.",
+    "queue_browser_signed_out_label": "Browser disconnesso",
     "queue_drafts": "Bozze",
     "queue_scheduled": "Programmate",
     "queue_manual": "Manuali",

@@ -534,6 +534,7 @@
     "queue_all": "すべて",
     "queue_attention": "要確認",
     "queue_browser_signed_out": "プロジェクトのブラウザーがサインアウトしました。公開するにはもう一度サインインしてください。",
+    "queue_browser_signed_out_label": "ブラウザーがサインアウト",
     "queue_drafts": "下書き",
     "queue_scheduled": "予約済み",
     "queue_manual": "手動",

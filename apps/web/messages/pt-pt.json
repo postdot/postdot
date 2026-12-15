@@ -534,6 +534,7 @@
     "queue_all": "Tudo",
     "queue_attention": "Requer atenção",
     "queue_browser_signed_out": "A sessão do navegador do projeto terminou. Inicie sessão novamente para publicar.",
+    "queue_browser_signed_out_label": "Sessão do navegador terminada",
     "queue_drafts": "Rascunhos",
     "queue_scheduled": "Agendadas",
     "queue_manual": "Manuais",
