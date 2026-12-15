@@ -36,6 +36,7 @@ import { ResourceAvatar } from '@/components/identity-visuals'
 import { ProjectCreationDialog } from '@/components/project-creation-dialog'
 import { ResourceCreationDialog } from '@/components/resource-creation-dialog'
 import type { Project, ProjectCategory, WorkspaceListItem } from '@/lib/api'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -46,10 +47,13 @@ interface ContextSelectorItem {
     readonly id: string
     readonly kind: 'resource' | 'none'
     readonly label: string
+    /** The plain mark the header's breadcrumb shows instead of the list's coloured one. */
+    readonly quietIcon?: ReactNode
 }
 
 interface ContextSelectorProps {
     readonly ariaLabel: string
+    readonly className?: string
     readonly createLabel?: string
     readonly emptyLabel: string
     readonly footerAction?: (close: () => void) => ReactNode
@@ -59,13 +63,18 @@ interface ContextSelectorProps {
     readonly placeholder: string
     readonly searchPlaceholder: string
     readonly value: string | null
-    readonly compact?: 'workspace' | 'project'
-    /** Phone width: the compact chip keeps its tile only (see the workspace chip below). */
-    readonly hideCompactMobileLabel?: boolean
+    /**
+     * `breadcrumb` is the header's scope control: a quiet parent segment and an emphasized
+     * child segment inside one surface, so the two do not read as twins (audit S2).
+     * `panel` is the full-width trigger the phone drawer uses.
+     */
+    readonly layout?: 'breadcrumb' | 'panel'
+    readonly segment?: 'workspace' | 'project'
 }
 
 function ContextSelector({
     ariaLabel,
+    className,
     createLabel,
     emptyLabel,
     footerAction,
@@ -75,8 +84,8 @@ function ContextSelector({
     placeholder,
     searchPlaceholder,
     value,
-    compact,
-    hideCompactMobileLabel = false,
+    layout = 'panel',
+    segment,
 }: ContextSelectorProps) {
     const [open, setOpen] = useState(false)
     const { isMobile } = useSidebar()
@@ -84,6 +93,44 @@ function ContextSelector({
         (value === null
             ? items.find(item => item.kind === 'none')
             : items.find(item => item.id === value)) ?? null
+    const breadcrumb = layout === 'breadcrumb'
+    const trigger = (
+        <ComboboxTrigger
+            aria-label={ariaLabel}
+            aria-description={segment ? (selectedItem?.label ?? placeholder) : undefined}
+            data-context-selector="true"
+            data-context-kind={segment}
+            className={cn(
+                segment !== undefined && 'min-w-0',
+                // A scope segment takes its share of the bar and truncates only when the
+                // bar is full (audit S1); the parent stays quiet and the subject is
+                // emphasized, so the two never read as twins (ADR-103 §4, audit S2).
+                breadcrumb &&
+                    segment === 'workspace' &&
+                    'h-8 max-w-[45%] shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-xs text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground [&>svg:last-child]:hidden [&_[data-resource-avatar]]:size-5 [&_[data-resource-avatar]]:text-[9px]',
+                breadcrumb &&
+                    segment === 'project' &&
+                    'h-8 flex-1 gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-foreground shadow-none hover:bg-surface-control',
+                !breadcrumb && 'w-full',
+                className
+            )}>
+            <ComboboxValue placeholder={placeholder}>
+                {(item: ContextSelectorItem | null) =>
+                    item ? (
+                        <ContextOptionContent
+                            option={item}
+                            hideDescription={breadcrumb}
+                            quiet={breadcrumb}
+                        />
+                    ) : (
+                        <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">
+                            {placeholder}
+                        </span>
+                    )
+                }
+            </ComboboxValue>
+        </ComboboxTrigger>
+    )
 
     return (
         <Combobox
@@ -101,52 +148,14 @@ function ContextSelector({
             open={open}
             value={selectedItem}>
             <ComboboxLabel className="sr-only">{ariaLabel}</ComboboxLabel>
-            <Tooltip disabled={isMobile}>
-                <TooltipTrigger
-                    render={
-                        <ComboboxTrigger
-                            aria-label={ariaLabel}
-                            aria-description={
-                                compact ? (selectedItem?.label ?? placeholder) : undefined
-                            }
-                            data-context-selector="true"
-                            data-context-kind={compact}
-                            className={cn(
-                                compact &&
-                                    'h-8 w-auto min-w-0 max-w-64 gap-1.5 overflow-hidden bg-surface-control p-0 pr-2 shadow-control hover:bg-surface-control-hover [&_[data-context-empty-icon]]:!h-full [&_[data-context-empty-icon]]:!w-8 [&_[data-context-empty-icon]]:!rounded-none [&_[data-resource-avatar]]:!h-full [&_[data-resource-avatar]]:!w-8 [&_[data-resource-avatar]]:!rounded-none',
-                                compact === 'workspace' &&
-                                    // Wider where the header has room: a long workspace
-                                    // name should truncate only when space runs out.
-                                    'max-w-52 lg:max-w-72 max-sm:max-w-36 max-sm:flex-none max-sm:[&>svg]:hidden',
-                                compact === 'project' &&
-                                    // At phone width the name keeps the chip: the tile
-                                    // gives its width up, as the workspace label does.
-                                    'max-sm:max-w-40 max-sm:flex-1 max-sm:[&>svg]:hidden max-sm:[&_[data-resource-avatar]]:hidden'
-                            )}
-                        />
-                    }>
-                    <ComboboxValue placeholder={placeholder}>
-                        {(item: ContextSelectorItem | null) =>
-                            item ? (
-                                <ContextOptionContent
-                                    option={item}
-                                    hideDescription={compact !== undefined}
-                                    hideMobileLabel={
-                                        compact !== undefined && hideCompactMobileLabel
-                                    }
-                                />
-                            ) : (
-                                <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">
-                                    {placeholder}
-                                </span>
-                            )
-                        }
-                    </ComboboxValue>
-                </TooltipTrigger>
-                {compact ? (
+            {breadcrumb ? (
+                trigger
+            ) : (
+                <Tooltip disabled={isMobile}>
+                    <TooltipTrigger render={trigger} />
                     <TooltipContent>{selectedItem?.label ?? placeholder}</TooltipContent>
-                ) : null}
-            </Tooltip>
+                </Tooltip>
+            )}
 
             <ComboboxPortal>
                 <ComboboxPositioner align="start" sideOffset={4}>
@@ -204,17 +213,19 @@ function ContextSelector({
 function ContextOptionContent({
     option,
     hideDescription = false,
-    hideMobileLabel = false,
+    quiet = false,
 }: {
     readonly option: ContextSelectorItem
     readonly hideDescription?: boolean
-    readonly hideMobileLabel?: boolean
+    readonly quiet?: boolean
 }) {
     return (
         <>
-            {option.icon}
-            <span className={cn('min-w-0 flex-1 text-left', hideMobileLabel && 'max-sm:hidden')}>
-                <span className="block truncate font-medium">{option.label}</span>
+            {quiet ? (option.quietIcon ?? option.icon) : option.icon}
+            <span className="min-w-0 flex-1 text-left">
+                <span className={cn('block truncate', !quiet && 'font-medium')}>
+                    {option.label}
+                </span>
                 {option.description && !hideDescription ? (
                     <span className="block truncate text-xs text-muted-foreground">
                         {option.description}
@@ -303,6 +314,15 @@ export function DashboardProjectContext({
         id: workspace.id,
         kind: 'resource',
         label: workspace.name,
+        quietIcon: (
+            <ResourceAvatar
+                imageUrl={workspace.imageUrl}
+                kind="workspace"
+                name={workspace.name}
+                seed={workspace.id}
+                tone="quiet"
+            />
+        ),
     }))
     const projectOptions = workspaceProjects.map<ContextSelectorItem>(project => ({
         description: categories.find(category => category.id === project.primaryCategoryId)?.name,
@@ -317,6 +337,15 @@ export function DashboardProjectContext({
         id: project.id,
         kind: 'resource',
         label: project.name,
+        quietIcon: (
+            <ResourceAvatar
+                imageUrl={project.imageUrl}
+                kind="project"
+                name={project.name}
+                seed={project.id}
+                tone="quiet"
+            />
+        ),
     }))
     const noProjectOption: ContextSelectorItem = {
         icon: <EmptyContextIcon />,
@@ -361,83 +390,99 @@ export function DashboardProjectContext({
     }, [selectedWorkspaceId])
 
     return (
-        <div className="flex min-w-0 items-center gap-1.5" data-header-context="true">
-            {workspaces.length > 0 ? (
+        <div className="flex min-w-0 flex-1 items-center gap-1.5" data-header-context="true">
+            {/* One scope control: the workspace is the parent and the project is the
+                subject, so the bar reads Workspace / Project instead of two peer chips
+                that truncate beside empty space (audit S1, S2). */}
+            <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-md px-1">
+                {workspaces.length > 0 ? (
+                    <>
+                        <ContextSelector
+                            ariaLabel={m.nav_select_workspace()}
+                            className="hidden sm:flex"
+                            createLabel={m.nav_create_workspace()}
+                            emptyLabel={m.nav_no_matching_workspaces()}
+                            footerAction={close =>
+                                canManageSelectedWorkspace ? (
+                                    <Link
+                                        onClick={close}
+                                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                                        search={{
+                                            projectId: selectedProjectId ?? 'none',
+                                            workspaceId: selectedWorkspaceId ?? undefined,
+                                        }}
+                                        to="/dashboard/settings/workspace/people">
+                                        <UsersGroupTwoRoundedIcon
+                                            aria-hidden="true"
+                                            className="size-4 shrink-0"
+                                        />
+                                        {m.nav_workspace_administration()}
+                                    </Link>
+                                ) : null
+                            }
+                            items={workspaceOptions}
+                            layout="breadcrumb"
+                            onCreate={
+                                canCreateWorkspace ? () => setCreateWorkspaceOpen(true) : undefined
+                            }
+                            onValueChange={value => {
+                                if (value !== null) onWorkspaceChange(value)
+                            }}
+                            placeholder={m.nav_select_workspace()}
+                            searchPlaceholder={m.nav_search_workspace()}
+                            segment="workspace"
+                            value={selectedWorkspaceId}
+                        />
+                        <span
+                            aria-hidden="true"
+                            className="hidden shrink-0 px-0.5 text-sm text-muted-foreground/60 sm:inline">
+                            /
+                        </span>
+                    </>
+                ) : null}
+
+                <ResourceCreationDialog
+                    id="new-workspace"
+                    label={m.nav_new_workspace()}
+                    maxLength={80}
+                    onOpenChange={handleCreateWorkspaceDialogChange}
+                    onSubmit={onCreateWorkspace}
+                    onValueChange={onWorkspaceNameChange}
+                    open={createWorkspaceOpen}
+                    pending={pending}
+                    placeholder={m.nav_workspace_name()}
+                    submitLabel={m.nav_add_workspace()}
+                    title={m.nav_create_workspace()}
+                    value={workspaceName}
+                />
+
                 <ContextSelector
-                    ariaLabel={m.nav_select_workspace()}
-                    compact="workspace"
-                    hideCompactMobileLabel={selectedProject !== null}
-                    createLabel={m.nav_create_workspace()}
-                    emptyLabel={m.nav_no_matching_workspaces()}
+                    ariaLabel={m.nav_select_project()}
+                    createLabel={m.nav_create_project()}
+                    emptyLabel={m.nav_no_matching_projects()}
                     footerAction={close =>
-                        canManageSelectedWorkspace ? (
+                        selectedProject === null ? null : (
                             <Link
                                 onClick={close}
                                 className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-                                search={{
-                                    projectId: selectedProjectId ?? 'none',
-                                    workspaceId: selectedWorkspaceId ?? undefined,
-                                }}
-                                to="/dashboard/settings/workspace/people">
-                                <UsersGroupTwoRoundedIcon
-                                    aria-hidden="true"
-                                    className="size-4 shrink-0"
-                                />
-                                {m.nav_workspace_administration()}
+                                params={{ projectId: selectedProject.id }}
+                                search={{}}
+                                to="/dashboard/projects/$projectId/settings">
+                                <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
+                                {m.nav_project_configuration()}
                             </Link>
-                        ) : null
+                        )
                     }
-                    items={workspaceOptions}
-                    onCreate={canCreateWorkspace ? () => setCreateWorkspaceOpen(true) : undefined}
-                    onValueChange={value => {
-                        if (value !== null) onWorkspaceChange(value)
-                    }}
-                    placeholder={m.nav_select_workspace()}
-                    searchPlaceholder={m.nav_search_workspace()}
-                    value={selectedWorkspaceId}
+                    items={[noProjectOption, ...projectOptions]}
+                    layout="breadcrumb"
+                    onCreate={() => setCreateProjectOpen(true)}
+                    onValueChange={value => handleProjectChange(value)}
+                    placeholder={noProject}
+                    searchPlaceholder={m.nav_search_project()}
+                    segment="project"
+                    value={selectedProjectId}
                 />
-            ) : null}
-
-            <ResourceCreationDialog
-                id="new-workspace"
-                label={m.nav_new_workspace()}
-                maxLength={80}
-                onOpenChange={handleCreateWorkspaceDialogChange}
-                onSubmit={onCreateWorkspace}
-                onValueChange={onWorkspaceNameChange}
-                open={createWorkspaceOpen}
-                pending={pending}
-                placeholder={m.nav_workspace_name()}
-                submitLabel={m.nav_add_workspace()}
-                title={m.nav_create_workspace()}
-                value={workspaceName}
-            />
-
-            <ContextSelector
-                ariaLabel={m.nav_select_project()}
-                compact="project"
-                createLabel={m.nav_create_project()}
-                emptyLabel={m.nav_no_matching_projects()}
-                footerAction={close =>
-                    selectedProject === null ? null : (
-                        <Link
-                            onClick={close}
-                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-                            params={{ projectId: selectedProject.id }}
-                            search={{}}
-                            to="/dashboard/projects/$projectId/settings">
-                            <SettingsIcon aria-hidden="true" className="size-4 shrink-0" />
-                            {m.nav_project_configuration()}
-                        </Link>
-                    )
-                }
-                items={[noProjectOption, ...projectOptions]}
-                onCreate={() => setCreateProjectOpen(true)}
-                onValueChange={value => handleProjectChange(value)}
-                placeholder={noProject}
-                searchPlaceholder={m.nav_search_project()}
-                value={selectedProjectId}
-            />
+            </div>
 
             <ProjectCreationDialog
                 id="new-project"
@@ -515,4 +560,87 @@ function workspaceRoleLabel(role: WorkspaceListItem['role']) {
     if (role === 'owner') return m.nav_workspace_role_owner()
     if (role === 'admin') return m.nav_workspace_role_admin()
     return m.nav_workspace_role_member()
+}
+
+/**
+ * The workspace switcher at full width, for the phone drawer, where the header keeps only
+ * the project it is working in (audit S16). Same destination list and footer as the
+ * header's parent segment, so no capability depends on the viewport.
+ */
+export function DashboardWorkspaceSelector({ className }: { readonly className?: string }) {
+    useLanguage()
+    const global = useDashboardGlobal()
+    const [createOpen, setCreateOpen] = useState(false)
+    const selectedWorkspace =
+        global.workspaces.find(workspace => workspace.id === global.selectedWorkspaceId) ?? null
+    const canManage = selectedWorkspace?.role === 'owner' || selectedWorkspace?.role === 'admin'
+    const options = global.workspaces.map<ContextSelectorItem>(workspace => ({
+        description: workspaceRoleLabel(workspace.role),
+        icon: (
+            <ResourceAvatar
+                imageUrl={workspace.imageUrl}
+                kind="workspace"
+                name={workspace.name}
+                seed={workspace.id}
+            />
+        ),
+        id: workspace.id,
+        kind: 'resource',
+        label: workspace.name,
+    }))
+
+    return (
+        <div className={cn('min-w-0 space-y-1.5', className)} data-drawer-workspace="true">
+            <p className="px-2 text-xs font-medium text-muted-foreground">{m.nav_workspace()}</p>
+            <ContextSelector
+                ariaLabel={m.nav_select_workspace()}
+                createLabel={m.nav_create_workspace()}
+                emptyLabel={m.nav_no_matching_workspaces()}
+                footerAction={close =>
+                    canManage ? (
+                        <Link
+                            onClick={close}
+                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                            search={{
+                                projectId: 'none',
+                                workspaceId: global.selectedWorkspaceId ?? undefined,
+                            }}
+                            to="/dashboard/settings/workspace/people">
+                            <UsersGroupTwoRoundedIcon
+                                aria-hidden="true"
+                                className="size-4 shrink-0"
+                            />
+                            {m.nav_workspace_administration()}
+                        </Link>
+                    ) : null
+                }
+                items={options}
+                onCreate={global.canCreateWorkspace ? () => setCreateOpen(true) : undefined}
+                onValueChange={value => {
+                    if (value !== null) global.onWorkspaceChange(value)
+                }}
+                placeholder={m.nav_select_workspace()}
+                searchPlaceholder={m.nav_search_workspace()}
+                segment="workspace"
+                value={global.selectedWorkspaceId}
+            />
+            <ResourceCreationDialog
+                id="drawer-new-workspace"
+                label={m.nav_new_workspace()}
+                maxLength={80}
+                onOpenChange={open => {
+                    setCreateOpen(open)
+                    if (!open) global.onWorkspaceNameChange('')
+                }}
+                onSubmit={global.onCreateWorkspace}
+                onValueChange={global.onWorkspaceNameChange}
+                open={createOpen}
+                pending={global.pending}
+                placeholder={m.nav_workspace_name()}
+                submitLabel={m.nav_add_workspace()}
+                title={m.nav_create_workspace()}
+                value={global.workspaceName}
+            />
+        </div>
+    )
 }
