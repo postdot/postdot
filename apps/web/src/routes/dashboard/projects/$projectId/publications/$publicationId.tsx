@@ -90,6 +90,7 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             <EmptyState
                 illustration="result"
+                titleLevel={1}
                 title={
                     inTrash
                         ? m.post_trash_notice_title()

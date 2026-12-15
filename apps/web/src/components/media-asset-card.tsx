@@ -27,6 +27,11 @@ import { formatMediaDeletionDeadline } from '@/lib/media-retention'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
+// A card opens its preview on click, but its own controls must keep their click:
+// the shared checkbox is a focusable element of its own, not a native input.
+const cardControlSelector =
+    'button, [data-slot="checkbox"], input, label, textarea, a, select, [data-media-asset-action]'
+
 interface MediaAssetCardProps {
     readonly asset: MediaReference
     readonly interactionDisabled: boolean
@@ -112,9 +117,7 @@ export function MediaAssetCard({
                 if (interactionDisabled || asset.asset.state !== 'ready') return
                 if (
                     event.target instanceof Element &&
-                    event.target.closest(
-                        'button, input, label, textarea, a, select, [data-media-asset-action]'
-                    ) !== null
+                    event.target.closest(cardControlSelector) !== null
                 ) {
                     return
                 }

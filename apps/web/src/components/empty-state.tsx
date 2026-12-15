@@ -7,7 +7,7 @@ import {
     EmptyTitle,
 } from '@postdot/ui/components/empty'
 import { cn } from '@postdot/ui/lib/utils'
-import type { ComponentProps, ReactNode } from 'react'
+import { createElement, type ComponentProps, type ReactNode } from 'react'
 
 import accessDark from '@/assets/empty-states/access-dark.svg'
 import accessLight from '@/assets/empty-states/access-light.svg'
@@ -39,6 +39,7 @@ const emptyIllustrations = {
 
 export type EmptyStateIllustration = keyof typeof emptyIllustrations
 export type EmptyStateLayout = 'default' | 'compact'
+export type EmptyStateTitleLevel = 1 | 2 | 3
 
 export interface EmptyStateProps extends Omit<ComponentProps<typeof Empty>, 'title'> {
     readonly action?: ReactNode
@@ -48,6 +49,12 @@ export interface EmptyStateProps extends Omit<ComponentProps<typeof Empty>, 'tit
     readonly illustrationClassName?: string
     readonly layout?: EmptyStateLayout
     readonly title: ReactNode
+    /**
+     * The title is plain text by default, because most empty states sit inside a
+     * section that already has its heading. A state that replaces a whole page
+     * owns that page's heading and asks for a level here (audit S12).
+     */
+    readonly titleLevel?: EmptyStateTitleLevel
 }
 
 export function EmptyState({
@@ -59,6 +66,7 @@ export function EmptyState({
     illustrationClassName,
     layout = 'default',
     title,
+    titleLevel,
     ...props
 }: EmptyStateProps) {
     // One empty state, two contexts (ADR-103 §2, audit S12). A page whose
@@ -100,7 +108,11 @@ export function EmptyState({
                 </EmptyMedia>
             ) : null}
             <EmptyHeader className={cn(compact ? 'items-start gap-0.5' : 'gap-1.5')}>
-                <EmptyTitle className={cn(compact ? 'text-sm' : 'text-base')}>{title}</EmptyTitle>
+                <EmptyTitleElement
+                    className={cn(compact ? 'text-sm' : 'text-base')}
+                    level={titleLevel}>
+                    {title}
+                </EmptyTitleElement>
                 {hasDescription ? (
                     <EmptyDescription className={cn(compact ? 'text-left text-xs/5' : 'max-w-sm')}>
                         {description}
@@ -114,6 +126,26 @@ export function EmptyState({
                 </EmptyContent>
             ) : null}
         </Empty>
+    )
+}
+
+function EmptyTitleElement({
+    children,
+    className,
+    level,
+}: {
+    readonly children: ReactNode
+    readonly className?: string
+    readonly level?: EmptyStateTitleLevel
+}) {
+    if (level === undefined) return <EmptyTitle className={className}>{children}</EmptyTitle>
+    return createElement(
+        `h${level}`,
+        {
+            className: cn('font-heading text-sm font-medium', className),
+            'data-slot': 'empty-title',
+        },
+        children
     )
 }
 
