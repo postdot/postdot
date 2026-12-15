@@ -9,6 +9,12 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createLocalMediaStore } from '@postdot/media'
 
 import { createApp } from '../../app'
+import {
+    animatedPngWithText,
+    jpegHasExifSegment,
+    jpegWithGps,
+    pngWithoutEndChunk,
+} from '../../image-metadata-fixture'
 import { createPublisherRuntime } from '../publishers/runtime'
 
 const baseURL = 'http://localhost:3000'
@@ -135,6 +141,91 @@ describe('personal account HTTP boundary', () => {
                     }
                 ).user.image
             ).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+            await rm(directory, { recursive: true, force: true })
+        }
+    })
+
+    it('removes location metadata before an avatar is persisted', async () => {
+        const directory = await mkdtemp(join(tmpdir(), 'postdot-account-avatar-'))
+        const database = (await openTestDatabase()).database
+        const storage = createLocalMediaStore({
+            storeId: 'account-metadata-test',
+            rootDirectory: directory,
+            maxObjectBytes: 6 * 1024 * 1024,
+        })
+        const app = createApp({
+            database,
+            auth: createAuth(database, {
+                baseURL,
+                secret: 'account-test-secret-with-at-least-32-characters',
+            }),
+            publisher: createPublisherRuntime(database, {
+                apiOrigin: baseURL,
+                webOrigin: baseURL,
+                publisherEncryptionKey: new Uint8Array(32).fill(5),
+                publisherEncryptionKeyId: 'test',
+            }),
+            avatars: createUserAvatarStore(database, storage),
+        })
+        const upload = (cookie: string, bytes: Uint8Array) =>
+            app.handle(
+                new Request(`${baseURL}/api/account/avatar`, {
+                    method: 'POST',
+                    headers: {
+                        cookie,
+                        origin: baseURL,
+                        'content-type': 'application/octet-stream',
+                    },
+                    body: new Uint8Array(bytes),
+                })
+            )
+        const read = (cookie: string, path: string) =>
+            app.handle(new Request(`${baseURL}${path}`, { headers: { cookie } }))
+        try {
+            const signUp = await app.handle(
+                new Request(`${baseURL}/api/auth/sign-up/email`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', origin: baseURL },
+                    body: JSON.stringify({
+                        name: 'Avatar Operator',
+                        email: 'avatar@postdot.local',
+                        password: 'avatar-owner-password',
+                    }),
+                })
+            )
+            expect(signUp.status).toBe(200)
+            const cookie = signUp.headers.get('set-cookie')!.split(';')[0]!
+
+            const photo = await jpegWithGps(1)
+            const uploaded = await upload(cookie, photo)
+            expect(uploaded.status).toBe(200)
+            const { image: photoUrl } = (await uploaded.json()) as { image: string }
+            const delivered = await read(cookie, photoUrl)
+            expect(delivered.headers.get('content-type')).toBe('image/jpeg')
+            const stored = new Uint8Array(await delivered.arrayBuffer())
+            expect(jpegHasExifSegment(stored)).toBe(false)
+            expect(stored.byteLength).toBeLessThan(photo.byteLength)
+
+            // Truncated bytes carry no metadata signature, so the stripper
+            // passes them through and the upload still succeeds.
+            const truncated = pngWithoutEndChunk(4, 2)
+            const bailed = await upload(cookie, truncated)
+            expect(bailed.status).toBe(200)
+            const { image: bailedUrl } = (await bailed.json()) as { image: string }
+            expect(new Uint8Array(await (await read(cookie, bailedUrl)).arrayBuffer())).toEqual(
+                truncated
+            )
+
+            // An animated image is skipped rather than re-encoded.
+            expect((await upload(cookie, animatedPngWithText(4, 2))).status).toBe(400)
+
+            // Metadata that survives a failed strip is refused, never stored.
+            const corrupt = photo.subarray(0, Math.floor(photo.byteLength * 0.6))
+            const refused = await upload(cookie, corrupt)
+            expect(refused.status).toBe(400)
+            expect(await refused.json()).toMatchObject({ error: { code: 'avatar_metadata' } })
         } finally {
             await closeTestDatabase(database)
             await rm(directory, { recursive: true, force: true })

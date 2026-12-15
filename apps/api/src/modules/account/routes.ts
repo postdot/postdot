@@ -4,6 +4,7 @@ import { Elysia } from 'elysia'
 import { Type } from 'typebox'
 
 import { readBoundedRequestBytes } from '../../request-body'
+import { stripAvatarMetadata } from './avatar-metadata'
 
 export function createAccountRoutes(
     auth: PostdotAuth,
@@ -49,6 +50,8 @@ export function createAccountRoutes(
                 detail: {
                     tags: ['Account'],
                     summary: 'Replace the signed-in user avatar',
+                    description:
+                        'Stores the image without its location, camera or software metadata. An image whose metadata cannot be removed is refused.',
                     security: [{ sessionCookie: [] }],
                     requestBody: {
                         required: true,
@@ -60,7 +63,7 @@ export function createAccountRoutes(
                     },
                     responses: {
                         '200': { description: 'Updated personal image URL' },
-                        '400': { description: 'Unsupported image' },
+                        '400': { description: 'Unsupported image or unremovable image metadata' },
                         '401': { description: 'Person session required' },
                         '403': { description: 'Untrusted mutation origin' },
                         '413': { description: 'Image exceeds 5 MB' },
@@ -83,8 +86,17 @@ export function createAccountRoutes(
                         error: { code: 'avatar_format', message: 'An image is required' },
                     })
                 }
+                const bytes = await stripAvatarMetadata(result.bytes)
+                if (bytes === null) {
+                    return status(400, {
+                        error: {
+                            code: 'avatar_metadata',
+                            message: 'Image location data could not be removed',
+                        },
+                    })
+                }
                 try {
-                    const image = await avatars.replace(accountSession.user.id, result.bytes)
+                    const image = await avatars.replace(accountSession.user.id, bytes)
                     return { image }
                 } catch (error) {
                     if (error instanceof AvatarValidationError) {
