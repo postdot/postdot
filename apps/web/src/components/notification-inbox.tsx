@@ -10,7 +10,7 @@ import {
     PopoverTrigger,
 } from '@postdot/ui/components/popover'
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
-import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
+import { Skeleton } from '@postdot/ui/components/skeleton'
 import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -781,8 +781,11 @@ function NotificationItem({
 }
 
 function NotificationLoadingState() {
+    // The read is announced by this container's own label, so the panel keeps one
+    // status element a person or a locator can name; a second, hidden live region
+    // would only repeat it. The rows inside are the shared skeleton.
     return (
-        <SkeletonRegion className="grid gap-2" label={m.notifications_loading()}>
+        <div aria-label={m.notifications_loading()} className="grid gap-2" role="status">
             {[0, 1, 2].map(item => (
                 <div className="rounded-md bg-muted px-3.5 py-3" key={item}>
                     <div className="flex gap-3">
@@ -798,7 +801,7 @@ function NotificationLoadingState() {
                     </div>
                 </div>
             ))}
-        </SkeletonRegion>
+        </div>
     )
 }
 
@@ -815,13 +818,14 @@ function NotificationPreferencesPanel({
 }) {
     if (loading && preferences === null) {
         return (
-            <SkeletonRegion
+            <div
+                aria-label={m.notifications_loading_preferences()}
                 className="grid gap-2 px-3 pb-3"
-                label={m.notifications_loading_preferences()}>
+                role="status">
                 {[0, 1, 2].map(item => (
                     <Skeleton className="h-[4.75rem] rounded-md" key={item} />
                 ))}
-            </SkeletonRegion>
+            </div>
         )
     }
 
