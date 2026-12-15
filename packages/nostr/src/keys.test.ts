@@ -107,6 +107,17 @@ describe('Nostr secret redaction', () => {
         expect(redactNostrSecrets(`key ${nsec}`)).toBe(`key ${NOSTR_REDACTED}`)
     })
 
+    it('removes a hex key a relay echoed back in upper case', () => {
+        // Hex is not case-sensitive, so a relay that upper-cases the key in its
+        // rejection message must still not get it into a log line.
+        const message = `Relay answered invalid: ${PRIVATE_KEY_HEX.toUpperCase()}`
+
+        const redacted = redactNostrSecrets(message, [PRIVATE_KEY_HEX])
+
+        expect(redacted).not.toContain(PRIVATE_KEY_HEX.toUpperCase())
+        expect(redacted).toBe(`Relay answered invalid: ${NOSTR_REDACTED}`)
+    })
+
     it('leaves an event id and a public key readable', () => {
         const message = `Event ${'b'.repeat(64)} signed by ${'c'.repeat(64)} was accepted`
         expect(redactNostrSecrets(message, [PRIVATE_KEY_HEX])).toBe(message)

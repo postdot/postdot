@@ -106,11 +106,17 @@ export function isNostrNpub(value: string): boolean {
     return BECH32_PUBLIC_KEY_PATTERN.test(value)
 }
 
+/** A key is matched as literal text, so its own characters are not a pattern. */
+function escapePattern(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+}
+
 /**
  * Remove every private key from a message before it reaches a log line, an
  * error response or a stored outcome. Both the value the caller supplied and
  * its normalized hex form are scrubbed, and any `nsec1…` run is removed even
- * when the caller forgot to pass it.
+ * when the caller forgot to pass it. Hex is not case-sensitive, so a relay that
+ * echoes the key back in upper case is scrubbed too.
  */
 export function redactNostrSecrets(
     message: string,
@@ -119,7 +125,7 @@ export function redactNostrSecrets(
     let redacted = message.replace(BECH32_SECRET_PATTERN, NOSTR_REDACTED)
     for (const secret of secrets) {
         if (typeof secret !== 'string' || secret.length < 16) continue
-        redacted = redacted.split(secret).join(NOSTR_REDACTED)
+        redacted = redacted.replace(new RegExp(escapePattern(secret), 'giu'), NOSTR_REDACTED)
     }
     return redacted
 }

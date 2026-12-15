@@ -53,11 +53,16 @@ function startRelay(): string {
     return `ws://127.0.0.1:${server.port}`
 }
 
+/**
+ * The relays below listen on loopback, so the route plays the part of an
+ * installation that opted into private destinations. The policy itself is
+ * covered by the test that omits the opt-in.
+ */
 function nostrPublisherOptions(): NostrPublisherOptions {
-    return { timeoutMs: 2_000, profileLookupTimeoutMs: 200 }
+    return { timeoutMs: 2_000, profileLookupTimeoutMs: 200, allowPrivateDestinations: true }
 }
 
-async function createFixture() {
+async function createFixture(options: NostrPublisherOptions = nostrPublisherOptions()) {
     const database = (await openTestDatabase()).database
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
@@ -73,7 +78,7 @@ async function createFixture() {
         publisher,
         manualStore: { now: () => now },
         notifications,
-        nostrPublisherOptions: nostrPublisherOptions(),
+        nostrPublisherOptions: options,
     })
     return { app, database, publisher }
 }
@@ -233,6 +238,32 @@ describe('Nostr publisher connection routes', () => {
             expect(await response.json()).toMatchObject({
                 error: { code: 'provider_unavailable' },
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a loopback relay when the installation allows no private destinations', async () => {
+        const relay = startRelay()
+        const { app, database } = await createFixture({
+            timeoutMs: 2_000,
+            profileLookupTimeoutMs: 200,
+        })
+
+        try {
+            const cookie = await signUp(app, 'nostr-loopback@postdot.local')
+            const { projectId, channelId } = await createNostrChannel(app, cookie)
+            const response = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/nostr/connect`,
+                cookie,
+                { method: 'POST', body: connectBody([relay]) }
+            )
+
+            // A relay socket is not an HTTP request, so the default installation
+            // opens no loopback connection at all instead of trusting the name.
+            expect(response.status).toBe(400)
+            expect(await response.json()).toMatchObject({ error: { code: 'invalid_relays' } })
         } finally {
             await closeTestDatabase(database)
         }

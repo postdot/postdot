@@ -1,3 +1,5 @@
+import type { NostrPublisherOptions } from '@postdot/nostr'
+
 import type { PublisherRuntime } from '../modules/publishers/runtime'
 export interface ProviderWorkerContext {
     readonly publisher: PublisherRuntime
@@ -9,6 +11,8 @@ export interface ProviderWorkerContext {
     readonly mediumFetcher?: ProviderFetcher
     readonly threadsFetcher?: ProviderFetcher
     readonly pixelfedFetcher?: ProviderFetcher
+    /** Relays are sockets: the installation's destination policy travels with them. */
+    readonly nostrPublisherOptions?: NostrPublisherOptions
 }
 
 type ProviderFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>

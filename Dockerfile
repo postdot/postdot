@@ -79,9 +79,14 @@ WORKDIR /app
 
 COPY --from=manifests /app ./
 RUN HUSKY=0 bun install --frozen-lockfile --filter @postdot/web
+# Only what `i18n:compile` reads: the message catalogs, the inlang project
+# settings and the two scripts. Copying all of apps/web here would make every
+# React or CSS edit invalidate the layer and pay for the Paraglide compile
+# again, for output that cannot depend on them.
+COPY apps/web/messages apps/web/messages
+COPY apps/web/project.inlang apps/web/project.inlang
 COPY scripts/i18n-compile.ts scripts/i18n-compile.ts
 COPY scripts/i18n-split-locales.ts scripts/i18n-split-locales.ts
-COPY apps/web apps/web
 RUN bun run --cwd apps/web i18n:compile
 
 FROM oven/bun:1.4.5 AS build

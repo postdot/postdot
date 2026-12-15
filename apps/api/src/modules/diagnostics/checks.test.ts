@@ -7,6 +7,7 @@ import { createManualStore, type DatabaseHandle } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase, seedTestWorkspace } from '@postdot/db/testing'
 import { mastodonChannelProfile } from '@postdot/mastodon'
 import { createLocalMediaStore, type MediaStore } from '@postdot/media'
+import { nostrChannelProfile } from '@postdot/nostr'
 
 import { createPublisherRuntime } from '../publishers/runtime'
 import { OidcSettingsError } from '../sign-in/oidc-settings'
@@ -113,6 +114,35 @@ describe('createDiagnosticsChecksService', () => {
             if (conn.kind !== 'created') throw new Error('Expected connection to be created')
         }
 
+        // A Nostr connection stores its relay set in one column, and a `ws:`
+        // relay without an explicit port listens on 80, not on 443: the probe
+        // must not test a TLS port a plain socket never opens.
+        const nostrChannel = await manual.createChannel({
+            projectId: project.project.id,
+            subjectId: 'owner',
+            name: 'Nostr',
+            profile: nostrChannelProfile,
+        })
+        if (nostrChannel === null) throw new Error('Expected a Nostr channel')
+        const nostrCredential = await publisher.credentialStore.createPublisherCredential({
+            projectId: project.project.id,
+            connectedByActorId: project.actor.id,
+            providerId: 'nostr',
+            externalAccountId: `npub1${'q'.repeat(58)}`,
+            externalAccountName: 'Postdot test identity',
+            accessToken: '15a3a1d1a8e2c3f4b5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c',
+        })
+        if (nostrCredential.kind !== 'created') throw new Error('Expected a Nostr credential')
+        const nostrConnection = await publisher.publisherStore.createPublisherConnection({
+            projectId: project.project.id,
+            channelId: nostrChannel.id,
+            subjectId: 'owner',
+            kind: 'nostr',
+            credentialId: nostrCredential.credential.id,
+            endpointUrl: 'ws://relay.localhost',
+        })
+        if (nostrConnection.kind !== 'created') throw new Error('Expected a Nostr connection')
+
         const probedTargets: PlatformHostTarget[] = []
         let smtpVerifiedCount = 0
         const oidcCheckedIssuers: string[] = []
@@ -195,7 +225,10 @@ describe('createDiagnosticsChecksService', () => {
             { host: 'api.linkedin.com', port: 443 },
             { host: 'mastodon.example.org', port: 443 },
             { host: 'social.example.net', port: 8443 },
+            { host: 'relay.localhost', port: 80 },
         ])
+        expect(findCheck(result.checks, 'platform:nostr').status).toBe('ok')
+        expect(findCheck(result.checks, 'platform:nostr').summary).toContain('1 Nostr')
 
         // The clock check runs only on PostgreSQL, which the PostgreSQL CI job uses for test databases.
         expect(findCheck(result.checks, 'clock').status).toBe(

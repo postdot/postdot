@@ -13,8 +13,10 @@ export const nostrModule = {
 /**
  * A Nostr relay is a WebSocket, not an HTTP endpoint, so this adapter takes no
  * shared fetcher: the package owns its destination rule and the adapter owns
- * the socket options.
+ * the socket options. The installation's private-destination policy travels
+ * with those options, so a self-hosted relay is reachable exactly when the
+ * operator opted in.
  */
-export const createNostrAdapters = (_context: ProviderWorkerContext) => [
-    createNostrProviderAdapter(),
+export const createNostrAdapters = ({ nostrPublisherOptions }: ProviderWorkerContext) => [
+    createNostrProviderAdapter({ publisherOptions: nostrPublisherOptions }),
 ]
