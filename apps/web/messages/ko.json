@@ -1880,6 +1880,7 @@
     "editor_content_options": "콘텐츠 옵션",
     "editor_channel_customized": "자체 텍스트 사용",
     "channel_reset_to_post_text": "게시물 텍스트로 되돌리기",
+    "editor_channel_unsaved_tip": "아직 저장되지 않음",
     "editor_channel_details": "이 채널에 맞게 수정",
     "editor_channel_details_hint": "이 채널에 전달할 내용을 조정하세요.",
     "editor_activity_details": "활동",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "삭제가 이미 시작되었습니다. 보관함을 열어 진행 상황을 확인하세요.",
     "lifecycle_error_read_only": "이 프로젝트 또는 워크스페이스는 읽기 전용입니다. 보관함을 열어 상태를 확인하세요.",
     "profile_adoption_type_changed": "필드 형식이 변경되었습니다: {field}. 이전 값을 확인하고 아래에 새 값을 입력하세요. 자동 변환은 적용되지 않습니다.",
-    "profile_adoption_path_changed": "이전 경로: {previous}. 현재 경로: {current}.",
+    "profile_adoption_path_changed": "이전 항목: {previous}. 현재: {current}.",
     "profile_adoption_candidate": "조정된 콘텐츠",
     "destination_changed": "연결된 계정이 변경되었습니다. 사용할 계정을 확인할 때까지 자동 게시가 일시 중지됩니다.",
     "destination_current": "현재 계정: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "채널 관리를 이전했습니다",
     "publication_move_action": "채널 변경…",
     "publication_move_title": "채널 변경",
-    "publication_move_description": "게시물과 시간은 유지하고 이 채널 버전은 취소합니다.",
+    "publication_move_description": "이 발행을 취소하고 게시물과 시간은 유지합니다. 맞지 않는 텍스트는 초안으로 대기합니다.",
     "publication_move_channel": "새 채널",
     "publication_move_choose": "다른 채널 선택",
     "publication_move_mode": "게시 방법",
     "publication_move_manual": "이 채널은 직접 게시합니다.",
     "publication_move_no_channels": "이 프로젝트에 연결된 다른 활성 채널이 없습니다.",
-    "publication_move_review": "텍스트가 새 채널에 맞지 않으면 조정할 수 있도록 초안으로 대기합니다.",
     "publication_move_confirm": "이동 확인",
     "publication_move_original": "원본 보기",
     "publication_move_replacement": "이동된 버전 보기",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "공개",
     "pixelfed_visibility_unlisted": "목록 제외",
     "pixelfed_visibility_private": "비공개",
-    "editor_apply": "적용",
-    "editor_applying": "적용 중…",
     "profile_update_rules": "최신 규칙으로 업데이트",
     "profile_update_rules_hint": "Postdot이 이 플랫폼에서 지원하는 항목을 추가합니다. 이 채널에서 변경한 규칙은 대체됩니다.",
     "channel_rules_update_available": "이 채널에 사용할 수 있는 최신 규칙이 있습니다.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "채널 {count}개 변경됨, 아직 적용 안 됨",
-                "countPlural=other": "채널 {count}개 변경됨, 아직 적용 안 됨"
+                "countPlural=one": "{count}개 채널이 변경되었습니다",
+                "countPlural=other": "{count}개 채널이 변경되었습니다"
             }
         }
     ],

@@ -1880,6 +1880,7 @@
     "editor_content_options": "ตัวเลือกเนื้อหา",
     "editor_channel_customized": "ใช้ข้อความของตัวเอง",
     "channel_reset_to_post_text": "กลับไปที่ข้อความของโพสต์",
+    "editor_channel_unsaved_tip": "ยังไม่ได้บันทึก",
     "editor_channel_details": "ปรับแต่งสำหรับช่องทางนี้",
     "editor_channel_details_hint": "ปรับสิ่งที่ช่องทางนี้ได้รับ",
     "editor_activity_details": "กิจกรรม",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "การลบเริ่มแล้ว เปิดที่เก็บถาวรเพื่อดูความคืบหน้า",
     "lifecycle_error_read_only": "โปรเจกต์หรือเวิร์กสเปซนี้อ่านได้อย่างเดียว เปิดที่เก็บถาวรเพื่อดูสถานะ",
     "profile_adoption_type_changed": "รูปแบบช่องเปลี่ยนแล้ว: {field} ตรวจค่าเดิมแล้วใส่ค่าใหม่ด้านล่าง ไม่มีการแปลงค่า",
-    "profile_adoption_path_changed": "พาธเดิม: {previous} พาธปัจจุบัน: {current}",
+    "profile_adoption_path_changed": "ช่องเดิม: {previous} ปัจจุบัน: {current}",
     "profile_adoption_candidate": "เนื้อหาที่ปรับแล้ว",
     "destination_changed": "บัญชีที่เชื่อมต่อเปลี่ยนไป การเผยแพร่อัตโนมัติหยุดชั่วคราวจนคุณยืนยันว่าจะใช้บัญชีใด",
     "destination_current": "บัญชีปัจจุบัน: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "โอนการจัดการช่องทางแล้ว",
     "publication_move_action": "เปลี่ยนช่องทาง…",
     "publication_move_title": "เปลี่ยนช่องทาง",
-    "publication_move_description": "เก็บโพสต์และเวลาไว้ และยกเลิกเวอร์ชันของช่องทางนี้",
+    "publication_move_description": "ยกเลิกการเผยแพร่นี้และเก็บโพสต์กับเวลาไว้ ข้อความที่ไม่พอดีจะรอเป็นฉบับร่าง",
     "publication_move_channel": "ช่องทางใหม่",
     "publication_move_choose": "เลือกช่องทางอื่น",
     "publication_move_mode": "วิธีเผยแพร่",
     "publication_move_manual": "ช่องทางนี้เผยแพร่ด้วยตัวเอง",
     "publication_move_no_channels": "ไม่มีช่องทางอื่นที่ใช้งานอยู่ผูกกับโปรเจกต์นี้",
-    "publication_move_review": "หากข้อความไม่พอดีกับช่องทางใหม่ จะรอเป็นฉบับร่างให้คุณปรับ",
     "publication_move_confirm": "ยืนยันการย้าย",
     "publication_move_original": "ดูเวอร์ชันต้นฉบับ",
     "publication_move_replacement": "ดูเวอร์ชันที่ย้ายแล้ว",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "สาธารณะ",
     "pixelfed_visibility_unlisted": "ไม่แสดงในรายการ",
     "pixelfed_visibility_private": "ส่วนตัว",
-    "editor_apply": "ใช้",
-    "editor_applying": "กำลังใช้…",
     "profile_update_rules": "อัปเดตเป็นกฎล่าสุด",
     "profile_update_rules_hint": "เพิ่มสิ่งที่ Postdot รองรับแล้วสำหรับแพลตฟอร์มนี้ กฎที่คุณแก้ไว้สำหรับช่องทางนี้จะถูกแทนที่",
     "channel_rules_update_available": "มีกฎใหม่กว่าสำหรับช่องทางนี้",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ช่องทาง {count} แห่งเปลี่ยนแล้ว ยังไม่ได้ใช้",
-                "countPlural=other": "ช่องทาง {count} แห่งเปลี่ยนแล้ว ยังไม่ได้ใช้"
+                "countPlural=one": "เปลี่ยน {count} ช่องแล้ว",
+                "countPlural=other": "เปลี่ยน {count} ช่องแล้ว"
             }
         }
     ],

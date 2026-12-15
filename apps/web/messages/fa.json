@@ -1880,6 +1880,7 @@
     "editor_content_options": "گزینه‌های محتوا",
     "editor_channel_customized": "از متن خودش استفاده می‌کند",
     "channel_reset_to_post_text": "بازنشانی به متن پست",
+    "editor_channel_unsaved_tip": "هنوز ذخیره نشده",
     "editor_channel_details": "سفارشی‌سازی برای این کانال",
     "editor_channel_details_hint": "آنچه این کانال دریافت می‌کند را تنظیم کنید.",
     "editor_activity_details": "فعالیت",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "حذف از قبل آغاز شده است. برای دیدن پیشرفتش بایگانی را باز کنید.",
     "lifecycle_error_read_only": "این پروژه یا فضای کاری فقط‌خواندنی است. برای دیدن وضعیتش بایگانی را باز کنید.",
     "profile_adoption_type_changed": "قالب فیلد تغییر کرد: {field}. مقدار پیشین آن را بررسی و مقدار تازه را پایین وارد کنید. تبدیل اعمال نمی‌شود.",
-    "profile_adoption_path_changed": "مسیر پیشین: {previous}. مسیر کنونی: {current}.",
+    "profile_adoption_path_changed": "فیلد پیشین: {previous}. اکنون: {current}.",
     "profile_adoption_candidate": "محتوای تطبیق‌یافته",
     "destination_changed": "حساب متصل تغییر کرد. انتشار خودکار تا تایید حسابی که باید استفاده شود متوقف است.",
     "destination_current": "حساب کنونی: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "مدیریت کانال منتقل شد",
     "publication_move_action": "تغییر کانال…",
     "publication_move_title": "تغییر کانال",
-    "publication_move_description": "پست و زمانش را نگه می‌دارد و نسخه این کانال را لغو می‌کند.",
+    "publication_move_description": "این انتشار را لغو می‌کند و پست و زمانش را نگه می‌دارد. متنی که جا نمی‌شود به‌صورت پیش‌نویس می‌ماند.",
     "publication_move_channel": "کانال تازه",
     "publication_move_choose": "کانال دیگری انتخاب کنید",
     "publication_move_mode": "شیوه انتشار",
     "publication_move_manual": "این کانال دستی منتشر می‌شود.",
     "publication_move_no_channels": "کانال فعال دیگری به این پروژه پیوسته نیست.",
-    "publication_move_review": "اگر متن با کانال تازه هم‌خوان نباشد، به عنوان پیش‌نویس برای تنظیم شما می‌ماند.",
     "publication_move_confirm": "تایید جابه‌جایی",
     "publication_move_original": "نمایش نسخه اصلی",
     "publication_move_replacement": "نمایش نسخه جابه‌جاشده",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "عمومی",
     "pixelfed_visibility_unlisted": "فهرست‌نشده",
     "pixelfed_visibility_private": "خصوصی",
-    "editor_apply": "اعمال",
-    "editor_applying": "در حال اعمال…",
     "profile_update_rules": "به‌روزرسانی به آخرین قواعد",
     "profile_update_rules_hint": "چیزی را می‌افزاید که Postdot اکنون برای این پلتفرم پشتیبانی می‌کند. قواعدی که برای این کانال تغییر داده‌اید جایگزین می‌شود.",
     "channel_rules_update_available": "قواعد تازه‌تری برای این کانال در دسترس است.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "تغییرات {count} کانال اعمال نشده است",
-                "countPlural=other": "تغییرات {count} کانال اعمال نشده است"
+                "countPlural=one": "{count} کانال تغییر کرد",
+                "countPlural=other": "{count} کانال تغییر کرد"
             }
         }
     ],

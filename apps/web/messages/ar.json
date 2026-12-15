@@ -1880,6 +1880,7 @@
     "editor_content_options": "خيارات المحتوى",
     "editor_channel_customized": "يستخدم نصه الخاص",
     "channel_reset_to_post_text": "إعادة التعيين إلى نص المنشور",
+    "editor_channel_unsaved_tip": "لم يُحفظ بعد",
     "editor_channel_details": "تخصيص لهذه القناة",
     "editor_channel_details_hint": "عدّل ما تستقبله هذه القناة.",
     "editor_activity_details": "النشاط",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "بدأ الحذف بالفعل. افتح الأرشيف لمتابعة تقدمه.",
     "lifecycle_error_read_only": "هذا المشروع أو مساحة العمل للقراءة فقط. افتح الأرشيف للتحقق من حالته.",
     "profile_adoption_type_changed": "تغيّر تنسيق الحقل: {field}. راجع قيمته السابقة وأدخل القيمة الجديدة أدناه. لا يُطبّق أي تحويل.",
-    "profile_adoption_path_changed": "المسار السابق: {previous}. المسار الحالي: {current}.",
+    "profile_adoption_path_changed": "الحقل السابق: {previous}. الآن: {current}.",
     "profile_adoption_candidate": "المحتوى المكيّف",
     "destination_changed": "تغيّر الحساب المتصل. النشر التلقائي موقوف حتى تؤكد الحساب المطلوب استخدامه.",
     "destination_current": "الحساب الحالي: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "نُقلت إدارة القناة",
     "publication_move_action": "تغيير القناة…",
     "publication_move_title": "تغيير القناة",
-    "publication_move_description": "يبقي المنشور ووقته، ويلغي نسخة هذه القناة.",
+    "publication_move_description": "يلغي هذا النشر ويبقي المنشور ووقته. النص الذي لا يتسع ينتظر كمسودة.",
     "publication_move_channel": "القناة الجديدة",
     "publication_move_choose": "اختر قناة أخرى",
     "publication_move_mode": "طريقة النشر",
     "publication_move_manual": "تُنشر هذه القناة يدويًا.",
     "publication_move_no_channels": "لا قناة نشطة أخرى مرتبطة بهذا المشروع.",
-    "publication_move_review": "إذا لم يناسب النص القناة الجديدة، ينتظر كمسودة لتعديلها.",
     "publication_move_confirm": "تأكيد النقل",
     "publication_move_original": "عرض الأصل",
     "publication_move_replacement": "عرض النسخة المنقولة",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "عام",
     "pixelfed_visibility_unlisted": "غير مدرج",
     "pixelfed_visibility_private": "خاص",
-    "editor_apply": "تطبيق",
-    "editor_applying": "جارٍ التطبيق…",
     "profile_update_rules": "التحديث إلى أحدث القواعد",
     "profile_update_rules_hint": "يضيف ما يدعمه Postdot الآن لهذه المنصة. تُستبدل القواعد التي غيّرتها لهذه القناة.",
     "channel_rules_update_available": "تتوفر قواعد أحدث لهذه القناة.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} قناة تغيّرت ولم تُطبّق بعد",
-                "countPlural=other": "{count} قنوات تغيّرت ولم تُطبّق بعد"
+                "countPlural=one": "{count} قناة تغيّرت",
+                "countPlural=other": "{count} قنوات تغيّرت"
             }
         }
     ],

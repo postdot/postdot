@@ -1880,6 +1880,7 @@
     "editor_content_options": "Opções de conteúdo",
     "editor_channel_customized": "Usa o seu próprio texto",
     "channel_reset_to_post_text": "Repor o texto da publicação",
+    "editor_channel_unsaved_tip": "Ainda não guardado",
     "editor_channel_details": "Personalizar para este canal",
     "editor_channel_details_hint": "Ajuste o que este canal recebe.",
     "editor_activity_details": "Atividade",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "A eliminação já começou. Abra Arquivados para ver o progresso.",
     "lifecycle_error_read_only": "Este projeto ou espaço de trabalho é só de leitura. Abra Arquivados para ver o estado.",
     "profile_adoption_type_changed": "Formato do campo alterado: {field}. Reveja o valor anterior e introduza o novo valor abaixo. Não é aplicada nenhuma conversão.",
-    "profile_adoption_path_changed": "Caminho anterior: {previous}. Caminho atual: {current}.",
+    "profile_adoption_path_changed": "Campo anterior: {previous}. Agora: {current}.",
     "profile_adoption_candidate": "Conteúdo adaptado",
     "destination_changed": "A conta ligada mudou. A publicação automática fica em pausa até confirmar que conta utilizar.",
     "destination_current": "Conta atual: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Gestão do canal transferida",
     "publication_move_action": "Alterar canal…",
     "publication_move_title": "Alterar canal",
-    "publication_move_description": "Mantém a publicação e a hora e cancela a versão deste canal.",
+    "publication_move_description": "Cancela esta versão do canal e mantém a publicação e a hora. O texto que não couber espera como rascunho.",
     "publication_move_channel": "Novo canal",
     "publication_move_choose": "Escolha outro canal",
     "publication_move_mode": "Como publicar",
     "publication_move_manual": "Este canal é publicado à mão.",
     "publication_move_no_channels": "Não há outro canal ativo associado a este projeto.",
-    "publication_move_review": "Se o texto não couber no novo canal, fica como rascunho à espera de ajuste.",
     "publication_move_confirm": "Confirmar alteração",
     "publication_move_original": "Ver o original",
     "publication_move_replacement": "Ver a versão movida",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Pública",
     "pixelfed_visibility_unlisted": "Não listada",
     "pixelfed_visibility_private": "Privada",
-    "editor_apply": "Aplicar",
-    "editor_applying": "A aplicar…",
     "profile_update_rules": "Atualizar para as regras mais recentes",
     "profile_update_rules_hint": "Adiciona o que o Postdot já suporta para esta plataforma. As regras que alterou para este canal são substituídas.",
     "channel_rules_update_available": "Há regras mais recentes disponíveis para este canal.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canal alterado, ainda não aplicado",
-                "countPlural=other": "{count} canais alterados, ainda não aplicados"
+                "countPlural=one": "{count} canal alterado",
+                "countPlural=other": "{count} canais alterados"
             }
         }
     ],

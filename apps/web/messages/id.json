@@ -1880,6 +1880,7 @@
     "editor_content_options": "Opsi konten",
     "editor_channel_customized": "Memakai teks sendiri",
     "channel_reset_to_post_text": "Kembalikan ke teks postingan",
+    "editor_channel_unsaved_tip": "Belum disimpan",
     "editor_channel_details": "Sesuaikan untuk kanal ini",
     "editor_channel_details_hint": "Atur apa yang diterima kanal ini.",
     "editor_activity_details": "Aktivitas",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "Penghapusan sudah dimulai. Buka Arsip untuk memeriksa kemajuannya.",
     "lifecycle_error_read_only": "Proyek atau ruang kerja ini hanya bisa dibaca. Buka Arsip untuk memeriksa statusnya.",
     "profile_adoption_type_changed": "Format kolom berubah: {field}. Tinjau nilai sebelumnya dan masukkan nilai baru di bawah. Tidak ada konversi yang diterapkan.",
-    "profile_adoption_path_changed": "Path sebelumnya: {previous}. Path saat ini: {current}.",
+    "profile_adoption_path_changed": "Bidang sebelumnya: {previous}. Sekarang: {current}.",
     "profile_adoption_candidate": "Konten yang disesuaikan",
     "destination_changed": "Akun yang terhubung berubah. Publikasi otomatis dijeda sampai Anda mengonfirmasi akun yang dipakai.",
     "destination_current": "Akun saat ini: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Pengelolaan kanal dialihkan",
     "publication_move_action": "Ganti kanal…",
     "publication_move_title": "Ganti kanal",
-    "publication_move_description": "Postingan dan waktunya tetap, versi kanal ini dibatalkan.",
+    "publication_move_description": "Membatalkan publikasi ini serta mempertahankan postingan dan waktunya. Teks yang tidak muat menunggu sebagai draf.",
     "publication_move_channel": "Kanal baru",
     "publication_move_choose": "Pilih kanal lain",
     "publication_move_mode": "Cara memublikasikan",
     "publication_move_manual": "Kanal ini dipublikasikan manual.",
     "publication_move_no_channels": "Tidak ada kanal aktif lain yang terpasang di proyek ini.",
-    "publication_move_review": "Jika teks tidak muat di kanal baru, postingan menunggu sebagai draf untuk Anda sesuaikan.",
     "publication_move_confirm": "Konfirmasi pemindahan",
     "publication_move_original": "Lihat versi asli",
     "publication_move_replacement": "Lihat versi yang dipindahkan",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Publik",
     "pixelfed_visibility_unlisted": "Tidak terdaftar",
     "pixelfed_visibility_private": "Privat",
-    "editor_apply": "Terapkan",
-    "editor_applying": "Menerapkan…",
     "profile_update_rules": "Perbarui ke aturan terbaru",
     "profile_update_rules_hint": "Menambahkan dukungan Postdot terbaru untuk platform ini. Aturan yang Anda ubah untuk kanal ini akan diganti.",
     "channel_rules_update_available": "Aturan baru tersedia untuk kanal ini.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal berubah, belum diterapkan",
-                "countPlural=other": "{count} kanal berubah, belum diterapkan"
+                "countPlural=one": "{count} saluran diubah",
+                "countPlural=other": "{count} saluran diubah"
             }
         }
     ],

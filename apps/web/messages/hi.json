@@ -1880,6 +1880,7 @@
     "editor_content_options": "कंटेंट विकल्प",
     "editor_channel_customized": "अपना टेक्स्ट इस्तेमाल करता है",
     "channel_reset_to_post_text": "पोस्ट के टेक्स्ट पर वापस",
+    "editor_channel_unsaved_tip": "अभी सहेजा नहीं गया",
     "editor_channel_details": "इस चैनल के लिए बदलें",
     "editor_channel_details_hint": "तय करें कि यह चैनल क्या पाता है।",
     "editor_activity_details": "गतिविधि",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "हटाना शुरू हो चुका है। प्रगति देखने के लिए संग्रह खोलें।",
     "lifecycle_error_read_only": "यह प्रोजेक्ट या वर्कस्पेस केवल पढ़ने योग्य है। स्थिति देखने के लिए संग्रह खोलें।",
     "profile_adoption_type_changed": "फ़ील्ड का प्रारूप बदला: {field}। पिछला मान देखकर नया मान नीचे दर्ज करें। कोई रूपांतरण नहीं होता।",
-    "profile_adoption_path_changed": "पिछला पथ: {previous}। मौजूदा पथ: {current}।",
+    "profile_adoption_path_changed": "पिछला फ़ील्ड: {previous}। अब: {current}।",
     "profile_adoption_candidate": "अनुकूलित सामग्री",
     "destination_changed": "जुड़ा खाता बदल गया। जब तक आप तय नहीं करते कि कौन सा खाता इस्तेमाल करना है, स्वचालित प्रकाशन रुका है।",
     "destination_current": "मौजूदा खाता: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "चैनल प्रबंधन हस्तांतरित हुआ",
     "publication_move_action": "चैनल बदलें…",
     "publication_move_title": "चैनल बदलें",
-    "publication_move_description": "पोस्ट और उसका समय रखता है, और इस चैनल का वर्ज़न रद्द करता है।",
+    "publication_move_description": "यह प्रकाशन रद्द करता है और पोस्ट तथा उसका समय रखता है। जो टेक्स्ट नहीं बैठता वह ड्राफ़्ट में रुकता है।",
     "publication_move_channel": "नया चैनल",
     "publication_move_choose": "दूसरा चैनल चुनें",
     "publication_move_mode": "कैसे प्रकाशित करें",
     "publication_move_manual": "यह चैनल मैन्युअल रूप से प्रकाशित होता है।",
     "publication_move_no_channels": "इस प्रोजेक्ट से जुड़ा कोई दूसरा सक्रिय चैनल नहीं है।",
-    "publication_move_review": "अगर टेक्स्ट नए चैनल में नहीं बैठता, तो वह आपके बदलाव के लिए ड्राफ़्ट बनकर रुकता है।",
     "publication_move_confirm": "स्थानांतरण पुष्ट करें",
     "publication_move_original": "मूल वर्ज़न देखें",
     "publication_move_replacement": "स्थानांतरित वर्ज़न देखें",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "सार्वजनिक",
     "pixelfed_visibility_unlisted": "सूचीबद्ध नहीं",
     "pixelfed_visibility_private": "निजी",
-    "editor_apply": "लागू करें",
-    "editor_applying": "लागू हो रहा है…",
     "profile_update_rules": "नवीनतम नियमों पर अपडेट करें",
     "profile_update_rules_hint": "वे चीज़ें जोड़ता है जिन्हें Postdot अब इस प्लैटफ़ॉर्म के लिए समर्थित करता है। इस चैनल के लिए आपके बदले नियम बदल दिए जाते हैं।",
     "channel_rules_update_available": "इस चैनल के लिए नए नियम उपलब्ध हैं।",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल बदला, अभी लागू नहीं हुआ",
-                "countPlural=other": "{count} चैनल बदले, अभी लागू नहीं हुए"
+                "countPlural=one": "{count} चैनल बदला गया",
+                "countPlural=other": "{count} चैनल बदले गए"
             }
         }
     ],

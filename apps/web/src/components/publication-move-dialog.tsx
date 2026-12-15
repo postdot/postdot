@@ -136,7 +136,6 @@ export function PublicationMoveDialog({
                             {m.publication_move_no_channels()}
                         </p>
                     ) : null}
-                    <p className="text-sm text-muted-foreground">{m.publication_move_review()}</p>
                     {error ? (
                         <Alert variant="destructive" role="alert">
                             <AlertDescription>{error}</AlertDescription>
