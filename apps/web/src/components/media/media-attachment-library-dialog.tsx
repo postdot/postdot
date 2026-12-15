@@ -13,7 +13,7 @@ import type { RefObject } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import {
     MediaAssetCollection,
-    mediaLibraryGridClass,
+    mediaAttachmentGridClass,
 } from '@/components/media/media-asset-collection'
 import {
     MediaLibraryToolbar,
@@ -144,7 +144,9 @@ export function MediaAttachmentLibraryDialog({
                     projectId={`${projectId}-attachment`}
                     searchPending={searchPending}
                     searchQuery={searchQuery}
-                    features={libraryFeatures}
+                    // P13: choosing an asset needs a search, not the library's own filters,
+                    // sorting and view modes.
+                    features={{ filters: false, viewModes: false, ...libraryFeatures }}
                     totalAssets={totalAssets}
                 />
 
@@ -172,7 +174,7 @@ export function MediaAttachmentLibraryDialog({
                     data-media-attachment-scroll="true"
                     className="-mr-5 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1 pr-5">
                     {loading ? (
-                        <MediaLibrarySkeleton viewMode={mediaViewMode} />
+                        <MediaLibrarySkeleton viewMode="grid" />
                     ) : error === null && assets.length === 0 && nextCursor === null ? (
                         <EmptyState
                             action={
@@ -196,16 +198,18 @@ export function MediaAttachmentLibraryDialog({
                             {assets.length > 0 ? (
                                 <MediaAssetCollection
                                     assets={assets}
-                                    className={mediaLibraryGridClass(mediaViewMode)}
+                                    className={mediaAttachmentGridClass}
                                     interactionDisabled={interactionDisabled}
-                                    layout={mediaViewMode}
+                                    // The picker keeps its own density whatever the library
+                                    // page last chose: thumbnails to compare, not a page layout.
+                                    layout="grid"
                                     onToggle={onToggle}
                                     projectId={projectId}
                                     selectable
                                     selectedAssetById={selectedAssetById}
                                     showActions={false}
                                     showAccessibilityText={false}
-                                    viewMode={mediaViewMode}
+                                    viewMode="grid"
                                     previewUrl={previewUrl}
                                 />
                             ) : null}

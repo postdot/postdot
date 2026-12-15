@@ -679,13 +679,25 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     })
     await expect(availableDestination).toBeVisible()
     await expect(page.locator('[data-header-context="true"]')).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Select workspace' })).toBeVisible()
+    // The header's scope is one breadcrumb at phone width: the project stays in the header
+    // and the workspace switcher is one tap inside the drawer (audit S16).
+    await expect(page.getByRole('combobox', { name: 'Select workspace' })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: 'Select project' })).toBeVisible()
-    await page.getByRole('combobox', { name: 'Select workspace' }).click()
+    await page.locator('[data-slot="sidebar-trigger"]').click()
+    const phoneDrawer = page.getByRole('dialog', { name: 'Postdot workspace', exact: true })
+    await expect(phoneDrawer).toBeVisible()
+    const drawerWorkspace = phoneDrawer.getByRole('combobox', {
+        name: 'Select workspace',
+        exact: true,
+    })
+    await expect(drawerWorkspace).toBeVisible()
+    await drawerWorkspace.click()
     await expect(page.getByRole('combobox', { name: 'Find a workspace…' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create workspace' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('combobox', { name: 'Find a workspace…' })).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(phoneDrawer).toBeHidden()
     await page.getByRole('combobox', { name: 'Select project' }).click()
     await expect(page.getByRole('combobox', { name: 'Find a project…' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
@@ -731,6 +743,17 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     const preview = page.locator('[data-publication-draft-preview="true"]')
     await expect(preview).toBeVisible()
     await expect(preview).toContainText(firstChannelName)
+    // P14: a phone reads the preview before the buttons that submit the composition.
+    const previewAboveActions = await page.evaluate(() => {
+        const previewTop = document
+            .querySelector('[data-composer-preview]')!
+            .getBoundingClientRect().top
+        const actionsTop = document
+            .querySelector('[data-composer-actions]')!
+            .getBoundingClientRect().top
+        return previewTop < actionsTop
+    })
+    expect(previewAboveActions).toBe(true)
     await expect(page.getByRole('button', { name: 'All channels', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true'
@@ -774,6 +797,13 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await expect(preview).toContainText(sharedContent)
 
     await scheduleDetails.locator('> summary').click()
+    // P7: open, the panel's own field carries the time, so the summary names the section
+    // instead of repeating the same date in a second format.
+    await expect(scheduleDetails.locator('> summary')).toContainText(/when and how/i)
+    await expect(page.locator('[data-publication-shared-settings]')).toBeVisible()
+    // Both destinations are published by hand, so the mode is stated rather than offered as
+    // the only choice of a menu.
+    await expect(page.locator('#publication-default-delivery')).toHaveText(/publish by hand/i)
     await page.locator('#publication-default-schedule').click()
     const scheduleTime = page.locator('#publication-default-schedule-time')
     await scheduleTime.fill('23:59')

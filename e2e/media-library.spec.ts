@@ -197,6 +197,15 @@ test('shows failed uploads in a compact notice outside the media grid and compos
     for (const filename of failedFilenames) {
         await expect(attachmentDialog).not.toContainText(filename)
     }
+    // P13: the picker is a dense grid with a search, not a second copy of the library's own
+    // filters, sorting and view modes.
+    await expect(attachmentDialog.getByRole('searchbox')).toBeVisible()
+    await expect(attachmentDialog.locator('[data-filter-menu="true"]')).toHaveCount(0)
+    await expect(attachmentDialog.locator('[data-media-view-controls="true"]')).toHaveCount(0)
+    const pickerColumns = await attachmentDialog
+        .locator('[data-media-library-view="grid"]')
+        .evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+    expect(pickerColumns).toBeGreaterThanOrEqual(3)
     await attachmentDialog.getByRole('button', { name: 'Done', exact: true }).click()
 
     await page.goto(`/dashboard/projects/${project.id}/media`)
