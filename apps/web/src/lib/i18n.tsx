@@ -66,10 +66,13 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
     }, [locale])
 
     const changeLocale = useCallback(async (nextLocale: Locale) => {
+        // Record the choice before the catalog is fetched: the stored locale is what a reload
+        // reads, and loading first left a window in which a navigation booted in the old
+        // language. setLocale writes the storage synchronously, the fetch cannot.
+        await setLocale(nextLocale, { reload: false })
         if (nextLocale !== 'en' && !isLocaleLoaded(nextLocale)) {
             await loadLocale(nextLocale)
         }
-        await setLocale(nextLocale, { reload: false })
         // Switch the writing direction with the catalog so an RTL target flips in the
         // same frame as its copy, instead of waiting for the effect below.
         applyDocumentLocale(nextLocale)

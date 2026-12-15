@@ -902,6 +902,11 @@ function useViewportHeight(
         const element = shell.current
         if (element === null) return
         const measure = () => {
+            const box = element.getBoundingClientRect()
+            // Assistant mode hides the page: a display-less box has no height to derive, and
+            // folding the window scroll into the grid would move it under the reader when the
+            // page comes back. Keep the height it had and measure again on return.
+            if (box.width === 0) return
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
             const top = documentTop(element)
             const available = window.innerHeight - top - pageBottomPadding(element, rem)
