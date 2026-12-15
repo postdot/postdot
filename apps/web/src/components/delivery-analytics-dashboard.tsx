@@ -12,10 +12,11 @@ import {
     type FilterGroup,
     FilterMenu,
 } from '@/components/filter-controls'
+import { PerformanceSectionHeader } from '@/components/performance-section-header'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { formatProjectDate } from '@/lib/date-time'
+import { formatProjectDate, projectZoneSuffix } from '@/lib/date-time'
 import {
     deliveryCounters,
     deliveryCoverageIncomplete,
@@ -145,35 +146,31 @@ export function DeliveryAnalyticsDashboard({
             aria-labelledby="delivery-analytics-heading"
             data-delivery-dashboard
             className="mt-6 min-w-0 space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-                <h2 id="delivery-analytics-heading" className="text-lg font-semibold">
-                    {m.delivery_results_heading()}
-                </h2>
-                <div className="flex max-w-full flex-wrap items-center gap-1">
-                    {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
-                    <ChoiceMenu
-                        data-delivery-period="true"
-                        detail={project.timeZone}
-                        heading={m.delivery_period()}
-                        icon={<CalendarIcon aria-hidden="true" />}
-                        onChange={value => {
-                            setSelectedDate(null)
-                            void navigate({
-                                search: current => ({
-                                    ...current,
-                                    days: Number(value) as DeliveryAnalyticsPeriod,
-                                }),
-                            })
-                        }}
-                        options={deliveryAnalyticsPeriods.map(period => ({
-                            label: m.delivery_period_days({ days: period }),
-                            value: String(period),
-                        }))}
-                        value={String(days)}
-                    />
-                    {showDestinationSelect ? <FilterMenu groups={destinationFilter} /> : null}
-                </div>
-            </div>
+            <PerformanceSectionHeader
+                heading={m.delivery_results_heading()}
+                headingId="delivery-analytics-heading">
+                {/* A period is not a filter: it keeps its own control (DESIGN.md "Filters"). */}
+                <ChoiceMenu
+                    data-delivery-period="true"
+                    heading={m.delivery_period()}
+                    icon={<CalendarIcon aria-hidden="true" />}
+                    onChange={value => {
+                        setSelectedDate(null)
+                        void navigate({
+                            search: current => ({
+                                ...current,
+                                days: Number(value) as DeliveryAnalyticsPeriod,
+                            }),
+                        })
+                    }}
+                    options={deliveryAnalyticsPeriods.map(period => ({
+                        label: m.delivery_period_days({ days: period }),
+                        value: String(period),
+                    }))}
+                    value={String(days)}
+                />
+                {showDestinationSelect ? <FilterMenu groups={destinationFilter} /> : null}
+            </PerformanceSectionHeader>
             {showDestinationSelect ? (
                 <div className="empty:hidden">
                     <ActiveFilters groups={destinationFilter} />
@@ -217,7 +214,9 @@ export function DeliveryAnalyticsDashboard({
                 />
             ) : report && counters ? (
                 <>
-                    <p className="text-xs leading-5 text-muted-foreground">
+                    <p
+                        data-delivery-range="true"
+                        className="text-xs leading-5 text-muted-foreground">
                         {m.delivery_range({
                             from: formatProjectDate(
                                 report.range.from,
@@ -226,6 +225,9 @@ export function DeliveryAnalyticsDashboard({
                             ),
                             to: formatProjectDate(report.range.to, report.projectTimeZone, locale),
                         })}
+                        {/* The dates are read in the project's zone. It is named only when that
+                            zone changes their meaning (audit R1: no floating zone token). */}
+                        {projectZoneSuffix(report.projectTimeZone)}
                     </p>
                     {incomplete ? (
                         <p role="status" className="text-xs text-muted-foreground">

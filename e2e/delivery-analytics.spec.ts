@@ -11,6 +11,10 @@ import { authenticateAsAdmin } from './support/session'
 // survive a failed reload, and each provider's saved engagement read on demand with gaps,
 // changes and cursor pagination.
 
+// The dates are read in the project's zone, so the viewer stays UTC: whether that zone is named
+// beside them depends on the two offsets, not on the machine running the suite.
+test.use({ timezoneId: 'UTC' })
+
 async function setup(page: Page) {
     await page.addInitScript(() => {
         localStorage.setItem('PARAGLIDE_LOCALE', 'en')
@@ -110,7 +114,11 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     await page.reload()
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     await expect(dashboard.locator('[data-delivery-counter="published"]')).toHaveText('1')
-    await expect(dashboard.locator('[data-delivery-period="true"]')).toContainText('Last 7 days')
+    const period = dashboard.locator('[data-delivery-period="true"]')
+    await expect(period).toContainText('Last 7 days')
+    // The period names the period; the dates carry the zone they are read in, once (audit R1).
+    await expect(period).not.toContainText('Europe/Paris')
+    await expect(dashboard.locator('[data-delivery-range="true"]')).toContainText('Europe/Paris')
     await captureEvidenceScreenshot(page, info, 'delivery-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

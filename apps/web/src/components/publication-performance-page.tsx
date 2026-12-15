@@ -18,6 +18,7 @@ import { DeliveryAnalyticsDashboard } from '@/components/delivery-analytics-dash
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu } from '@/components/filter-controls'
 import { PageFrame } from '@/components/page-frame'
+import { PerformanceSectionHeader } from '@/components/performance-section-header'
 import { QueryErrorState } from '@/components/query-error-state'
 import { api, formatApiError, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -427,6 +428,45 @@ export function PublicationPerformancePage({
         selected: selectedTagIds,
     }
 
+    // The export ships the saved engagement readings that the tags narrow, so it sits with them
+    // instead of in the page header, which never said what it exported (audit R1).
+    const showExport = !(
+        publicationsQuery.isSuccess &&
+        publications.length === 0 &&
+        !publicationsQuery.hasNextPage
+    )
+    const showTagFilter =
+        !tagCatalogQuery.isPending && (catalogTags.length > 0 || selectedTagIds.length > 0)
+    const showEngagementSection =
+        !neverPublished && (hasPublishedInLoaded || !publishedHistoryQuery.isPending)
+    const exportControls = (
+        <>
+            {exportState === 'pending' ? (
+                <Button
+                    variant="ghost"
+                    onClick={() => {
+                        exportAbort.current?.abort()
+                        setExportState('idle')
+                    }}>
+                    {m.performance_export_cancel()}
+                </Button>
+            ) : null}
+            <Button
+                variant="outline"
+                aria-busy={exportState === 'pending'}
+                disabled={
+                    exportState === 'pending' ||
+                    publicationsQuery.isPending ||
+                    publicationsQuery.isError
+                }
+                onClick={() => void exportCsv()}>
+                {exportState === 'pending'
+                    ? m.performance_export_pending()
+                    : m.performance_export_csv()}
+            </Button>
+        </>
+    )
+
     function renderPublication(publication: PublicationSummary) {
         const channel = channelsById.get(publication.channelId)
         const provider = analyticsProvider(channel)
@@ -602,41 +642,7 @@ export function PublicationPerformancePage({
     }
 
     return (
-        <PageFrame
-            title={m.performance_title()}
-            action={
-                <>
-                    {publicationsQuery.isSuccess &&
-                    publications.length === 0 &&
-                    !publicationsQuery.hasNextPage ? undefined : (
-                        <div className="flex items-center gap-2">
-                            {exportState === 'pending' ? (
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => {
-                                        exportAbort.current?.abort()
-                                        setExportState('idle')
-                                    }}>
-                                    {m.performance_export_cancel()}
-                                </Button>
-                            ) : null}
-                            <Button
-                                variant="outline"
-                                aria-busy={exportState === 'pending'}
-                                disabled={
-                                    exportState === 'pending' ||
-                                    publicationsQuery.isPending ||
-                                    publicationsQuery.isError
-                                }
-                                onClick={() => void exportCsv()}>
-                                {exportState === 'pending'
-                                    ? m.performance_export_pending()
-                                    : m.performance_export_csv()}
-                            </Button>
-                        </div>
-                    )}
-                </>
-            }>
+        <PageFrame title={m.performance_title()}>
             <Tabs value={view} onValueChange={value => setView(String(value))}>
                 <TabsList variant="line" aria-label={m.performance_title()}>
                     <TabsTrigger value="engagement">{m.delivery_engagement_title()}</TabsTrigger>
@@ -819,13 +825,15 @@ export function PublicationPerformancePage({
                             </div>
                         </section>
                     ) : null}
-                    {!neverPublished &&
-                    (hasPublishedInLoaded || !publishedHistoryQuery.isPending) ? (
-                        <>
-                            {tagCatalogQuery.isError ||
-                            (!tagCatalogQuery.isPending &&
-                                (catalogTags.length > 0 || selectedTagIds.length > 0)) ? (
-                                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden">
+                    <section
+                        aria-label={m.delivery_engagement_title()}
+                        className="min-w-0"
+                        data-performance-engagement>
+                        {showEngagementSection ? (
+                            <div className="mt-6">
+                                <PerformanceSectionHeader
+                                    heading={m.performance_grouped_description()}
+                                    headingId="performance-engagement-heading">
                                     {tagCatalogQuery.isError ? (
                                         <div className="flex flex-wrap items-center gap-2">
                                             <p role="alert" className="text-xs text-state-failed">
@@ -839,134 +847,127 @@ export function PublicationPerformancePage({
                                             </Button>
                                         </div>
                                     ) : null}
-                                    {!tagCatalogQuery.isPending &&
-                                    (catalogTags.length > 0 || selectedTagIds.length > 0) ? (
-                                        <FilterMenu groups={[tagGroup]} />
-                                    ) : null}
-                                </div>
-                            ) : null}
-                            {!tagCatalogQuery.isPending ? (
-                                <div className="mt-3 empty:hidden">
-                                    <ActiveFilters groups={[tagGroup]} />
-                                </div>
-                            ) : null}
-
-                            <h2 className="mt-6 text-lg font-semibold">
-                                {m.performance_grouped_description()}
-                            </h2>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                {m.performance_empty_description()}
+                                    {showTagFilter ? <FilterMenu groups={[tagGroup]} /> : null}
+                                    {showExport ? exportControls : null}
+                                </PerformanceSectionHeader>
+                                {!tagCatalogQuery.isPending ? (
+                                    <div className="mt-3 empty:hidden">
+                                        <ActiveFilters groups={[tagGroup]} />
+                                    </div>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {publicationsQuery.isError ? (
+                            <QueryErrorState
+                                className="mt-4"
+                                onRetry={() => void publicationsQuery.refetch()}
+                            />
+                        ) : publicationsQuery.isPending ||
+                          (!hasPublishedInLoaded && publishedHistoryQuery.isPending) ? (
+                            <p className="py-8 text-sm text-muted-foreground" role="status">
+                                {m.common_loading()}
                             </p>
-                        </>
-                    ) : null}
-                    {publicationsQuery.isError ? (
-                        <QueryErrorState
-                            className="mt-4"
-                            onRetry={() => void publicationsQuery.refetch()}
-                        />
-                    ) : publicationsQuery.isPending ||
-                      (!hasPublishedInLoaded && publishedHistoryQuery.isPending) ? (
-                        <p className="py-8 text-sm text-muted-foreground" role="status">
-                            {m.common_loading()}
-                        </p>
-                    ) : publications.length === 0 ? (
-                        <EmptyState
-                            className="mt-4"
-                            description={
-                                hasActiveTagFilter
-                                    ? m.performance_tag_filter_no_matches_description()
-                                    : m.performance_never_published_description()
-                            }
-                            illustration="data"
-                            title={
-                                hasActiveTagFilter
-                                    ? m.performance_tag_filter_no_matches_title()
-                                    : m.performance_empty_title()
-                            }
-                            action={
-                                hasActiveTagFilter ? (
-                                    <Button
-                                        onClick={() => handleTagChange([])}
-                                        size="sm"
-                                        variant="ghost">
-                                        {m.taxonomy_clear_tags()}
-                                    </Button>
-                                ) : publicationsQuery.hasNextPage ? (
-                                    <Button
-                                        disabled={publicationsQuery.isFetchingNextPage}
-                                        onClick={() => void publicationsQuery.fetchNextPage()}
-                                        size="sm"
-                                        variant="ghost">
-                                        {publicationsQuery.isFetchingNextPage
-                                            ? m.common_loading()
-                                            : m.performance_load_more()}
-                                    </Button>
-                                ) : canRefresh ? (
-                                    <Button
-                                        nativeButton={false}
-                                        render={
-                                            <Link
-                                                params={{ projectId: project.id }}
-                                                search={{ date: undefined }}
-                                                to="/dashboard/projects/$projectId/publications/new"
-                                            />
-                                        }>
-                                        <AddIcon aria-hidden="true" />
-                                        {m.overview_new_publication()}
-                                    </Button>
-                                ) : undefined
-                            }
-                        />
-                    ) : (
-                        <>
-                            {analyticsQueries.some(query => query.isError) ? (
-                                <QueryErrorState
-                                    className="mb-3"
-                                    onRetry={() => {
-                                        for (const query of analyticsQueries) {
-                                            if (query.isError) void query.refetch()
-                                        }
-                                    }}
-                                />
-                            ) : null}
-                            <section aria-label={m.performance_title()} className="mt-4 space-y-1">
-                                {groups.map(group => (
-                                    <section
-                                        key={group.postId}
-                                        className="space-y-2 pb-6"
-                                        aria-labelledby={`performance-post-${group.postId}`}
-                                        data-performance-post={group.postId}>
-                                        <h3
-                                            id={`performance-post-${group.postId}`}
-                                            className="break-words text-sm font-medium">
-                                            <Link
-                                                to="/dashboard/projects/$projectId/posts/$postId"
-                                                params={{
-                                                    projectId: project.id,
-                                                    postId: group.postId,
-                                                }}
-                                                className="hover:text-primary">
-                                                {publicationIdentityLabel(group.publications[0]!)}
-                                            </Link>
-                                        </h3>
-                                        {group.publications.map(renderPublication)}
-                                    </section>
-                                ))}
-                            </section>
-                            {publicationsQuery.hasNextPage ? (
-                                <div className="flex justify-center py-6">
-                                    <Button
-                                        disabled={publicationsQuery.isFetchingNextPage}
-                                        onClick={() => void publicationsQuery.fetchNextPage()}
-                                        variant="ghost">
-                                        {publicationsQuery.isFetchingNextPage
-                                            ? m.common_loading()
-                                            : m.performance_load_more()}
-                                    </Button>
+                        ) : publications.length === 0 ? (
+                            <EmptyState
+                                className="mt-4"
+                                description={
+                                    hasActiveTagFilter
+                                        ? m.performance_tag_filter_no_matches_description()
+                                        : m.performance_never_published_description()
+                                }
+                                illustration="data"
+                                title={
+                                    hasActiveTagFilter
+                                        ? m.performance_tag_filter_no_matches_title()
+                                        : m.performance_empty_title()
+                                }
+                                action={
+                                    hasActiveTagFilter ? (
+                                        <Button
+                                            onClick={() => handleTagChange([])}
+                                            size="sm"
+                                            variant="ghost">
+                                            {m.taxonomy_clear_tags()}
+                                        </Button>
+                                    ) : publicationsQuery.hasNextPage ? (
+                                        <Button
+                                            disabled={publicationsQuery.isFetchingNextPage}
+                                            onClick={() => void publicationsQuery.fetchNextPage()}
+                                            size="sm"
+                                            variant="ghost">
+                                            {publicationsQuery.isFetchingNextPage
+                                                ? m.common_loading()
+                                                : m.performance_load_more()}
+                                        </Button>
+                                    ) : canRefresh ? (
+                                        <Button
+                                            nativeButton={false}
+                                            render={
+                                                <Link
+                                                    params={{ projectId: project.id }}
+                                                    search={{ date: undefined }}
+                                                    to="/dashboard/projects/$projectId/publications/new"
+                                                />
+                                            }>
+                                            <AddIcon aria-hidden="true" />
+                                            {m.overview_new_publication()}
+                                        </Button>
+                                    ) : undefined
+                                }
+                            />
+                        ) : (
+                            <>
+                                {analyticsQueries.some(query => query.isError) ? (
+                                    <QueryErrorState
+                                        className="mb-3"
+                                        onRetry={() => {
+                                            for (const query of analyticsQueries) {
+                                                if (query.isError) void query.refetch()
+                                            }
+                                        }}
+                                    />
+                                ) : null}
+                                <div className="mt-4 space-y-1">
+                                    {groups.map(group => (
+                                        <section
+                                            key={group.postId}
+                                            className="space-y-2 pb-6"
+                                            aria-labelledby={`performance-post-${group.postId}`}
+                                            data-performance-post={group.postId}>
+                                            <h3
+                                                id={`performance-post-${group.postId}`}
+                                                className="break-words text-sm font-medium">
+                                                <Link
+                                                    to="/dashboard/projects/$projectId/posts/$postId"
+                                                    params={{
+                                                        projectId: project.id,
+                                                        postId: group.postId,
+                                                    }}
+                                                    className="hover:text-primary">
+                                                    {publicationIdentityLabel(
+                                                        group.publications[0]!
+                                                    )}
+                                                </Link>
+                                            </h3>
+                                            {group.publications.map(renderPublication)}
+                                        </section>
+                                    ))}
                                 </div>
-                            ) : null}
-                        </>
-                    )}
+                                {publicationsQuery.hasNextPage ? (
+                                    <div className="flex justify-center py-6">
+                                        <Button
+                                            disabled={publicationsQuery.isFetchingNextPage}
+                                            onClick={() => void publicationsQuery.fetchNextPage()}
+                                            variant="ghost">
+                                            {publicationsQuery.isFetchingNextPage
+                                                ? m.common_loading()
+                                                : m.performance_load_more()}
+                                        </Button>
+                                    </div>
+                                ) : null}
+                            </>
+                        )}
+                    </section>
                 </TabsContent>
             </Tabs>
         </PageFrame>
