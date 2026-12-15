@@ -236,6 +236,15 @@ test('fits all seven month columns in a phone viewport', async ({ page }) => {
     expect(chipBox).not.toBeNull()
     expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(390)
     await expect(page.getByText('Phone month post').first()).toBeVisible()
+    // C3: at a desktop window the same month fills it and stops at the fold, so no week falls
+    // below the window and the toolbar is never scrolled away.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect
+        .poll(async () => {
+            const grid = await page.locator('[data-slot="event-calendar-month-view"]').boundingBox()
+            return grid === null ? null : Math.round(grid.y + grid.height)
+        })
+        .toBeLessThanOrEqual(901)
 })
 
 // rc-journeys-01: at phone width a raw centre tap on the Month toggle must

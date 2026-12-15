@@ -1083,7 +1083,12 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     const draft = page.getByRole('textbox', { name: en.assistant_placeholder })
     const openBeside = page.getByRole('button', { name: en.assistant_open_beside, exact: true })
     const column = page.locator('[data-dashboard-scroll]')
-    await page.evaluate(() => window.scrollTo(0, 180))
+    // C3: the Overview calendar fills the window, so the page overflows only where the
+    // six-week floor keeps the grid taller than the viewport. Take the Studio scroll position
+    // on such a window, far enough from its maximum that a summary strip re-rendering above the
+    // calendar cannot clamp the restored position, then go back to the audited size.
+    await page.setViewportSize({ width: 1440, height: 600 })
+    await page.evaluate(() => window.scrollTo(0, 100))
     const studioScroll = await page.evaluate(() => window.scrollY)
     expect(studioScroll).toBeGreaterThan(0)
     await assistant.click()
@@ -1114,6 +1119,7 @@ test('keeps both modes, edits the live split page and collapses to the keyboard-
     await studio.click()
     await expect(page).toHaveURL(`${base}/overview`)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(studioScroll)
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.evaluate(() => window.scrollTo(0, 0))
     await expect(draft).toBeHidden()
     const launcher = page.getByRole('button', { name: /Open the assistant.*Approvals waiting: 1/ })
