@@ -159,7 +159,7 @@ export function JsTabsLayout() {
 
     return (
         <Tabs
-            tabBar={NativeFeelingTabBar}
+            tabBar={props => <NativeFeelingTabBar {...props} />}
             screenOptions={{
                 header: () => <TopBar />,
             }}>
