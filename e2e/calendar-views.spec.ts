@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
@@ -657,4 +657,308 @@ test('keeps three posts scheduled within one hour readable in week and day views
         await page.keyboard.press('Escape')
         await expect(popover).toBeHidden()
     }
+})
+
+// The month lot gave every chip its channel marks, its state and its time, and a title that had
+// to share that single row read as "T…": a 160 px column cannot hold a mark, three marks, a time
+// and a title. A chip therefore reads in two rows, and the title keeps the width of the column,
+// on a desktop and on a phone alike.
+test('keeps a month entry readable at desk and phone width, in both themes and locales', async ({
+    page,
+}, info) => {
+    test.setTimeout(180_000)
+    expect(
+        (
+            await page.request.post('/api/auth/sign-up/email', {
+                data: {
+                    name: 'Month title reviewer',
+                    email: `month-title-${randomUUID()}@example.test`,
+                    password: 'month-title-password',
+                },
+            })
+        ).status()
+    ).toBe(200)
+    const { project } = await (
+        await page.request.post('/api/projects', { data: { name: 'Harbour notes desk' } })
+    ).json()
+    // The month is read in the project's zone, which a new project keeps at UTC.
+    expect(project.timeZone).toBe('UTC')
+    const channels: { id: string; name: string }[] = []
+    for (const name of ['Mastodon', 'LinkedIn', 'Bluesky', 'Newsroom newsletter']) {
+        const { channel } = await (
+            await page.request.post(`/api/projects/${project.id}/channels`, { data: { name } })
+        ).json()
+        channels.push(channel)
+    }
+    const now = Date.now()
+    const day = 86_400_000
+    const today = new Date(now)
+    const todayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+    // Three separate days after today, which the six-week grid always shows, and today itself
+    // for the post that is already due.
+    const fanOutDay = todayStart + day
+    const denseDay = todayStart + 2 * day
+    const singleDay = todayStart + 3 * day
+    const at = (start: number, hour: number) => start + hour * 3_600_000
+    // The next free minutes on the day, so a schedule the API will take always exists.
+    const ahead = (offset: number) => now + (offset + 1) * 60_000
+    const future = (start: number, hour: number, index: number) =>
+        Math.max(at(start, hour), ahead(index * 4))
+    const titles = {
+        dense: 'Dense day',
+        due: 'Due for a hand',
+        fanOut: 'How we ship a post to four channels',
+        single: 'Field notes from the harbour',
+    }
+    async function schedule(
+        title: string,
+        times: readonly number[],
+        channelIds: readonly string[]
+    ) {
+        const response = await page.request.post(`/api/projects/${project.id}/posts`, {
+            data: {
+                title,
+                sourceContent: { body: { format: 'plain_text', text: `${title}.` }, media: [] },
+                publications: channelIds.map((channelId, index) => ({
+                    channelId,
+                    deliveryMode: 'manual',
+                    scheduledAt: times[Math.min(index, times.length - 1)]!,
+                })),
+            },
+        })
+        expect(response.ok()).toBe(true)
+    }
+    // One post fanned out to four channels, staggered like a cadence.
+    await schedule(
+        titles.fanOut,
+        [10, 10.25, 10.5, 10.75].map((hour, index) => future(fanOutDay, hour, index)),
+        channels.map(channel => channel.id)
+    )
+    // A single-channel post beside it.
+    await schedule(titles.single, [future(singleDay, 14, 8)], [channels[0]!.id])
+    // A day with more posts than a cell shows.
+    for (let index = 0; index < 6; index += 1) {
+        await schedule(
+            `${titles.dense} ${index + 1}`,
+            [future(denseDay, 9 + index, index)],
+            [channels[index % channels.length]!.id]
+        )
+    }
+    // A post that is due now: scheduled a moment ahead, then owed to a hand.
+    await schedule(titles.due, [now + 1_500], [channels[1]!.id])
+    await expect
+        .poll(async () => {
+            const due = await page.request.get(`/api/projects/${project.id}/publications/due`)
+            return ((await due.json()) as { publications: unknown[] }).publications.length
+        })
+        .toBe(1)
+
+    const monthKey = [
+        today.getUTCFullYear(),
+        String(today.getUTCMonth() + 1).padStart(2, '0'),
+    ].join('-')
+    const monthUrl = `/dashboard/projects/${project.id}/overview?view=month&date=${monthKey}-01`
+    await page.goto(monthUrl)
+
+    for (const locale of ['en', 'fr'] as const) {
+        for (const theme of ['light', 'dark'] as const) {
+            for (const width of [
+                { height: 900, name: 'desk', value: 1440 },
+                { height: 844, name: 'phone', value: 390 },
+            ] as const) {
+                const label = `${width.name}-${theme}-${locale}`
+                await page.setViewportSize({ height: width.height, width: width.value })
+                await page.evaluate(
+                    ({ nextLocale, nextTheme }) => {
+                        localStorage.setItem('PARAGLIDE_LOCALE', nextLocale)
+                        localStorage.setItem('postdot-theme', nextTheme)
+                    },
+                    { nextLocale: locale, nextTheme: theme }
+                )
+                await page.reload()
+                // The locale and the theme are the ones the capture claims to show.
+                await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${locale}`))
+                await expect(page.locator('html')).toHaveClass(
+                    new RegExp(theme === 'dark' ? 'dark' : '^(?!.*\\bdark\\b)')
+                )
+                const monthView = page.locator('[data-slot="event-calendar-month-view"]')
+                await expect(monthView).toBeVisible()
+
+                const fanOutChip = page
+                    .locator('[data-slot="event-calendar-event"]')
+                    .filter({ hasText: titles.fanOut })
+                    .first()
+                await expect(fanOutChip).toBeVisible()
+                // The post keeps its channel identity: one entry carrying all four channels.
+                await expect(fanOutChip.locator('[data-calendar-entry-channels="4"]')).toHaveCount(
+                    1
+                )
+                const title = fanOutChip.locator('[data-calendar-entry-title="true"]')
+                const shown = await shownTitleCharacters(title)
+                // Readable, not a stub: the title gets its own row across the column, and the
+                // mark, the marks and the time keep the row above it.
+                if (width.name === 'desk') expect(shown).toBeGreaterThanOrEqual(14)
+                else expect(shown).toBeGreaterThanOrEqual(3)
+                const marks = fanOutChip.locator('[data-channel-marks="true"]')
+                if (width.name === 'desk') await expect(marks).toContainText('+1')
+                else await expect(marks).toBeHidden()
+                // The two rows stay inside one month lane, so a busy day still shows an entry
+                // beside its count instead of turning into a bare "+6 more".
+                if (width.name === 'desk') {
+                    const denseCell = page.locator(
+                        `[data-slot="event-calendar-month-cell"][data-ec-day="${denseDay}"]`
+                    )
+                    await expect(
+                        denseCell.locator('[data-slot="event-calendar-event"]')
+                    ).toHaveCount(1)
+                    // The count names whatever else that day holds, in the reader's language,
+                    // so only its shape is pinned.
+                    await expect(denseCell.locator('[data-slot="event-calendar-more"]')).toHaveText(
+                        /^\+\d+/
+                    )
+                }
+
+                // C3: the month still fits the window in equal week rows.
+                const grid = await monthView.boundingBox()
+                expect(grid).not.toBeNull()
+                expect(Math.round(grid!.y + grid!.height)).toBeLessThanOrEqual(width.height + 1)
+                const rows = await page
+                    .locator('[data-slot="event-calendar-month-row"]')
+                    .evaluateAll(nodes =>
+                        nodes.map(node => Math.round(node.getBoundingClientRect().height))
+                    )
+                expect(rows.length).toBeGreaterThanOrEqual(5)
+                // Six equal fractions of that height, differing only by sub-pixel rounding.
+                expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1)
+                expect(
+                    await page.evaluate(() => document.documentElement.scrollWidth)
+                ).toBeLessThanOrEqual(width.value)
+                await captureEvidenceScreenshot(
+                    page.locator('[data-calendar="reui"]'),
+                    info,
+                    `month-entry-${label}.png`
+                )
+            }
+        }
+    }
+})
+
+/**
+ * How many characters of an entry's title the chip shows: the longest prefix that still fits
+ * inside the title's own box. A chip that spends its row on a mark, three marks and a time
+ * answers 1, which is what "T…" measures.
+ */
+async function shownTitleCharacters(title: Locator): Promise<number> {
+    return title.evaluate(node => {
+        const textNode = [...node.childNodes].find(child => child.nodeType === Node.TEXT_NODE)
+        if (textNode === undefined) return 0
+        const text = textNode.textContent ?? ''
+        const range = document.createRange()
+        let shown = 0
+        for (let index = 1; index <= text.length; index += 1) {
+            range.setStart(textNode, 0)
+            range.setEnd(textNode, index)
+            if (range.getBoundingClientRect().width > node.getBoundingClientRect().width) break
+            shown = index
+        }
+        return shown
+    })
+}
+
+// A week or day column is a day, not a minute: one post fanned out to four channels is one
+// block at its earliest channel's time, with the channel marks, and each channel keeps its own
+// time in the card (ADR-103 §3).
+test('draws one block per post in the week and day grids, with each channel time in its card', async ({
+    page,
+}) => {
+    test.setTimeout(120_000)
+    await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
+    await page.setViewportSize({ width: 1440, height: 900 })
+    expect(
+        (
+            await page.request.post('/api/auth/sign-up/email', {
+                data: {
+                    name: 'Day column reviewer',
+                    email: `day-column-${randomUUID()}@example.test`,
+                    password: 'day-column-password',
+                },
+            })
+        ).status()
+    ).toBe(200)
+    const { project } = await (
+        await page.request.post('/api/projects', { data: { name: 'Day column desk' } })
+    ).json()
+    const channels: { id: string; name: string }[] = []
+    for (const name of ['Mastodon', 'LinkedIn', 'Bluesky', 'Telegram']) {
+        const { channel } = await (
+            await page.request.post(`/api/projects/${project.id}/channels`, { data: { name } })
+        ).json()
+        channels.push(channel)
+    }
+    const tomorrow = new Date(Date.now() + 86_400_000)
+    const dayStart = Date.UTC(
+        tomorrow.getUTCFullYear(),
+        tomorrow.getUTCMonth(),
+        tomorrow.getUTCDate()
+    )
+    const dateKey = new Date(dayStart).toISOString().slice(0, 10)
+    const title = 'Four channels, one post'
+    const times = [10, 10.25, 10.5, 10.75].map(hour => dayStart + hour * 3_600_000)
+    const created = await page.request.post(`/api/projects/${project.id}/posts`, {
+        data: {
+            title,
+            sourceContent: { body: { format: 'plain_text', text: `${title}.` }, media: [] },
+            publications: channels.map((channel, index) => ({
+                channelId: channel.id,
+                deliveryMode: 'manual',
+                scheduledAt: times[index]!,
+            })),
+        },
+    })
+    expect(created.ok()).toBe(true)
+
+    for (const view of ['week', 'day'] as const) {
+        await page.goto(`/dashboard/projects/${project.id}/overview?view=${view}&date=${dateKey}`)
+        const slot = page.locator(
+            `[data-slot="event-calendar-time-slot"][data-day="${dateKey}"][data-time="10:00"]`
+        )
+        await expect(slot).toBeVisible()
+        // One block, carrying every channel of the post — not one line per channel.
+        const block = slot.locator('[data-slot="event-calendar-event"]')
+        await expect(block).toHaveCount(1)
+        await expect(block).toContainText(title)
+        await expect(block.locator('[data-calendar-entry-channels="4"]')).toHaveCount(1)
+        await expect(block.locator('[data-channel-marks="true"]')).toContainText('+1')
+        // The later channels add no block of their own: the post stands once, at 10:00.
+        for (const time of ['11:00', '12:00']) {
+            await expect(
+                page.locator(
+                    `[data-slot="event-calendar-time-slot"][data-day="${dateKey}"][data-time="${time}"] [data-slot="event-calendar-event"]`
+                )
+            ).toHaveCount(0)
+        }
+
+        // Each channel keeps its own time in the entry's card.
+        await block.hover()
+        const card = page.locator('[data-calendar-hover-card="true"]')
+        await expect(card).toBeVisible()
+        await expect(card.locator('li')).toHaveCount(4)
+        for (const name of channels.map(channel => channel.name)) {
+            await expect(card).toContainText(name)
+        }
+        for (const time of ['10:00 AM', '10:15 AM', '10:30 AM', '10:45 AM']) {
+            await expect(card).toContainText(time)
+        }
+        await page.keyboard.press('Escape')
+        await expect(card).toBeHidden()
+    }
+
+    // The month says the same thing about the same post.
+    await page.goto(`/dashboard/projects/${project.id}/overview?view=month&date=${dateKey}`)
+    await expect(
+        page
+            .locator('[data-slot="event-calendar-event"]')
+            .filter({ hasText: title })
+            .locator('[data-calendar-entry-channels="4"]')
+    ).toHaveCount(1)
 })

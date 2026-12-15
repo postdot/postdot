@@ -10,7 +10,7 @@ import { useChannelVariant, useChannelImage } from '@/lib/channel-identity-conte
 import { channelIcons } from '@/providers/identity-logos'
 
 type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>
-type ChannelAvatarSize = 'xs' | 'sm' | 'md' | 'lg'
+type ChannelAvatarSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg'
 
 export function ResourceAvatar({
     imageUrl,
@@ -204,7 +204,7 @@ export function ChannelAvatar({
             ) : (
                 <PenIcon aria-hidden="true" className={channelLogoSizeClass[size]} />
             )}
-            {icon !== undefined && variant !== undefined && size !== 'xs' ? (
+            {icon !== undefined && variant !== undefined && size !== 'xs' && size !== '2xs' ? (
                 <span
                     data-channel-variant={variant}
                     className="absolute bottom-0 right-0 rounded-tl-sm bg-[#171717] px-1 text-[9px] font-semibold leading-3 text-white">
@@ -226,6 +226,9 @@ function getChannelIcon(profileId: string) {
 }
 
 const channelAvatarSizeClass: Record<ChannelAvatarSize, string> = {
+    // A month chip stacks its marks over its title, so it takes the step under xs: two rows
+    // fit one lane instead of costing a day another visible entry.
+    '2xs': 'size-3.5 rounded-[0.25rem]',
     xs: 'size-4 rounded-[0.25rem]',
     sm: 'size-6',
     md: 'size-8',
@@ -233,6 +236,7 @@ const channelAvatarSizeClass: Record<ChannelAvatarSize, string> = {
 }
 
 const channelLogoSizeClass: Record<ChannelAvatarSize, string> = {
+    '2xs': 'size-2.5',
     xs: 'size-3',
     sm: 'size-4',
     md: 'size-5',

@@ -88,7 +88,7 @@ describe('publication calendar adapter', () => {
         expect(events.map(event => event.id)).toEqual(['alpha', 'zulu'])
     })
 
-    test('shows a post sent to several channels at the same minute once, with all its channels', () => {
+    test('shows a post sent to several channels once a day, led by its earliest channel', () => {
         const scheduledAt = Date.UTC(2026, 8, 12, 10, 30)
         const events = groupPublicationCalendarEvents(
             toPublicationCalendarEvents(
@@ -102,16 +102,22 @@ describe('publication calendar adapter', () => {
                     publication('other', scheduledAt, { postId: 'other-post' }),
                 ],
                 new Set()
-            )
+            ),
+            'UTC'
         )
 
-        expect(events).toHaveLength(3)
-        const launch = events.find(event => event.id === 'bluesky' || event.id === 'linkedin')
-        expect(launch?.data?.publications.map(item => item.id).sort()).toEqual([
-            'bluesky',
+        // Week and day read a day column, not a minute: the same post is one block even when
+        // its channels are an hour apart.
+        expect(events).toHaveLength(2)
+        const launch = events.find(event => event.id === 'linkedin')
+        expect(launch?.start.getTime()).toBe(scheduledAt)
+        expect(launch?.data?.publications.map(item => item.id)).toEqual([
             'linkedin',
+            'bluesky',
+            'later',
         ])
         expect(launch?.color).toBe('var(--color-state-failed)')
+        expect(events.find(event => event.id === 'other')?.data?.publications).toHaveLength(1)
     })
     test('groups a post staggered across one civil day into a single entry led by its earliest channel', () => {
         const morning = Date.UTC(2026, 10, 16, 8, 0)
