@@ -62,7 +62,11 @@ import { providerRegistry } from '@/providers/registry'
 
 import { ChannelContinuation } from './channel-options'
 import { ExistingPostChannels } from './existing-post-channels'
-import { compositionChannelContent, compositionSource } from './existing-post-composition'
+import {
+    compositionChannelContent,
+    compositionSource,
+    isCompositionChannelLocked,
+} from './existing-post-composition'
 import { ExistingPostTags } from './existing-post-tags'
 import { loadExistingPost } from './load-existing-post'
 import { keepQuotesThenRewrite } from './pending-quote-keeping'
@@ -471,6 +475,21 @@ function ExistingPostEditor({
         }
     }
     const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
+    // The save contract for every editable publication, not only drafts (audit D2):
+    // each publication that saves itself while the person writes — a draft channel, or
+    // the post text its channels follow — says "Saving…" then "Saved". Changes waiting
+    // for the pending-changes bar are not saved yet, so the line stays out of its way.
+    const pendingInScope =
+        activeEditor === undefined
+            ? pendingCount > 0
+            : session.pendingIds.has(activeEditor.publication.id)
+    const saveStatusVisible =
+        !blocked &&
+        !pendingInScope &&
+        (session.hasDrafts || pendingCount === 0) &&
+        session.saveState !== 'conflict' &&
+        session.saveState !== 'error' &&
+        data.editors.some(editor => !isCompositionChannelLocked(editor))
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             {access.notice}
@@ -730,11 +749,7 @@ function ExistingPostEditor({
                         </Button>
                     </div>
                 ) : null}
-                {session.hasDrafts &&
-                !blocked &&
-                (activeEditor ? activeEditor.publication.state === 'draft' : pendingCount === 0) &&
-                session.saveState !== 'conflict' &&
-                session.saveState !== 'error' ? (
+                {saveStatusVisible ? (
                     <p
                         role="status"
                         aria-label={draftStatus}
