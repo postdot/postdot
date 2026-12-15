@@ -104,7 +104,7 @@ export function FacebookPagePickerDialog({
             onOpenChange={open => {
                 if (!open && !submitting) onClose()
             }}>
-            <DialogContent className="flex flex-col max-h-[min(38rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] overflow-hidden sm:max-w-md">
+            <DialogContent className="flex flex-col max-h-[min(38rem,calc(100dvh-2rem))] overflow-hidden">
                 <form
                     className="flex min-h-0 flex-col gap-4"
                     aria-busy={submitting}

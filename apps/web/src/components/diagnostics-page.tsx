@@ -355,7 +355,7 @@ function ReportSection() {
                 </Button>
             }>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-3xl">
+                <DialogContent size="form">
                     <DialogHeader>
                         <DialogTitle>{m.diagnostics_report_title()}</DialogTitle>
                         <DialogDescription>{m.diagnostics_report_review()}</DialogDescription>

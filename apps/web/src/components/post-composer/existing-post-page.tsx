@@ -1,6 +1,7 @@
 import { detectStructuredText, plainStructuredText, profileSupportsThread } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@postdot/ui/components/dialog'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -462,7 +463,7 @@ function ExistingPostEditor({
     }
     const draftStatus = session.draftSaving ? m.editor_saving() : m.editor_saved()
     return (
-        <main className="min-w-0 px-4 py-6 page-sm:px-6 page-lg:px-8 page-lg:py-7">
+        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
             {access.notice}
             <Dialog
                 open={blocker.status === 'blocked'}
@@ -935,10 +936,10 @@ function ExistingPostEditor({
                                     {m.publication_new_source_required()}
                                 </p>
                             ) : null}
-                            <details className="mt-4 rounded-lg border border-border px-3">
-                                <summary className="cursor-pointer py-3 text-sm font-medium">
-                                    {m.editor_content_options()}
-                                </summary>
+                            <Disclosure
+                                className="mt-4 rounded-lg border border-border px-3"
+                                summary={<>{m.editor_content_options()}</>}
+                                summaryClassName="cursor-pointer py-3 text-sm font-medium">
                                 <div className="grid gap-4 pb-4 page-sm:grid-cols-2">
                                     <Field>
                                         <FieldLabel htmlFor="source-format">
@@ -990,7 +991,7 @@ function ExistingPostEditor({
                                         />
                                     </Field>
                                 </div>
-                            </details>
+                            </Disclosure>
                         </>
                     }
 

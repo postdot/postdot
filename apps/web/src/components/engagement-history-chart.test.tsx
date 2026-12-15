@@ -50,6 +50,6 @@ test('shows one sentence when no saved readings can be charted', () => {
     const html = renderToStaticMarkup(
         <EngagementHistoryChart metricLabel="Likes" locale="en" timeZone="UTC" observations={[]} />
     )
-    expect(html).toContain('<p ')
+    expect(html).toContain('data-empty-layout="compact"')
     expect(html).not.toContain('<svg')
 })

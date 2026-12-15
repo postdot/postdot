@@ -312,7 +312,7 @@ function DictationSetupDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[calc(100dvh-4rem)] flex-col sm:max-w-lg">
+            <DialogContent size="form" className="flex max-h-[calc(100dvh-4rem)] flex-col">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{m.assistant_dictation_setup_title()}</DialogTitle>
                     <DialogDescription>

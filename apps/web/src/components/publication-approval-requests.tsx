@@ -253,7 +253,7 @@ function PublicationApprovalRequestRow({
             </article>
 
             <Dialog open={scheduleDialogOpen} onOpenChange={setScheduleDialogOpen}>
-                <DialogContent className="max-w-md">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.approval_requests_change_time()}</DialogTitle>
                     </DialogHeader>

@@ -9,8 +9,7 @@ import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { DashboardPageHeader } from '@/components/dashboard-page-header'
-import { PageColumn } from '@/components/page-column'
+import { PageFrame } from '@/components/page-frame'
 
 /**
  * Settings anatomy (owner review, 2026-11-15; see DESIGN.md "Settings pages").
@@ -59,17 +58,9 @@ export function SettingsPage({
     readonly title: string
 }) {
     return (
-        <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
-            <DashboardPageHeader
-                action={action}
-                column="reading"
-                description={description}
-                title={title}
-            />
-            <PageColumn className="space-y-10" variant="reading">
-                {children}
-            </PageColumn>
-        </main>
+        <PageFrame action={action} column="reading" description={description} title={title}>
+            <div className="space-y-10">{children}</div>
+        </PageFrame>
     )
 }
 

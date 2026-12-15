@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import {
@@ -112,8 +113,10 @@ export function ChannelJsonBodyBuilder({
         )
     }
     return (
-        <details className="space-y-3">
-            <summary className="cursor-pointer text-sm">{m.request_json_body()}</summary>
+        <Disclosure
+            className="space-y-3"
+            summary={<>{m.request_json_body()}</>}
+            summaryClassName="cursor-pointer text-sm">
             <div className="grid gap-4 pt-2">
                 {properties.map((property, index) => {
                     const expression = property.expression
@@ -300,7 +303,7 @@ export function ChannelJsonBodyBuilder({
                 ) : null}
             </div>
             <p className="text-xs text-muted-foreground">{m.request_body_existing()}</p>
-        </details>
+        </Disclosure>
     )
 }
 

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 
-import { DashboardPageHeader } from '@/components/dashboard-page-header'
+import { PageFrame } from '@/components/page-frame'
 import { PublicationPerformancePage } from '@/components/publication-performance-page'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
@@ -103,19 +103,17 @@ function PerformanceHistory({
         .get(provider)
         ?.analytics?.metrics.some(item => item.key === metric)
     return (
-        <main className="min-w-0 px-4 py-7 page-sm:px-6 page-lg:px-8 page-lg:py-8">
-            <DashboardPageHeader
-                title={m.nav_performance()}
-                action={
-                    <Link
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                        to="/dashboard/projects/$projectId/performance"
-                        params={{ projectId: project.id }}
-                        search={{ tagIds: undefined, days: 30, deliveryChannel: undefined }}>
-                        {m.common_clear()}
-                    </Link>
-                }
-            />
+        <PageFrame
+            title={m.nav_performance()}
+            action={
+                <Link
+                    className={buttonVariants({ variant: 'outline' })}
+                    to="/dashboard/projects/$projectId/performance"
+                    params={{ projectId: project.id }}
+                    search={{ tagIds: undefined, days: 30, deliveryChannel: undefined }}>
+                    {m.common_clear()}
+                </Link>
+            }>
             <div className="mt-4 space-y-3">
                 {query.isError || !knownMetric ? (
                     <p className="text-sm text-muted-foreground">
@@ -142,6 +140,6 @@ function PerformanceHistory({
                     <p role="status">{m.common_loading()}</p>
                 )}
             </div>
-        </main>
+        </PageFrame>
     )
 }

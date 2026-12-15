@@ -253,7 +253,10 @@ export function AssistantConnectionDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+            <DialogContent
+                size="form"
+                padding="none"
+                className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden">
                 <DialogHeader className="shrink-0 border-b border-border px-5 py-4">
                     <DialogTitle>
                         {editing === null

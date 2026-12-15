@@ -1,4 +1,5 @@
 import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import {
     Popover,
@@ -162,14 +163,14 @@ function NoticePopover({
                 {m.update_notice_jump({ running: current })}
             </p>
             {found.summary === '' ? null : (
-                <details className="mt-2">
-                    <summary className="cursor-pointer text-sm font-medium">
-                        {m.update_notice_whats_new_title()}
-                    </summary>
+                <Disclosure
+                    className="mt-2"
+                    summary={<>{m.update_notice_whats_new_title()}</>}
+                    summaryClassName="cursor-pointer text-sm font-medium">
                     <p className="mt-1 text-sm text-muted-foreground" data-update-summary="true">
                         {found.summary}
                     </p>
-                </details>
+                </Disclosure>
             )}
             <a
                 className="mt-2 flex h-7 items-center gap-1.5 text-sm text-link hover:underline"

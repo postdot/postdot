@@ -107,7 +107,7 @@ export function TelegramConnectionDialog({
                 }}>
                 <DialogContent
                     aria-describedby={undefined}
-                    className="max-h-[min(42rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-sm overflow-hidden bg-background sm:max-w-sm">
+                    className="max-h-[min(42rem,calc(100dvh-2rem))] overflow-hidden bg-background">
                     <form
                         noValidate
                         className="flex min-h-0 flex-col gap-4"

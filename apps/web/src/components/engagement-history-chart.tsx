@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { EmptyState } from '@/components/empty-state'
 import type { ProviderAnalyticsItem } from '@/lib/api'
 import { engagementHistoryModel } from '@/lib/engagement-history'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -22,9 +23,9 @@ export function EngagementHistoryChart({
     const id = useId()
     const model = engagementHistoryModel(observations)
     if (!model.compatible)
-        return <p className="text-sm text-muted-foreground">{m.engagement_history_changed()}</p>
+        return <EmptyState layout="compact" title={m.engagement_history_changed()} />
     if (!model.measured.length)
-        return <p className="text-sm text-muted-foreground">{m.engagement_history_empty()}</p>
+        return <EmptyState layout="compact" title={m.engagement_history_empty()} />
     const date = (at: number) => formatDateTime(at, timeZone, locale)
     const first = model.ascending[0]
     const last = model.ascending.at(-1)

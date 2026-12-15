@@ -9,6 +9,7 @@ import {
     type AssistantMemoryScope,
 } from '@postdot/core'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { useState, type ReactNode } from 'react'
 
@@ -256,11 +257,11 @@ export function MemoryApprovalCard({
                         {(review.scopeEntries ?? []).map(entry => (
                             <li key={entry.id}>
                                 <label className="flex cursor-pointer items-start gap-2">
-                                    <input
-                                        type="checkbox"
-                                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                                    <Checkbox
+                                        className="mt-0.5 shrink-0"
                                         checked={remove.includes(entry.id)}
-                                        onChange={() =>
+                                        disabled={pending !== null}
+                                        onCheckedChange={() =>
                                             setRemove(current =>
                                                 current.includes(entry.id)
                                                     ? current.filter(id => id !== entry.id)

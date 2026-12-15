@@ -620,7 +620,7 @@ export function ProjectMembersSection({
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setForm(null)
                 }}>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent size="form">
                     <DialogHeader>
                         <DialogTitle>
                             {form === 'invite'

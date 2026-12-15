@@ -14,6 +14,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -35,6 +36,7 @@ import { ApprovalCard } from '@/components/assistant-approval-card'
 import { AssistantDictation } from '@/components/assistant-dictation'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { EmptyState } from '@/components/empty-state'
 import { UserAvatar } from '@/components/identity-visuals'
 import { SharedScopeLabel, SharedScopePill, scopeReady } from '@/components/shared-assistant-scope'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
@@ -517,11 +519,15 @@ export default function SharedAssistantPanel({
                     ) : null}
                 </div>
                 {data ? (
-                    <details className="relative shrink-0">
-                        <summary className="flex cursor-pointer items-center gap-1 rounded-md p-1.5 text-xs">
-                            <UsersGroupRoundedIcon aria-hidden="true" className="size-4" />
-                            {m.shared_participants()}
-                        </summary>
+                    <Disclosure
+                        className="relative shrink-0"
+                        summary={
+                            <>
+                                <UsersGroupRoundedIcon aria-hidden="true" className="size-4" />
+                                {m.shared_participants()}
+                            </>
+                        }
+                        summaryClassName="flex cursor-pointer items-center gap-1 rounded-md p-1.5 text-xs">
                         <div className="absolute right-0 z-20 mt-1 min-w-40 rounded-md bg-surface-raised p-3 shadow-md">
                             {data.participants.length ? (
                                 <ul className="space-y-2 text-sm">
@@ -542,7 +548,7 @@ export default function SharedAssistantPanel({
                                 </p>
                             )}
                         </div>
-                    </details>
+                    </Disclosure>
                 ) : null}
                 {conversation && canManage ? (
                     <DropdownMenu>
@@ -591,7 +597,7 @@ export default function SharedAssistantPanel({
                         </p>
                     ) : null}
                     {!id && !lost ? (
-                        <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
+                        <EmptyState layout="compact" title={m.assistant_empty()} />
                     ) : null}
                     {data ? (
                         <ol className="space-y-5">

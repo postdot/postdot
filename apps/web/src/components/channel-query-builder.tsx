@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { useId, useState } from 'react'
@@ -21,8 +22,10 @@ export function ChannelQueryBuilder({
     const rows = projectQuery(profile)
     if (!rows) return null
     return (
-        <details className="space-y-3">
-            <summary className="cursor-pointer text-sm">{m.request_query()}</summary>
+        <Disclosure
+            className="space-y-3"
+            summary={<>{m.request_query()}</>}
+            summaryClassName="cursor-pointer text-sm">
             <div className="space-y-3 pt-2">
                 {rows.map((row, index) => (
                     <Field key={row.name} className="gap-1.5">
@@ -98,6 +101,6 @@ export function ChannelQueryBuilder({
                     ) : null}
                 </div>
             </div>
-        </details>
+        </Disclosure>
     )
 }

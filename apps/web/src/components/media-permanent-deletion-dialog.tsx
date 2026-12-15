@@ -32,9 +32,10 @@ export function MediaPermanentDeletionDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                padding="none"
                 data-media-permanent-delete-dialog="true"
                 showCloseButton={false}
-                className="min-w-0 max-w-md gap-0 overflow-hidden p-0">
+                className="min-w-0 gap-0 overflow-hidden">
                 <DialogHeader className="min-w-0 px-5 py-4">
                     <DialogTitle>{m.media_trash_delete_permanently_title()}</DialogTitle>
                 </DialogHeader>

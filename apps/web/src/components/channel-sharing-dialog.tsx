@@ -144,7 +144,9 @@ export function ChannelSharingDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 max-w-lg flex-col overflow-hidden">
+            <DialogContent
+                size="form"
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>
                         {workspaceId

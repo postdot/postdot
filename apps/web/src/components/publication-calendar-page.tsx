@@ -9,7 +9,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState } from '@/components/empty-state'
 import { ActiveFilters, FilterMenu } from '@/components/filter-controls'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkMoveDialog } from '@/components/publication-bulk-move-dialog'
 import { PublicationCalendar } from '@/components/publication-calendar'
@@ -231,8 +231,7 @@ export function PublicationCalendarPage({
     const readOnly = !canEditProject
 
     return (
-        <ProjectPage
-            width="full"
+        <PageFrame
             action={
                 noChannels || !canEditProject ? undefined : (
                     <Button
@@ -449,7 +448,7 @@ export function PublicationCalendarPage({
                 pending={pending}
                 selectedCount={selectedCount}
             />
-        </ProjectPage>
+        </PageFrame>
     )
 }
 

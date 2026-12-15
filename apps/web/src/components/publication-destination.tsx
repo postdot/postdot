@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
@@ -127,10 +128,9 @@ export function PublicationDestination({
                 </div>
             ) : null}
             {state.history.length ? (
-                <details>
-                    <summary className="cursor-pointer text-sm text-muted-foreground">
-                        {m.destination_history()}
-                    </summary>
+                <Disclosure
+                    summary={<>{m.destination_history()}</>}
+                    summaryClassName="cursor-pointer text-sm text-muted-foreground">
                     <ul className="mt-3 space-y-2 text-sm">
                         {state.history.map(entry => (
                             <li key={entry.id} className="break-words">
@@ -140,7 +140,7 @@ export function PublicationDestination({
                             </li>
                         ))}
                     </ul>
-                </details>
+                </Disclosure>
             ) : null}
         </div>
     )

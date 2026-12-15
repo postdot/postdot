@@ -1,6 +1,7 @@
 import { assistantMemoryStatementMaxLength, type AssistantMemoryTopic } from '@postdot/core'
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogClose,
@@ -279,11 +280,10 @@ export function AssistantMemoryPage() {
                                     <label
                                         key={channel.id}
                                         className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                                        <input
-                                            type="checkbox"
-                                            className="size-4 accent-primary"
+                                        <Checkbox
                                             checked={draft.channelIds.includes(channel.id)}
-                                            onChange={() =>
+                                            disabled={pending}
+                                            onCheckedChange={() =>
                                                 setDraft({
                                                     ...draft,
                                                     channelIds: draft.channelIds.includes(
@@ -329,7 +329,6 @@ export function AssistantMemoryPage() {
                 action={
                     canWrite ? (
                         <Button
-                            size="sm"
                             type="button"
                             onClick={() => {
                                 setError(null)
@@ -614,7 +613,7 @@ export function AssistantMemoryPage() {
                         setError(null)
                     }
                 }}>
-                <DialogContent className="bg-surface-raised sm:max-w-lg">
+                <DialogContent size="form" className="bg-surface-raised">
                     <DialogHeader>
                         <DialogTitle>{m.memory_add()}</DialogTitle>
                         <DialogDescription className="sr-only">

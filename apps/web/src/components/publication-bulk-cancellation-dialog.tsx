@@ -35,7 +35,7 @@ export function PublicationBulkCancellationDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{m.queue_cancel_title({ count: selectedCount })}</DialogTitle>
                     <DialogDescription>{m.queue_cancel_description()}</DialogDescription>

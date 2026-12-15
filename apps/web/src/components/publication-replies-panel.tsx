@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -179,12 +180,12 @@ export function PublicationRepliesPanel({
                                     </p>
                                 ) : null}
                                 {reply.lastError ? (
-                                    <details className="text-xs text-muted-foreground">
-                                        <summary className="cursor-pointer">
-                                            {m.replies_delivery_details()}
-                                        </summary>
+                                    <Disclosure
+                                        className="text-xs text-muted-foreground"
+                                        summary={<>{m.replies_delivery_details()}</>}
+                                        summaryClassName="cursor-pointer">
                                         <p className="mt-1 break-words">{reply.lastError}</p>
-                                    </details>
+                                    </Disclosure>
                                 ) : null}
                                 {reply.state === 'ambiguous' ? (
                                     <p className="text-xs text-state-failed">

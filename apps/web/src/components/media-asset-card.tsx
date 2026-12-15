@@ -1,3 +1,4 @@
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -8,7 +9,6 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
@@ -135,35 +135,26 @@ export function MediaAssetCard({
                         : ''
             }`}>
             {actionSelectionEnabled ? (
-                <label
-                    className={`absolute top-3 left-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}>
-                    <input
-                        type="checkbox"
-                        className="peer absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                        aria-label={
-                            actionSelected
-                                ? m.media_bulk_deselect_asset({
-                                      filename: asset.asset.originalFilename,
-                                  })
-                                : m.media_bulk_select_asset({
-                                      filename: asset.asset.originalFilename,
-                                  })
-                        }
-                        checked={actionSelected}
-                        data-media-bulk-selection-toggle="true"
-                        disabled={
-                            interactionDisabled ||
-                            asset.asset.state !== 'ready' ||
-                            !onActionSelectionToggle
-                        }
-                        onChange={() => onActionSelectionToggle?.(asset)}
-                    />
-                    <span
-                        aria-hidden="true"
-                        className={`pointer-events-none flex size-5 items-center justify-center rounded-md border border-muted-foreground/45 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-50 ${actionSelected ? 'border-primary bg-primary text-primary-foreground' : 'bg-surface-raised text-transparent'}`}>
-                        <CheckIcon className="size-3.5" />
-                    </span>
-                </label>
+                <Checkbox
+                    aria-label={
+                        actionSelected
+                            ? m.media_bulk_deselect_asset({
+                                  filename: asset.asset.originalFilename,
+                              })
+                            : m.media_bulk_select_asset({
+                                  filename: asset.asset.originalFilename,
+                              })
+                    }
+                    checked={actionSelected}
+                    className={`absolute top-3 left-3 z-10 size-5 rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}
+                    data-media-bulk-selection-toggle="true"
+                    disabled={
+                        interactionDisabled ||
+                        asset.asset.state !== 'ready' ||
+                        !onActionSelectionToggle
+                    }
+                    onCheckedChange={() => onActionSelectionToggle?.(asset)}
+                />
             ) : null}
             <div
                 className={

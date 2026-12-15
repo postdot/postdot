@@ -13,11 +13,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
+import { PageFrame } from '@/components/page-frame'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostCsvImportDialog } from '@/components/post-csv-import-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
-import { ProjectPage } from '@/components/project-page'
 import { PublicationApprovalRequests } from '@/components/publication-approval-requests'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
@@ -510,8 +510,7 @@ export function PublicationQueuePage({
     }
 
     return (
-        <ProjectPage
-            width="full"
+        <PageFrame
             action={
                 canEditProject ? (
                     <>
@@ -1080,7 +1079,7 @@ export function PublicationQueuePage({
                 description={m.queue_discard_draft_description()}
                 submitLabel={m.queue_discard_draft()}
             />
-        </ProjectPage>
+        </PageFrame>
     )
 }
 

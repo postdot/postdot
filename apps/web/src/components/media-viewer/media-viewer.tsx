@@ -255,9 +255,11 @@ export function MediaViewer({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
+                size="wide"
+                padding="none"
                 showCloseButton={false}
                 data-media-viewer="true"
-                className="flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden p-0 sm:h-[min(82vh,52rem)] sm:max-h-[min(82vh,52rem)] sm:w-full sm:max-w-6xl">
+                className="flex h-[calc(100vh-1rem)] max-h-[calc(100vh-1rem)] flex-col gap-0 overflow-hidden sm:h-[min(82vh,52rem)] sm:max-h-[min(82vh,52rem)] sm:w-full">
                 <TooltipProvider delay={450}>
                     <FullScreen
                         handle={fullScreenHandle}
@@ -444,7 +446,7 @@ export function MediaViewer({
                                     placeholder={m.media_accessibility_placeholder()}
                                     maxLength={10000}
                                     rows={2}
-                                    className="min-h-16 max-h-32 resize-y"
+                                    className="min-h-16 max-h-32 resize-none"
                                 />
                             </Field>
                         ) : null}

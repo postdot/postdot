@@ -1,3 +1,5 @@
+import { Disclosure } from '@postdot/ui/components/disclosure'
+
 import type { PublicationEditorState } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
@@ -9,12 +11,11 @@ export function PublicationThreadProgress({
     if (!messages?.length) return null
     const confirmed = messages.filter(message => message.state === 'confirmed').length
     return (
-        <details
+        <Disclosure
             className="mt-3 min-w-0 rounded-md bg-surface-inset/35 px-3 py-2.5"
-            data-thread-progress>
-            <summary className="cursor-pointer text-sm">
-                {m.thread_progress({ count: confirmed })}
-            </summary>
+            data-thread-progress
+            summary={<>{m.thread_progress({ count: confirmed })}</>}
+            summaryClassName="cursor-pointer text-sm">
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 {m.thread_progress_help()}
             </p>
@@ -41,6 +42,6 @@ export function PublicationThreadProgress({
                     </li>
                 ))}
             </ol>
-        </details>
+        </Disclosure>
     )
 }

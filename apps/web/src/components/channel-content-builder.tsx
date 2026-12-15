@@ -1,4 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
+import { Checkbox } from '@postdot/ui/components/checkbox'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import {
@@ -250,27 +252,25 @@ export function ChannelContentBuilder({
                             )}
                             {field.kind === 'text' ? (
                                 field.semantic === 'language' ? null : (
-                                    <details>
-                                        <summary className="cursor-pointer text-xs text-muted-foreground">
-                                            {m.builder_formats()}
-                                        </summary>
+                                    <Disclosure
+                                        summary={<>{m.builder_formats()}</>}
+                                        summaryClassName="cursor-pointer text-xs text-muted-foreground">
                                         <div className="flex flex-wrap gap-2">
                                             {['plain_text', 'markdown'].map(format => (
                                                 <label
                                                     key={format}
                                                     className="flex items-center gap-2 text-xs">
-                                                    <input
-                                                        className="size-3.5 accent-primary"
-                                                        type="checkbox"
+                                                    <Checkbox
+                                                        className="size-3.5"
                                                         checked={field.formats.includes(format)}
                                                         disabled={
                                                             locked ||
                                                             (field.formats.length === 1 &&
                                                                 field.formats.includes(format))
                                                         }
-                                                        onChange={event =>
+                                                        onCheckedChange={checked =>
                                                             update(field.id, {
-                                                                formats: event.target.checked
+                                                                formats: checked
                                                                     ? [...field.formats, format]
                                                                     : field.formats.filter(
                                                                           item => item !== format
@@ -284,7 +284,7 @@ export function ChannelContentBuilder({
                                                 </label>
                                             ))}
                                         </div>
-                                    </details>
+                                    </Disclosure>
                                 )
                             ) : field.maximum === 0 ? null : (
                                 <>
@@ -294,9 +294,8 @@ export function ChannelContentBuilder({
                                                 <label
                                                     key={family}
                                                     className="flex items-center gap-2 text-xs">
-                                                    <input
-                                                        className="size-3.5 accent-primary"
-                                                        type="checkbox"
+                                                    <Checkbox
+                                                        className="size-3.5"
                                                         checked={field.families.includes(family)}
                                                         disabled={
                                                             locked ||
@@ -304,9 +303,9 @@ export function ChannelContentBuilder({
                                                             (field.families.length === 1 &&
                                                                 field.families.includes(family))
                                                         }
-                                                        onChange={event =>
+                                                        onCheckedChange={checked =>
                                                             update(field.id, {
-                                                                families: event.target.checked
+                                                                families: checked
                                                                     ? [...field.families, family]
                                                                     : field.families.filter(
                                                                           item => item !== family
@@ -319,10 +318,9 @@ export function ChannelContentBuilder({
                                             )
                                         )}
                                     </div>
-                                    <details>
-                                        <summary className="cursor-pointer text-xs text-muted-foreground">
-                                            {m.builder_file_limits()}
-                                        </summary>
+                                    <Disclosure
+                                        summary={<>{m.builder_file_limits()}</>}
+                                        summaryClassName="cursor-pointer text-xs text-muted-foreground">
                                         <BuilderNumber
                                             id={`${id}-bytes`}
                                             label={m.builder_max_bytes()}
@@ -347,7 +345,7 @@ export function ChannelContentBuilder({
                                                 })
                                             }
                                         />
-                                    </details>
+                                    </Disclosure>
                                 </>
                             )}
                             {field.maxWeightedLength !== undefined ? (
@@ -366,15 +364,16 @@ export function ChannelContentBuilder({
                         </fieldset>
                     )
                     return field.semantic === 'language' ? (
-                        <details key={field.id} className="space-y-3">
-                            <summary className="cursor-pointer text-sm text-muted-foreground">
-                                {m.builder_content_language()}
-                            </summary>
+                        <Disclosure
+                            key={field.id}
+                            className="space-y-3"
+                            summary={<>{m.builder_content_language()}</>}
+                            summaryClassName="cursor-pointer text-sm text-muted-foreground">
                             <p className="text-xs text-muted-foreground">
                                 {m.builder_language_hint()}
                             </p>
                             {controls}
-                        </details>
+                        </Disclosure>
                     ) : (
                         controls
                     )

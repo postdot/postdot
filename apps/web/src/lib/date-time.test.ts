@@ -4,7 +4,6 @@ import {
     detectDefaultProjectTimeZone,
     formatClockTime,
     parseClockTime,
-    usesTwelveHourClock,
     moveProjectSchedule,
     formatCivilSchedule,
     formatProjectDateTime,
@@ -15,6 +14,7 @@ import {
     parseDateTimeLocal,
     toDateTimeLocal,
 } from './date-time'
+import { usesTwelveHourClock } from './format'
 
 describe('local date-time helpers', () => {
     it('round-trips a timestamp through the datetime-local representation', () => {

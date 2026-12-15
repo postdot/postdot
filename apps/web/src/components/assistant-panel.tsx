@@ -44,6 +44,7 @@ import {
 import { AssistantUserMessage } from '@/components/assistant-message-parts'
 import { AssistantModelPicker } from '@/components/assistant-model-picker'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
+import { EmptyState } from '@/components/empty-state'
 import { MediaAttachmentPicker, type MediaSelection } from '@/components/media-attachment-picker'
 import { SharedScopePill } from '@/components/shared-assistant-scope'
 import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-conversation'
@@ -539,7 +540,7 @@ export function AssistantConversation({
                 }}>
                 <div className="mx-auto max-w-[46rem] px-4 py-5 sm:px-6" role="log">
                     {state.entries.length === 0 && state.partial === '' && !workspace.working ? (
-                        <p className="text-sm text-muted-foreground">{m.assistant_empty()}</p>
+                        <EmptyState layout="compact" title={m.assistant_empty()} />
                     ) : null}
                     <ol className="flex flex-col gap-3">
                         {transcriptRows.map(row => {

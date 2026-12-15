@@ -40,7 +40,7 @@ export function PublicationDraftDeletionDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title ?? m.queue_delete_draft_title()}</DialogTitle>
                     <DialogDescription>

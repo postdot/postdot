@@ -16,7 +16,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
@@ -30,9 +30,8 @@ export function MediaLibraryPage() {
     const readOnly = projectRole === 'viewer' || access.status !== 'confirmed'
 
     return (
-        <ProjectPage
+        <PageFrame
             title={m.media_title()}
-            width="full"
             action={readOnly ? undefined : <div ref={setHeaderAction} />}>
             <section className="w-full">
                 <MediaAttachmentPicker
@@ -130,7 +129,7 @@ export function MediaLibraryPage() {
                     onChange={ignoreMediaSelection}
                 />
             </section>
-        </ProjectPage>
+        </PageFrame>
     )
 }
 

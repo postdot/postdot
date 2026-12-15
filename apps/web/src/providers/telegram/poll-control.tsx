@@ -1,5 +1,6 @@
 import { TELEGRAM_POLL_LIMITS, readTelegramPoll, telegramPollError } from '@postdot/telegram/poll'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -57,12 +58,12 @@ export function TelegramPollControl({
             <label
                 className="flex items-center gap-2 text-sm font-medium"
                 htmlFor={`${fieldId}-enabled`}>
-                <input
+                <Checkbox
                     id={`${fieldId}-enabled`}
-                    type="checkbox"
                     checked={enabled}
-                    onChange={event =>
-                        onChange(event.target.checked ? { options: ['', ''] } : undefined)
+                    disabled={disabled}
+                    onCheckedChange={checked =>
+                        onChange(checked ? { options: ['', ''] } : undefined)
                     }
                 />
                 {m.poll_add()}
@@ -178,13 +179,13 @@ export function TelegramPollControl({
                         </Select>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={multiple}
-                            onChange={event =>
+                            disabled={disabled}
+                            onCheckedChange={checked =>
                                 update({
                                     options,
-                                    multiple: event.target.checked,
+                                    multiple: checked,
                                     openPeriod,
                                 })
                             }

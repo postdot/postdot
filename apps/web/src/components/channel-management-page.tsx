@@ -15,7 +15,7 @@ import { ChannelPlatformDialog } from '@/components/channel-platform-dialog'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
 import { ChannelSharingDialog } from '@/components/channel-sharing-dialog'
 import { EmptyState } from '@/components/empty-state'
-import { ProjectPage } from '@/components/project-page'
+import { PageFrame } from '@/components/page-frame'
 import { PublisherConnectionPanel } from '@/components/publisher-connection-panel'
 import type { Channel } from '@/lib/api'
 import {
@@ -129,8 +129,8 @@ export function ChannelManagementPage({
     }
 
     return (
-        <ProjectPage
-            width="wide"
+        <PageFrame
+            column="management"
             action={
                 canEditProject ? (
                     <Suspense fallback={null}>
@@ -283,7 +283,7 @@ export function ChannelManagementPage({
                     }}
                 />
             ) : null}
-        </ProjectPage>
+        </PageFrame>
     )
 }
 

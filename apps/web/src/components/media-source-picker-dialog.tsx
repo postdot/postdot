@@ -60,7 +60,7 @@ export function MediaSourcePickerDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
-                className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md"
+                className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto"
                 data-media-source-picker="true">
                 <DialogHeader>
                     <DialogTitle>{m.media_source_picker_title()}</DialogTitle>
@@ -184,7 +184,7 @@ export function MediaUrlImportDialog({
                 onOpenChange(nextOpen)
             }}>
             <DialogContent
-                className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-x-hidden overflow-y-auto sm:max-w-md"
+                className="max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto"
                 data-media-url-import-dialog="true">
                 <DialogHeader>
                     <DialogTitle>{m.media_url_import_title()}</DialogTitle>

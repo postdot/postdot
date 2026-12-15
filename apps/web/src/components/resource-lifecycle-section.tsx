@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import {
     Dialog,
     DialogContent,
@@ -17,8 +18,6 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { toast } from '@postdot/ui/components/toast'
-import { cn } from '@postdot/ui/lib/utils'
-import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter, useNavigate, useSearch, useParams } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
@@ -294,7 +293,9 @@ export function ResourceLifecycleSection({
                 onOpenChange={value => {
                     if (!pending && !value) setAction(null)
                 }}>
-                <DialogContent className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden sm:max-w-lg">
+                <DialogContent
+                    size="form"
+                    className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                     <DialogHeader className="shrink-0">
                         <DialogTitle>{actionLabel}</DialogTitle>
                         {action === 'restore' ? (
@@ -567,22 +568,8 @@ function LifecycleCheckbox({
     readonly onChange: (checked: boolean) => void
 }) {
     return (
-        <label className="relative flex cursor-pointer items-start gap-2.5 text-sm">
-            <input
-                checked={checked}
-                className="peer absolute left-0 top-0.5 size-4 cursor-pointer opacity-0"
-                onChange={event => onChange(event.currentTarget.checked)}
-                type="checkbox"
-            />
-            <span
-                aria-hidden="true"
-                className={cn(
-                    'pointer-events-none mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-muted-foreground/45 bg-transparent text-transparent transition-[background-color,border-color,box-shadow]',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
-                    checked && 'border-primary bg-primary text-primary-foreground shadow-control'
-                )}>
-                {checked ? <CheckIcon className="size-3" /> : null}
-            </span>
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+            <Checkbox checked={checked} className="mt-0.5 shrink-0" onCheckedChange={onChange} />
             <span>{label}</span>
         </label>
     )

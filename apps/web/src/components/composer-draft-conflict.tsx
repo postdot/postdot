@@ -7,6 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { useQueries } from '@tanstack/react-query'
 
@@ -184,14 +185,18 @@ export function ComposerDraftConflict({
                                                         </p>
                                                     ) : null}
                                                     {media ? (
-                                                        <details className="text-xs text-muted-foreground">
-                                                            <summary className="cursor-pointer">
-                                                                {m.composer_conflict_reference()}
-                                                            </summary>
+                                                        <Disclosure
+                                                            className="text-xs text-muted-foreground"
+                                                            summary={
+                                                                <>
+                                                                    {m.composer_conflict_reference()}
+                                                                </>
+                                                            }
+                                                            summaryClassName="cursor-pointer">
                                                             <p className="break-all">
                                                                 {selection.assetId}
                                                             </p>
-                                                        </details>
+                                                        </Disclosure>
                                                     ) : (
                                                         <p className="break-all text-xs text-muted-foreground">
                                                             {selection.assetId}
@@ -246,7 +251,8 @@ export function ComposerDraftConflict({
                 if (!open && !busy) onClose()
             }}>
             <DialogContent
-                className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+                size="form"
+                className="max-h-[90dvh] overflow-y-auto"
                 data-composer-conflict="true"
                 showCloseButton={!busy}>
                 <DialogHeader>

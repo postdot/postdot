@@ -950,7 +950,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                         </TabsContent>
                     </Tabs>
                 </SettingsPage>
-                <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+                <DialogContent size="form" showCloseButton={false}>
                     <DialogHeader>
                         <DialogTitle>
                             {activeForm === 'invite'
@@ -1074,7 +1074,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     if (!open && pendingAction === null) setMemberToRemove(null)
                 }}>
                 <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
+                    className="bg-surface-raised"
                     showCloseButton={pendingAction === null}>
                     <DialogHeader className="pr-8">
                         <DialogTitle>
@@ -1124,7 +1124,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     if (!open && pendingAction === null) setInvitationToRevoke(null)
                 }}>
                 <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
+                    className="bg-surface-raised"
                     showCloseButton={pendingAction === null}>
                     <DialogHeader className="pr-8">
                         <DialogTitle>
@@ -1170,7 +1170,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     if (!open && pendingAction === null) setTeamToDelete(null)
                 }}>
                 <DialogContent
-                    className="bg-surface-raised sm:max-w-md"
+                    className="bg-surface-raised"
                     showCloseButton={pendingAction === null}>
                     <DialogHeader className="pr-8">
                         <DialogTitle>

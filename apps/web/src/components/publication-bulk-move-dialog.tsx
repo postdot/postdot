@@ -77,7 +77,7 @@ export function PublicationBulkMoveDialog({
     const blocked = valid ? publications.filter(p => times[p.id]! <= Date.now()) : []
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{m.calendar_move_by()}</DialogTitle>
                 </DialogHeader>

@@ -72,8 +72,9 @@ export function PostSourceReview({
                     if (!pending) setOpen(value)
                 }}>
                 <DialogContent
+                    size="form"
                     showCloseButton={!pending}
-                    className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden sm:max-w-2xl">
+                    className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden">
                     <DialogHeader className="shrink-0 pr-5">
                         <DialogTitle>{m.source_review_title()}</DialogTitle>
                         <DialogDescription>{m.source_review_description()}</DialogDescription>

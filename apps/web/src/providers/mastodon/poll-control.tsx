@@ -4,6 +4,7 @@ import {
     readMastodonPoll,
 } from '@postdot/mastodon/poll'
 import { Button } from '@postdot/ui/components/button'
+import { Checkbox } from '@postdot/ui/components/checkbox'
 import { Input } from '@postdot/ui/components/input'
 import {
     Select,
@@ -46,13 +47,13 @@ export function MastodonPollControl({
             <label
                 className="flex items-center gap-2 text-sm font-medium"
                 htmlFor={`${fieldId}-enabled`}>
-                <input
+                <Checkbox
                     id={`${fieldId}-enabled`}
-                    type="checkbox"
                     checked={enabled}
-                    onChange={event =>
+                    disabled={disabled}
+                    onCheckedChange={checked =>
                         onChange(
-                            event.target.checked
+                            checked
                                 ? {
                                       options: ['', ''],
                                       expiresIn: 86400,
@@ -151,18 +152,18 @@ export function MastodonPollControl({
                         </Select>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={poll?.multiple ?? false}
-                            onChange={event => patch({ multiple: event.target.checked })}
+                            disabled={disabled}
+                            onCheckedChange={checked => patch({ multiple: checked })}
                         />
                         {m.poll_multiple()}
                     </label>
                     <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={poll?.hideTotals ?? false}
-                            onChange={event => patch({ hideTotals: event.target.checked })}
+                            disabled={disabled}
+                            onCheckedChange={checked => patch({ hideTotals: checked })}
                         />
                         {m.poll_hide_totals()}
                     </label>

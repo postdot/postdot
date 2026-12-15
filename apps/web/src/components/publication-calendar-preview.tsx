@@ -146,7 +146,9 @@ export function PublicationCalendarPreview({
                 if (!open) onOpenChange(null)
             }}>
             <DialogContent
-                className="flex max-h-[min(46rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+                size="form"
+                padding="none"
+                className="flex max-h-[min(46rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden"
                 data-calendar-preview="true"
                 showCloseButton={false}>
                 <header className="flex items-start gap-2 px-5 pt-4 pb-2">

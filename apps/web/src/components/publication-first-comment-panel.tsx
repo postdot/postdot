@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import {
     Select,
@@ -273,20 +274,21 @@ export function PublicationFirstCommentPanel({
     }
 
     return (
-        <details
+        <Disclosure
             className="mt-5 min-w-0 rounded-lg border border-border bg-surface-raised px-4 py-3"
             open={open}
-            onToggle={event => setOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer text-sm font-medium">
-                <span className="flex flex-wrap items-center gap-2">
+            onToggle={event => setOpen(event.currentTarget.open)}
+            summaryClassName="cursor-pointer text-sm font-medium"
+            summary={
+                <>
                     {m.first_comment_title()}
                     {item ? (
                         <StatusText tone={firstCommentStateTone(item.state)}>
                             {firstCommentStateLabel(item.state)}
                         </StatusText>
                     ) : null}
-                </span>
-            </summary>
+                </>
+            }>
             <div className="mt-4 space-y-4">
                 {item ? (
                     <div className="space-y-2">
@@ -320,12 +322,12 @@ export function PublicationFirstCommentPanel({
                             )
                         ) : null}
                         {item.lastError ? (
-                            <details className="text-xs text-muted-foreground">
-                                <summary className="cursor-pointer">
-                                    {m.first_comment_delivery_details()}
-                                </summary>
+                            <Disclosure
+                                className="text-xs text-muted-foreground"
+                                summary={m.first_comment_delivery_details()}
+                                summaryClassName="cursor-pointer">
                                 <p className="mt-1 break-words">{item.lastError}</p>
-                            </details>
+                            </Disclosure>
                         ) : null}
                         {firstCommentExternalLinkAllowed(
                             item.externalUrl,
@@ -514,7 +516,7 @@ export function PublicationFirstCommentPanel({
                     </p>
                 ) : null}
             </div>
-        </details>
+        </Disclosure>
     )
 }
 

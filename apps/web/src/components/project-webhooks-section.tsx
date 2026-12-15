@@ -375,7 +375,7 @@ function CreateWebhookDialog({
 
     return (
         <Dialog open={open} onOpenChange={reset}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent size="form">
                 <form
                     className="grid gap-4"
                     noValidate
@@ -511,7 +511,7 @@ function DeliveriesDialog({
     const items = deliveries.data?.deliveries ?? []
     return (
         <Dialog open={webhookId !== null} onOpenChange={open => !open && onClose()}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent size="form">
                 <DialogHeader>
                     <DialogTitle>{m.webhooks_deliveries_title()}</DialogTitle>
                     <DialogDescription>{m.webhooks_deliveries_description()}</DialogDescription>

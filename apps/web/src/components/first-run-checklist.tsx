@@ -240,7 +240,7 @@ function ChecklistProjectPickerDialog({
             onOpenChange={open => {
                 if (!open) onClose()
             }}>
-            <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+            <DialogContent aria-describedby={undefined}>
                 <DialogHeader>
                     <DialogTitle>{labels[step]}</DialogTitle>
                     {workspaceName !== null ? (

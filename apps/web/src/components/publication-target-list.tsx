@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field as UiField, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import {
@@ -476,14 +477,13 @@ export function PublicationChannelSettings({
             ) : null}
 
             {activeChannel !== undefined && activeTarget !== undefined ? (
-                <details
+                <Disclosure
                     data-publication-active-channel-settings="true"
                     className="mt-3 rounded-lg bg-surface-raised/70 p-3"
                     open={deliveryDetailsOpen}
-                    onToggle={event => setDeliveryDetailsOpen(event.currentTarget.open)}>
-                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                        {m.publication_new_customize_delivery()}
-                    </summary>
+                    onToggle={event => setDeliveryDetailsOpen(event.currentTarget.open)}
+                    summary={<>{m.publication_new_customize_delivery()}</>}
+                    summaryClassName="cursor-pointer text-xs font-medium text-muted-foreground">
                     <div className="flex min-w-0 items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <ChannelAvatar channel={activeChannel} size="md" />
@@ -594,7 +594,7 @@ export function PublicationChannelSettings({
                             </Button>
                         </div>
                     )}
-                </details>
+                </Disclosure>
             ) : null}
         </div>
     )

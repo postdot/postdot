@@ -105,9 +105,10 @@ export function MediaAttachmentLibraryDialog({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="form"
                 data-media-library="true"
                 data-media-picker-mode="attach"
-                className="flex max-h-[min(44rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-3xl flex-col overflow-hidden sm:max-w-3xl">
+                className="flex max-h-[min(44rem,calc(100dvh-2rem))] flex-col overflow-hidden">
                 <DialogHeader>
                     <div className="flex items-start justify-between gap-4 pr-8">
                         <div className="min-w-0">

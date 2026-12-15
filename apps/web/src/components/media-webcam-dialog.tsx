@@ -134,8 +134,10 @@ export function MediaWebcamDialog({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
+                size="form"
+                padding="none"
                 data-media-webcam-dialog="true"
-                className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl gap-0 overflow-x-hidden overflow-y-auto p-0 sm:max-w-2xl">
+                className="max-h-[calc(100dvh-2rem)] gap-0 overflow-x-hidden overflow-y-auto">
                 <DialogHeader className="border-b border-border/60 px-5 py-4 sm:px-6">
                     <DialogTitle className="flex items-center gap-2">
                         <CameraIcon aria-hidden="true" />

@@ -112,7 +112,7 @@ export function PublicationTextEditor({
                 onChange={event => onValueChange(event.target.value)}
                 className={cn(
                     appearance === 'composer' &&
-                        'min-h-56 resize-y rounded-none border-0 bg-transparent p-4 text-base leading-7 shadow-none focus-visible:ring-0 dark:bg-transparent',
+                        'min-h-56 resize-none rounded-none border-0 bg-transparent p-4 text-base leading-7 shadow-none focus-visible:ring-0 dark:bg-transparent',
                     className,
                     'focus-visible:ring-0 focus-visible:border-transparent'
                 )}

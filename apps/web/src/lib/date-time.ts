@@ -3,6 +3,8 @@ import { defaultProjectTimeZone, isValidProjectTimeZone } from '@postdot/core'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
+import { clockHourStyle, formatDate, formatDateTime, usesTwelveHourClock } from './format'
+
 export type DateTimeLocalError = 'invalid' | 'nonexistent' | 'ambiguous' | 'past'
 export type DateTimeLocalResult = number | null | DateTimeLocalError
 
@@ -18,7 +20,6 @@ const minuteMilliseconds = 60_000
 const searchWindowMilliseconds = 36 * 60 * minuteMilliseconds
 const probeStepMilliseconds = 30 * minuteMilliseconds
 const partsFormatters = new Map<string, Intl.DateTimeFormat>()
-const displayFormatters = new Map<string, Intl.DateTimeFormat>()
 
 export function parseDateTimeLocal(value: string, timeZone = 'UTC'): DateTimeLocalResult {
     if (value === '') return null
@@ -93,12 +94,9 @@ export function formatProjectDateTime(
     if (timestamp === null || !Number.isFinite(timestamp)) return unscheduledLabel
     const date = new Date(timestamp)
     if (!Number.isFinite(date.getTime())) return unscheduledLabel
-    // ADR-103 §7: the current year goes without saying.
-    const sameYear =
-        getZonedDateTimeParts(timestamp, timeZone).year ===
-        getZonedDateTimeParts(Date.now(), timeZone).year
+    // One formatter for every surface (ADR-103 §7): the current year goes without saying.
     return (
-        getDisplayFormatter(timeZone, locale, sameYear).format(date) +
+        formatDateTime(timestamp, timeZone, locale) +
         projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
     )
 }
@@ -141,10 +139,7 @@ export function formatProjectDate(
     timeZone: string,
     locale: string = getLocale()
 ): string {
-    const sameYear =
-        getZonedDateTimeParts(timestamp, timeZone).year ===
-        getZonedDateTimeParts(Date.now(), timeZone).year
-    return getDisplayFormatter(timeZone, locale, sameYear, true).format(new Date(timestamp))
+    return formatDate(timestamp, timeZone, locale)
 }
 
 export function dateTimeLocalErrorMessage(
@@ -218,29 +213,6 @@ function getPartsFormatter(timeZone: string) {
     return formatter
 }
 
-function getDisplayFormatter(timeZone: string, locale: string, omitYear = false, dateOnly = false) {
-    const key = `${locale}:${timeZone}:${omitYear ? 'short' : 'full'}:${dateOnly}`
-    const cached = displayFormatters.get(key)
-    if (cached !== undefined) return cached
-
-    const formatter = new Intl.DateTimeFormat(
-        locale,
-        dateOnly
-            ? { day: 'numeric', month: 'short', year: omitYear ? undefined : 'numeric', timeZone }
-            : omitYear
-              ? {
-                    day: 'numeric',
-                    hour: hourStyle(locale),
-                    minute: '2-digit',
-                    month: 'short',
-                    timeZone,
-                }
-              : { dateStyle: 'medium', timeStyle: 'short', timeZone }
-    )
-    displayFormatters.set(key, formatter)
-    return formatter
-}
-
 function parseCivilDateTime(value: string): ZonedDateTimeParts | null {
     const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value)
     if (match === null) return null
@@ -307,17 +279,9 @@ function parsePart(parts: Map<string, string>, name: string) {
 export function formatCivilSchedule(value: string, locale: string): string {
     const parts = parseCivilDateTime(value)
     if (parts === null) return ''
-    const date = toUtcTimestamp(parts)
-    // One time format per locale (ADR-103 §7): no leading-zero hour, and the
-    // current year is implied.
-    return new Intl.DateTimeFormat(locale, {
-        day: 'numeric',
-        month: 'short',
-        ...(parts.year === new Date().getUTCFullYear() ? {} : { year: 'numeric' as const }),
-        hour: hourStyle(locale),
-        minute: '2-digit',
-        timeZone: 'UTC',
-    }).format(date)
+    // Civil parts are project wall time held as UTC only so the formatter prints them
+    // verbatim; the shared formatter supplies the locale's date, hour and year rules.
+    return formatDateTime(toUtcTimestamp(parts), 'UTC', locale)
 }
 
 // Calendar days preserve civil time; the existing parser rejects DST gaps and overlaps.
@@ -351,7 +315,7 @@ export function formatProjectTime(
     return (
         new Intl.DateTimeFormat(locale, {
             ...(weekday ? { weekday: 'short' as const } : {}),
-            hour: hourStyle(locale),
+            hour: clockHourStyle(locale),
             minute: '2-digit',
             timeZone,
         }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
@@ -372,17 +336,6 @@ export function futureScheduleSeed(
     if (currentScheduledAt === null || currentScheduledAt === undefined) return fallback
     const minuteSeed = Math.floor(currentScheduledAt / 60_000) * 60_000
     return minuteSeed > now ? currentScheduledAt : fallback
-}
-
-/** "1:41 PM" on a 12-hour dial, "13:41" / "02:30" on a 24-hour one (the locale's own short time). */
-function hourStyle(locale: string): 'numeric' | '2-digit' {
-    return usesTwelveHourClock(locale) ? 'numeric' : '2-digit'
-}
-
-/** True when people in this locale read clock times on a 12-hour dial. */
-export function usesTwelveHourClock(locale: string): boolean {
-    const cycle = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle
-    return cycle === 'h11' || cycle === 'h12'
 }
 
 /** Shows a canonical `HH:mm` time the way the locale writes it ("1:41 PM" or "13:41"). */

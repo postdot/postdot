@@ -70,6 +70,7 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
+import { usesTwelveHourClock } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -1241,6 +1242,7 @@ function calendarLocale(locale: string): keyof typeof dateFnsLocales {
 function createCalendarI18n(locale: string, timeZone: string) {
     const messageLocale = calendarLocale(locale)
     const messageOptions = { locale: messageLocale } as const
+    const calendarClockFormat = usesTwelveHourClock(locale) ? 'h:mm a' : 'HH:mm'
     return {
         labels: {
             addEvent: m.calendar_add_event({}, messageOptions),
@@ -1278,17 +1280,20 @@ function createCalendarI18n(locale: string, timeZone: string) {
             resource: m.calendar_view_resource({}, messageOptions),
             week: m.calendar_view_week({}, messageOptions),
         },
-        formats:
-            messageLocale !== 'en'
-                ? {
+        formats: {
+            // The gutter follows the locale's own clock, like every displayed time
+            // (ADR-103 §7): a 12-hour locale reads "1:41 PM", a 24-hour locale "13:41".
+            ...(messageLocale === 'en'
+                ? {}
+                : {
                       dayTitle: 'EEEE d MMMM yyyy',
                       agendaDayHeader: 'EEEE d MMMM',
                       moreDayHeader: 'EEEE d MMMM',
-                      eventTime: 'HH:mm',
-                      timeGutter: 'HH:mm',
-                      timeGutterMinute: 'HH:mm',
-                  }
-                : undefined,
+                  }),
+            eventTime: calendarClockFormat,
+            timeGutter: calendarClockFormat,
+            timeGutterMinute: calendarClockFormat,
+        },
         functions: {
             formatTitle: (
                 view: string,

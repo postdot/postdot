@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router'
 import { useId } from 'react'
 
+import { EmptyState } from '@/components/empty-state'
 import { ExistingPostPage } from '@/components/post-composer/existing-post-page'
 import { loadExistingPost } from '@/components/post-composer/load-existing-post'
 import { api, ApiError } from '@/lib/api'
@@ -87,60 +88,63 @@ function PublicationUnavailable({ error, reset }: ErrorComponentProps) {
     const inTrash = error instanceof ApiError && error.code === 'post_in_trash'
     return (
         <main className="min-w-0 px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
-            <div className="mx-auto grid max-w-md justify-items-center gap-4 px-6 py-12 text-center">
-                <h1 className="font-heading text-xl font-semibold">
-                    {inTrash
+            <EmptyState
+                illustration="result"
+                title={
+                    inTrash
                         ? m.post_trash_notice_title()
                         : unavailable
                           ? m.notifications_subject_unavailable()
-                          : m.common_error_title()}
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                    {inTrash
+                          : m.common_error_title()
+                }
+                description={
+                    inTrash
                         ? m.post_trash_notice_description()
                         : unavailable
                           ? m.detail_unavailable_description()
-                          : m.common_error_description()}
-                </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                    <Link
-                        className={buttonVariants({ variant: 'secondary' })}
-                        to={
-                            from === 'calendar'
-                                ? '/dashboard/projects/$projectId/overview'
-                                : '/dashboard/projects/$projectId/queue'
-                        }
-                        search={
-                            from === 'calendar'
-                                ? { date, view }
-                                : { filter: undefined, sort: undefined, tagIds: undefined }
-                        }
-                        params={{ projectId }}>
-                        <AltArrowLeftIcon aria-hidden="true" />
-                        {from === 'calendar'
-                            ? m.editor_back_to_calendar()
-                            : m.editor_back_to_queue()}
-                    </Link>
-                    {inTrash ? (
+                          : m.common_error_description()
+                }
+                action={
+                    <div className="flex flex-wrap justify-center gap-3">
                         <Link
-                            className={buttonVariants({ variant: 'default' })}
-                            to="/dashboard/projects/$projectId/queue"
-                            search={{ filter: 'deleted', sort: undefined, tagIds: undefined }}
+                            className={buttonVariants({ variant: 'secondary' })}
+                            to={
+                                from === 'calendar'
+                                    ? '/dashboard/projects/$projectId/overview'
+                                    : '/dashboard/projects/$projectId/queue'
+                            }
+                            search={
+                                from === 'calendar'
+                                    ? { date, view }
+                                    : { filter: undefined, sort: undefined, tagIds: undefined }
+                            }
                             params={{ projectId }}>
-                            {m.post_trash_open()}
+                            <AltArrowLeftIcon aria-hidden="true" />
+                            {from === 'calendar'
+                                ? m.editor_back_to_calendar()
+                                : m.editor_back_to_queue()}
                         </Link>
-                    ) : null}
-                    {unavailable ? null : (
-                        <Button
-                            onClick={() => {
-                                reset()
-                                void router.invalidate()
-                            }}>
-                            {m.common_retry()}
-                        </Button>
-                    )}
-                </div>
-            </div>
+                        {inTrash ? (
+                            <Link
+                                className={buttonVariants({ variant: 'default' })}
+                                to="/dashboard/projects/$projectId/queue"
+                                search={{ filter: 'deleted', sort: undefined, tagIds: undefined }}
+                                params={{ projectId }}>
+                                {m.post_trash_open()}
+                            </Link>
+                        ) : null}
+                        {unavailable ? null : (
+                            <Button
+                                onClick={() => {
+                                    reset()
+                                    void router.invalidate()
+                                }}>
+                                {m.common_retry()}
+                            </Button>
+                        )}
+                    </div>
+                }
+            />
         </main>
     )
 }

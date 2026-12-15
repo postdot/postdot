@@ -358,7 +358,9 @@ export function ChannelProfileEditorDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[min(46rem,calc(100dvh-2rem))] max-w-[calc(100vw_-_2rem)] flex min-h-0 flex-col overflow-hidden sm:max-w-5xl">
+            <DialogContent
+                size="wide"
+                className="max-h-[min(46rem,calc(100dvh-2rem))] flex min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
                     <DialogTitle ref={titleRef} tabIndex={-1} className="pr-6 outline-none">
                         {stage === 'confirm'

@@ -73,7 +73,7 @@ export function ResourceCreationDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="w-[calc(100%-2rem)] max-w-sm" finalFocus={finalFocusRef}>
+            <DialogContent finalFocus={finalFocusRef}>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>

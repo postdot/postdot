@@ -6,6 +6,7 @@ import {
     DialogFooter,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
@@ -633,32 +634,35 @@ export function PostComposer({
                     settings !== undefined ? (
                         settings
                     ) : selectedPublicationCount > 0 ? (
-                        <details
+                        <Disclosure
                             data-publication-schedule-disclosure="true"
                             className="group min-w-0 rounded-md bg-surface-inset/35 px-3 shadow-surface"
                             open={scheduleDetailsOpen}
-                            onToggle={event => setScheduleDetailsOpen(event.currentTarget.open)}>
-                            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
-                                <CalendarMinimalisticIcon
-                                    aria-hidden="true"
-                                    className="size-4 shrink-0 text-muted-foreground"
-                                />
-                                <span className="sr-only">
-                                    {m.publication_new_schedule_settings()}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate font-medium">
-                                    {defaultScheduleLabel}
-                                </span>
-                                <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
-                                    {defaultDeliveryMode === 'automatic'
-                                        ? m.publication_new_automatic_publication()
-                                        : m.publication_new_manual_publication()}
-                                </span>
-                                <AltArrowDownIcon
-                                    aria-hidden="true"
-                                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-                                />
-                            </summary>
+                            onToggle={event => setScheduleDetailsOpen(event.currentTarget.open)}
+                            summary={
+                                <>
+                                    <CalendarMinimalisticIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0 text-muted-foreground"
+                                    />
+                                    <span className="sr-only">
+                                        {m.publication_new_schedule_settings()}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate font-medium">
+                                        {defaultScheduleLabel}
+                                    </span>
+                                    <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
+                                        {defaultDeliveryMode === 'automatic'
+                                            ? m.publication_new_automatic_publication()
+                                            : m.publication_new_manual_publication()}
+                                    </span>
+                                    <AltArrowDownIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                                    />
+                                </>
+                            }
+                            summaryClassName="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 text-sm marker:hidden [&::-webkit-details-marker]:hidden">
                             <div className="pb-4 pt-1">
                                 <PublicationChannelSettings
                                     activeTargetId={activePublicationTabId}
@@ -677,7 +681,7 @@ export function PostComposer({
                                     timeZone={project.timeZone}
                                 />
                             </div>
-                        </details>
+                        </Disclosure>
                     ) : undefined
                 }
             />
