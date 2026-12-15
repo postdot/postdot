@@ -107,6 +107,8 @@ export function ActionButton({
                 <SolarIcon name={icon} color={palette.foreground} size={18} />
             ) : null}
             <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
                 style={{
                     color: palette.foreground,
                     fontFamily: fontFor(500),

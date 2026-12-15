@@ -1,21 +1,32 @@
 import type { Channel } from '@postdot/client'
+import * as Haptics from 'expo-haptics'
+import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Image, Platform, Pressable, Text, View } from 'react-native'
-
-import { SolarIcon } from '../components/Icon'
 import {
-    AppButton,
+    ActivityIndicator,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    ScrollView,
+    Text,
+    TextInput,
+    View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { ChannelAvatar } from '../components/brand/ChannelAvatar'
+import { SolarIcon } from '../components/Icon'
+import { ActionButton } from '../components/primitives/ActionButton'
+import { BottomSheet } from '../components/primitives/BottomSheet'
+import {
     CadenceConfirm,
     DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
     MutedText,
-    ScrollScreen,
-    Segmented,
-    TextField,
-    TitleRow,
+    Screen,
 } from '../components/ui'
 import {
     createPost,
@@ -30,6 +41,13 @@ import {
     type CreateIntent,
     type PickedMediaFile,
 } from '../lib/api'
+import {
+    characterCounterState,
+    composePrimaryAction,
+    composeSubmitDisabled,
+    formatScheduleSummary,
+    tightestChannelLimit,
+} from '../lib/compose-helpers'
 import {
     civilFromTimestamp,
     scheduleErrorKey,
@@ -67,18 +85,36 @@ interface ComposeCatalog {
 }
 
 const noConstraints: ReadonlyMap<string, BodyTextConstraint | null> = new Map()
+const MEDIA_THUMB_SIZE = 76
+
+function nativeHaptic(run: () => Promise<void>) {
+    if (process.env.EXPO_OS !== 'web') {
+        void run().catch(() => undefined)
+    }
+}
 
 export function ComposeScreen({ onCreated }: { readonly onCreated: () => void }) {
-    const { t, client, projectId, theme, connection, projectTimeZone, expireSession } = useApp()
+    const { t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
+        useApp()
+    const insets = useSafeAreaInsets()
+    const isWeb = Platform.OS === 'web'
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
     const [title, setTitle] = useState('')
+    const [showTitle, setShowTitle] = useState(false)
     const [text, setText] = useState('')
     const [mode, setMode] = useState<ScheduleMode>('now')
     const [civil, setCivil] = useState<CivilDateTime>(() =>
         civilFromTimestamp(Date.now() + 24 * 3_600_000, projectTimeZone)
     )
+    const [scheduleOpen, setScheduleOpen] = useState(false)
+    const [draftCivil, setDraftCivil] = useState(civil)
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
+    const [uploadStatus, setUploadStatus] = useState<{
+        readonly current: number
+        readonly total: number
+    } | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const [permissionSettingsNeeded, setPermissionSettingsNeeded] = useState(false)
     const [done, setDone] = useState<'posted' | 'draft' | null>(null)
     const [busy, setBusy] = useState(false)
     // Ref mirror of `busy` for the submit handler itself: state updates are
@@ -145,13 +181,11 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     }, [catalog.error, expireSession])
 
     function explainPermissionDenied(canAskAgain: boolean) {
+        // Shown in place on every platform: an alert-only path would be a
+        // silent no-op on web, so the message and its settings action live
+        // in the scroll content instead.
         setError(t(mediaPermissionDeniedKey(canAskAgain)))
-        if (!canAskAgain) {
-            Alert.alert(t('media_permission_denied_settings'), undefined, [
-                { text: t('common_cancel'), style: 'cancel' },
-                { text: t('media_open_settings'), onPress: () => void Linking.openSettings() },
-            ])
-        }
+        setPermissionSettingsNeeded(!canAskAgain)
     }
 
     async function pickMedia() {
@@ -178,6 +212,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             })
             if (result.canceled || result.assets.length === 0) return
             setError(null)
+            setPermissionSettingsNeeded(false)
             setMedia(current => appendPickedMedia(current, result.assets))
         } catch {
             // A launch can still fail on permission where the platform
@@ -197,6 +232,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     }
 
     function toggleChannel(channelId: string) {
+        nativeHaptic(() => Haptics.selectionAsync())
         setSelected(current => {
             const next = new Set(current)
             if (next.has(channelId)) next.delete(channelId)
@@ -233,10 +269,12 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             // A new post changes the queue, the calendar and the approvals
             // list, so the project scope goes stale for every reader.
             invalidateProjectQueries(projectId)
+            nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
             setCadence(null)
             setDone(intent.kind === 'draft' ? 'draft' : 'posted')
             setText('')
             setTitle('')
+            setShowTitle(false)
             setMedia([])
             return true
         } catch (caught) {
@@ -253,9 +291,13 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         }
     }
 
-    async function submit(action: 'publish' | 'draft') {
+    async function submit(
+        action: 'publish' | 'draft',
+        options?: { readonly publishImmediately?: boolean }
+    ) {
         if (client === null || projectId === null || connection === null) return
         setError(null)
+        setPermissionSettingsNeeded(false)
         setDone(null)
         if (text.trim().length === 0) {
             setError(t('compose_text_required'))
@@ -279,7 +321,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         let intent: CreateIntent
         if (action === 'draft') {
             intent = { kind: 'draft' }
-        } else if (mode === 'later') {
+        } else if (mode === 'later' && options?.publishImmediately !== true) {
             const parsed = timestampFromCivil(civil, projectTimeZone)
             if (typeof parsed !== 'number') {
                 setError(t(scheduleErrorKey(parsed)))
@@ -299,7 +341,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         let uploading = true
         try {
             const assetIds: string[] = []
-            for (const file of media) {
+            for (const [index, file] of media.entries()) {
+                setUploadStatus({ current: index + 1, total: media.length })
                 assetIds.push(
                     await uploadPickedMedia(
                         connection.serverUrl,
@@ -325,237 +368,610 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         } finally {
             submitting.current = false
             setBusy(false)
+            setUploadStatus(null)
         }
     }
 
     async function confirmCadence() {
-        if (cadence === null) return
+        if (cadence === null || submitting.current) return
+        submitting.current = true
         setBusy(true)
-        await attemptCreate(cadence.intent, cadence.assetIds, cadence.conflict.confirmation)
-        setBusy(false)
+        try {
+            await attemptCreate(cadence.intent, cadence.assetIds, cadence.conflict.confirmation)
+        } finally {
+            submitting.current = false
+            setBusy(false)
+        }
     }
 
+    function publishNow() {
+        // Immediate publishing is chosen deliberately from the sheet, so it
+        // discards any schedule in the picker and never reads the stale
+        // scheduled mode through a state update that has not landed yet.
+        setScheduleOpen(false)
+        setMode('now')
+        void submit('publish', { publishImmediately: true })
+    }
+
+    function openSchedule() {
+        setDraftCivil(civil)
+        setScheduleOpen(true)
+    }
+
+    function confirmSchedule() {
+        setCivil(draftCivil)
+        setMode('later')
+        setScheduleOpen(false)
+    }
+
+    function clearSchedule() {
+        setMode('now')
+        setScheduleOpen(false)
+    }
+
+    const scheduled = mode === 'later'
     const graphemeCount = countGraphemes(text)
-    const tightestLimit = [...selected].reduce<number | null>((tightest, channelId) => {
-        const limit = constraints.get(channelId)?.maxGraphemes ?? null
-        if (limit === null) return tightest
-        return tightest === null ? limit : Math.min(tightest, limit)
-    }, null)
+    const tightestLimit = tightestChannelLimit(selected, constraints)
+    const counterState = characterCounterState(graphemeCount, tightestLimit)
+    const counterColor =
+        counterState === 'over'
+            ? theme.destructive
+            : counterState === 'warning'
+              ? theme.attention
+              : theme.mutedForeground
+    const counterText =
+        tightestLimit === null ? `${graphemeCount}` : `${graphemeCount}/${tightestLimit}`
+    const submitDisabled = composeSubmitDisabled({
+        busy,
+        graphemeCount,
+        selectedCount: selected.size,
+        tightestLimit,
+    })
+    const primaryAction = composePrimaryAction(scheduled)
+    const scheduleSummary = scheduled ? formatScheduleSummary(locale, civil, projectTimeZone) : null
+    const titleVisible = showTitle || title.length > 0
+    const uploadFraction =
+        uploadStatus === null || uploadStatus.total === 0
+            ? 0
+            : uploadStatus.current / uploadStatus.total
+
+    const toolbarButtonStyle = {
+        width: 44,
+        height: 44,
+        alignItems: 'center' as const,
+        justifyContent: 'center' as const,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: theme.border,
+        backgroundColor: theme.background,
+    }
+
+    const toolbar = (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 12,
+                paddingTop: 10,
+                // The tab bar below owns the bottom safe-area inset, so the
+                // docked toolbar only needs its own breathing room.
+                paddingBottom: 10,
+                borderTopWidth: 1,
+                borderTopColor: theme.border,
+                backgroundColor: theme.raised,
+            }}>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('media_add')}
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                hitSlop={6}
+                onPress={() => void pickMedia()}
+                style={({ pressed }) => ({
+                    ...toolbarButtonStyle,
+                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                })}>
+                <SolarIcon name="gallery" color={theme.foreground} size={20} />
+            </Pressable>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('schedule_label')}
+                accessibilityState={{ disabled: busy, selected: scheduled }}
+                disabled={busy}
+                hitSlop={6}
+                onPress={openSchedule}
+                style={({ pressed }) => ({
+                    ...toolbarButtonStyle,
+                    borderColor: scheduled ? theme.action : theme.border,
+                    backgroundColor: scheduled ? theme.selected : theme.background,
+                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                })}>
+                <SolarIcon
+                    name={scheduled ? 'calendarCheck' : 'calendar'}
+                    color={theme.foreground}
+                    size={20}
+                />
+            </Pressable>
+            <Text
+                accessibilityLabel={counterText}
+                style={{
+                    color: counterColor,
+                    fontFamily: fontFor(500),
+                    fontSize: 13,
+                    fontVariant: ['tabular-nums'],
+                    minWidth: 36,
+                }}>
+                {counterText}
+            </Text>
+            <View style={{ flex: 1 }} />
+            <ActionButton
+                testID="compose-primary-action"
+                label={
+                    primaryAction === 'publish'
+                        ? t('compose_schedule_submit')
+                        : t('compose_save_draft')
+                }
+                disabled={submitDisabled}
+                loading={busy}
+                onPress={() => void submit(primaryAction)}
+                style={{ minHeight: 44, paddingHorizontal: 16, flexShrink: 1 }}
+            />
+        </View>
+    )
 
     return (
-        <ScrollScreen>
-            <TitleRow title={t('compose_title')} />
-            <TextField
-                label={t('compose_title_label')}
-                value={title}
-                onChangeText={setTitle}
-                testID="compose-title"
-            />
-            <TextField
-                label={t('compose_text_label')}
-                value={text}
-                onChangeText={setText}
-                hint={
-                    tightestLimit === null
-                        ? t('compose_text_hint')
-                        : `${t('compose_text_hint')} ${graphemeCount}/${tightestLimit}`
-                }
-                multiline
-                autoCapitalize="sentences"
-                testID="compose-text"
-            />
-
-            <View style={{ gap: 8 }}>
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(500),
-                        fontSize: 14,
-                    }}>
-                    {t('channels_label')}
-                </Text>
-                {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
-                {(channels ?? []).map(channel => {
-                    const isSelected = selected.has(channel.id)
-                    return (
-                        <Pressable
-                            key={channel.id}
-                            accessibilityRole="checkbox"
-                            accessibilityLabel={channel.name}
-                            accessibilityState={{ checked: isSelected }}
-                            onPress={() => toggleChannel(channel.id)}
-                            style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 10,
-                                minHeight: 44,
-                                paddingHorizontal: 12,
-                                borderRadius: 3,
-                                borderWidth: 1,
-                                borderColor: theme.border,
-                                backgroundColor: theme.raised,
-                            }}>
-                            <View
-                                style={{
-                                    width: 20,
-                                    height: 20,
-                                    borderRadius: 3,
-                                    borderWidth: 1,
-                                    borderColor: theme.border,
-                                    backgroundColor: isSelected ? theme.action : 'transparent',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}>
-                                {isSelected ? (
-                                    <SolarIcon
-                                        name="check"
-                                        color={theme.actionForeground}
-                                        size={13}
-                                    />
-                                ) : null}
-                            </View>
+        <Screen>
+            {/* The docked toolbar lives inside the avoiding view, so the
+                scroll area shrinks above the keyboard instead of hiding
+                behind a floating bar. On Android the window resize mode
+                does the shrinking, so no behavior is needed there. The iOS
+                offset accounts for the tab bar below this screen body. */}
+            <KeyboardAvoidingView
+                style={{ flex: 1 }}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? insets.bottom + 49 : 0}>
+                <View style={{ flex: 1 }}>
+                    <ScrollView
+                        contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
+                        keyboardShouldPersistTaps="handled"
+                        showsVerticalScrollIndicator={false}>
+                        <View style={{ gap: 8 }}>
                             <Text
+                                style={{
+                                    color: theme.mutedForeground,
+                                    fontFamily: fontFor(500),
+                                    fontSize: 13,
+                                }}>
+                                {t('channels_label')}
+                            </Text>
+                            {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
+                            <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
+                                {(channels ?? []).map(channel => {
+                                    const isSelected = selected.has(channel.id)
+                                    return (
+                                        <Pressable
+                                            key={channel.id}
+                                            accessibilityRole="checkbox"
+                                            accessibilityLabel={channel.name}
+                                            accessibilityState={{ checked: isSelected }}
+                                            onPress={() => toggleChannel(channel.id)}
+                                            style={({ pressed }) => ({
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                gap: 8,
+                                                minHeight: 44,
+                                                paddingVertical: 6,
+                                                paddingLeft: 8,
+                                                paddingRight: isSelected ? 10 : 14,
+                                                borderRadius: 999,
+                                                borderCurve: 'continuous',
+                                                borderWidth: 1,
+                                                borderColor: isSelected
+                                                    ? theme.action
+                                                    : theme.border,
+                                                backgroundColor: isSelected
+                                                    ? theme.selected
+                                                    : theme.raised,
+                                                opacity: pressed ? 0.8 : 1,
+                                            })}>
+                                            <ChannelAvatar
+                                                name={channel.name}
+                                                profileId={channel.profileId}
+                                                size={28}
+                                                showBadge
+                                                backgroundColor={theme.recessed}
+                                                foregroundColor={theme.foreground}
+                                            />
+                                            <Text
+                                                numberOfLines={1}
+                                                style={{
+                                                    color: theme.foreground,
+                                                    fontFamily: fontFor(isSelected ? 600 : 500),
+                                                    fontSize: 14,
+                                                }}>
+                                                {channel.name}
+                                            </Text>
+                                            {isSelected ? (
+                                                <SolarIcon
+                                                    name="check"
+                                                    color={theme.foreground}
+                                                    size={15}
+                                                />
+                                            ) : null}
+                                        </Pressable>
+                                    )
+                                })}
+                            </ScrollView>
+                        </View>
+
+                        <View style={{ gap: 12 }}>
+                            {titleVisible ? (
+                                <TextInput
+                                    testID="compose-title"
+                                    accessibilityLabel={t('compose_title_label')}
+                                    value={title}
+                                    onChangeText={setTitle}
+                                    placeholder={t('compose_title_label')}
+                                    placeholderTextColor={theme.mutedForeground}
+                                    autoCapitalize="sentences"
+                                    autoCorrect={false}
+                                    style={{
+                                        color: theme.foreground,
+                                        fontFamily: fontFor(600),
+                                        fontSize: 20,
+                                        minHeight: 44,
+                                        paddingVertical: 4,
+                                    }}
+                                />
+                            ) : null}
+                            <TextInput
+                                testID="compose-text"
+                                accessibilityLabel={t('compose_text_label')}
+                                value={text}
+                                onChangeText={setText}
+                                placeholder={t('compose_placeholder_text')}
+                                placeholderTextColor={theme.mutedForeground}
+                                multiline
+                                autoCapitalize="sentences"
+                                autoCorrect={false}
                                 style={{
                                     color: theme.foreground,
                                     fontFamily: fontFor(),
-                                    fontSize: 15,
+                                    fontSize: 17,
+                                    lineHeight: 24,
+                                    minHeight: 168,
+                                    textAlignVertical: 'top',
+                                    paddingVertical: 4,
+                                }}
+                            />
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 12,
                                 }}>
-                                {channel.name}
-                            </Text>
-                        </Pressable>
-                    )
-                })}
-            </View>
-
-            <View style={{ gap: 8 }}>
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(500),
-                        fontSize: 14,
-                    }}>
-                    {t('schedule_label')}
-                </Text>
-                <Segmented<ScheduleMode>
-                    label={t('schedule_label')}
-                    value={mode}
-                    onChange={setMode}
-                    options={[
-                        { value: 'now', label: t('schedule_now') },
-                        { value: 'later', label: t('schedule_later') },
-                    ]}
-                />
-                {mode === 'later' ? (
-                    <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
-                ) : null}
-                <MutedText>{t('compose_hint_delivery')}</MutedText>
-            </View>
-
-            <View style={{ gap: 8 }}>
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(500),
-                        fontSize: 14,
-                    }}>
-                    {t('media_label')}
-                </Text>
-                {media.length > 0 ? (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                        {media.map((file, index) => (
-                            <View key={`${file.uri}-${index}`}>
-                                {isVideoPickedMedia(file) ? (
-                                    <View
-                                        accessibilityLabel={file.fileName}
-                                        style={{
-                                            width: 84,
-                                            height: 84,
-                                            borderRadius: 3,
-                                            backgroundColor: theme.recessed,
+                                <MutedText style={{ flex: 1 }}>{t('compose_text_hint')}</MutedText>
+                                {title.length === 0 ? (
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel={
+                                            showTitle
+                                                ? t('compose_hide_title')
+                                                : t('compose_add_title')
+                                        }
+                                        accessibilityState={{ expanded: showTitle }}
+                                        hitSlop={8}
+                                        onPress={() => setShowTitle(current => !current)}
+                                        style={({ pressed }) => ({
+                                            flexDirection: 'row',
                                             alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}>
+                                            gap: 6,
+                                            minHeight: 44,
+                                            paddingHorizontal: 4,
+                                            opacity: pressed ? 0.7 : 1,
+                                        })}>
                                         <SolarIcon
-                                            name="gallery"
+                                            name="pen"
                                             color={theme.mutedForeground}
-                                            size={28}
+                                            size={15}
                                         />
-                                    </View>
-                                ) : (
-                                    <Image
-                                        source={{ uri: file.uri }}
-                                        accessibilityLabel={file.fileName}
-                                        style={{
-                                            width: 84,
-                                            height: 84,
-                                            borderRadius: 3,
-                                            backgroundColor: theme.recessed,
-                                        }}
-                                    />
-                                )}
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={t('media_remove')}
-                                    disabled={busy}
-                                    hitSlop={8}
-                                    onPress={() =>
-                                        setMedia(current => removePickedMediaAt(current, index))
-                                    }
-                                    style={{
-                                        position: 'absolute',
-                                        top: 4,
-                                        right: 4,
-                                    }}>
-                                    <SolarIcon name="close" color={theme.foreground} size={18} />
-                                </Pressable>
+                                        <Text
+                                            style={{
+                                                color: theme.mutedForeground,
+                                                fontFamily: fontFor(500),
+                                                fontSize: 13,
+                                            }}>
+                                            {showTitle
+                                                ? t('compose_hide_title')
+                                                : t('compose_add_title')}
+                                        </Text>
+                                    </Pressable>
+                                ) : null}
                             </View>
-                        ))}
-                    </View>
-                ) : null}
-                <AppButton
-                    label={t('media_add')}
-                    variant="secondary"
-                    icon="gallery"
-                    disabled={busy}
-                    onPress={() => void pickMedia()}
-                />
-            </View>
+                        </View>
 
-            {error !== null ? <ErrorBanner message={error} /> : null}
-            {error === null && loadError !== null ? <ErrorBanner message={loadError} /> : null}
-            {cadence !== null ? (
-                <CadenceConfirm
-                    warnings={cadence.conflict.warnings}
-                    busy={busy}
-                    onConfirm={() => void confirmCadence()}
-                    onCancel={() => setCadence(null)}
-                />
-            ) : null}
-            {done !== null ? (
-                <View style={{ gap: 8 }}>
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(),
-                            fontSize: 14,
-                        }}>
-                        {done === 'draft' ? t('compose_draft_done') : t('compose_done')}
-                    </Text>
-                    <AppButton label={t('nav_queue')} variant="secondary" onPress={onCreated} />
+                        {media.length > 0 ? (
+                            <View style={{ gap: 8 }}>
+                                <ScrollView
+                                    horizontal
+                                    showsHorizontalScrollIndicator={false}
+                                    contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+                                    {media.map((file, index) => {
+                                        const isVideo = isVideoPickedMedia(file)
+                                        return (
+                                            <View
+                                                key={`${file.uri}-${index}`}
+                                                {...(isVideo
+                                                    ? {
+                                                          accessible: true,
+                                                          accessibilityLabel: file.fileName,
+                                                      }
+                                                    : {})}
+                                                style={{
+                                                    width: MEDIA_THUMB_SIZE,
+                                                    height: MEDIA_THUMB_SIZE,
+                                                    borderRadius: 12,
+                                                    borderCurve: 'continuous',
+                                                    borderWidth: 1,
+                                                    borderColor: theme.border,
+                                                    backgroundColor: theme.recessed,
+                                                    overflow: 'hidden',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}>
+                                                {isVideo ? (
+                                                    <SolarIcon
+                                                        name="gallery"
+                                                        color={theme.mutedForeground}
+                                                        size={28}
+                                                    />
+                                                ) : (
+                                                    <Image
+                                                        source={{ uri: file.uri }}
+                                                        accessibilityLabel={file.fileName}
+                                                        cachePolicy="memory-disk"
+                                                        contentFit="cover"
+                                                        style={{
+                                                            width: MEDIA_THUMB_SIZE,
+                                                            height: MEDIA_THUMB_SIZE,
+                                                        }}
+                                                    />
+                                                )}
+                                                {isVideo ? (
+                                                    <View
+                                                        style={{
+                                                            position: 'absolute',
+                                                            left: 6,
+                                                            bottom: 6,
+                                                            flexDirection: 'row',
+                                                            alignItems: 'center',
+                                                            gap: 4,
+                                                            paddingHorizontal: 7,
+                                                            paddingVertical: 3,
+                                                            borderRadius: 999,
+                                                            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                                                        }}>
+                                                        <SolarIcon
+                                                            name="gallery"
+                                                            color="#ffffff"
+                                                            size={11}
+                                                        />
+                                                        <Text
+                                                            style={{
+                                                                color: '#ffffff',
+                                                                fontFamily: fontFor(600),
+                                                                fontSize: 10,
+                                                            }}>
+                                                            {t('compose_video_badge')}
+                                                        </Text>
+                                                    </View>
+                                                ) : null}
+                                                <Pressable
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={t('media_remove')}
+                                                    disabled={busy}
+                                                    hitSlop={8}
+                                                    onPress={() =>
+                                                        setMedia(current =>
+                                                            removePickedMediaAt(current, index)
+                                                        )
+                                                    }
+                                                    style={({ pressed }) => ({
+                                                        position: 'absolute',
+                                                        top: 5,
+                                                        right: 5,
+                                                        width: 36,
+                                                        height: 36,
+                                                        borderRadius: 999,
+                                                        backgroundColor: 'rgba(0, 0, 0, 0.55)',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        opacity: busy ? 0.45 : pressed ? 0.8 : 1,
+                                                    })}>
+                                                    <SolarIcon
+                                                        name="close"
+                                                        color="#ffffff"
+                                                        size={16}
+                                                    />
+                                                </Pressable>
+                                            </View>
+                                        )
+                                    })}
+                                </ScrollView>
+                                {uploadStatus !== null ? (
+                                    <View style={{ gap: 6 }}>
+                                        <View
+                                            style={{
+                                                flexDirection: 'row',
+                                                alignItems: 'center',
+                                                gap: 8,
+                                            }}>
+                                            <ActivityIndicator color={theme.action} size="small" />
+                                            <Text
+                                                accessibilityLiveRegion="polite"
+                                                style={{
+                                                    color: theme.mutedForeground,
+                                                    fontFamily: fontFor(500),
+                                                    fontSize: 13,
+                                                    fontVariant: ['tabular-nums'],
+                                                }}>
+                                                {`${t('compose_uploading')} ${uploadStatus.current}/${uploadStatus.total}`}
+                                            </Text>
+                                        </View>
+                                        <View
+                                            style={{
+                                                height: 4,
+                                                borderRadius: 999,
+                                                backgroundColor: theme.recessed,
+                                                overflow: 'hidden',
+                                            }}>
+                                            <View
+                                                style={{
+                                                    width: `${Math.round(uploadFraction * 100)}%`,
+                                                    height: 4,
+                                                    borderRadius: 999,
+                                                    backgroundColor: theme.action,
+                                                }}
+                                            />
+                                        </View>
+                                    </View>
+                                ) : null}
+                            </View>
+                        ) : null}
+
+                        {error !== null ? <ErrorBanner message={error} /> : null}
+                        {permissionSettingsNeeded && !isWeb ? (
+                            <ActionButton
+                                label={t('media_open_settings')}
+                                variant="secondary"
+                                onPress={() => void Linking.openSettings()}
+                            />
+                        ) : null}
+                        {error === null && loadError !== null ? (
+                            <ErrorBanner message={loadError} />
+                        ) : null}
+                        {cadence !== null ? (
+                            <CadenceConfirm
+                                warnings={cadence.conflict.warnings}
+                                busy={busy}
+                                onConfirm={() => void confirmCadence()}
+                                onCancel={() => setCadence(null)}
+                            />
+                        ) : null}
+                        {done !== null ? (
+                            <View style={{ gap: 8 }}>
+                                <Text
+                                    accessibilityLiveRegion="polite"
+                                    style={{
+                                        color: theme.foreground,
+                                        fontFamily: fontFor(),
+                                        fontSize: 14,
+                                    }}>
+                                    {done === 'draft' ? t('compose_draft_done') : t('compose_done')}
+                                </Text>
+                                <ActionButton
+                                    label={t('nav_queue')}
+                                    variant="secondary"
+                                    onPress={onCreated}
+                                />
+                            </View>
+                        ) : null}
+                    </ScrollView>
+
+                    {scheduled && scheduleSummary !== null ? (
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 8,
+                                paddingHorizontal: 16,
+                                paddingTop: 10,
+                            }}>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`${t('pub_scheduled_for')}: ${scheduleSummary}`}
+                                accessibilityState={{ disabled: busy }}
+                                disabled={busy}
+                                hitSlop={6}
+                                onPress={openSchedule}
+                                style={({ pressed }) => ({
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 7,
+                                    minHeight: 36,
+                                    paddingHorizontal: 12,
+                                    borderRadius: 999,
+                                    borderCurve: 'continuous',
+                                    borderWidth: 1,
+                                    borderColor: theme.border,
+                                    backgroundColor: theme.recessed,
+                                    opacity: busy ? 0.45 : pressed ? 0.8 : 1,
+                                })}>
+                                <SolarIcon
+                                    name="calendarCheck"
+                                    color={theme.foreground}
+                                    size={15}
+                                />
+                                <Text
+                                    style={{
+                                        color: theme.foreground,
+                                        fontFamily: fontFor(500),
+                                        fontSize: 13,
+                                        fontVariant: ['tabular-nums'],
+                                    }}>
+                                    {scheduleSummary}
+                                </Text>
+                            </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={t('compose_clear_schedule')}
+                                accessibilityState={{ disabled: busy }}
+                                disabled={busy}
+                                hitSlop={8}
+                                onPress={() => setMode('now')}
+                                style={({ pressed }) => ({
+                                    width: 36,
+                                    height: 36,
+                                    borderRadius: 999,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    opacity: busy ? 0.45 : pressed ? 0.7 : 1,
+                                })}>
+                                <SolarIcon name="close" color={theme.mutedForeground} size={16} />
+                            </Pressable>
+                        </View>
+                    ) : null}
+
+                    {toolbar}
                 </View>
-            ) : null}
-            <AppButton
-                label={busy ? t('compose_saving') : t('compose_submit')}
-                disabled={busy}
-                onPress={() => void submit('publish')}
-            />
-            <AppButton
-                label={t('compose_save_draft')}
-                variant="secondary"
-                disabled={busy}
-                onPress={() => void submit('draft')}
-            />
-        </ScrollScreen>
+            </KeyboardAvoidingView>
+
+            <BottomSheet
+                visible={scheduleOpen}
+                onClose={() => setScheduleOpen(false)}
+                title={t('schedule_label')}>
+                <DateTimePickerFields civil={draftCivil} onChange={setDraftCivil} disabled={busy} />
+                <MutedText>{t('compose_hint_delivery')}</MutedText>
+                <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
+                <ActionButton
+                    label={t('schedule_now')}
+                    variant="secondary"
+                    disabled={submitDisabled}
+                    onPress={publishNow}
+                />
+                {scheduled ? (
+                    <ActionButton
+                        label={t('compose_clear_schedule')}
+                        variant="ghost"
+                        onPress={clearSchedule}
+                    />
+                ) : null}
+            </BottomSheet>
+        </Screen>
     )
 }

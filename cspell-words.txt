@@ -37,6 +37,7 @@ Drizzle
 duckduckgo
 dynamicconfig
 earendil
+ellipsize
 Elysia
 emojibase
 Español
