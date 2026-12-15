@@ -1,4 +1,7 @@
+import type { ResolveHostname } from '@postdot/custom-http'
+
 import type { NostrEvent } from './contract'
+import { checkNostrRelayDestination } from './relay-destination'
 
 export type NostrRelayRejectionReason = 'invalid' | 'blocked' | 'pow' | 'rate_limited' | 'other'
 
@@ -12,6 +15,8 @@ export type NostrRelayPublishResult =
       }
     | { readonly kind: 'timeout'; readonly relay: string }
     | { readonly kind: 'unreachable'; readonly relay: string; readonly detail: string }
+    /** The enclosing effect was cancelled; nothing was sent to this relay. */
+    | { readonly kind: 'cancelled'; readonly relay: string }
 
 export interface NostrRelaySocketOptions {
     readonly timeoutMs: number
@@ -19,6 +24,8 @@ export interface NostrRelaySocketOptions {
     /** How long a profile lookup waits for `kind: 0` after the socket opens. */
     readonly profileWaitMs?: number
     readonly signal?: AbortSignal
+    /** Resolves the host so the destination rule judges the address, not the name. */
+    readonly resolveHostname?: ResolveHostname
 }
 
 export interface NostrRelayProfileResult {
@@ -64,6 +71,14 @@ function closeQuietly(socket: WebSocket): void {
     } catch {
         // The socket is gone, which is what this function is for.
     }
+}
+
+/**
+ * Read the signal through a call so narrowing does not remember an earlier
+ * check: a socket handler runs after the guard that ran before it.
+ */
+function isAborted(signal: AbortSignal | undefined): boolean {
+    return signal?.aborted === true
 }
 
 function parseMessageFrame(
@@ -128,6 +143,11 @@ export function publishNostrEventToRelay(
     options: NostrRelaySocketOptions
 ): Promise<NostrRelayPublishResult> {
     const outcome = settle<NostrRelayPublishResult>()
+    if (isAborted(options.signal)) {
+        outcome.resolve({ kind: 'cancelled', relay })
+        return outcome.promise
+    }
+
     let socket: WebSocket
     try {
         socket = new WebSocket(relay)
@@ -148,7 +168,7 @@ export function publishNostrEventToRelay(
         finish({ kind: 'timeout', relay })
     }, options.timeoutMs)
     const onAbort = (): void => {
-        finish({ kind: 'unreachable', relay, detail: 'The publication was cancelled' })
+        finish({ kind: 'cancelled', relay })
     }
     function cleanup(): void {
         clearTimeout(timeout)
@@ -159,7 +179,31 @@ export function publishNostrEventToRelay(
         socket.removeEventListener('close', onClose)
     }
 
-    function onOpen(): void {
+    async function onOpen(): Promise<void> {
+        if (isAborted(options.signal)) {
+            onAbort()
+            return
+        }
+        // The handshake proves the relay answered. It does not prove where the
+        // address led, so resolve again before the note leaves: a name that
+        // changed between the configuration check and this connect must not
+        // receive it.
+        const verdict = await checkNostrRelayDestination(relay, {
+            resolveHostname: options.resolveHostname,
+        })
+        if (finished) return
+        if (verdict.kind === 'denied') {
+            finish({
+                kind: 'unreachable',
+                relay,
+                detail: 'The relay resolves into a private network',
+            })
+            return
+        }
+        if (isAborted(options.signal)) {
+            onAbort()
+            return
+        }
         try {
             socket.send(JSON.stringify(['EVENT', event]))
         } catch {
@@ -205,7 +249,7 @@ export function publishNostrEventToRelay(
     socket.addEventListener('message', onMessage)
     socket.addEventListener('error', onError)
     socket.addEventListener('close', onClose)
-    if (options.signal?.aborted === true) onAbort()
+    if (isAborted(options.signal)) onAbort()
     else options.signal?.addEventListener('abort', onAbort)
 
     return outcome.promise
@@ -353,7 +397,7 @@ export function lookupNostrRelayProfile(
     socket.addEventListener('message', onMessage)
     socket.addEventListener('error', onError)
     socket.addEventListener('close', onClose)
-    if (options.signal?.aborted === true) onAbort()
+    if (isAborted(options.signal)) onAbort()
     else options.signal?.addEventListener('abort', onAbort)
 
     return outcome.promise

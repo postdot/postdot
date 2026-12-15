@@ -125,6 +125,24 @@ export function isNostrRelayUrl(value: string): boolean {
 }
 
 /**
+ * The host a normalized relay URL names, without the brackets around an IPv6
+ * literal and without a trailing dot. Resolution and the WebSocket both need
+ * the same spelling of the host, so they read it here.
+ */
+export function readNostrRelayHost(relay: string): string {
+    return unwrapHostname(new URL(relay))
+}
+
+/**
+ * Loopback is the one non-public host this package opens: `ws://127.0.0.1`
+ * is how a development and test relay runs. Every other socket must land on a
+ * public address.
+ */
+export function isNostrLoopbackRelay(relay: string): boolean {
+    return isLoopbackHostname(readNostrRelayHost(relay))
+}
+
+/**
  * Normalize the relay set a person configured. Repeats collapse, order is
  * preserved, and the count stays within the one relay to ten relays the
  * contract publishes to.

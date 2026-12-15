@@ -449,7 +449,8 @@
         "njump",
         "npub",
         "schnorr",
-        "scure"
+        "scure",
+        "sslip"
     ],
     "ignoreWords": [
         "aede",

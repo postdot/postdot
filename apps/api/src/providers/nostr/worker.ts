@@ -79,9 +79,25 @@ async function executeNostrPublication(input: {
         return permanentFailure('The execution revision does not contain Nostr note text')
     }
 
+    // The event id hashes `created_at`, and a relay answers the same id with a
+    // `duplicate:` no-op instead of storing a second note. So the timestamp has
+    // to survive the retry: the publication's scheduled time is the note's own
+    // time, and when it has none the pinned execution's first attempt is.
+    // Reading the clock here would sign a different note on every attempt and
+    // publish it to every relay that already held the first one.
+    const createdAt = Math.floor((target.scheduledAt ?? target.executionStartedAt) / 1_000)
+
+    await execution.assertActive?.()
+
     let outcome: Awaited<ReturnType<NostrPublisher['publishNote']>>
     try {
-        outcome = await createPublisher().publishNote({ privateKey, relays, text })
+        outcome = await createPublisher().publishNote({
+            privateKey,
+            relays,
+            text,
+            createdAt,
+            ...(execution.signal === undefined ? {} : { signal: execution.signal }),
+        })
     } catch {
         return ambiguousFailure('The Nostr note publication outcome is unknown')
     }

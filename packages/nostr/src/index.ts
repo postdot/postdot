@@ -19,6 +19,11 @@ export {
 } from './profile'
 export { createNostrPublisher, publishNostrNote, verifyNostrConnection } from './publisher'
 export {
+    checkNostrRelayDestination,
+    type NostrRelayDestinationOptions,
+    type NostrRelayDestinationVerdict,
+} from './relay-destination'
+export {
     classifyNostrOkMessage,
     lookupNostrRelayProfile,
     publishNostrEventToRelay,
@@ -28,9 +33,11 @@ export {
 } from './relay-client'
 export {
     formatNostrRelayList,
+    isNostrLoopbackRelay,
     isNostrRelayUrl,
     normalizeNostrRelayList,
     normalizeNostrRelayUrl,
     parseNostrRelayList,
     parseNostrRelayText,
+    readNostrRelayHost,
 } from './relay-url'

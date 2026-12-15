@@ -52,6 +52,7 @@ it('shares one renewal between publication and reply preparation and ignores sta
             projectId: project.project.id,
             publicationId: 'publication-1',
             scheduledAt: now,
+            executionStartedAt: now,
             executionRevisionId: 'execution-1',
             profileVersionId: 'profile-1',
             mediaReferenceCount: 0,

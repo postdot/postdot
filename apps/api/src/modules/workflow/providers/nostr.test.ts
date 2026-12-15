@@ -28,6 +28,7 @@ function createTarget(overrides: Partial<PublisherExecutionTarget> = {}): Publis
         projectId: 'project-nostr',
         publicationId: 'publication-nostr',
         scheduledAt: now,
+        executionStartedAt: now,
         executionRevisionId: 'execution-revision-1',
         profileVersionId: 'profile-version-1',
         mediaReferenceCount: 0,
@@ -171,9 +172,72 @@ describe('Nostr provider adapter', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: RELAYS,
             text: 'Postdot publishes to Nostr',
+            createdAt: now / 1_000,
         })
         expect(adapter.contractId).toBe('nostr')
         expect(adapter.revision).toBe('note-v1')
+    })
+
+    it('derives created_at from the publication time or the first attempt, never the clock', async () => {
+        // The event id hashes created_at: a fresh clock read on a retry signs a
+        // second, different note instead of reproducing the first one.
+        const attempts: readonly (readonly [number | null, number])[] = [
+            [now, now / 1_000],
+            [null, (now - 600_000) / 1_000],
+        ]
+        for (const [scheduledAt, expected] of attempts) {
+            let publishedInput: Parameters<NostrPublisher['publishNote']>[0] | undefined
+            const publisher = stubPublisher(async input => {
+                publishedInput = input
+                return { type: 'published', externalId: 'b'.repeat(64) }
+            })
+            const { adapter, input } = executeWith(
+                publisher,
+                createTarget({ scheduledAt, executionStartedAt: now - 600_000 })
+            )
+
+            await adapter.execute(input)
+            expect(publishedInput?.createdAt).toBe(Math.floor(expected))
+        }
+    })
+
+    it('checks the claim before publishing and threads the effect signal into it', async () => {
+        const order: string[] = []
+        const controller = new AbortController()
+        const publisher = stubPublisher(async input => {
+            order.push('publish')
+            expect(input.signal).toBe(controller.signal)
+            return { type: 'published', externalId: 'b'.repeat(64) }
+        })
+        const { adapter, input } = executeWith(publisher)
+
+        await adapter.execute({
+            ...input,
+            signal: controller.signal,
+            assertActive: async () => {
+                order.push('assert')
+            },
+        })
+        expect(order).toEqual(['assert', 'publish'])
+    })
+
+    it('refuses to publish when the claim lapsed before the effect', async () => {
+        let calls = 0
+        const publisher = stubPublisher(async () => {
+            calls += 1
+            return { type: 'published', externalId: 'b'.repeat(64) }
+        })
+        const { adapter, input } = executeWith(publisher)
+
+        await expect(
+            adapter.execute({
+                ...input,
+                assertActive: async () => {
+                    throw new DOMException('The claim was lost', 'AbortError')
+                },
+            })
+        ).rejects.toThrow()
+        expect(calls).toBe(0)
     })
 
     it('fails permanently without publishing when the relay set is missing or unusable', async () => {
@@ -315,6 +379,7 @@ describe('Nostr package default publisher', () => {
                 privateKey: PRIVATE_KEY_HEX,
                 relays,
                 text: 'Only a public wss relay is a public relay',
+                createdAt: now / 1_000,
             })
             expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'no_relays' })
         }

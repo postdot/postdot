@@ -46,6 +46,12 @@ address is a `wss://` origin: no credentials, no query string and no path
 below the origin. Plain `ws://` is accepted only for a local relay on
 `localhost`, `127.0.0.1` or `[::1]`, for development.
 
+Postdot also resolves every relay host before it opens the socket and refuses
+an address that is private, loopback, link-local or unique-local, then looks
+again when the connection is up. A name that looks public but points into your
+own network is not a relay Postdot will reach, so a relay you run yourself
+must be published under a name that resolves to a public address.
+
 Your own relay is useful when you want your notes to stay under your control,
 or when a community reads from a relay that the public list does not include.
 Publishing to more relays reaches more people and costs a little more time:
@@ -70,8 +76,11 @@ identity simply shows as its `npub1...` until it publishes a profile.
 
 Use the Nostr note profile and write the note in Studio. The note is plain
 text of at most 4,000 characters, which is the length the public relays
-accept. Postdot builds a `kind: 1` text note with the created time, signs it
-with the private key, and sends it to every configured relay at once.
+accept. Postdot builds a `kind: 1` text note, signs it with the private key,
+and sends it to every configured relay at once. The note's created time is the
+publication's scheduled time, or the moment its first attempt started when the
+publication has no schedule. That time is part of the note id, and holding it
+fixed is what makes a retry the same note rather than a second one.
 
 A note counts as published when at least one relay accepts it. Postdot
 records the note identifier as `note1...` and links to the note on
@@ -105,9 +114,11 @@ answered.
 A reply that starts with `rate-limited:` means the relay is throttling this
 identity. Postdot keeps the publication and retries later. If a relay does
 not answer within the timeout, the note is not confirmed, and Postdot retries
-it: the note id does not change, so a second attempt cannot publish a
-different note.
+it with the same created time, so the retry signs the same note and carries
+the same note id. A relay that already stored it answers `duplicate:` and
+stores nothing new.
 
-If a publish attempt fails after some relays may have stored the note,
-Postdot marks the outcome uncertain. Check the identity on a Nostr client
-before you retry, so you do not repeat a note that is already public.
+If a publication ends as uncertain, some relays may already hold the note.
+Retrying it is still safe and still publishes one note, because the note id
+never changes. Open the identity in a Nostr client if you want to see which
+relays have it.

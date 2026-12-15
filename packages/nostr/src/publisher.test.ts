@@ -6,14 +6,20 @@ import { bech32 } from '@scure/base'
 import type { ServerWebSocket } from 'bun'
 
 import type { NostrEvent } from './contract'
+import { createNostrTextNoteEvent } from './event'
 import { createNostrPublisher } from './publisher'
+import { publishNostrEventToRelay } from './relay-client'
+import { checkNostrRelayDestination } from './relay-destination'
 
 const PRIVATE_KEY_HEX = '15a3a1d1a8e2c3f4b5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c'
 const INVALID_NSEC = 'nsec1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'
+/** The note's own NIP-01 `created_at`, in whole seconds: part of the event id. */
+const CREATED_AT = 1_800_000_000
 
 type RelayBehavior =
     | 'accept'
     | 'duplicate'
+    | 'dedupe'
     | 'reject-invalid'
     | 'rate-limited'
     | 'silent'
@@ -24,6 +30,8 @@ interface TestRelay {
     readonly url: string
     readonly received: NostrEvent[]
     readonly requests: string[]
+    /** Every `["OK", …]` frame the relay answered, in order. */
+    readonly replies: string[]
     readonly stop: () => void
 }
 
@@ -44,32 +52,47 @@ function startRelay(
 ): TestRelay {
     const received: NostrEvent[] = []
     const requests: string[] = []
+    const replies: string[] = []
+    const stored = new Set<string>()
 
     const reply = (socket: ServerWebSocket<unknown>, event: NostrEvent): void => {
+        const answer = (frame: unknown): void => {
+            const text = encodeFrame(frame)
+            replies.push(text)
+            socket.send(text)
+        }
         switch (behavior) {
             case 'accept':
-                socket.send(encodeFrame(['OK', event.id, true, '']))
+                answer(['OK', event.id, true, ''])
                 return
             case 'duplicate':
-                socket.send(encodeFrame(['OK', event.id, true, 'duplicate: already have it']))
+                answer(['OK', event.id, true, 'duplicate: already have it'])
+                return
+            case 'dedupe':
+                // A NIP-20 relay stores one event per id and answers a repeat
+                // with `duplicate:` instead of a second note.
+                if (stored.has(event.id)) {
+                    answer(['OK', event.id, true, 'duplicate: already have it'])
+                    return
+                }
+                stored.add(event.id)
+                answer(['OK', event.id, true, ''])
                 return
             case 'reject-invalid':
-                socket.send(
-                    encodeFrame([
-                        'OK',
-                        event.id,
-                        false,
-                        options.message ?? 'invalid: event signature verification failed',
-                    ])
-                )
+                answer([
+                    'OK',
+                    event.id,
+                    false,
+                    options.message ?? 'invalid: event signature verification failed',
+                ])
                 return
             case 'rate-limited':
-                socket.send(encodeFrame(['OK', event.id, false, 'rate-limited: slow down']))
+                answer(['OK', event.id, false, 'rate-limited: slow down'])
                 return
             case 'silent':
                 return
             default:
-                socket.send(encodeFrame(['OK', event.id, true, '']))
+                answer(['OK', event.id, true, ''])
         }
     }
 
@@ -127,6 +150,7 @@ function startRelay(
         url: `ws://127.0.0.1:${server.port}`,
         received,
         requests,
+        replies,
         stop: () => {
             void server.stop(true)
         },
@@ -156,7 +180,6 @@ function createTestPublisher() {
     return createNostrPublisher({
         timeoutMs: 2_000,
         profileLookupTimeoutMs: 400,
-        now: () => 1_800_000_000_000,
     })
 }
 
@@ -169,6 +192,7 @@ describe('Nostr publication', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: 'Postdot now publishes to Nostr',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('published')
@@ -209,6 +233,7 @@ describe('Nostr publication', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [failing.url, accepting.url],
             text: 'Fan out to every configured relay',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('published')
@@ -225,6 +250,7 @@ describe('Nostr publication', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: 'A note the relay already holds',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('published')
@@ -241,6 +267,7 @@ describe('Nostr publication', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [first.url, second.url],
             text: 'Refused everywhere',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('permanent_failure')
@@ -260,6 +287,7 @@ describe('Nostr publication', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: 'Slow down',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('retryable_failure')
@@ -272,13 +300,13 @@ describe('Nostr publication', () => {
         const relay = startRelay('silent')
         const publisher = createNostrPublisher({
             timeoutMs: 150,
-            now: () => 1_800_000_000_000,
         })
 
         const outcome = await publisher.publishNote({
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: 'No answer',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('retryable_failure')
@@ -304,7 +332,6 @@ describe('Nostr publication', () => {
         })
         const publisher = createNostrPublisher({
             timeoutMs: 500,
-            now: () => 1_800_000_000_000,
         })
 
         try {
@@ -312,6 +339,7 @@ describe('Nostr publication', () => {
                 privateKey: PRIVATE_KEY_HEX,
                 relays: [`ws://127.0.0.1:${server.port}`],
                 text: 'Garbage reply',
+                createdAt: CREATED_AT,
             })
             expect(outcome.type).toBe('retryable_failure')
             if (outcome.type !== 'retryable_failure') return
@@ -329,6 +357,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: INVALID_NSEC,
             relays: [relay.url],
             text: 'Bad key',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('permanent_failure')
@@ -343,6 +372,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: 'f'.repeat(64),
             relays: [relay.url],
             text: 'Out of range',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('permanent_failure')
@@ -359,6 +389,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: `${PRIVATE_KEY_HEX.slice(0, 32)} ${PRIVATE_KEY_HEX.slice(32)}`,
             relays: [relay.url],
             text: 'Space inside the key',
+            createdAt: CREATED_AT,
         })
         expect(spaced.type).toBe('permanent_failure')
 
@@ -366,6 +397,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: '   ',
+            createdAt: CREATED_AT,
         })
         expect(blank.type).toBe('permanent_failure')
         if (blank.type !== 'permanent_failure') return
@@ -379,6 +411,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: 'x'.repeat(4_001),
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('permanent_failure')
@@ -395,6 +428,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: [relay.url],
             text: 'Echoed key',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('permanent_failure')
@@ -408,6 +442,7 @@ describe('Nostr credential and input failures', () => {
             privateKey: PRIVATE_KEY_HEX,
             relays: ['wss://10.0.0.5/relay'],
             text: 'A private relay is not a public relay',
+            createdAt: CREATED_AT,
         })
 
         expect(outcome.type).toBe('permanent_failure')
@@ -496,6 +531,208 @@ describe('Nostr connection verification', () => {
             expect(result.value.relays).toEqual([profile.url])
         } finally {
             unreachable.stop()
+        }
+    })
+})
+
+describe('Nostr note identity across attempts', () => {
+    it('signs one note for two identical attempts and the relay answers the second as a duplicate', async () => {
+        const relay = startRelay('dedupe')
+        const publisher = createTestPublisher()
+        const input = {
+            privateKey: PRIVATE_KEY_HEX,
+            relays: [relay.url],
+            text: 'One note, however many attempts it takes',
+            createdAt: CREATED_AT,
+        }
+
+        const first = await publisher.publishNote(input)
+        const second = await publisher.publishNote(input)
+
+        expect(first.type).toBe('published')
+        expect(second.type).toBe('published')
+        if (first.type !== 'published' || second.type !== 'published') return
+        // The same created_at in produces the same event id out, so the retry
+        // cannot be a second note even though it is a second send.
+        expect(second.externalId).toBe(first.externalId)
+        expect(relay.received).toHaveLength(2)
+        expect(relay.received[0]!.id).toBe(relay.received[1]!.id)
+        expect(relay.received[1]!.created_at).toBe(CREATED_AT)
+        // The relay stored the first and answered the second with a NIP-20 no-op.
+        expect(relay.replies[0]).toBe(JSON.stringify(['OK', relay.received[0]!.id, true, '']))
+        expect(relay.replies[1]).toContain('duplicate:')
+    })
+
+    it('refuses a created_at that is not a whole second', async () => {
+        const relay = startRelay('accept')
+        const outcome = await createTestPublisher().publishNote({
+            privateKey: PRIVATE_KEY_HEX,
+            relays: [relay.url],
+            text: 'A created_at is a whole second',
+            createdAt: CREATED_AT + 0.5,
+        })
+
+        expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'invalid_input' })
+        expect(relay.received).toHaveLength(0)
+    })
+})
+
+describe('Nostr cancellation', () => {
+    it('stops before sending when the effect is already cancelled', async () => {
+        const relay = startRelay('accept')
+        const controller = new AbortController()
+        controller.abort()
+
+        await expect(
+            createTestPublisher().publishNote({
+                privateKey: PRIVATE_KEY_HEX,
+                relays: [relay.url],
+                text: 'Cancelled before it began',
+                createdAt: CREATED_AT,
+                signal: controller.signal,
+            })
+        ).rejects.toBeDefined()
+        expect(relay.received).toHaveLength(0)
+    })
+
+    it('settles a cancelled publish without waiting for the relay timeout', async () => {
+        const relay = startRelay('silent')
+        const publisher = createNostrPublisher({ timeoutMs: 1_500 })
+        const controller = new AbortController()
+        const startedAt = Date.now()
+        const pending = publisher.publishNote({
+            privateKey: PRIVATE_KEY_HEX,
+            relays: [relay.url],
+            text: 'Cancelled while waiting for an answer',
+            createdAt: CREATED_AT,
+            signal: controller.signal,
+        })
+
+        // The frame reached the relay, so this cancels the wait for its answer.
+        await new Promise<void>(resolve => setTimeout(resolve, 50))
+        controller.abort()
+
+        await expect(pending).rejects.toBeDefined()
+        expect(Date.now() - startedAt).toBeLessThan(1_000)
+        expect(relay.received).toHaveLength(1)
+    })
+})
+
+describe('Nostr relay destination rule', () => {
+    it('refuses a public-looking name that resolves into a private network', async () => {
+        const publisher = createNostrPublisher({
+            timeoutMs: 200,
+            resolveHostname: async () => [{ address: '10.0.0.5', family: 4 as const }],
+        })
+        const outcome = await publisher.publishNote({
+            privateKey: PRIVATE_KEY_HEX,
+            relays: ['wss://10.0.0.5.sslip.io'],
+            text: 'A name is not an address',
+            createdAt: CREATED_AT,
+        })
+
+        expect(outcome).toMatchObject({ type: 'permanent_failure', code: 'no_relays' })
+        if (outcome.type !== 'permanent_failure') return
+        expect(outcome.errorMessage).toContain('wss://10.0.0.5.sslip.io')
+        expect(outcome.errorMessage).toContain('10.0.0.5')
+    })
+
+    it('allows a name that only resolves to public addresses', async () => {
+        const verdict = await checkNostrRelayDestination('wss://relay.example', {
+            resolveHostname: async () => [
+                { address: '203.0.114.10', family: 4 as const },
+                { address: '2606:4700::6810:84e5', family: 6 as const },
+            ],
+        })
+
+        expect(verdict).toEqual({ kind: 'allowed' })
+    })
+
+    it('refuses a name that resolves to loopback, link-local or unique-local', async () => {
+        for (const address of ['127.0.0.1', '169.254.169.254', 'fd00::1', '::1']) {
+            const verdict = await checkNostrRelayDestination('wss://relay.example', {
+                resolveHostname: async () => [
+                    { address: '203.0.114.10', family: 4 as const },
+                    { address, family: address.includes(':') ? (6 as const) : (4 as const) },
+                ],
+            })
+            expect(verdict).toEqual({ kind: 'denied', addresses: [address] })
+        }
+    })
+
+    it('leaves the loopback development relay alone', async () => {
+        expect(await checkNostrRelayDestination('ws://127.0.0.1:7777')).toEqual({
+            kind: 'allowed',
+        })
+    })
+
+    it('fails open when the name does not resolve, so the socket reports it', async () => {
+        const verdict = await checkNostrRelayDestination('wss://relay.example', {
+            resolveHostname: async () => {
+                throw new Error('NXDOMAIN')
+            },
+        })
+
+        expect(verdict).toEqual({ kind: 'unresolved' })
+    })
+
+    it('closes the socket without sending when the handshake lands on a private address', async () => {
+        const sent: string[] = []
+        let closed = 0
+        const listeners = new Map<string, ((event: unknown) => void)[]>()
+        class RecordingSocket {
+            static latest: RecordingSocket | undefined
+            constructor() {
+                RecordingSocket.latest = this
+            }
+            addEventListener(type: string, listener: (event: unknown) => void): void {
+                listeners.set(type, [...(listeners.get(type) ?? []), listener])
+            }
+            removeEventListener(type: string, listener: (event: unknown) => void): void {
+                listeners.set(
+                    type,
+                    (listeners.get(type) ?? []).filter(entry => entry !== listener)
+                )
+            }
+            send(data: string): void {
+                sent.push(data)
+            }
+            close(): void {
+                closed += 1
+            }
+            emit(type: string, event: unknown = {}): void {
+                for (const listener of listeners.get(type) ?? []) listener(event)
+            }
+        }
+
+        const original = globalThis.WebSocket
+        // @ts-expect-error the test replaces the socket so it can drive the handshake
+        globalThis.WebSocket = RecordingSocket
+        try {
+            const pending = publishNostrEventToRelay(
+                'wss://relay.example',
+                createNostrTextNoteEvent({
+                    privateKey: PRIVATE_KEY_HEX,
+                    text: 'Never sent',
+                    createdAt: CREATED_AT,
+                }),
+                {
+                    timeoutMs: 1_000,
+                    maxMessageBytes: 16_384,
+                    resolveHostname: async () => [{ address: '10.0.0.5', family: 4 as const }],
+                }
+            )
+            RecordingSocket.latest!.emit('open')
+
+            expect(await pending).toEqual({
+                kind: 'unreachable',
+                relay: 'wss://relay.example',
+                detail: 'The relay resolves into a private network',
+            })
+            expect(sent).toEqual([])
+            expect(closed).toBe(1)
+        } finally {
+            globalThis.WebSocket = original
         }
     })
 })

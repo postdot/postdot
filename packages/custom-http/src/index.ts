@@ -1,5 +1,6 @@
 export * from './contract'
 export {
+    classifyNetworkAddress,
     createCustomHttpEndpointAuthorizer,
     CustomHttpPolicyError,
     CustomHttpResolutionError,

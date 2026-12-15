@@ -1,4 +1,5 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
+import type { ResolveHostname } from '@postdot/custom-http'
 
 export const NOSTR_PROVIDER = 'nostr' as const
 export const NOSTR_EXECUTION_CONTRACT_REVISION = 'note-v1' as const
@@ -102,13 +103,23 @@ export interface PublishNostrNoteInput {
     readonly privateKey: string
     readonly relays: readonly string[]
     readonly text: string
-    /** Test hook: pin `created_at` so an event id is reproducible. */
-    readonly createdAt?: number
+    /**
+     * The NIP-01 `created_at`, in whole seconds. It is part of the event id, so
+     * the caller must derive it from something that survives a retry — the
+     * publication's scheduled time, else when the execution first started.
+     * This package never reads the clock for it: a fresh `now()` on a retry
+     * would sign a second, different note that every relay already-holding
+     * attempt one would store again.
+     */
+    readonly createdAt: number
+    /** The enclosing effect's cancellation; the connect, the send and the reads honor it. */
+    readonly signal?: AbortSignal
 }
 
 export interface VerifyNostrConnectionInput {
     readonly privateKey: string
     readonly relays: readonly string[]
+    readonly signal?: AbortSignal
 }
 
 export interface NostrPublisher {
@@ -119,6 +130,10 @@ export interface NostrPublisher {
 export interface NostrPublisherOptions {
     readonly timeoutMs?: number
     readonly profileLookupTimeoutMs?: number
-    /** Test hook: pin the clock so a `created_at` and its event id are reproducible. */
-    readonly now?: () => number
+    /**
+     * Resolves a relay host so the destination rule applies to the address the
+     * socket actually reaches, not only to the name that was typed. Defaults to
+     * the DNS resolver; tests pin it.
+     */
+    readonly resolveHostname?: ResolveHostname
 }
