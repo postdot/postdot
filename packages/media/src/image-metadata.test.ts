@@ -416,6 +416,42 @@ describe('stripImageMetadata', () => {
         expect(flags & 0x02).toBe(0x02)
     })
 
+    it('strips an animated WebP losslessly without re-encoding its frames', async () => {
+        const png = await smallPng()
+        const plain = new Uint8Array(
+            await (await new Bun.Image(new Blob([png])).webp({ quality: 95 }).blob()).arrayBuffer()
+        )
+        const withFrame = webpWithChunk(plain, 'ANMF', new Uint8Array(16))
+        const withExif = webpWithChunk(withFrame, 'EXIF', exifTiff(6))
+        const input = webpWithVp8xFlags(withExif)
+        const stripped = await stripImageMetadata(input, 'webp', { animated: true })
+        expect(stripped.changed).toBe(true)
+        // No re-encode happened: the orientation correction is the only
+        // path that reports post-correction dimensions.
+        expect(stripped.width).toBeNull()
+        expect(stripped.height).toBeNull()
+        const types = webpChunkTypes(stripped.bytes)
+        expect(types).not.toContain('EXIF')
+        expect(types).toContain('ANMF')
+        const flags = webpVp8xFlags(stripped.bytes)
+        expect(flags & 0x02).toBe(0x02)
+        expect(flags & (0x08 | 0x04)).toBe(0)
+    })
+
+    it('strips an animated PNG losslessly, keeping its animation chunks', async () => {
+        const input = await smallPng([
+            pngChunk('acTL', new Uint8Array(8)),
+            pngChunk('eXIf', exifTiff(6)),
+        ])
+        const stripped = await stripImageMetadata(input, 'png', { animated: true })
+        expect(stripped.changed).toBe(true)
+        expect(stripped.width).toBeNull()
+        const types = pngChunkTypes(stripped.bytes)
+        expect(types).toContain('acTL')
+        expect(types).toContain('IDAT')
+        expect(types).not.toContain('eXIf')
+    })
+
     it('throws on truncated input that carries metadata', async () => {
         const jpeg = await jpegWithExif(1)
         await expect(

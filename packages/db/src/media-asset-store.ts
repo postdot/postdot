@@ -2002,11 +2002,7 @@ export function createMediaAssetStore(
             let effectiveInspection = inspection
             let effectiveSize = scanned.size
             let effectiveSha256 = scanned.sha256
-            if (
-                inspection.family === 'image' &&
-                inspection.isAnimated !== true &&
-                canStripImageMetadata(inspection.format)
-            ) {
+            if (inspection.family === 'image' && canStripImageMetadata(inspection.format)) {
                 try {
                     const stored = await mediaStore.open(inspecting.representation.objectKey, {
                         maxBytes: mediaStore.maxObjectBytes,
@@ -2025,7 +2021,9 @@ export function createMediaAssetStore(
                     const originalBytes = new Uint8Array(
                         await new Response(stored.stream).arrayBuffer()
                     )
-                    const stripped = await stripImageMetadata(originalBytes, inspection.format)
+                    const stripped = await stripImageMetadata(originalBytes, inspection.format, {
+                        animated: inspection.isAnimated === true,
+                    })
                     if (stripped.parseBailed) {
                         try {
                             options.onProcessingFailure?.({

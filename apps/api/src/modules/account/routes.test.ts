@@ -218,7 +218,7 @@ describe('personal account HTTP boundary', () => {
                 truncated
             )
 
-            // An animated image is skipped rather than re-encoded.
+            // The avatar store refuses animated images outright, stripped or not.
             expect((await upload(cookie, animatedPngWithText(4, 2))).status).toBe(400)
 
             // Metadata that survives a failed strip is refused, never stored.
