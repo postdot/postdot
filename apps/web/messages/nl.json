@@ -1723,6 +1723,7 @@
     "editor_content_options": "Inhoudsopties",
     "editor_channel_customized": "Gebruikt eigen tekst",
     "channel_reset_to_post_text": "Terugzetten naar de berichttekst",
+    "editor_channel_unsaved_tip": "Nog niet opgeslagen",
     "editor_channel_details": "Aanpassen voor dit kanaal",
     "editor_channel_details_hint": "Pas aan wat dit kanaal ontvangt.",
     "editor_activity_details": "Activiteit",
@@ -2680,7 +2681,7 @@
     "lifecycle_error_started": "Verwijdering is al gestart. Open Archief om de voortgang te controleren.",
     "lifecycle_error_read_only": "Dit project of deze werkruimte is alleen-lezen. Open Archief om de status te controleren.",
     "profile_adoption_type_changed": "Veldformaat gewijzigd: {field}. Controleer de vorige waarde en voer hieronder de nieuwe waarde in. Er wordt geen omzetting toegepast.",
-    "profile_adoption_path_changed": "Vorig pad: {previous}. Huidig pad: {current}.",
+    "profile_adoption_path_changed": "Vorig veld: {previous}. Nu: {current}.",
     "profile_adoption_candidate": "Aangepaste inhoud",
     "destination_changed": "Het verbonden account veranderde. Automatisch publiceren is gepauzeerd tot je bevestigt welk account moet worden gebruikt.",
     "destination_current": "Huidig account: {name}",
@@ -2739,13 +2740,12 @@
     "channel_transfer_saved": "Kanaalbeheer overgedragen",
     "publication_move_action": "Kanaal wijzigen…",
     "publication_move_title": "Kanaal wijzigen",
-    "publication_move_description": "Behoudt het bericht en de tijd en annuleert de versie van dit kanaal.",
+    "publication_move_description": "Annuleert deze publicatie en behoudt het bericht en de tijd. Tekst die niet past, wacht als concept.",
     "publication_move_channel": "Nieuw kanaal",
     "publication_move_choose": "Kies een ander kanaal",
     "publication_move_mode": "Hoe te publiceren",
     "publication_move_manual": "Dit kanaal wordt handmatig gepubliceerd.",
     "publication_move_no_channels": "Geen ander actief kanaal is aan dit project gekoppeld.",
-    "publication_move_review": "Als de tekst niet in het nieuwe kanaal past, wacht hij als concept tot je hem aanpast.",
     "publication_move_confirm": "Verplaatsing bevestigen",
     "publication_move_original": "Origineel bekijken",
     "publication_move_replacement": "Verplaatste versie bekijken",
@@ -3171,8 +3171,6 @@
     "devto_ai_no_ai": "Geen AI",
     "devto_ai_some_ai": "Enige AI-hulp",
     "devto_ai_fully_autonomous": "Geschreven door AI",
-    "editor_apply": "Toepassen",
-    "editor_applying": "Toepassen…",
     "profile_update_rules": "Bijwerken naar de nieuwste regels",
     "profile_update_rules_hint": "Voegt toe wat Postdot nu ondersteunt voor dit platform. Regels die je voor dit kanaal wijzigde, worden vervangen.",
     "channel_rules_update_available": "Nieuwere regels zijn beschikbaar voor dit kanaal.",
@@ -3428,8 +3426,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanaal gewijzigd, nog niet toegepast",
-                "countPlural=other": "{count} kanalen gewijzigd, nog niet toegepast"
+                "countPlural=one": "{count} kanaal gewijzigd",
+                "countPlural=other": "{count} kanalen gewijzigd"
             }
         }
     ],

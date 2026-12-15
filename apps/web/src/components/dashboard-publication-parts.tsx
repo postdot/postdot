@@ -519,6 +519,19 @@ export function formatSchedule(
     return formatProjectDateTime(timestamp, timeZone, locale, m.publication_unscheduled())
 }
 
+/**
+ * The one moment a publication shows (audit D9): published work says when it went out,
+ * everything else says when it is planned. A quick manual publication keeps a planned time
+ * in the past; showing it beside "Published" reads as if it went out then.
+ */
+export function publicationMoment(
+    publication: Pick<PublicationSummary, 'publishedAt' | 'scheduledAt' | 'state'>
+) {
+    return publication.state === 'published'
+        ? (publication.publishedAt ?? publication.scheduledAt)
+        : publication.scheduledAt
+}
+
 export function publicationStateLabel(state: PublicationState) {
     if (state === 'scheduled') return m.publication_state_queued()
     if (state === 'ready') return m.publication_state_ready()

@@ -1880,6 +1880,7 @@
     "editor_content_options": "Tùy chọn nội dung",
     "editor_channel_customized": "Dùng văn bản riêng",
     "channel_reset_to_post_text": "Về văn bản của bài đăng",
+    "editor_channel_unsaved_tip": "Chưa lưu",
     "editor_channel_details": "Tùy chỉnh cho kênh này",
     "editor_channel_details_hint": "Điều chỉnh nội dung kênh này nhận.",
     "editor_activity_details": "Hoạt động",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "Việc xóa đã bắt đầu. Mở Lưu trữ để xem tiến độ.",
     "lifecycle_error_read_only": "Dự án hoặc không gian làm việc này chỉ đọc. Mở Lưu trữ để xem trạng thái.",
     "profile_adoption_type_changed": "Định dạng ô đã đổi: {field}. Xem lại giá trị trước và nhập giá trị mới bên dưới. Không áp dụng chuyển đổi.",
-    "profile_adoption_path_changed": "Đường dẫn trước: {previous}. Đường dẫn hiện tại: {current}.",
+    "profile_adoption_path_changed": "Trường trước: {previous}. Hiện tại: {current}.",
     "profile_adoption_candidate": "Nội dung đã điều chỉnh",
     "destination_changed": "Tài khoản đã kết nối thay đổi. Đăng tự động tạm dừng cho đến khi bạn xác nhận dùng tài khoản nào.",
     "destination_current": "Tài khoản hiện tại: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Đã chuyển quyền quản lý kênh",
     "publication_move_action": "Đổi kênh…",
     "publication_move_title": "Đổi kênh",
-    "publication_move_description": "Giữ bài đăng và thời gian, hủy phiên bản của kênh này.",
+    "publication_move_description": "Hủy bản phát hành này và giữ bài đăng cùng thời gian. Văn bản không vừa sẽ chờ dưới dạng bản nháp.",
     "publication_move_channel": "Kênh mới",
     "publication_move_choose": "Chọn kênh khác",
     "publication_move_mode": "Cách đăng",
     "publication_move_manual": "Kênh này được đăng thủ công.",
     "publication_move_no_channels": "Không có kênh đang hoạt động nào khác gắn với dự án này.",
-    "publication_move_review": "Nếu văn bản không vừa kênh mới, bài chờ dưới dạng bản nháp để bạn chỉnh.",
     "publication_move_confirm": "Xác nhận chuyển",
     "publication_move_original": "Xem bản gốc",
     "publication_move_replacement": "Xem bản đã chuyển",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Công khai",
     "pixelfed_visibility_unlisted": "Không niêm yết",
     "pixelfed_visibility_private": "Riêng tư",
-    "editor_apply": "Áp dụng",
-    "editor_applying": "Đang áp dụng…",
     "profile_update_rules": "Cập nhật lên quy tắc mới nhất",
     "profile_update_rules_hint": "Thêm những gì Postdot hiện hỗ trợ cho nền tảng này. Các quy tắc bạn đã sửa cho kênh này sẽ bị thay.",
     "channel_rules_update_available": "Đã có quy tắc mới hơn cho kênh này.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kênh đã đổi, chưa áp dụng",
-                "countPlural=other": "{count} kênh đã đổi, chưa áp dụng"
+                "countPlural=one": "{count} kênh đã thay đổi",
+                "countPlural=other": "{count} kênh đã thay đổi"
             }
         }
     ],

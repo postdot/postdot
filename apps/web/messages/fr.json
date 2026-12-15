@@ -1880,6 +1880,7 @@
     "editor_content_options": "Options du contenu",
     "editor_channel_customized": "Utilise son propre texte",
     "channel_reset_to_post_text": "Revenir au texte du post",
+    "editor_channel_unsaved_tip": "Pas encore enregistré",
     "editor_channel_details": "Personnaliser pour ce canal",
     "editor_channel_details_hint": "Ajustez ce que reçoit ce canal.",
     "editor_activity_details": "Activité",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "La suppression a déjà commencé. Ouvrez les archives pour suivre sa progression.",
     "lifecycle_error_read_only": "Ce projet ou cet espace de travail est en lecture seule. Ouvrez les archives pour vérifier son état.",
     "profile_adoption_type_changed": "Format du champ modifié : {field}. Consultez sa valeur précédente et saisissez la nouvelle valeur ci-dessous. Aucune conversion n’est appliquée.",
-    "profile_adoption_path_changed": "Ancien chemin : {previous}. Chemin actuel : {current}.",
+    "profile_adoption_path_changed": "Champ précédent : {previous}. Maintenant : {current}.",
     "profile_adoption_candidate": "Contenu adapté",
     "destination_changed": "Le compte connecté a changé. La publication automatique est en pause jusqu’à ce que vous confirmiez le compte.",
     "destination_current": "Compte actuel : {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Gestion du canal transférée",
     "publication_move_action": "Changer de canal…",
     "publication_move_title": "Changer de canal",
-    "publication_move_description": "Garde le post et son horaire, et annule la version de ce canal.",
+    "publication_move_description": "Annule cette publication et garde le post et son horaire. Le texte qui ne tient pas attend en brouillon.",
     "publication_move_channel": "Nouveau canal",
     "publication_move_choose": "Choisir un autre canal",
     "publication_move_mode": "Mode de publication",
     "publication_move_manual": "Ce canal se publie à la main.",
     "publication_move_no_channels": "Aucun autre canal actif n’est rattaché à ce projet.",
-    "publication_move_review": "Si le texte ne convient pas au nouveau canal, il attend en brouillon que vous l’ajustiez.",
     "publication_move_confirm": "Confirmer le déplacement",
     "publication_move_original": "Voir l’original",
     "publication_move_replacement": "Voir la version déplacée",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Publique",
     "pixelfed_visibility_unlisted": "Non répertoriée",
     "pixelfed_visibility_private": "Privée",
-    "editor_apply": "Appliquer",
-    "editor_applying": "Application…",
     "profile_update_rules": "Passer aux dernières règles",
     "profile_update_rules_hint": "Ajoute ce que Postdot prend désormais en charge pour cette plateforme. Les règles modifiées pour ce canal sont remplacées.",
     "channel_rules_update_available": "De nouvelles règles sont disponibles pour ce canal.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canal modifié, en attente d’application",
-                "countPlural=other": "{count} canaux modifiés, en attente d’application"
+                "countPlural=one": "{count} canal modifié",
+                "countPlural=other": "{count} canaux modifiés"
             }
         }
     ],

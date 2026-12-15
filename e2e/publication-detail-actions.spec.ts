@@ -648,9 +648,10 @@ test('requires destination confirmation after reconnecting while retaining the s
     connect(true)
     await page.goto(`/dashboard/projects/${projectId}/publications/${publication.id}`)
     const section = page.locator('[data-publication-destination]')
-    await expect(section).toContainText(
-        'Current account: Replacement destination · replacement-account'
-    )
+    // The account is named as the platform shows it; its storage ids stay out of Studio
+    // (ADR-103 §1, audit D3).
+    await expect(section).toContainText('Current account: Replacement destination')
+    await expect(section).not.toContainText('replacement-account')
     await expect(section.locator('[data-target-readonly]')).toContainText(
         'Keep this target and schedule'
     )

@@ -1880,6 +1880,7 @@
     "editor_content_options": "Inhaltsoptionen",
     "editor_channel_customized": "Verwendet einen eigenen Text",
     "channel_reset_to_post_text": "Auf den Beitragstext zurücksetzen",
+    "editor_channel_unsaved_tip": "Noch nicht gespeichert",
     "editor_channel_details": "Für diesen Kanal anpassen",
     "editor_channel_details_hint": "Passen Sie an, was dieser Kanal empfängt.",
     "editor_activity_details": "Aktivität",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "Die Löschung hat bereits begonnen. Öffnen Sie das Archiv, um den Fortschritt zu prüfen.",
     "lifecycle_error_read_only": "Dieses Projekt oder dieser Arbeitsbereich ist schreibgeschützt. Öffnen Sie das Archiv, um den Status zu prüfen.",
     "profile_adoption_type_changed": "Geändertes Feldformat: {field}. Überprüfen Sie den bisherigen Wert und geben Sie unten den neuen Wert ein. Es wird keine Konvertierung angewendet.",
-    "profile_adoption_path_changed": "Bisheriger Pfad: {previous}. Aktueller Pfad: {current}.",
+    "profile_adoption_path_changed": "Vorheriges Feld: {previous}. Jetzt: {current}.",
     "profile_adoption_candidate": "Angepasster Inhalt",
     "destination_changed": "Das verbundene Konto hat sich geändert. Automatisches Veröffentlichen pausiert, bis Sie das Konto bestätigen.",
     "destination_current": "Aktuelles Konto: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Kanalverwaltung übertragen",
     "publication_move_action": "Kanal wechseln…",
     "publication_move_title": "Kanal wechseln",
-    "publication_move_description": "Behält Beitrag und Zeit und bricht die Version dieses Kanals ab.",
+    "publication_move_description": "Bricht diese Veröffentlichung ab und behält Beitrag und Zeit. Text, der nicht passt, wartet als Entwurf.",
     "publication_move_channel": "Neuer Kanal",
     "publication_move_choose": "Anderen Kanal auswählen",
     "publication_move_mode": "Veröffentlichungsart",
     "publication_move_manual": "Dieser Kanal wird von Hand veröffentlicht.",
     "publication_move_no_channels": "Diesem Projekt ist kein weiterer aktiver Kanal zugeordnet.",
-    "publication_move_review": "Passt der Text nicht zum neuen Kanal, wartet er als Entwurf auf Ihre Anpassung.",
     "publication_move_confirm": "Verschieben bestätigen",
     "publication_move_original": "Original ansehen",
     "publication_move_replacement": "Verschobene Version ansehen",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Öffentlich",
     "pixelfed_visibility_unlisted": "Nicht gelistet",
     "pixelfed_visibility_private": "Privat",
-    "editor_apply": "Übernehmen",
-    "editor_applying": "Wird übernommen…",
     "profile_update_rules": "Auf die neuesten Regeln aktualisieren",
     "profile_update_rules_hint": "Fügt hinzu, was Postdot jetzt für diese Plattform unterstützt. Für diesen Kanal geänderte Regeln werden ersetzt.",
     "channel_rules_update_available": "Für diesen Kanal gibt es neuere Regeln.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} Kanal geändert, noch nicht übernommen",
-                "countPlural=other": "{count} Kanäle geändert, noch nicht übernommen"
+                "countPlural=one": "{count} Kanal geändert",
+                "countPlural=other": "{count} Kanäle geändert"
             }
         }
     ],

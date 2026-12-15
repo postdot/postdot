@@ -1880,6 +1880,7 @@
     "editor_content_options": "内容选项",
     "editor_channel_customized": "使用自己的正文",
     "channel_reset_to_post_text": "重置为帖子正文",
+    "editor_channel_unsaved_tip": "尚未保存",
     "editor_channel_details": "为此渠道单独设置",
     "editor_channel_details_hint": "调整此渠道收到的内容。",
     "editor_activity_details": "活动记录",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "删除已开始。请打开归档查看进度。",
     "lifecycle_error_read_only": "此项目或工作区为只读。请打开归档查看状态。",
     "profile_adoption_type_changed": "字段格式已更改：{field}。请查看其原值，并在下方输入新值。不会进行任何转换。",
-    "profile_adoption_path_changed": "原路径：{previous}。当前路径：{current}。",
+    "profile_adoption_path_changed": "原字段：{previous}。现在：{current}。",
     "profile_adoption_candidate": "已适配的内容",
     "destination_changed": "已连接的账户发生变化。确认使用哪个账户前，自动发布将暂停。",
     "destination_current": "当前账户：{name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "渠道管理权已移交",
     "publication_move_action": "更改渠道…",
     "publication_move_title": "更改渠道",
-    "publication_move_description": "保留帖子和时间，并取消此渠道的版本。",
+    "publication_move_description": "取消这条发布，保留帖子和时间。放不下的文本会作为草稿等待。",
     "publication_move_channel": "新渠道",
     "publication_move_choose": "选择其他渠道",
     "publication_move_mode": "发布方式",
     "publication_move_manual": "此渠道采用手动发布。",
     "publication_move_no_channels": "此项目没有关联其他启用的渠道。",
-    "publication_move_review": "若文本不符合新渠道的要求，会作为草稿等待你调整。",
     "publication_move_confirm": "确认移动",
     "publication_move_original": "查看原版",
     "publication_move_replacement": "查看移动后的版本",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "公开",
     "pixelfed_visibility_unlisted": "不列出",
     "pixelfed_visibility_private": "私密",
-    "editor_apply": "应用",
-    "editor_applying": "正在应用…",
     "profile_update_rules": "更新到最新规则",
     "profile_update_rules_hint": "补充 Postdot 目前对该平台的支持项。你为此渠道修改过的规则会被替换。",
     "channel_rules_update_available": "此渠道有更新的规则可用。",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "已更改 {count} 个渠道，尚未应用",
-                "countPlural=other": "已更改 {count} 个渠道，尚未应用"
+                "countPlural=one": "{count} 个渠道已更改",
+                "countPlural=other": "{count} 个渠道已更改"
             }
         }
     ],

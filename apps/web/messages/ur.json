@@ -1880,6 +1880,7 @@
     "editor_content_options": "مواد کے اختیارات",
     "editor_channel_customized": "اپنا متن استعمال کرتا ہے",
     "channel_reset_to_post_text": "پوسٹ کے متن پر واپس لائیں",
+    "editor_channel_unsaved_tip": "ابھی محفوظ نہیں ہوا",
     "editor_channel_details": "اس چینل کے لیے حسبِ ضرورت بنائیں",
     "editor_channel_details_hint": "جو یہ چینل وصول کرتا ہے اسے ایڈجسٹ کریں۔",
     "editor_activity_details": "سرگرمی",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "حذف شروع ہو چکا ہے۔ اس کی پیش رفت دیکھنے کے لیے ارشیو کھولیں۔",
     "lifecycle_error_read_only": "یہ منصوبہ یا کام کی جگہ صرف پڑھنے کے لیے ہے۔ حالت دیکھنے کے لیے ارشیو کھولیں۔",
     "profile_adoption_type_changed": "خانے کی صورت بدل گئی: {field}۔ اس کی پچھلی قدر دیکھیں اور نیچے نئی قدر درج کریں۔ کوئی تبدیلی لاگو نہیں ہوتی۔",
-    "profile_adoption_path_changed": "پچھلا پاتھ: {previous}۔ موجودہ پاتھ: {current}۔",
+    "profile_adoption_path_changed": "پچھلا خانہ: {previous}۔ اب: {current}۔",
     "profile_adoption_candidate": "ڈھلا ہوا مواد",
     "destination_changed": "منسلک اکاؤنٹ بدل گیا۔ جب تک آپ تصدیق نہ کریں کہ کون سا اکاؤنٹ استعمال کرنا ہے، خودکار اشاعت روکی ہوئی ہے۔",
     "destination_current": "موجودہ اکاؤنٹ: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "چینل کا انتظام منتقل ہو گیا",
     "publication_move_action": "چینل بدلیں…",
     "publication_move_title": "چینل بدلیں",
-    "publication_move_description": "پوسٹ اور اس کا وقت محفوظ رہتا ہے، اور اس چینل کا نسخہ منسوخ ہو جاتا ہے۔",
+    "publication_move_description": "یہ اشاعت منسوخ کرتا ہے اور پوسٹ اور اس کا وقت برقرار رکھتا ہے۔ جو متن نہ سمائے وہ مسودے میں رک جاتا ہے۔",
     "publication_move_channel": "نیا چینل",
     "publication_move_choose": "دوسرا چینل منتخب کریں",
     "publication_move_mode": "کیسے شائع کریں",
     "publication_move_manual": "یہ چینل ہاتھ سے شائع ہوتا ہے۔",
     "publication_move_no_channels": "اس منصوبے سے کوئی دوسرا فعال چینل منسلک نہیں۔",
-    "publication_move_review": "اگر متن نئے چینل کے مطابق نہ ہو تو آپ کی ایڈجسٹنگ کے لیے مسودے کے طور پر رکا رہتا ہے۔",
     "publication_move_confirm": "منتقلی کی تصدیق کریں",
     "publication_move_original": "اصل دیکھیں",
     "publication_move_replacement": "منتقل شدہ نسخہ دیکھیں",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "عوامی",
     "pixelfed_visibility_unlisted": "غیر فہرست شدہ",
     "pixelfed_visibility_private": "نجی",
-    "editor_apply": "لاگو کریں",
-    "editor_applying": "لاگو ہو رہا ہے…",
     "profile_update_rules": "تازہ ترین اصولوں پر تازہ کریں",
     "profile_update_rules_hint": "وہ شامل کرتا ہے جو Postdot اب اس پلیٹ فارم کے لیے معاون ہے۔ اس چینل کے لیے آپ کے بدلے اصول بدل دیے جاتے ہیں۔",
     "channel_rules_update_available": "اس چینل کے لیے نئے اصول دستیاب ہیں۔",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل بدلا، ابھی لاگو نہیں ہوا",
-                "countPlural=other": "{count} چینلز بدلے، ابھی لاگو نہیں ہوئے"
+                "countPlural=one": "{count} چینل تبدیل ہوا",
+                "countPlural=other": "{count} چینل تبدیل ہوئے"
             }
         }
     ],

@@ -15,7 +15,11 @@ import { PenIcon } from '@solar-icons/react/linear/pen'
 import { useState } from 'react'
 
 import { AddPostDestination } from '@/components/add-post-destination'
-import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
+import {
+    PublicationStatus,
+    formatSchedule,
+    publicationMoment,
+} from '@/components/dashboard-publication-parts'
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
@@ -124,22 +128,10 @@ export function ExistingPostChannels({
                                 className="min-w-0 max-w-56 shrink gap-2 rounded-full ps-1"
                                 data-channel-selected-button
                                 data-channel-id={target.channelId}
-                                aria-description={
-                                    session.pendingIds.has(target.id)
-                                        ? m.editor_pending_channels({ count: 1 })
-                                        : undefined
-                                }
                                 aria-pressed={composition.activeContentScopeId === target.id}
                                 onClick={() => onSelect(target.id)}>
                                 <ChannelAvatar channel={editor.channel} size="sm" />
                                 <span className="truncate">{editor.channel.name}</span>
-                                {session.pendingIds.has(target.id) ? (
-                                    <span
-                                        className="size-1.5 shrink-0 rounded-full bg-primary"
-                                        data-channel-pending
-                                        aria-hidden="true"
-                                    />
-                                ) : null}
                             </Button>
                             {/* The chip keeps the channel's state (Scheduled, Cancelled...): a
                                 successful save is told under the editor, a failed one here. */}
@@ -151,6 +143,28 @@ export function ExistingPostChannels({
                                     state={editor.publication.state}
                                 />
                             )}
+                            {/* Audit D5: a mark on the chip says what it is, here "not saved yet",
+                                on hover and focus as well as to a screen reader. It sits after
+                                the state it qualifies, beside the chip's other marks. */}
+                            {session.pendingIds.has(target.id) ? (
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={
+                                            <span
+                                                role="img"
+                                                tabIndex={0}
+                                                aria-label={m.editor_channel_unsaved_tip()}
+                                                className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                                data-channel-pending>
+                                                <span className="size-2 rounded-full bg-primary" />
+                                            </span>
+                                        }
+                                    />
+                                    <TooltipContent>
+                                        {m.editor_channel_unsaved_tip()}
+                                    </TooltipContent>
+                                </Tooltip>
+                            ) : null}
                             {target.customized && !target.locked ? (
                                 // A state, not a sentence: the reset lives in the channel menu.
                                 <Tooltip>
@@ -169,17 +183,12 @@ export function ExistingPostChannels({
                                     <TooltipContent>{m.editor_channel_customized()}</TooltipContent>
                                 </Tooltip>
                             ) : null}
-                            {active &&
-                            (editor.publication.scheduledAt !== null ||
-                                editor.publication.publishedAt !== null) ? (
+                            {active && publicationMoment(editor.publication) !== null ? (
                                 <span
                                     data-channel-time
                                     className="hidden shrink-0 ps-1 text-xs tabular-nums text-muted-foreground page-sm:inline">
                                     {formatSchedule(
-                                        editor.publication.state === 'published'
-                                            ? (editor.publication.publishedAt ??
-                                                  editor.publication.scheduledAt)
-                                            : editor.publication.scheduledAt,
+                                        publicationMoment(editor.publication),
                                         project.timeZone,
                                         locale
                                     )}

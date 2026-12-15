@@ -1880,6 +1880,7 @@
     "editor_content_options": "Opciones de contenido",
     "editor_channel_customized": "Usa su propio texto",
     "channel_reset_to_post_text": "Volver al texto del post",
+    "editor_channel_unsaved_tip": "Aún sin guardar",
     "editor_channel_details": "Personalizar para este canal",
     "editor_channel_details_hint": "Ajusta lo que recibe este canal.",
     "editor_activity_details": "Actividad",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "La eliminación ya ha comenzado. Abre el archivo para ver su progreso.",
     "lifecycle_error_read_only": "Este proyecto o espacio de trabajo es de solo lectura. Abre el archivo para comprobar su estado.",
     "profile_adoption_type_changed": "Formato de campo cambiado: {field}. Revisa su valor anterior e introduce el nuevo valor a continuación. No se aplica ninguna conversión.",
-    "profile_adoption_path_changed": "Ruta anterior: {previous}. Ruta actual: {current}.",
+    "profile_adoption_path_changed": "Campo anterior: {previous}. Ahora: {current}.",
     "profile_adoption_candidate": "Contenido adaptado",
     "destination_changed": "La cuenta conectada cambió. La publicación automática está en pausa hasta que confirmes qué cuenta usar.",
     "destination_current": "Cuenta actual: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Gestión del canal transferida",
     "publication_move_action": "Cambiar de canal…",
     "publication_move_title": "Cambiar de canal",
-    "publication_move_description": "Conserva la publicación y su hora, y cancela la versión de este canal.",
+    "publication_move_description": "Cancela esta publicación y conserva el post y su hora. El texto que no encaje espera como borrador.",
     "publication_move_channel": "Nuevo canal",
     "publication_move_choose": "Elige otro canal",
     "publication_move_mode": "Cómo publicar",
     "publication_move_manual": "Este canal se publica a mano.",
     "publication_move_no_channels": "Ningún otro canal activo está vinculado a este proyecto.",
-    "publication_move_review": "Si el texto no encaja en el nuevo canal, queda como borrador para que lo ajustes.",
     "publication_move_confirm": "Confirmar traslado",
     "publication_move_original": "Ver el original",
     "publication_move_replacement": "Ver la versión movida",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Pública",
     "pixelfed_visibility_unlisted": "No listada",
     "pixelfed_visibility_private": "Privada",
-    "editor_apply": "Aplicar",
-    "editor_applying": "Aplicando…",
     "profile_update_rules": "Usar las reglas más recientes",
     "profile_update_rules_hint": "Añade lo que Postdot admite ahora para esta plataforma. Las reglas cambiadas para este canal se reemplazan.",
     "channel_rules_update_available": "Hay reglas más recientes para este canal.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} canal modificado, pendiente de aplicar",
-                "countPlural=other": "{count} canales modificados, pendientes de aplicar"
+                "countPlural=one": "{count} canal modificado",
+                "countPlural=other": "{count} canales modificados"
             }
         }
     ],

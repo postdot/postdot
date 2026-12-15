@@ -1882,6 +1882,7 @@
     "editor_content_options": "Content options",
     "editor_channel_customized": "Uses its own text",
     "channel_reset_to_post_text": "Reset to the post text",
+    "editor_channel_unsaved_tip": "Not saved yet",
     "editor_channel_details": "Customize for this channel",
     "editor_channel_details_hint": "Adjust what this channel receives.",
     "editor_activity_details": "Activity",
@@ -2882,7 +2883,7 @@
     "lifecycle_error_started": "Deletion has already started. Open Archive to check its progress.",
     "lifecycle_error_read_only": "This project or workspace is read-only. Open Archive to check its status.",
     "profile_adoption_type_changed": "Changed field format: {field}. Review its previous value and enter the new value below. No conversion is applied.",
-    "profile_adoption_path_changed": "Previous path: {previous}. Current path: {current}.",
+    "profile_adoption_path_changed": "Previous field: {previous}. Now: {current}.",
     "profile_adoption_candidate": "Adapted content",
     "destination_changed": "The connected account changed. Automatic publishing is paused until you confirm which account to use.",
     "destination_current": "Current account: {name}",
@@ -2941,13 +2942,12 @@
     "channel_transfer_saved": "Channel management transferred",
     "publication_move_action": "Change channel…",
     "publication_move_title": "Change channel",
-    "publication_move_description": "Keeps the post and its time, and cancels this channel’s version.",
+    "publication_move_description": "Cancels this publication and keeps the post and its time. Text that doesn’t fit waits as a draft.",
     "publication_move_channel": "New channel",
     "publication_move_choose": "Choose another channel",
     "publication_move_mode": "How to publish",
     "publication_move_manual": "This channel is published by hand.",
     "publication_move_no_channels": "No other active channel is attached to this project.",
-    "publication_move_review": "If the text doesn’t fit the new channel, it waits as a draft for you to adjust.",
     "publication_move_confirm": "Confirm move",
     "publication_move_original": "View the original",
     "publication_move_replacement": "View the moved version",
@@ -3406,8 +3406,6 @@
     "pixelfed_visibility_public": "Public",
     "pixelfed_visibility_unlisted": "Unlisted",
     "pixelfed_visibility_private": "Private",
-    "editor_apply": "Apply",
-    "editor_applying": "Applying…",
     "profile_update_rules": "Update to the latest rules",
     "profile_update_rules_hint": "Adds what Postdot now supports for this platform. Rules you changed for this channel are replaced.",
     "channel_rules_update_available": "Newer rules are available for this channel.",
@@ -3663,8 +3661,8 @@
             "declarations": ["input count", "local countPlural = count: plural"],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel changed, not applied yet",
-                "countPlural=other": "{count} channels changed, not applied yet"
+                "countPlural=one": "{count} channel changed",
+                "countPlural=other": "{count} channels changed"
             }
         }
     ],

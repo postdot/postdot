@@ -75,14 +75,6 @@ export function PublicationDestination({
         state.current?.destinationId ??
         state.current?.externalAccountId ??
         m.destination_unrecorded()
-    const currentId = state.current?.destinationId ?? state.current?.externalAccountId
-    const currentIdentity = [
-        currentLabel,
-        currentId !== currentLabel ? currentId : null,
-        state.current?.endpointOrigin,
-    ]
-        .filter(value => typeof value === 'string' && value !== '')
-        .join(' · ')
     return (
         <div className="space-y-3" data-publication-destination>
             {state.requiresConfirmation ? (
@@ -90,8 +82,10 @@ export function PublicationDestination({
                     <p role="status" className="text-sm text-state-attention">
                         {m.destination_changed()}
                     </p>
+                    {/* The account is named as the platform shows it: an id or an endpoint
+                        origin is storage identity, not something a person picks from. */}
                     <p className="break-words text-sm">
-                        {m.destination_current({ name: currentIdentity })}
+                        {m.destination_current({ name: currentLabel })}
                     </p>
                     {!state.connected ? (
                         <p className="text-sm text-muted-foreground">{m.destination_reconnect()}</p>
@@ -151,8 +145,5 @@ function historyLabel(identity: Record<string, unknown>): string {
         identity.externalAccountName ??
         identity.destinationId ??
         identity.externalAccountId
-    const id = identity.destinationId ?? identity.externalAccountId
-    return [identity.providerId, label, label !== id ? id : null, identity.endpointOrigin]
-        .filter(value => typeof value === 'string' && value !== '')
-        .join(' · ')
+    return typeof label === 'string' && label !== '' ? label : m.destination_unrecorded()
 }
