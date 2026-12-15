@@ -228,6 +228,13 @@ const en = {
     pub_status: 'Status',
     pub_delivery_label: 'Delivery',
     pub_platform_label: 'Platform',
+    compose_placeholder_text: 'Write your post',
+    compose_add_title: 'Add title',
+    compose_hide_title: 'Hide title',
+    compose_uploading: 'Uploading media',
+    compose_schedule_submit: 'Schedule',
+    compose_clear_schedule: 'Clear schedule',
+    compose_video_badge: 'Video',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -442,6 +449,13 @@ const fr: Catalog = {
     pub_status: 'Statut',
     pub_delivery_label: 'Livraison',
     pub_platform_label: 'Plateforme',
+    compose_placeholder_text: 'Écrivez votre post',
+    compose_add_title: 'Ajouter un titre',
+    compose_hide_title: 'Masquer le titre',
+    compose_uploading: 'Envoi du média',
+    compose_schedule_submit: 'Planifier',
+    compose_clear_schedule: 'Effacer la planification',
+    compose_video_badge: 'Vidéo',
 }
 
 const de: Catalog = {
@@ -660,6 +674,13 @@ const de: Catalog = {
     pub_status: 'Status',
     pub_delivery_label: 'Zustellung',
     pub_platform_label: 'Plattform',
+    compose_placeholder_text: 'Schreiben Sie Ihren Beitrag',
+    compose_add_title: 'Titel hinzufügen',
+    compose_hide_title: 'Titel ausblenden',
+    compose_uploading: 'Medien werden hochgeladen',
+    compose_schedule_submit: 'Planen',
+    compose_clear_schedule: 'Planung aufheben',
+    compose_video_badge: 'Video',
 }
 
 const es: Catalog = {
@@ -870,6 +891,13 @@ const es: Catalog = {
     pub_status: 'Estado',
     pub_delivery_label: 'Entrega',
     pub_platform_label: 'Plataforma',
+    compose_placeholder_text: 'Escribe tu publicación',
+    compose_add_title: 'Añadir título',
+    compose_hide_title: 'Ocultar título',
+    compose_uploading: 'Subiendo medios',
+    compose_schedule_submit: 'Programar',
+    compose_clear_schedule: 'Quitar la programación',
+    compose_video_badge: 'Vídeo',
 }
 
 const it: Catalog = {
@@ -1080,6 +1108,13 @@ const it: Catalog = {
     pub_status: 'Stato',
     pub_delivery_label: 'Consegna',
     pub_platform_label: 'Piattaforma',
+    compose_placeholder_text: 'Scrivi il tuo post',
+    compose_add_title: 'Aggiungi titolo',
+    compose_hide_title: 'Nascondi titolo',
+    compose_uploading: 'Caricamento dei media',
+    compose_schedule_submit: 'Pianifica',
+    compose_clear_schedule: 'Rimuovi la pianificazione',
+    compose_video_badge: 'Video',
 }
 
 const pt: Catalog = {
@@ -1290,6 +1325,13 @@ const pt: Catalog = {
     pub_status: 'Estado',
     pub_delivery_label: 'Entrega',
     pub_platform_label: 'Plataforma',
+    compose_placeholder_text: 'Escreva sua publicação',
+    compose_add_title: 'Adicionar título',
+    compose_hide_title: 'Ocultar título',
+    compose_uploading: 'Enviando mídia',
+    compose_schedule_submit: 'Agendar',
+    compose_clear_schedule: 'Limpar o agendamento',
+    compose_video_badge: 'Vídeo',
 }
 
 const nl: Catalog = {
@@ -1500,6 +1542,13 @@ const nl: Catalog = {
     pub_status: 'Status',
     pub_delivery_label: 'Bezorging',
     pub_platform_label: 'Platform',
+    compose_placeholder_text: 'Schrijf je bericht',
+    compose_add_title: 'Titel toevoegen',
+    compose_hide_title: 'Titel verbergen',
+    compose_uploading: 'Media uploaden',
+    compose_schedule_submit: 'Inplannen',
+    compose_clear_schedule: 'Planning wissen',
+    compose_video_badge: 'Video',
 }
 
 const pl: Catalog = {
@@ -1710,6 +1759,13 @@ const pl: Catalog = {
     pub_status: 'Status',
     pub_delivery_label: 'Dostawa',
     pub_platform_label: 'Platforma',
+    compose_placeholder_text: 'Napisz swój post',
+    compose_add_title: 'Dodaj tytuł',
+    compose_hide_title: 'Ukryj tytuł',
+    compose_uploading: 'Przesyłanie multimediów',
+    compose_schedule_submit: 'Zaplanuj',
+    compose_clear_schedule: 'Wyczyść harmonogram',
+    compose_video_badge: 'Wideo',
 }
 
 /* cspell:enable */
