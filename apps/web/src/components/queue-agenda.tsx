@@ -713,7 +713,9 @@ function ChannelMarks({
 }) {
     const shown = publications.slice(0, 6)
     return (
-        <div className="flex min-w-0 items-center" data-queue-channels>
+        // The title link's overlay covers the row so a click anywhere opens the item; the
+        // marks stay above it, or their own link to one channel version is unreachable.
+        <div className="relative z-10 flex min-w-0 items-center" data-queue-channels>
             <div className="flex min-w-0 items-center gap-1.5">
                 {shown.map(publication => {
                     const due = duePublicationIds.has(publication.id)
