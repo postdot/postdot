@@ -287,7 +287,11 @@ test('refreshes an open publication editor after a worker state change', async (
     )
     await expect(page.locator('[data-publication-action="retry"]')).toBeVisible()
     await expect(page.getByText(/changed in the background/i)).toBeVisible()
-    await expect(page.getByRole('status')).toBeVisible()
+    // The post editor owns its save status too, so name the live region that
+    // announces this change instead of the first status on the page.
+    await expect(
+        page.getByRole('status').filter({ hasText: /changed in the background/i })
+    ).toBeVisible()
 
     await page.locator('[data-publication-action="retry"]').click()
     await expect(page.getByRole('status').filter({ hasText: /retry scheduled/i })).toBeVisible()
