@@ -88,6 +88,15 @@ export function formatScheduledDateTime(
     )
 }
 
+/** The time of day only, for a row whose day heading already carries the date. */
+export function formatTimeOnly(locale: MobileLocale, timestamp: number, timeZone?: string): string {
+    return new Intl.DateTimeFormat(localeTag(locale), {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: timeZone ?? deviceTimeZone(),
+    }).format(new Date(timestamp))
+}
+
 export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: string): string {
     return new Intl.DateTimeFormat(localeTag(locale), {
         weekday: 'long',

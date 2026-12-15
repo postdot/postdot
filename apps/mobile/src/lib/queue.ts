@@ -23,11 +23,32 @@ export type QueuePublication = Pick<
     | 'mediaAssetIds'
 >
 
+export interface QueueDayGroup {
+    /** `YYYY-MM-DD` in the group time zone. */
+    readonly dayKey: string
+    readonly items: readonly QueuePublication[]
+}
+
 export interface QueueGroups {
     readonly attention: readonly QueuePublication[]
-    readonly upcoming: readonly QueuePublication[]
+    /** Upcoming scheduled work grouped by its day, earliest day first. */
+    readonly days: readonly QueueDayGroup[]
+    /** Undated drafts and undated scheduled work, shown last as one group. */
     readonly drafts: readonly QueuePublication[]
     readonly published: readonly QueuePublication[]
+}
+
+/** The day after `key` (`YYYY-MM-DD` civil arithmetic, DST-safe). */
+export function nextDayKey(key: string): string {
+    const parts = key.split('-').map(Number)
+    const shifted = new Date(Date.UTC(parts[0]!, parts[1]! - 1, parts[2]! + 1))
+    const pad = (part: number) => String(part).padStart(2, '0')
+    return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`
+}
+
+/** Tomorrow's day key in the zone, for the queue day headings. */
+export function tomorrowDayKey(now: number, timeZone?: string): string {
+    return nextDayKey(dayKey(now, timeZone))
 }
 
 /** Work that waits on a person: failures, uncertain outcomes, due manual posts, reviews. */
@@ -51,26 +72,38 @@ export function needsAttention(item: QueuePublication, now: number): boolean {
 
 export function groupQueue(
     items: readonly QueuePublication[],
-    now: number = Date.now()
+    now: number = Date.now(),
+    timeZone?: string
 ): QueueGroups {
+    const zone = resolveTimeZone(timeZone)
     const attention: QueuePublication[] = []
-    const upcoming: QueuePublication[] = []
     const drafts: QueuePublication[] = []
     const published: QueuePublication[] = []
+    const byDay = new Map<string, QueuePublication[]>()
     for (const item of items) {
         if (item.state === 'published') published.push(item)
         else if (item.state === 'cancelled') continue
         else if (needsAttention(item, now)) attention.push(item)
-        else if (item.state === 'draft') drafts.push(item)
-        else upcoming.push(item)
+        else if (item.state === 'draft' || item.scheduledAt === null) drafts.push(item)
+        else {
+            const key = dayKeyInTimeZone(item.scheduledAt, zone)
+            const list = byDay.get(key) ?? []
+            list.push(item)
+            byDay.set(key, list)
+        }
     }
     const bySchedule = (a: QueuePublication, b: QueuePublication) =>
         (a.scheduledAt ?? Number.MAX_SAFE_INTEGER) - (b.scheduledAt ?? Number.MAX_SAFE_INTEGER)
     attention.sort(bySchedule)
-    upcoming.sort(bySchedule)
     drafts.sort(bySchedule)
+    const days = [...byDay.entries()]
+        .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+        .map(([dayKey, dayItems]) => {
+            dayItems.sort(bySchedule)
+            return { dayKey, items: dayItems }
+        })
     published.sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    return { attention, upcoming, drafts, published }
+    return { attention, days, drafts, published }
 }
 
 export function dayKey(timestamp: number, timeZone?: string): string {

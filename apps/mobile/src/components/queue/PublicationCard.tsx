@@ -9,7 +9,7 @@ import Animated, {
     withSpring,
 } from 'react-native-reanimated'
 
-import { formatDateTime } from '../../lib/dates'
+import { formatDateTime, formatTimeOnly } from '../../lib/dates'
 import type { MessageKey } from '../../lib/i18n'
 import { deliveredAt, type QueuePublication } from '../../lib/queue'
 import { useApp } from '../../lib/state'
@@ -80,7 +80,14 @@ export const PublicationCard = memo(function PublicationCard({
         setImageFailed(false)
     }, [item.id, thumbnailUri])
     const when = deliveredAt(item)
-    const timeText = when === null ? null : formatDateTime(locale, when, projectTimeZone)
+    // Day-headed lists already carry the date, so rows show the time only;
+    // published work keeps its full date under the plain Published heading.
+    const timeText =
+        when === null
+            ? null
+            : item.state === 'published'
+              ? formatDateTime(locale, when, projectTimeZone)
+              : formatTimeOnly(locale, when, projectTimeZone)
 
     const labelParts: string[] = [item.channelName]
     if (headline !== null) labelParts.push(headline)

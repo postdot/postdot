@@ -19,9 +19,11 @@ import {
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
+import { parseDateTimeLocal } from '../lib/date-time'
+import { formatDay } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
-import { groupQueue, mergePage, type QueuePublication } from '../lib/queue'
+import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
 import {
     flattenQueue,
     queueFilterCounts,
@@ -37,8 +39,7 @@ import { PublicationSheet } from './PublicationSheet'
 
 const sectionTitles: Record<QueueSectionId, MessageKey> = {
     attention: 'queue_attention',
-    upcoming: 'queue_upcoming',
-    drafts: 'queue_filter_drafts',
+    drafts: 'queue_no_date',
     published: 'queue_published',
 }
 
@@ -127,7 +128,8 @@ function FilterTab({
 }
 
 export function QueueScreen() {
-    const { t, client, projectId, theme, connection, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, locale, projectTimeZone, expireSession } =
+        useApp()
     const router = useRouter()
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
@@ -235,7 +237,7 @@ export function QueueScreen() {
         }
     }, [client, projectId, queue.data, mutate, expireSession])
 
-    const groups = items === null ? null : groupQueue(items)
+    const groups = items === null ? null : groupQueue(items, Date.now(), projectTimeZone)
     const counts = useMemo(
         () =>
             groups === null
@@ -257,6 +259,22 @@ export function QueueScreen() {
     const renderRow = useCallback(
         ({ item: row }: LegendListRenderItemProps<QueueRow>) => {
             if (row.kind === 'header') {
+                const nowDay = dayKey(Date.now(), projectTimeZone)
+                const tomorrow = tomorrowDayKey(Date.now(), projectTimeZone)
+                const parsed =
+                    row.section === 'day'
+                        ? parseDateTimeLocal(`${row.dayKey}T12:00`, projectTimeZone)
+                        : null
+                const heading =
+                    row.section === 'day'
+                        ? row.dayKey === nowDay
+                            ? t('calendar_today')
+                            : row.dayKey === tomorrow
+                              ? t('queue_tomorrow')
+                              : typeof parsed === 'number'
+                                ? formatDay(locale, parsed, projectTimeZone)
+                                : row.dayKey
+                        : t(sectionTitles[row.section])
                 return (
                     <Text
                         accessibilityRole="header"
@@ -271,7 +289,7 @@ export function QueueScreen() {
                             borderBottomWidth: StyleSheet.hairlineWidth,
                             borderBottomColor: theme.border,
                         }}>
-                        {t(sectionTitles[row.section])}
+                        {heading}
                     </Text>
                 )
             }
@@ -283,7 +301,16 @@ export function QueueScreen() {
                 />
             )
         },
-        [theme.background, theme.muted, theme.border, t, openPublication, avatarByChannelId]
+        [
+            theme.background,
+            theme.muted,
+            theme.border,
+            t,
+            openPublication,
+            avatarByChannelId,
+            projectTimeZone,
+            locale,
+        ]
     )
 
     const renderEmpty = useCallback(() => {
