@@ -15,7 +15,9 @@ RUN ./configure --disable-everything --disable-autodetect --disable-doc --disabl
     && make -j4 \
     && ./ffmpeg -buildconf > /src/FFmpeg-build.txt 2>&1
 
-FROM oven/bun:1.4.5 AS build
+# Package manifests only, so the catalog stage and the target build start from
+# the same workspace layout without copying the sources twice.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS manifests
 
 WORKDIR /app
 
@@ -62,6 +64,32 @@ COPY packages/reddit/package.json packages/reddit/package.json
 COPY packages/ui/package.json packages/ui/package.json
 COPY packages/x/package.json packages/x/package.json
 
+# Compiling the message catalog is generated-code work, not target work: the
+# output depends on the message files, not on the platform the image runs on.
+# It is also expensive, because paraglide loads the project through inlang's
+# lix repository, and lix's worker enforces fixed per-operation deadlines (30s
+# to open, 60s to commit). Under QEMU a linux/arm64 build is slow enough that a
+# single repository commit crosses its deadline, which lix reports as "the
+# repository operation may have committed before its acknowledgement was lost"
+# and fails. Compile once on the build platform and hand the catalog to every
+# target platform.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS catalog
+
+WORKDIR /app
+
+COPY --from=manifests /app ./
+RUN HUSKY=0 bun install --frozen-lockfile --filter @postdot/web
+COPY scripts/i18n-compile.ts scripts/i18n-compile.ts
+COPY scripts/i18n-split-locales.ts scripts/i18n-split-locales.ts
+COPY apps/web apps/web
+RUN bun run --cwd apps/web i18n:compile
+
+FROM oven/bun:1.4.5 AS build
+
+WORKDIR /app
+
+COPY --from=manifests /app ./
+
 # Install only the root tools and the api and web workspaces the builder
 # compiles. The mobile workspace stays out of the server image entirely:
 # no Expo or React Native install in the builder, and the frozen lockfile
@@ -69,6 +97,14 @@ COPY packages/x/package.json packages/x/package.json
 RUN HUSKY=0 bun install --frozen-lockfile --filter postdot --filter @postdot/api --filter @postdot/web
 
 COPY . .
+
+# Turbo's prebuild still runs i18n:compile. The copied stamp carries the digest
+# the script recomputes here, so a matching catalog costs nothing; a missing or
+# stale one recompiles on the spot, which fails the build rather than shipping
+# output that disagrees with the message files.
+COPY --from=catalog /app/apps/web/src/paraglide apps/web/src/paraglide
+COPY --from=catalog /app/apps/web/src/locales apps/web/src/locales
+COPY --from=catalog /app/apps/web/.i18n apps/web/.i18n
 
 ARG POSTDOT_VERSION=
 ARG POSTDOT_REVISION=

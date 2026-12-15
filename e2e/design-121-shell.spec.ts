@@ -74,7 +74,9 @@ test('keeps the workspace navigation reachable when reduced and on mobile', asyn
     await expectNoHorizontalOverflow(page)
 })
 
-test('keeps the explicit no-project context on the project picker', async ({ page }) => {
+test('names the workspace scope instead of an empty project on the project picker', async ({
+    page,
+}) => {
     test.setTimeout(30_000)
 
     const suffix = randomUUID().slice(0, 8)
@@ -98,12 +100,13 @@ test('keeps the explicit no-project context on the project picker', async ({ pag
     }
 
     await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
-    await page.getByRole('option', { name: 'No project selected', exact: true }).click()
+    // The workspace-wide context is a scope with a name, not a missing project (audit).
+    await page.getByRole('option', { name: 'All projects', exact: true }).click()
 
     await expect(page).toHaveURL(/\/dashboard\?[^#]*projectId=none/)
     await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Select project', exact: true })).toHaveText(
-        'No project selected'
+        'All projects'
     )
     const projectCard = page
         .locator('main a[href$="/overview"]')

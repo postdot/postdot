@@ -23,6 +23,10 @@ import { Link } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
 
 import { ChannelCadenceDialog } from '@/components/channel-cadence-dialog'
+import {
+    ChannelLifecycleDialog,
+    type ChannelLifecycleAction,
+} from '@/components/channel-lifecycle-dialog'
 import { ChannelManagingProjectDialog } from '@/components/channel-managing-project-dialog'
 import { ChannelRow, ChannelActionsMenu, channelStatus } from '@/components/channel-row'
 import { ChannelScopeSwitch } from '@/components/channel-scope-switch'
@@ -36,6 +40,7 @@ import {
     api,
     ApiError,
     formatApiError,
+    type Channel,
     type ChannelCreationProfile,
     type ChannelCreationOutcome,
 } from '@/lib/api'
@@ -49,6 +54,14 @@ import * as m from '@/paraglide/messages.js'
 const ChannelCreationDialog = lazy(() =>
     import('@/components/channel-creation-dialog').then(module => ({
         default: module.ChannelCreationDialog,
+    }))
+)
+
+// Editing a channel's content rules reads the same presets and builder; it stays
+// out of the chunk this list loads until a person opens it.
+const ChannelProfileEditorDialog = lazy(() =>
+    import('@/components/channel-profile-editor-dialog').then(module => ({
+        default: module.ChannelProfileEditorDialog,
     }))
 )
 
@@ -96,7 +109,13 @@ function WorkspaceChannelContent({
     const [error, setError] = useState<string | null>(null)
     const [sharingChannelId, setSharingChannelId] = useState<string | null>(null)
     const [managingChannelId, setManagingChannelId] = useState<string | null>(null)
-    const setup = useProviderSetup({ isInstanceAdmin, projectId })
+    const [profileChannelId, setProfileChannelId] = useState<string | null>(null)
+    const [lifecycle, setLifecycle] = useState<{
+        readonly action: ChannelLifecycleAction
+        readonly channelId: string
+    } | null>(null)
+    const [actionPending, setActionPending] = useState(false)
+    const [actionError, setActionError] = useState<string | null>(null)
     const [cadenceChannel, setCadenceChannel] = useState<WorkspaceChannel | null>(null)
     const queryClient = useQueryClient()
     const query = useQuery({
@@ -111,7 +130,32 @@ function WorkspaceChannelContent({
     const projects = data?.projects ?? []
     const sharingChannel = data?.channels.find(channel => channel.id === sharingChannelId) ?? null
     const managingChannel = data?.channels.find(channel => channel.id === managingChannelId) ?? null
+    const profileChannel = data?.channels.find(channel => channel.id === profileChannelId) ?? null
+    const lifecycleChannel =
+        data?.channels.find(channel => channel.id === lifecycle?.channelId) ?? null
     const canCreate = projects.filter(p => p.canCreate)
+    /**
+     * The project an action on this channel runs through. The project routes own
+     * channel lifecycle, and readiness is the installation's answer, so the project
+     * that manages the channel answers for the whole list (audit H1).
+     */
+    function actionProjectId(channel: WorkspaceChannel): string | undefined {
+        if (channel.management.kind === 'project' && channel.management.project !== null)
+            return channel.management.project.id
+        return (
+            projectId ??
+            channel.usages.find(usage => usage.state === 'active')?.projectId ??
+            projects[0]?.id
+        )
+    }
+    // Readiness is asked per project, so one readable project answers for the list.
+    const readinessProjectId =
+        projectId ??
+        data?.channels.map(channel => actionProjectId(channel)).find(id => id !== undefined)
+    const profileProjectId = profileChannel === null ? undefined : actionProjectId(profileChannel)
+    const lifecycleProjectId =
+        lifecycleChannel === null ? undefined : actionProjectId(lifecycleChannel)
+    const setup = useProviderSetup({ isInstanceAdmin, projectId: readinessProjectId })
     async function refresh() {
         await Promise.all([
             queryClient.invalidateQueries({
@@ -152,6 +196,36 @@ function WorkspaceChannelContent({
             }
         } finally {
             setPending(false)
+        }
+    }
+    // The workspace list offers the lifecycle the project list offers (audit H1):
+    // the same dialog, run through the project that manages the channel.
+    async function runLifecycleAction(
+        action: ChannelLifecycleAction,
+        channel: Channel,
+        name: string
+    ): Promise<boolean> {
+        const listed = data?.channels.find(candidate => candidate.id === channel.id)
+        const projectForChannel = listed === undefined ? projectId : actionProjectId(listed)
+        if (projectForChannel === undefined) return false
+        setActionError(null)
+        setActionPending(true)
+        try {
+            if (action === 'rename')
+                await api.renameChannel(projectForChannel, channel.id, name, channel.revision)
+            else if (action === 'archive')
+                await api.archiveChannel(projectForChannel, channel.id, channel.revision)
+            else if (action === 'restore')
+                await api.restoreChannel(projectForChannel, channel.id, channel.revision)
+            else await api.deleteChannel(projectForChannel, channel.id, channel.revision)
+            await refresh()
+            setLifecycle(null)
+            return true
+        } catch (caught) {
+            setActionError(formatApiError(caught))
+            return false
+        } finally {
+            setActionPending(false)
         }
     }
     return (
@@ -381,6 +455,22 @@ function WorkspaceChannelContent({
                                             channel={channel}
                                             disabled={false}
                                             canManage={channel.canManage}
+                                            onEditProfile={
+                                                channel.canManage
+                                                    ? () => setProfileChannelId(channel.id)
+                                                    : undefined
+                                            }
+                                            onLifecycleAction={
+                                                channel.canManage
+                                                    ? action => {
+                                                          setActionError(null)
+                                                          setLifecycle({
+                                                              action,
+                                                              channelId: channel.id,
+                                                          })
+                                                      }
+                                                    : undefined
+                                            }
                                             onShare={() => setSharingChannelId(channel.id)}
                                             onManageProjects={
                                                 channel.canManage
@@ -445,6 +535,35 @@ function WorkspaceChannelContent({
                     timeZone={projects[0]?.timeZone ?? 'UTC'}
                     onClose={() => setCadenceChannel(null)}
                     onChanged={refresh}
+                />
+            ) : null}
+            {profileChannel !== null && profileProjectId !== undefined ? (
+                <Suspense fallback={null}>
+                    <ChannelProfileEditorDialog
+                        key={profileChannel.id}
+                        channel={{ ...profileChannel, projectId: profileProjectId }}
+                        open={true}
+                        pending={false}
+                        onOpenChange={open => {
+                            if (!open) setProfileChannelId(null)
+                        }}
+                        onRefreshProject={refresh}
+                    />
+                </Suspense>
+            ) : null}
+            {lifecycleChannel !== null && lifecycle !== null && lifecycleProjectId !== undefined ? (
+                <ChannelLifecycleDialog
+                    key={lifecycleChannel.id}
+                    action={lifecycle.action}
+                    channel={{ ...lifecycleChannel, projectId: lifecycleProjectId }}
+                    projectId={lifecycleProjectId}
+                    open={true}
+                    pending={actionPending}
+                    error={actionError}
+                    onAction={runLifecycleAction}
+                    onOpenChange={open => {
+                        if (!open) setLifecycle(null)
+                    }}
                 />
             ) : null}
         </PageFrame>

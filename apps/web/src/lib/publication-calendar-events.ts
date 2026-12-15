@@ -8,9 +8,9 @@ type PublicationCalendarView = 'month' | 'week' | 'day' | 'agenda'
 export interface PublicationEventData {
     readonly due: boolean
     readonly occupancy?: undefined
-    /** The first publication of the group, used for the title and the preview. */
+    /** The earliest publication of the group, used for the title, the time and the preview. */
     readonly publication: PublicationSummary
-    /** Every channel publication of the same post at the same minute (ADR-103 §3). */
+    /** Every channel publication of the same post in the same day (ADR-103 §3). */
     readonly publications: readonly PublicationSummary[]
 }
 
@@ -68,25 +68,20 @@ export function toPublicationCalendarEvents(
 
 /**
  * A post sent to several channels is one calendar entry with its channels, not one line per
- * channel (ADR-103 §3). Views that only show the day (month, agenda) group a post's channels
- * across the whole civil day in `dayTimeZone`, so channels staggered by a cadence still read
- * as one post; views placed on a time axis (week, day) group the same minute only. The group
- * keeps its earliest publication as lead, so a single-channel entry is unchanged, and takes
- * the most urgent state colour of its members.
+ * channel (ADR-103 §3). Every view groups a post's channels across the civil day its column
+ * stands for in `dayTimeZone`, so one post fanned out to four channels reads as one block
+ * wherever it appears, at the earliest channel's time. The group keeps that earliest
+ * publication as lead and takes the most urgent state colour of its members.
  */
 export function groupPublicationCalendarEvents(
     events: readonly CalendarEvent<PublicationEventData>[],
-    dayTimeZone?: string
+    dayTimeZone: string
 ): CalendarEvent<PublicationEventData>[] {
     const groups = new Map<string, CalendarEvent<PublicationEventData>>()
     for (const event of events) {
         const data = event.data
         if (data === undefined) continue
-        const slot =
-            dayTimeZone === undefined
-                ? String(Math.floor(event.start.getTime() / 60_000))
-                : toDateKey(event.start, dayTimeZone)
-        const key = `${data.publication.postId}:${slot}`
+        const key = `${data.publication.postId}:${toDateKey(event.start, dayTimeZone)}`
         const current = groups.get(key)
         if (current?.data === undefined) {
             groups.set(key, event)

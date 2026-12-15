@@ -218,9 +218,8 @@ export function PublicationCalendar({
                   ? 'agenda'
                   : 'month'
               : viewPreference
-    // Month and agenda only say the day, so a post's channels share one entry for the day;
-    // week and day place entries on a time axis, where only the same minute can share one.
-    const groupByDay = view === 'month' || view === 'agenda'
+    // Every view stands for a day column, so a post's channels share one entry in all of them,
+    // at their earliest channel's time; the hover card gives each channel its own time.
     // C3: the month takes the height the window leaves it, once, and keeps it.
     const monthHeight = useViewportHeight(
         calendarShellRef,
@@ -252,7 +251,7 @@ export function PublicationCalendar({
         () =>
             groupPublicationCalendarEvents(
                 toPublicationCalendarEvents(shownPublications, duePublicationIds),
-                groupByDay ? timeZone : undefined
+                timeZone
             ).map(event => ({
                 ...event,
                 // Only work still waiting for its time can move; drafts have no time yet and
@@ -263,7 +262,7 @@ export function PublicationCalendar({
                         publication => publication.state === 'scheduled'
                     ),
             })),
-        [draggable, duePublicationIds, groupByDay, shownPublications, timeZone]
+        [draggable, duePublicationIds, shownPublications, timeZone]
     )
     const moveEntry = useCallback(
         (update: EventCalendarProposedUpdate<PublicationCalendarEventData>) => {
@@ -602,7 +601,9 @@ export function PublicationCalendar({
                         'size-6 rounded-md bg-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
                     eventTooltip:
                         'block w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-overlay *:data-side:hidden',
-                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm',
+                    // A month chip spends its height on two rows instead of its padding, so the
+                    // lane the view measures holds both of them.
+                    event: 'inset-ring-0 !shadow-none !bg-transparent dark:!bg-transparent hover:!bg-surface-hover dark:hover:!bg-surface-hover data-selected:!bg-primary/15 dark:data-selected:!bg-primary/20 data-selected:!inset-ring-primary/55 rounded-sm data-[view=month]:py-0',
                     monthBar: 'px-0.5',
                     monthBarOverlay: 'pt-8',
                     // C3/C5: one hairline grid with equal rows instead of 35 separate tiles.
@@ -1175,43 +1176,53 @@ function PublicationEventContent({
     const time = formatProjectTime(publication.scheduledAt as number, timeZone, locale)
     const members = occurrence.event.data?.publications ?? [publication]
     const channelNames = members.map(item => item.channelName).join(', ')
+    const month = view === 'month'
 
-    // C1/C7: every entry carries its state, its channels and its time on one line. The hover
-    // card details each channel; a right click opens the entry's actions.
+    // C1/C7: every entry carries its state, its channels and its time. The hover card details
+    // each channel; a right click opens the entry's actions.
     return (
         <PublicationEntryMenu {...actions} publications={members}>
             <span
-                // A month chip is the narrowest entry in Studio: it holds a mark, a time and a
-                // title in a few characters, so its inner rhythm is tighter there.
+                // A month column holds a mark, up to three channel marks and a time in ~140 px,
+                // which left two letters of title, so a month chip reads in two rows: what it is
+                // and when, then the title across the whole column. Every other view has the room
+                // for one row, and the week position already says the time.
                 className={cn(
-                    'flex min-w-0 flex-1 items-center gap-1.5',
-                    view === 'month' && 'gap-1'
+                    'flex min-w-0 flex-1',
+                    month ? 'flex-col items-stretch' : 'items-center gap-1.5'
                 )}
                 data-calendar-entry-channels={members.length}>
-                <CalendarStatusGlyph
-                    publications={members}
-                    status={calendarEntryStatus(members, actions.duePublicationIds)}
-                />
-                {/* In a phone-width month cell the truncated title wins over the marks:
-                    touch has no hover to recover it from (PUB-01 residual). */}
-                <ChannelMarks
-                    channelsById={channelsById}
-                    publications={members}
-                    size="xs"
-                    className={view === 'month' ? '@max-[6rem]:hidden' : undefined}
-                />
-                {/* In the week grid the position already says the time; the title gets the room.
-                    In the month the chip is its own container: a phone cell pays for the title,
-                    a full column pays for the time as well (C1). */}
-                <span
-                    className={cn(
-                        'shrink-0 tabular-nums text-muted-foreground',
-                        view === 'week' && 'sr-only',
-                        view === 'month' && 'sr-only @[8rem]:not-sr-only'
-                    )}>
-                    {time}
+                <span className={cn('flex min-w-0 items-center', month ? 'gap-1' : 'gap-1.5')}>
+                    <CalendarStatusGlyph
+                        publications={members}
+                        status={calendarEntryStatus(members, actions.duePublicationIds)}
+                    />
+                    {/* In a phone-width month cell the truncated title wins over the marks:
+                        touch has no hover to recover it from (PUB-01 residual). */}
+                    <ChannelMarks
+                        channelsById={channelsById}
+                        publications={members}
+                        size={month ? '2xs' : 'xs'}
+                        className={month ? '@max-[6rem]:hidden' : undefined}
+                    />
+                    <span
+                        className={cn(
+                            'shrink-0 tabular-nums text-muted-foreground',
+                            view === 'week' && 'sr-only',
+                            // The month states the time beside the marks, at the smallest step
+                            // that leaves the three marks their room (C1).
+                            month && 'text-[0.6875rem] leading-none @max-[8rem]:sr-only'
+                        )}>
+                        {time}
+                    </span>
                 </span>
-                <span className="min-w-0 truncate font-medium">{occurrence.event.title}</span>
+                <span
+                    // A month title takes the row below its marks: the column's whole width, with
+                    // a leading that keeps both rows inside the one lane the month measures.
+                    className={cn('min-w-0 truncate font-medium', month && 'leading-[1.1]')}
+                    data-calendar-entry-title="true">
+                    {occurrence.event.title}
+                </span>
                 <span className={cn('sr-only', view === 'day' && '@[24rem]:hidden')}>
                     {channelNames}
                 </span>
@@ -1237,7 +1248,7 @@ function ChannelMarks({
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     readonly className?: string
     readonly publications: readonly PublicationSummary[]
-    readonly size: 'xs' | 'sm'
+    readonly size: '2xs' | 'xs' | 'sm'
 }) {
     const shown = publications.slice(0, MAX_CHANNEL_MARKS)
     const hidden = publications.length - shown.length

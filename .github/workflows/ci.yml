@@ -27,6 +27,7 @@ jobs:
             postgres: ${{ steps.scope.outputs.postgres }}
             recovery: ${{ steps.scope.outputs.recovery }}
             upgrade: ${{ steps.scope.outputs.upgrade }}
+            container: ${{ steps.scope.outputs.container }}
         steps:
             - uses: actions/checkout@v7.0.1
               with:
@@ -47,6 +48,7 @@ jobs:
                   postgres=full
                   recovery=true
                   upgrade=true
+                  container=true
 
                   # The checked-out PR merge commit includes the current target branch.
                   # Only scope down after a successful, nonempty diff against that base.
@@ -60,6 +62,7 @@ jobs:
                       postgres=none
                       recovery=false
                       upgrade=false
+                      container=false
                       while IFS= read -r -d '' file; do
                           printf 'Changed path: %q\n' "$file"
                           case "$file" in
@@ -98,6 +101,22 @@ jobs:
                                   static=full; product=true; postgres=full; recovery=true; upgrade=true ;;
                           esac
                       done < "$RUNNER_TEMP/ci-paths"
+
+                      # Paths that change what the image build compiles. A break in
+                      # the emulated arm64 leg does not show up in the native amd64
+                      # image build that `recovery` runs.
+                      while IFS= read -r -d '' file; do
+                          case "$file" in
+                              Dockerfile|.dockerignore|package.json|bun.lock|scripts/i18n-compile.ts|scripts/i18n-split-locales.ts|apps/web/messages/*|apps/web/project.inlang/*)
+                                  container=true ;;
+                          esac
+                      done < "$RUNNER_TEMP/ci-paths"
+                  fi
+
+                  # The publisher builds the image from main, so this gate only
+                  # guards pull requests.
+                  if [[ "$EVENT" != pull_request ]]; then
+                      container=false
                   fi
 
                   {
@@ -107,6 +126,7 @@ jobs:
                       echo "postgres=$postgres"
                       echo "recovery=$recovery"
                       echo "upgrade=$upgrade"
+                      echo "container=$container"
                   } | tee -a "$GITHUB_OUTPUT"
 
             - name: Check PR whitespace
@@ -411,9 +431,37 @@ jobs:
                       python3 scripts/production-container-upgrade.py --image postdot:upgrade-candidate
                   fi
 
+    container:
+        name: Container builder stage on linux/arm64
+        needs: scope
+        if: needs.scope.outputs.container == 'true'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v7.0.1
+
+            - uses: docker/setup-qemu-action@v4.4.0
+
+            - uses: docker/setup-buildx-action@v4.4.1
+
+            # The publisher builds linux/arm64 with QEMU emulation, and a break
+            # there does not show up in the native amd64 image build that
+            # `recovery` runs. Stop at the builder stage: the FFmpeg poster stage
+            # is the expensive half of the image and is not what failed.
+            - name: Build the linux/arm64 builder stage
+              uses: docker/build-push-action@v7.4.0
+              with:
+                  context: .
+                  platforms: linux/arm64
+                  target: build
+                  push: false
+                  cache-from: type=gha,scope=ci-image-arm64
+                  cache-to: type=gha,scope=ci-image-arm64,mode=min,ignore-error=true
+
     verify:
         name: Verify
-        needs: [scope, static, unit, build, postgres, e2e, e2e-dev, recovery, upgrade]
+        needs: [scope, static, unit, build, postgres, e2e, e2e-dev, recovery, upgrade, container]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -432,5 +480,6 @@ jobs:
                     (.e2e | passed($scope.product == "true")) and
                     (."e2e-dev" | passed($scope.product == "true")) and
                     (.recovery | passed($scope.recovery == "true")) and
-                    (.upgrade | passed($scope.upgrade == "true"))
+                    (.upgrade | passed($scope.upgrade == "true")) and
+                    (.container | passed($scope.container == "true"))
                   ' <<< "$NEEDS"
