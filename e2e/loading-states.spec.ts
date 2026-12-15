@@ -221,7 +221,7 @@ test('a settings section paints its card while the settings read is open', async
         await expectLoadingLabelIsNotPainted(page)
 
         const placeholderRows = await rowHeights(page, '[data-loading-row]')
-        expect(placeholderRows.length).toBe(3)
+        expect(placeholderRows.length).toBe(2)
         // One placeholder serves every settings card, and those cards hold rows with
         // and without a description. Each row stays inside the band a real one occupies
         // rather than matching one card exactly.

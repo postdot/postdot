@@ -261,13 +261,16 @@ export function SettingsLinkRow({
  * It reproduces the shape that replaces it: a raised panel of rows of about
  * 56 px, a label and its description on the left, the control on the right. A
  * settings card holds rows with and without a description, so the row sits
- * inside that band rather than matching one card exactly.
+ * inside that band rather than matching one card exactly, and two rows is what
+ * a card of this kind usually holds: overstating it makes the page shrink when
+ * the values land, which moves whichever section a deep link or the settings
+ * search scrolled to.
  * `inCard` renders only the rows, for a caller that already paints the panel.
  */
 export function SettingsLoadingState({
     inCard = false,
     label,
-    rows = 3,
+    rows = 2,
 }: {
     readonly inCard?: boolean
     readonly label: string
