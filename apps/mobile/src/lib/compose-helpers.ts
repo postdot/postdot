@@ -36,6 +36,11 @@ export function tightestChannelLimit(
     return tightest
 }
 
+/** The toolbar counter text: the count alone, or against the tightest limit. */
+export function formatCharacterCounter(count: number, limit: number | null): string {
+    return limit === null ? `${count}` : `${count} / ${limit}`
+}
+
 export type CharacterCounterState = 'ok' | 'warning' | 'over'
 
 /** Counter state against the tightest selected limit. No limit always reads ok. */

@@ -5,6 +5,7 @@ import {
     composePrimaryAction,
     composeSecondaryAction,
     composeSubmitDisabled,
+    formatCharacterCounter,
     formatScheduleSummary,
     seedScheduleFromDay,
     tightestChannelLimit,
@@ -42,6 +43,13 @@ describe('characterCounterState', () => {
 
     it('stays ok when no selected channel carries a limit', () => {
         expect(characterCounterState(10_000, null)).toBe('ok')
+    })
+})
+
+describe('formatCharacterCounter', () => {
+    it('shows the count against the tightest selected limit', () => {
+        expect(formatCharacterCounter(36, 300)).toBe('36 / 300')
+        expect(formatCharacterCounter(12, null)).toBe('12')
     })
 })
 

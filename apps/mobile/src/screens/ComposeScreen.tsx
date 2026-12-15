@@ -17,6 +17,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -30,6 +31,7 @@ import {
     Screen,
 } from '../components/ui'
 import {
+    channelImageUrl,
     createPost,
     getChannelProfile,
     isAuthenticationError,
@@ -45,6 +47,7 @@ import {
 import {
     characterCounterState,
     composePrimaryAction,
+    formatCharacterCounter,
     composeSubmitDisabled,
     formatScheduleSummary,
     seedScheduleFromDay,
@@ -435,14 +438,8 @@ export function ComposeScreen({
     const graphemeCount = countGraphemes(text)
     const tightestLimit = tightestChannelLimit(selected, constraints)
     const counterState = characterCounterState(graphemeCount, tightestLimit)
-    const counterColor =
-        counterState === 'over'
-            ? theme.danger
-            : counterState === 'warning'
-              ? theme.attention
-              : theme.muted
-    const counterText =
-        tightestLimit === null ? `${graphemeCount}` : `${graphemeCount}/${tightestLimit}`
+    const counterColor = counterState === 'over' ? theme.danger : theme.muted
+    const counterText = formatCharacterCounter(graphemeCount, tightestLimit)
     const submitDisabled = composeSubmitDisabled({
         busy,
         graphemeCount,
@@ -610,7 +607,12 @@ export function ComposeScreen({
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
+                                style={{ marginHorizontal: -16 }}
+                                contentContainerStyle={{
+                                    gap: 10,
+                                    paddingHorizontal: 16,
+                                    alignItems: 'center',
+                                }}>
                                 {(channels ?? []).map(channel => {
                                     const isSelected = selected.has(channel.id)
                                     return (
@@ -621,47 +623,53 @@ export function ComposeScreen({
                                             accessibilityState={{ checked: isSelected }}
                                             onPress={() => toggleChannel(channel.id)}
                                             style={({ pressed }) => ({
-                                                flexDirection: 'row',
+                                                width: 44,
+                                                height: 44,
                                                 alignItems: 'center',
-                                                gap: 8,
-                                                minHeight: 44,
-                                                paddingVertical: 6,
-                                                paddingStart: 8,
-                                                paddingEnd: isSelected ? 10 : 14,
-                                                borderRadius: RADIUS_SM,
-                                                borderCurve: 'continuous',
-                                                borderWidth: 1,
-                                                borderColor: isSelected
-                                                    ? theme.action
-                                                    : theme.border,
-                                                backgroundColor: isSelected
-                                                    ? theme.selected
-                                                    : theme.surface,
-                                                opacity: pressed ? 0.8 : 1,
+                                                justifyContent: 'center',
+                                                opacity: isSelected
+                                                    ? pressed
+                                                        ? 0.8
+                                                        : 1
+                                                    : pressed
+                                                      ? 0.6
+                                                      : 0.45,
                                             })}>
                                             <ChannelAvatar
                                                 name={channel.name}
+                                                imageSource={channelAvatarSource({
+                                                    channelId: channel.id,
+                                                    imageUrl: channelImageUrl(channel),
+                                                    serverUrl: connection?.serverUrl ?? null,
+                                                    credentials: connection?.credentials ?? null,
+                                                })}
                                                 profileId={channel.profileId}
-                                                size={28}
+                                                size={40}
                                                 showBadge
                                                 backgroundColor={theme.recessed}
                                                 foregroundColor={theme.ink}
                                             />
-                                            <Text
-                                                numberOfLines={1}
-                                                style={{
-                                                    color: theme.ink,
-                                                    fontFamily: fontFor(isSelected ? 600 : 500),
-                                                    fontSize: 14,
-                                                }}>
-                                                {channel.name}
-                                            </Text>
                                             {isSelected ? (
-                                                <SolarIcon
-                                                    name="check"
-                                                    color={theme.ink}
-                                                    size={15}
-                                                />
+                                                <View
+                                                    style={{
+                                                        position: 'absolute',
+                                                        top: -2,
+                                                        end: -2,
+                                                        width: 16,
+                                                        height: 16,
+                                                        borderRadius: 3,
+                                                        backgroundColor: theme.action,
+                                                        borderWidth: 1.5,
+                                                        borderColor: theme.background,
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                    }}>
+                                                    <SolarIcon
+                                                        name="check"
+                                                        color={theme.actionInk}
+                                                        size={10}
+                                                    />
+                                                </View>
                                             ) : null}
                                         </Pressable>
                                     )
@@ -713,10 +721,9 @@ export function ComposeScreen({
                                 style={{
                                     flexDirection: 'row',
                                     alignItems: 'center',
-                                    justifyContent: 'space-between',
+                                    justifyContent: 'flex-end',
                                     gap: 12,
                                 }}>
-                                <MutedText style={{ flex: 1 }}>{t('compose_text_hint')}</MutedText>
                                 {title.length === 0 ? (
                                     <Pressable
                                         accessibilityRole="button"

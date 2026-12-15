@@ -1,4 +1,4 @@
-import DateTimePicker from '@react-native-community/datetimepicker'
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     ActivityIndicator,
@@ -655,21 +655,34 @@ export function DateTimePickerFields({
         onChange(next)
     }
 
-    function onPickerChange(event: { readonly type: string }, selected?: Date) {
-        if (event.type === 'dismissed') {
-            setPickerMode(null)
-            return
-        }
-        if (selected === undefined) return
+    function handlePickerChange(
+        mode: 'date' | 'time',
+        event: { readonly type: string },
+        selected?: Date
+    ) {
+        if (event.type === 'dismissed' || selected === undefined) return
         const picked = civilFromPickerDate(selected)
-        if (pickerMode === 'date') {
+        if (mode === 'date') {
             emit({ ...civil, year: picked.year, month: picked.month, day: picked.day })
         } else {
             emit({ ...civil, hour: picked.hour, minute: picked.minute })
         }
-        // Android shows a dialog that closes on set. The iOS wheel stays
-        // open for the next change and closes from its Done control.
-        if (Platform.OS !== 'ios') setPickerMode(null)
+    }
+
+    function openPicker(mode: 'date' | 'time') {
+        // Android opens its dialog imperatively: the inline component
+        // drives the same dialog from mount effects, which the sheet
+        // modal around these rows can swallow before it ever shows.
+        if (Platform.OS === 'android') {
+            DateTimePickerAndroid.open({
+                value: pickerDateFromCivil(civil),
+                mode,
+                timeZoneName: 'UTC',
+                onChange: (event, selected) => handlePickerChange(mode, event, selected),
+            })
+            return
+        }
+        setPickerMode(current => (current === mode ? null : mode))
     }
 
     function onWebChange(dateValue: string, timeValue: string) {
@@ -705,30 +718,30 @@ export function DateTimePickerFields({
                 label={t('pub_date_label')}
                 value={formatCivilDate(locale, civil, projectTimeZone)}
                 disabled={disabled}
-                onPress={() => setPickerMode(pickerMode === 'date' ? null : 'date')}
+                onPress={() => openPicker('date')}
             />
             <PickerRow
                 label={t('pub_time_label')}
                 value={formatCivilTime(locale, civil, projectTimeZone)}
                 disabled={disabled}
-                onPress={() => setPickerMode(pickerMode === 'time' ? null : 'time')}
+                onPress={() => openPicker('time')}
             />
-            {pickerMode !== null ? (
+            {Platform.OS === 'ios' && pickerMode !== null ? (
                 <View style={{ gap: 8 }}>
                     <DateTimePicker
                         value={pickerDateFromCivil(civil)}
                         mode={pickerMode}
                         locale={localeTag(locale)}
                         timeZoneName="UTC"
-                        onChange={onPickerChange}
+                        onChange={(event, selected) =>
+                            handlePickerChange(pickerMode, event, selected)
+                        }
                     />
-                    {Platform.OS === 'ios' ? (
-                        <AppButton
-                            label={t('picker_done')}
-                            variant="secondary"
-                            onPress={() => setPickerMode(null)}
-                        />
-                    ) : null}
+                    <AppButton
+                        label={t('picker_done')}
+                        variant="secondary"
+                        onPress={() => setPickerMode(null)}
+                    />
                 </View>
             ) : null}
         </View>
