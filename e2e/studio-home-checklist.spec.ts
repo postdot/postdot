@@ -621,17 +621,18 @@ test('notifications Escape closes with focus inside; phone drawer X closes and n
     // workspace, and the drawer X closes the drawer (onboarding-13).
     await userPage.setViewportSize({ width: 390, height: 844 })
     await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
-    const workspaceTrigger = userPage.getByRole('combobox', {
+    // A phone header keeps the scope and search; the workspace switcher moved into the
+    // drawer, which still names the workspace the person is working in (audit S16).
+    await userPage.locator('[data-slot="sidebar-trigger"]').click()
+    const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
+    await expect(sheet).toBeVisible()
+    const workspaceTrigger = sheet.getByRole('combobox', {
         name: en.nav_select_workspace,
         exact: true,
     })
     await expect(
         workspaceTrigger.getByText(`Isolated home ${suffix}`, { exact: true })
     ).toBeVisible()
-
-    await userPage.locator('[data-slot="sidebar-trigger"]').click()
-    const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
-    await expect(sheet).toBeVisible()
     await sheet.getByRole('button', { name: en.common_close, exact: true }).click()
     await expect(sheet).toBeHidden()
     await context.close()

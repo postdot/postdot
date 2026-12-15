@@ -43,7 +43,10 @@ import {
     AssistantModeSwitch,
     CollapsedAssistantModeSwitch,
 } from '@/components/assistant-workspace-controls'
-import { DashboardProjectCategory } from '@/components/dashboard-project-context'
+import {
+    DashboardProjectCategory,
+    DashboardWorkspaceSelector,
+} from '@/components/dashboard-project-context'
 import type {
     Channel,
     Project,
@@ -121,7 +124,7 @@ export function DashboardSidebar({
 }: DashboardSidebarProps) {
     useLanguage()
     const { pathname } = useLocation()
-    const { setOpenMobile } = useSidebar()
+    const { isMobile, setOpenMobile } = useSidebar()
     const previousPathname = useRef(pathname)
     // The phone drawer closes itself on navigation; the sheet's own close
     // button and scrim keep their usual behavior.
@@ -174,6 +177,10 @@ export function DashboardSidebar({
                         </Link>
                     )}
                 </div>
+                {/* The workspace switcher is the one header job the phone drawer takes over:
+                    its list is a combobox, which keeps working inside the sheet, unlike the
+                    floating panels the header's other actions open. */}
+                {isMobile ? <DashboardWorkspaceSelector className="pt-1" /> : null}
             </SidebarHeader>
             <div className="hidden md:contents">
                 <AssistantModeSwitch />
@@ -203,8 +210,8 @@ export function DashboardSidebar({
                     <SidebarMenu>
                         <SidebarMenuItem>
                             <SidebarMenuButton
-                                className="bg-action text-action-foreground hover:bg-action/90 hover:text-action-foreground"
                                 isActive={activeSection === 'new-publication'}
+                                variant="action"
                                 render={workspaceLink(
                                     'new-publication',
                                     selectedProjectId,
@@ -573,11 +580,21 @@ export function DashboardSidebar({
                     hidden={assistant && !phonePage}
                     className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
                     <AgentConnectPill />
+                    {/* The foot of the sidebar carries the two things a person looks for
+                        when a page is not the answer: settings and help. Sign out stays in
+                        the account menu (audit S4). */}
                     <SidebarMenu>
                         <WorkspaceMenuItem
                             destination="preferences"
                             icon={<SettingsIcon aria-hidden="true" />}
                             label={m.nav_preferences()}
+                            projectId={selectedProjectId}
+                            workspaceId={selectedWorkspaceId}
+                        />
+                        <WorkspaceMenuItem
+                            destination="settings-help"
+                            icon={<BookIcon aria-hidden="true" />}
+                            label={m.help_title()}
                             projectId={selectedProjectId}
                             workspaceId={selectedWorkspaceId}
                         />

@@ -71,6 +71,11 @@ interface DashboardHeaderProps {
     readonly workspaces: readonly WorkspaceListItem[]
 }
 
+/**
+ * The header carries the scope, search and notifications; language, theme and the account
+ * live in the account menu, and the drawer holds the rest on a phone (ADR-103 §4, audit
+ * S3 and S16).
+ */
 export function DashboardHeader({
     canCreateWorkspace,
     isInstanceAdmin,
@@ -112,8 +117,8 @@ export function DashboardHeader({
     return (
         <header
             data-dashboard-header="true"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 bg-surface-canvas px-4 pl-2 sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
-            <div className="flex min-w-0 items-center gap-2">
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-surface-canvas px-4 pl-2 sm:gap-4 sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
                 <SidebarTrigger label={menuLabel} size="icon" />
                 <DashboardProjectContext
                     canCreateWorkspace={canCreateWorkspace}
@@ -137,18 +142,26 @@ export function DashboardHeader({
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
-                <FirstRunChecklistLauncher
-                    hostedInline={hostedInline}
-                    interactive={canUseGuide}
-                    selectedProjectId={projectId}
-                    workspaceId={workspaceId}
-                />
+                {/* A phone header drops the guide, whose card reopens from the account menu.
+                    The update notice keeps its own phone form: its panel opens from the
+                    header, not from the drawer, and it is an admin's only sight of a
+                    release (audit S16). */}
+                {isMobile ? null : (
+                    <FirstRunChecklistLauncher
+                        hostedInline={hostedInline}
+                        interactive={canUseGuide}
+                        selectedProjectId={projectId}
+                        workspaceId={workspaceId}
+                    />
+                )}
                 <UpdateNotice isInstanceAdmin={isInstanceAdmin} />
                 <DashboardSearch
                     projectId={projectId}
                     projectRole={projectRole}
                     workspaceId={workspaceId}
                 />
+                {/* Notifications stay in the header at every width: their panel is dismissed
+                    on arrival when it is opened from inside the modal drawer. */}
                 <NotificationInbox
                     projectId={isUserPreferences ? null : projectId}
                     projects={projects}

@@ -18,12 +18,15 @@ export function ResourceAvatar({
     name,
     seed = name,
     size = 'sm',
+    tone = 'identity',
 }: {
     readonly imageUrl?: string | null
     readonly kind: 'workspace' | 'project'
     readonly name: string
     readonly seed?: string
     readonly size?: 'sm' | 'lg'
+    /** `quiet` is a plain initial mark for chrome outside a list, such as the header scope. */
+    readonly tone?: MonogramTone
 }) {
     return (
         <MonogramAvatar
@@ -36,6 +39,7 @@ export function ResourceAvatar({
             imageUrl={imageUrl}
             name={name}
             seed={`${kind}:${seed}`}
+            tone={tone}
         />
     )
 }
@@ -44,31 +48,40 @@ export function ResourceAvatar({
  * Identity that helps tell objects apart: an uploaded image when there is one,
  * otherwise the object's initials on a colour derived from its identity.
  */
+type MonogramTone = 'identity' | 'quiet'
+
 export function MonogramAvatar({
     className,
     imageUrl,
     name,
     seed = name,
+    tone = 'identity',
     ...props
 }: {
     readonly className?: string
     readonly imageUrl?: string | null
     readonly name: string
     readonly seed?: string
+    readonly tone?: MonogramTone
 } & Omit<HTMLAttributes<HTMLSpanElement>, 'children'>) {
     const hue = identityHue(seed)
     const initials = imageUrl ? undefined : identityInitials(name)
+    const quiet = tone === 'quiet' && !imageUrl
     return (
         <span
             aria-hidden="true"
             data-initials={initials}
             className={cn(
-                'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold leading-none tracking-tight text-white select-none',
-                imageUrl ? 'bg-white dark:bg-neutral-200' : 'before:content-[attr(data-initials)]',
+                'inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold leading-none tracking-tight select-none',
+                imageUrl
+                    ? 'bg-white dark:bg-neutral-200'
+                    : quiet
+                      ? 'bg-foreground/10 text-foreground before:content-[attr(data-initials)]'
+                      : 'text-white before:content-[attr(data-initials)]',
                 className
             )}
             style={
-                imageUrl
+                imageUrl || quiet
                     ? undefined
                     : {
                           backgroundImage: `linear-gradient(135deg, oklch(0.64 0.13 ${hue}), oklch(0.5 0.14 ${(hue + 35) % 360}))`,
