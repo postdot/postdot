@@ -1,29 +1,30 @@
+import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
 import type { PublicationApprovalRequest } from '@postdot/client'
+import * as Haptics from 'expo-haptics'
+import { Image } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    Text,
-    View,
-} from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Pressable, RefreshControl, Text, View } from 'react-native'
 
 import {
-    AppButton,
+    approvalCardText,
+    approvalInspectorTarget,
+    approvalMediaCount,
+    approvalThumbnail,
+    hasApprovalThumbnail,
+} from '../components/approvals/approval-card'
+import { ChannelAvatar } from '../components/brand/ChannelAvatar'
+import { SolarIcon } from '../components/Icon'
+import { ActionButton } from '../components/primitives/ActionButton'
+import { BottomSheet } from '../components/primitives/BottomSheet'
+import { TextField } from '../components/primitives/TextField'
+import { cardThumbnailSource } from '../components/queue/publication-card'
+import {
     CadenceConfirm,
-    Card,
     DateTimePickerFields,
-    EmptyState,
     ErrorBanner,
     LoadingRow,
-    MutedText,
     Screen,
-    TextField,
     TitleRow,
 } from '../components/ui'
 import {
@@ -48,13 +49,29 @@ import {
 } from '../lib/dates'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
-import { publicationTitle } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { fontFor, radius } from '../lib/theme'
+import { fontFor } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { PublicationSheet } from './PublicationSheet'
+
+interface ApprovalRow {
+    readonly kind: 'approval'
+    readonly key: string
+    readonly request: PublicationApprovalRequest
+    readonly publication: QueuePublication | undefined
+}
+
+function successTick() {
+    if (process.env.EXPO_OS !== 'web') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+            () => undefined
+        )
+    }
+}
 
 export function ApprovalsScreen() {
     const { t, client, projectId, theme, expireSession } = useApp()
+    const [inspecting, setInspecting] = useState<QueuePublication | null>(null)
 
     const loadRequests = useCallback(
         async (signal: AbortSignal): Promise<readonly PublicationApprovalRequest[]> => {
@@ -126,52 +143,125 @@ export function ApprovalsScreen() {
         if (projectId !== null) invalidateProjectQueries(projectId)
     }, [projectId])
 
+    const rows = useMemo<readonly ApprovalRow[]>(
+        () =>
+            (requests ?? []).map(request => ({
+                kind: 'approval',
+                key: request.id,
+                request,
+                publication: publications.get(request.publicationId),
+            })),
+        [requests, publications]
+    )
+
+    const inspectItem = inspecting === null ? null : (publications.get(inspecting.id) ?? inspecting)
+    const openInspector = useCallback((item: QueuePublication) => {
+        setInspecting(item)
+    }, [])
+
+    const renderRow = useCallback(
+        ({ item: row }: LegendListRenderItemProps<ApprovalRow>) => (
+            <ApprovalCard
+                request={row.request}
+                publication={row.publication}
+                onDecided={onDecided}
+                onInspect={openInspector}
+            />
+        ),
+        [onDecided, openInspector]
+    )
+
+    const renderHeader = useCallback(() => {
+        return (
+            <View style={{ gap: 12, paddingBottom: 16 }}>
+                <TitleRow title={t('approvals_title')} />
+                {approvals.isLoading && !error ? <LoadingRow label={t('common_loading')} /> : null}
+                {error ? (
+                    <ErrorBanner
+                        message={
+                            error === 'timeout' ? t('request_timeout') : t('approvals_load_failed')
+                        }
+                        onRetry={refresh}
+                    />
+                ) : null}
+            </View>
+        )
+    }, [t, approvals.isLoading, error, refresh])
+
+    const renderEmpty = useCallback(() => {
+        if (requests === null || requests.length > 0 || approvals.isLoading) return null
+        return (
+            <View
+                style={{
+                    alignItems: 'center',
+                    paddingVertical: 48,
+                    paddingHorizontal: 24,
+                    gap: 12,
+                }}>
+                <SolarIcon name="check" color={theme.mutedForeground} size={32} />
+                <Text
+                    accessibilityRole="header"
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(600),
+                        fontSize: 17,
+                        textAlign: 'center',
+                    }}>
+                    {t('approvals_caught_up_title')}
+                </Text>
+                <Text
+                    style={{
+                        color: theme.mutedForeground,
+                        fontFamily: fontFor(),
+                        fontSize: 14,
+                        textAlign: 'center',
+                    }}>
+                    {t('approvals_caught_up_description')}
+                </Text>
+            </View>
+        )
+    }, [requests, approvals.isLoading, theme, t])
+
     return (
         <Screen>
-            <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-                <ScrollView
-                    contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}
-                    keyboardShouldPersistTaps="handled"
+            <View style={{ flex: 1 }}>
+                <LegendList
+                    data={rows}
+                    keyExtractor={(row: ApprovalRow) => row.key}
+                    getItemType={(row: ApprovalRow) =>
+                        hasApprovalThumbnail(row.publication) ? 'media' : 'text'
+                    }
+                    recycleItems
+                    estimatedItemSize={210}
+                    renderItem={renderRow}
+                    ListHeaderComponent={renderHeader}
+                    ListEmptyComponent={renderEmpty}
+                    ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+                    contentContainerStyle={{
+                        paddingHorizontal: 16,
+                        paddingTop: 16,
+                        paddingBottom: 24,
+                    }}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
                             onRefresh={refresh}
                             tintColor={theme.action}
                         />
-                    }>
-                    <TitleRow title={t('approvals_title')} />
-                    {approvals.isLoading && !error ? (
-                        <LoadingRow label={t('common_loading')} />
-                    ) : null}
-                    {error ? (
-                        <ErrorBanner
-                            message={
-                                error === 'timeout'
-                                    ? t('request_timeout')
-                                    : t('approvals_load_failed')
-                            }
-                            onRetry={refresh}
-                        />
-                    ) : null}
-                    {requests !== null && requests.length === 0 ? (
-                        <EmptyState
-                            icon="inbox"
-                            title={t('approvals_empty_title')}
-                            description={t('approvals_empty_description')}
-                        />
-                    ) : null}
-                    {(requests ?? []).map(request => (
-                        <ApprovalCard
-                            key={request.id}
-                            request={request}
-                            publication={publications.get(request.publicationId)}
-                            onDecided={onDecided}
-                        />
-                    ))}
-                </ScrollView>
-            </KeyboardAvoidingView>
+                    }
+                />
+            </View>
+            {inspectItem !== null ? (
+                <PublicationSheet
+                    key={inspectItem.id}
+                    item={inspectItem}
+                    onClose={() => setInspecting(null)}
+                    onChanged={async () => {
+                        onDecided()
+                        return true
+                    }}
+                />
+            ) : null}
         </Screen>
     )
 }
@@ -180,12 +270,15 @@ function ApprovalCard({
     request,
     publication,
     onDecided,
+    onInspect,
 }: {
     readonly request: PublicationApprovalRequest
     readonly publication: QueuePublication | undefined
     readonly onDecided: () => void
+    readonly onInspect: (item: QueuePublication) => void
 }) {
-    const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
+    const { t, client, projectId, theme, locale, projectTimeZone, expireSession, connection } =
+        useApp()
     const [note, setNote] = useState('')
     const [busy, setBusy] = useState(false)
     const [menuOpen, setMenuOpen] = useState(false)
@@ -193,6 +286,7 @@ function ApprovalCard({
     const [message, setMessage] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
     const [capabilityBlocked, setCapabilityBlocked] = useState(false)
+    const [imageFailed, setImageFailed] = useState(false)
     const [cadence, setCadence] = useState<{
         readonly conflict: CadenceConflictError
         readonly input: {
@@ -203,10 +297,39 @@ function ApprovalCard({
     const [civil, setCivil] = useState<CivilDateTime | null>(null)
     const [scheduleError, setScheduleError] = useState<string | null>(null)
 
-    const title = useMemo(
-        () => (publication !== undefined ? publicationTitle(publication) : ''),
-        [publication]
-    )
+    const { title, excerpt } = approvalCardText(publication)
+    const thumbnail = approvalThumbnail(publication)
+    const mediaCount = approvalMediaCount(publication)
+    const thumbnailSource =
+        publication !== undefined && connection !== null && projectId !== null
+            ? cardThumbnailSource(
+                  publication,
+                  connection.serverUrl,
+                  connection.credentials,
+                  projectId
+              )
+            : null
+    const thumbnailUri = thumbnailSource?.uri ?? null
+    const showImage = thumbnailSource !== null && !imageFailed
+
+    // LegendList recycles cards: a decision in flight, a typed note, or a
+    // thumbnail failure from the previous request must never leak into the
+    // next card that lands in this slot.
+    useEffect(() => {
+        setNote('')
+        setBusy(false)
+        setMenuOpen(false)
+        setRejectOpen(false)
+        setMessage(null)
+        setFailed(false)
+        setCapabilityBlocked(false)
+        setCadence(null)
+        setCivil(null)
+        setScheduleError(null)
+    }, [request.id])
+    useEffect(() => {
+        setImageFailed(false)
+    }, [request.id, thumbnailUri])
 
     async function performApprove(input: {
         readonly scheduledAt?: number
@@ -220,6 +343,7 @@ function ApprovalCard({
         setMessage(null)
         try {
             await approveRequest(client, projectId, request.publicationId, input)
+            successTick()
             setMessage(t('approval_done_approved'))
             setCadence(null)
             setCivil(null)
@@ -270,7 +394,7 @@ function ApprovalCard({
         setMessage(null)
         try {
             await rejectRequest(client, projectId, request.publicationId, note)
-            setMessage(t('approval_done_rejected'))
+            setMessage(t('approval_changes_done'))
             setCivil(null)
             setScheduleError(null)
             setRejectOpen(false)
@@ -297,6 +421,13 @@ function ApprovalCard({
         setFailed(false)
     }
 
+    function openReject() {
+        setMenuOpen(false)
+        setFailed(false)
+        setCapabilityBlocked(false)
+        setRejectOpen(true)
+    }
+
     async function scheduleWithNewTime() {
         if (civil === null) return
         const parsed = timestampFromCivil(civil, projectTimeZone)
@@ -320,188 +451,280 @@ function ApprovalCard({
         })
     }
 
+    function inspect() {
+        const target = approvalInspectorTarget(publication)
+        if (target === null) return
+        if (process.env.EXPO_OS !== 'web') {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined)
+        }
+        onInspect(target)
+    }
+
+    const channelName = publication?.channelName ?? t('approval_requests_title')
+    const headline = title ?? excerpt ?? t('approval_requests_title')
+    const inspectLabelParts = [channelName, headline, t('approval_view_publication')]
+    if (publication !== undefined && title !== null && excerpt !== null) {
+        inspectLabelParts.splice(1, 0, excerpt)
+    }
+
     return (
-        <>
-            <Card>
-                <Text
-                    style={{
-                        color: theme.foreground,
-                        fontFamily: fontFor(600),
-                        fontSize: 16,
-                    }}
-                    numberOfLines={2}>
-                    {title.length > 0 ? title : t('approval_requests_title')}
-                </Text>
-                {publication !== undefined ? (
-                    <MutedText numberOfLines={2}>
-                        {publication.sourceExcerpt ?? publication.channelName}
-                    </MutedText>
-                ) : null}
-                <MutedText>
-                    {`${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`}
-                    {publication !== undefined ? ` · ${publication.channelName}` : ''}
-                </MutedText>
-                {message !== null ? (
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(),
-                            fontSize: 14,
-                        }}>
-                        {message}
-                    </Text>
-                ) : null}
-                {failed && !rejectOpen ? (
-                    <ErrorBanner message={t('approval_action_failed')} />
-                ) : null}
-                {capabilityBlocked && !rejectOpen ? (
-                    <ErrorBanner message={t('approval_missing_capability')} />
-                ) : null}
-                {cadence !== null ? (
-                    <CadenceConfirm
-                        warnings={cadence.conflict.warnings}
-                        busy={busy}
-                        onConfirm={() => void confirmCadence()}
-                        onCancel={() => setCadence(null)}
+        <View
+            style={{
+                backgroundColor: theme.raised,
+                borderWidth: 1,
+                borderColor: theme.border,
+                borderRadius: 16,
+                borderCurve: 'continuous',
+                padding: 14,
+                gap: 12,
+            }}>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={inspectLabelParts.join(', ')}
+                accessibilityState={{ disabled: publication === undefined }}
+                disabled={publication === undefined}
+                onPress={inspect}
+                style={({ pressed }) => ({
+                    gap: 10,
+                    opacity: pressed && publication !== undefined ? 0.88 : 1,
+                })}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <ChannelAvatar
+                        name={channelName}
+                        profileId={publication?.channelProfileId}
+                        size={40}
+                        showBadge
+                        backgroundColor={theme.recessed}
+                        foregroundColor={theme.foreground}
                     />
-                ) : null}
-                {civil !== null ? (
-                    <View style={{ gap: 8 }}>
-                        {scheduleError !== null ? <ErrorBanner message={scheduleError} /> : null}
-                        <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
-                        <AppButton
-                            label={t('approval_schedule_new_time')}
-                            disabled={busy}
-                            onPress={() => void scheduleWithNewTime()}
-                        />
-                        <AppButton
-                            label={t('approval_requests_reject')}
-                            variant="quiet"
-                            disabled={busy}
-                            onPress={() => {
-                                setFailed(false)
-                                setCapabilityBlocked(false)
-                                setRejectOpen(true)
-                            }}
-                        />
-                        <AppButton
-                            label={t('common_cancel')}
-                            variant="quiet"
-                            disabled={busy}
-                            onPress={() => {
-                                setCivil(null)
-                                setScheduleError(null)
-                            }}
-                        />
-                    </View>
-                ) : (
-                    <>
-                        <AppButton
-                            label={t('approval_requests_approve')}
-                            icon="check"
-                            disabled={busy}
-                            onPress={() => void decide('approve')}
-                        />
-                        <AppButton
-                            label={t('approval_more_actions')}
-                            variant="quiet"
-                            disabled={busy}
-                            accessibilityLabel={t('approval_more_actions')}
-                            expanded={menuOpen}
-                            onPress={() => setMenuOpen(open => !open)}
-                        />
-                        {menuOpen ? (
-                            <View style={{ gap: 8 }}>
-                                <AppButton
-                                    label={t('approval_requests_publish_now')}
-                                    variant="secondary"
-                                    disabled={busy}
-                                    onPress={() => void decide('publishNow')}
-                                />
-                                <AppButton
-                                    label={t('approval_requests_reject')}
-                                    variant="quiet"
-                                    disabled={busy}
-                                    onPress={() => {
-                                        setMenuOpen(false)
-                                        setFailed(false)
-                                        setRejectOpen(true)
-                                    }}
-                                />
-                            </View>
-                        ) : null}
-                    </>
-                )}
-            </Card>
-            <Modal
-                transparent
-                animationType="slide"
-                visible={rejectOpen}
-                onRequestClose={closeReject}>
-                <KeyboardAvoidingView
-                    style={{ flex: 1, justifyContent: 'flex-end' }}
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-                    <Pressable
-                        accessible={false}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('common_close')}
-                        onPress={closeReject}
-                        style={{
-                            position: 'absolute',
-                            top: 0,
-                            right: 0,
-                            bottom: 0,
-                            left: 0,
-                            backgroundColor: 'rgba(0, 0, 0, 0.4)',
-                        }}
-                    />
-                    <SafeAreaView
-                        edges={['bottom']}
-                        style={{
-                            backgroundColor: theme.raised,
-                            borderTopWidth: 1,
-                            borderTopLeftRadius: radius,
-                            borderTopRightRadius: radius,
-                            borderColor: theme.border,
-                            padding: 16,
-                            gap: 12,
-                        }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <Text
-                            accessibilityRole="header"
+                            numberOfLines={1}
+                            style={{
+                                color: theme.foreground,
+                                fontFamily: fontFor(600),
+                                fontSize: 15,
+                            }}>
+                            {channelName}
+                        </Text>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                color: theme.mutedForeground,
+                                fontFamily: fontFor(),
+                                fontSize: 13,
+                            }}>
+                            {`${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`}
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                        <Text
+                            numberOfLines={2}
                             style={{
                                 color: theme.foreground,
                                 fontFamily: fontFor(600),
                                 fontSize: 16,
+                                lineHeight: 21,
                             }}>
-                            {t('approval_reject_confirm')}
+                            {headline}
                         </Text>
-                        <TextField
-                            label={t('approval_note_label')}
-                            value={note}
-                            onChangeText={setNote}
-                            hint={t('approval_note_hint')}
-                            editable={!busy}
-                        />
-                        {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
-                        {capabilityBlocked ? (
-                            <ErrorBanner message={t('approval_missing_capability')} />
+                        {title !== null && excerpt !== null ? (
+                            <Text
+                                numberOfLines={3}
+                                style={{
+                                    color: theme.mutedForeground,
+                                    fontFamily: fontFor(),
+                                    fontSize: 14,
+                                    lineHeight: 19,
+                                }}>
+                                {excerpt}
+                            </Text>
                         ) : null}
-                        <AppButton
-                            label={t('approval_requests_reject')}
-                            variant="destructive"
+                        {thumbnail === null && mediaCount > 0 ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <SolarIcon name="gallery" color={theme.mutedForeground} size={16} />
+                                <Text
+                                    style={{
+                                        color: theme.mutedForeground,
+                                        fontFamily: fontFor(),
+                                        fontSize: 13,
+                                    }}>
+                                    {`${t('media_label')} ${mediaCount}`}
+                                </Text>
+                            </View>
+                        ) : null}
+                    </View>
+
+                    {thumbnail !== null ? (
+                        <View
+                            accessible
+                            accessibilityLabel={`${t('media_label')} ${mediaCount}`}
+                            style={{
+                                width: 84,
+                                height: 84,
+                                borderRadius: 12,
+                                borderCurve: 'continuous',
+                                overflow: 'hidden',
+                                backgroundColor: theme.recessed,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}>
+                            {showImage ? (
+                                <Image
+                                    source={thumbnailSource}
+                                    contentFit="cover"
+                                    cachePolicy="memory-disk"
+                                    onError={() => setImageFailed(true)}
+                                    style={{ width: 84, height: 84 }}
+                                />
+                            ) : (
+                                <SolarIcon name="gallery" color={theme.mutedForeground} size={28} />
+                            )}
+                            {thumbnail.extraCount > 0 ? (
+                                <View
+                                    style={{
+                                        position: 'absolute',
+                                        right: 6,
+                                        bottom: 6,
+                                        borderRadius: 999,
+                                        backgroundColor: 'rgba(0, 0, 0, 0.62)',
+                                        paddingHorizontal: 7,
+                                        paddingVertical: 2,
+                                    }}>
+                                    <Text
+                                        style={{
+                                            color: '#ffffff',
+                                            fontFamily: fontFor(600),
+                                            fontSize: 12,
+                                        }}>
+                                        {`+${thumbnail.extraCount}`}
+                                    </Text>
+                                </View>
+                            ) : null}
+                        </View>
+                    ) : null}
+                </View>
+            </Pressable>
+
+            {message !== null ? (
+                <Text
+                    accessibilityLiveRegion="polite"
+                    style={{
+                        color: theme.foreground,
+                        fontFamily: fontFor(),
+                        fontSize: 14,
+                    }}>
+                    {message}
+                </Text>
+            ) : null}
+            {failed && !rejectOpen ? <ErrorBanner message={t('approval_action_failed')} /> : null}
+            {capabilityBlocked && !rejectOpen ? (
+                <ErrorBanner message={t('approval_missing_capability')} />
+            ) : null}
+            {cadence !== null ? (
+                <CadenceConfirm
+                    warnings={cadence.conflict.warnings}
+                    busy={busy}
+                    onConfirm={() => void confirmCadence()}
+                    onCancel={() => setCadence(null)}
+                />
+            ) : null}
+            {civil !== null ? (
+                <View style={{ gap: 8 }}>
+                    {scheduleError !== null ? <ErrorBanner message={scheduleError} /> : null}
+                    <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
+                    <ActionButton
+                        label={t('approval_schedule_new_time')}
+                        loading={busy}
+                        disabled={busy}
+                        onPress={() => void scheduleWithNewTime()}
+                    />
+                    <ActionButton
+                        label={t('approval_request_changes')}
+                        variant="secondary"
+                        disabled={busy}
+                        onPress={openReject}
+                    />
+                    <ActionButton
+                        label={t('common_cancel')}
+                        variant="ghost"
+                        disabled={busy}
+                        onPress={() => {
+                            setCivil(null)
+                            setScheduleError(null)
+                        }}
+                    />
+                </View>
+            ) : (
+                <>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <ActionButton
+                            label={t('approval_requests_approve')}
+                            icon="check"
+                            loading={busy}
                             disabled={busy}
-                            onPress={() => void submitReject()}
+                            style={{ flex: 1 }}
+                            onPress={() => void decide('approve')}
                         />
-                        <AppButton
-                            label={t('common_cancel')}
-                            variant="quiet"
+                        <ActionButton
+                            label={t('approval_request_changes')}
+                            variant="secondary"
                             disabled={busy}
-                            onPress={closeReject}
+                            style={{ flex: 1 }}
+                            onPress={openReject}
                         />
-                    </SafeAreaView>
-                </KeyboardAvoidingView>
-            </Modal>
-        </>
+                    </View>
+                    <ActionButton
+                        label={t('approval_more_actions')}
+                        variant="ghost"
+                        disabled={busy}
+                        accessibilityLabel={t('approval_more_actions')}
+                        onPress={() => setMenuOpen(open => !open)}
+                    />
+                    {menuOpen ? (
+                        <ActionButton
+                            label={t('approval_requests_publish_now')}
+                            variant="secondary"
+                            disabled={busy}
+                            onPress={() => void decide('publishNow')}
+                        />
+                    ) : null}
+                </>
+            )}
+
+            <BottomSheet
+                visible={rejectOpen}
+                onClose={closeReject}
+                title={t('approval_request_changes')}
+                canDismiss={() => !busy}>
+                <TextField
+                    label={t('approval_note_label')}
+                    value={note}
+                    onChangeText={setNote}
+                    hint={t('approval_changes_note_hint')}
+                    editable={!busy}
+                />
+                {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
+                {capabilityBlocked ? (
+                    <ErrorBanner message={t('approval_missing_capability')} />
+                ) : null}
+                <ActionButton
+                    label={t('approval_request_changes')}
+                    variant="destructive"
+                    loading={busy}
+                    disabled={busy}
+                    onPress={() => void submitReject()}
+                />
+                <ActionButton
+                    label={t('common_cancel')}
+                    variant="ghost"
+                    disabled={busy}
+                    onPress={closeReject}
+                />
+            </BottomSheet>
+        </View>
     )
 }
