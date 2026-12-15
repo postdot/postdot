@@ -731,6 +731,17 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     const preview = page.locator('[data-publication-draft-preview="true"]')
     await expect(preview).toBeVisible()
     await expect(preview).toContainText(firstChannelName)
+    // P14: a phone reads the preview before the buttons that submit the composition.
+    const previewAboveActions = await page.evaluate(() => {
+        const previewTop = document
+            .querySelector('[data-composer-preview]')!
+            .getBoundingClientRect().top
+        const actionsTop = document
+            .querySelector('[data-composer-actions]')!
+            .getBoundingClientRect().top
+        return previewTop < actionsTop
+    })
+    expect(previewAboveActions).toBe(true)
     await expect(page.getByRole('button', { name: 'All channels', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true'
@@ -774,6 +785,13 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await expect(preview).toContainText(sharedContent)
 
     await scheduleDetails.locator('> summary').click()
+    // P7: open, the panel's own field carries the time, so the summary names the section
+    // instead of repeating the same date in a second format.
+    await expect(scheduleDetails.locator('> summary')).toContainText(/when and how/i)
+    await expect(page.locator('[data-publication-shared-settings]')).toBeVisible()
+    // Both destinations are published by hand, so the mode is stated rather than offered as
+    // the only choice of a menu.
+    await expect(page.locator('#publication-default-delivery')).toHaveText(/publish by hand/i)
     await page.locator('#publication-default-schedule').click()
     const scheduleTime = page.locator('#publication-default-schedule-time')
     await scheduleTime.fill('23:59')

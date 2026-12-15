@@ -40,6 +40,26 @@ describe('experimental editor publishing formats', () => {
         expect(requiresSourceMode('plain', '**literal**')).toBe(false)
     })
 
+    test('keeps extra blank lines in source mode, where the document would collapse them', () => {
+        // Switch to an article channel and back (audit P12): one blank line survives every
+        // profile, a deliberate second one only survives the source field.
+        const oneBlankLine = 'First paragraph.\n\nSecond paragraph.'
+        expect(
+            markdownCodec('article').serialize(markdownCodec('article').parse(oneBlankLine))
+        ).toBe(oneBlankLine)
+        expect(requiresSourceMode('article', oneBlankLine)).toBe(false)
+        expect(requiresSourceMode('discord', oneBlankLine)).toBe(false)
+        const doubleBlankLine = 'First paragraph.\n\n\nSecond paragraph.'
+        expect(
+            markdownCodec('article').serialize(markdownCodec('article').parse(doubleBlankLine))
+        ).toBe(oneBlankLine)
+        expect(requiresSourceMode('article', doubleBlankLine)).toBe(true)
+        expect(requiresSourceMode('discord', doubleBlankLine)).toBe(true)
+        expect(requiresSourceMode('article', 'First\n\n\n\n\nSecond')).toBe(true)
+        expect(requiresSourceMode('article', 'First\n \n \nSecond')).toBe(true)
+        expect(requiresSourceMode('plain', doubleBlankLine)).toBe(false)
+    })
+
     test('protects native Discord quotes, mentions and emoji outside code', () => {
         for (const text of [
             '>>> Quote\nnext',
