@@ -21,7 +21,7 @@ import {
     type MobileCredentials,
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
-import { resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import { queryCache } from './query-cache'
 import { normalizeServerUrl } from './server-url'
 import {
@@ -50,6 +50,8 @@ interface AppState {
     readonly projectTimeZone: string
     readonly client: PostdotClient | null
     readonly locale: MobileLocale
+    /** True when the interface language reads right to left. */
+    readonly rtl: boolean
     readonly themePreference: ThemePreference
     readonly theme: MobileTheme
     readonly dark: boolean
@@ -300,6 +302,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             projectTimeZone,
             client,
             locale,
+            rtl: isRtlLocale(locale),
             themePreference,
             theme,
             dark,
