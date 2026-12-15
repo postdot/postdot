@@ -1,7 +1,14 @@
-import type { PrivateDestinationRule, ResolveHostname } from '@postdot/custom-http'
+import type { LookupFunction } from 'node:net'
+
+import type {
+    PrivateDestinationRule,
+    ResolvedNetworkAddress,
+    ResolveHostname,
+} from '@postdot/custom-http'
+import WebSocket from 'ws'
 
 import type { NostrEvent } from './contract'
-import { checkNostrRelayDestination } from './relay-destination'
+import { checkNostrRelayDestination, type NostrRelayDestinationVerdict } from './relay-destination'
 
 export type NostrRelayRejectionReason = 'invalid' | 'blocked' | 'pow' | 'rate_limited' | 'other'
 
@@ -37,6 +44,8 @@ export interface NostrRelayProfileResult {
     readonly profileName: string | null
     readonly detail?: string
 }
+
+type AllowedRelayDestination = Extract<NostrRelayDestinationVerdict, { readonly kind: 'allowed' }>
 
 interface Settle<T> {
     readonly promise: Promise<T>
@@ -98,6 +107,56 @@ function parseMessageFrame(
 }
 
 /**
+ * The `ws` client options that pin the socket to the address the
+ * destination rule verified. The lookup answers every resolution with the
+ * one selected address, so the name is never resolved twice: a DNS answer
+ * that changes between the check and the connect (rebinding) cannot move
+ * the socket, and a refused destination never reaches the connect at all.
+ * The TLS server name stays the configured host, so a `wss:` relay still
+ * proves its certificate for the name it was configured with.
+ */
+function pinnedLookup(selected: ResolvedNetworkAddress): LookupFunction {
+    return (_hostname, options, callback) => {
+        if (options.all === true) {
+            callback(null, [{ address: selected.address, family: selected.family }])
+        } else {
+            callback(null, selected.address, selected.family)
+        }
+    }
+}
+
+/**
+ * The `ws` types do not list the `lookup` and `servername` client options,
+ * but the client forwards its options to the HTTP request it opens with, so
+ * both take effect at runtime: the lookup pins the connect to the verified
+ * address and the server name keeps TLS identity on the configured host.
+ */
+type RelaySocketClientOptions = WebSocket.ClientOptions & {
+    readonly lookup: LookupFunction
+    readonly servername: string
+}
+
+function relaySocketOptions(
+    verdict: AllowedRelayDestination,
+    maxMessageBytes: number
+): RelaySocketClientOptions {
+    return {
+        lookup: pinnedLookup(verdict.selectedAddress),
+        servername: verdict.endpoint.hostname,
+        perMessageDeflate: false,
+        maxPayload: maxMessageBytes,
+    }
+}
+
+function refusedDetail(
+    verdict: Exclude<NostrRelayDestinationVerdict, { readonly kind: 'allowed' }>
+): string {
+    return verdict.kind === 'denied'
+        ? 'The relay resolves into a private network'
+        : 'The relay destination could not be verified'
+}
+
+/**
  * Read a NIP-20 `["OK", <event id>, <accepted>, <message>]`. The message
  * carries a machine-readable prefix, which is what separates a note a relay
  * refuses forever from one it will take after a pause.
@@ -138,6 +197,13 @@ function isOkFrame(value: unknown, eventId: string): readonly [boolean, string] 
  * Publish one signed event to one relay and wait for the relay's own answer.
  * A relay that never answers, byte-for-byte, is reported as a timeout rather
  * than a success: the caller decides what an unanswered note means.
+ *
+ * The destination is resolved and judged before any socket exists, and the
+ * socket is then pinned to the verified address. A relay the rule refuses
+ * therefore never gets a TCP or TLS connection, and a name that rebinds
+ * between the check and the connect cannot move the socket onto an address
+ * nobody judged. An unconfirmed destination is refused for the same reason
+ * a private one is: the note is already signed and one frame away.
  */
 export function publishNostrEventToRelay(
     relay: string,
@@ -150,20 +216,13 @@ export function publishNostrEventToRelay(
         return outcome.promise
     }
 
-    let socket: WebSocket
-    try {
-        socket = new WebSocket(relay)
-    } catch {
-        outcome.resolve({ kind: 'unreachable', relay, detail: 'The relay address is unusable' })
-        return outcome.promise
-    }
-
+    let socket: WebSocket | undefined
     let finished = false
     const finish = (result: NostrRelayPublishResult): void => {
         if (finished) return
         finished = true
         cleanup()
-        closeQuietly(socket)
+        if (socket !== undefined) closeQuietly(socket)
         outcome.resolve(result)
     }
     const timeout = setTimeout(() => {
@@ -175,40 +234,14 @@ export function publishNostrEventToRelay(
     function cleanup(): void {
         clearTimeout(timeout)
         options.signal?.removeEventListener('abort', onAbort)
-        socket.removeEventListener('open', onOpen)
-        socket.removeEventListener('message', onMessage)
-        socket.removeEventListener('error', onError)
-        socket.removeEventListener('close', onClose)
+        socket?.removeEventListener('open', onOpen)
+        socket?.removeEventListener('message', onMessage)
+        socket?.removeEventListener('error', onError)
+        socket?.removeEventListener('close', onClose)
     }
 
-    async function onOpen(): Promise<void> {
-        if (isAborted(options.signal)) {
-            onAbort()
-            return
-        }
-        // The handshake proves the relay answered. It does not prove where the
-        // address led, so resolve again before the note leaves: a name that
-        // changed between the configuration check and this connect must not
-        // receive it. A destination the rule cannot confirm is refused for the
-        // same reason a private one is: an unconfirmed address is not a public
-        // relay, and the note is already signed and one frame away.
-        const verdict = await checkNostrRelayDestination(relay, options)
-        if (finished) return
-        if (verdict.kind !== 'allowed') {
-            finish({
-                kind: 'unreachable',
-                relay,
-                detail:
-                    verdict.kind === 'denied'
-                        ? 'The relay resolves into a private network'
-                        : 'The relay destination could not be verified',
-            })
-            return
-        }
-        if (isAborted(options.signal)) {
-            onAbort()
-            return
-        }
+    function onOpen(): void {
+        if (socket === undefined) return
         try {
             socket.send(JSON.stringify(['EVENT', event]))
         } catch {
@@ -216,7 +249,7 @@ export function publishNostrEventToRelay(
         }
     }
 
-    function onMessage(message: MessageEvent): void {
+    function onMessage(message: { readonly data: unknown }): void {
         const frame = parseMessageFrame(message.data, options.maxMessageBytes)
         if (frame === null) {
             finish({
@@ -250,10 +283,33 @@ export function publishNostrEventToRelay(
         finish({ kind: 'unreachable', relay, detail: 'The relay closed the connection' })
     }
 
-    socket.addEventListener('open', onOpen)
-    socket.addEventListener('message', onMessage)
-    socket.addEventListener('error', onError)
-    socket.addEventListener('close', onClose)
+    void (async () => {
+        const verdict = await checkNostrRelayDestination(relay, options)
+        if (finished) return
+        if (verdict.kind !== 'allowed') {
+            finish({ kind: 'unreachable', relay, detail: refusedDetail(verdict) })
+            return
+        }
+        if (isAborted(options.signal)) {
+            onAbort()
+            return
+        }
+        try {
+            socket = new WebSocket(relay, relaySocketOptions(verdict, options.maxMessageBytes))
+        } catch {
+            finish({ kind: 'unreachable', relay, detail: 'The relay address is unusable' })
+            return
+        }
+        if (finished) {
+            closeQuietly(socket)
+            return
+        }
+        socket.addEventListener('open', onOpen)
+        socket.addEventListener('message', onMessage)
+        socket.addEventListener('error', onError)
+        socket.addEventListener('close', onClose)
+        if (isAborted(options.signal)) onAbort()
+    })()
     if (isAborted(options.signal)) onAbort()
     else options.signal?.addEventListener('abort', onAbort)
 
@@ -303,6 +359,10 @@ function isEoseFrame(value: unknown, subscriptionId: string): boolean {
  * Prove a relay answers, and read the identity's `kind: 0` profile while the
  * socket is open. A relay with no profile for this key is still a healthy
  * relay: the identity simply shows as its `npub` until it publishes one.
+ *
+ * Like publishing, the destination is verified first and the socket pinned
+ * to the verified address: reading an identity is a read of the relay's
+ * state, so the request has to leave for an address this rule confirms.
  */
 export function lookupNostrRelayProfile(
     relay: string,
@@ -310,19 +370,7 @@ export function lookupNostrRelayProfile(
     options: NostrRelaySocketOptions
 ): Promise<NostrRelayProfileResult> {
     const outcome = settle<NostrRelayProfileResult>()
-    let socket: WebSocket
-    try {
-        socket = new WebSocket(relay)
-    } catch {
-        outcome.resolve({
-            relay,
-            reachable: false,
-            profileName: null,
-            detail: 'The relay address is unusable',
-        })
-        return outcome.promise
-    }
-
+    let socket: WebSocket | undefined
     let opened = false
     let finished = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -332,11 +380,11 @@ export function lookupNostrRelayProfile(
         finished = true
         clearTimeout(timer)
         options.signal?.removeEventListener('abort', onAbort)
-        socket.removeEventListener('open', onOpen)
-        socket.removeEventListener('message', onMessage)
-        socket.removeEventListener('error', onError)
-        socket.removeEventListener('close', onClose)
-        closeQuietly(socket)
+        socket?.removeEventListener('open', onOpen)
+        socket?.removeEventListener('message', onMessage)
+        socket?.removeEventListener('error', onError)
+        socket?.removeEventListener('close', onClose)
+        if (socket !== undefined) closeQuietly(socket)
         outcome.resolve(result)
     }
     const arm = (delayMs: number, onTimeout: () => void): void => {
@@ -357,38 +405,9 @@ export function lookupNostrRelayProfile(
         finish({ relay, reachable: false, profileName: null, detail: 'The check was cancelled' })
     }
 
-    function closeSubscription(): void {
-        try {
-            socket.send(JSON.stringify(['CLOSE', subscriptionId]))
-        } catch {
-            // The relay is closing anyway; the result is already known.
-        }
-    }
-
-    async function onOpen(): Promise<void> {
+    function onOpen(): void {
         opened = true
-        // Reading an identity is a read of the relay's state, so the request
-        // has to leave for an address this rule confirms. A name that now
-        // resolves into the installation's own network is not the relay that
-        // was configured.
-        const verdict = await checkNostrRelayDestination(relay, options)
-        if (finished) return
-        if (verdict.kind !== 'allowed') {
-            finish({
-                relay,
-                reachable: false,
-                profileName: null,
-                detail:
-                    verdict.kind === 'denied'
-                        ? 'The relay resolves into a private network'
-                        : 'The relay destination could not be verified',
-            })
-            return
-        }
-        if (isAborted(options.signal)) {
-            onAbort()
-            return
-        }
+        if (socket === undefined) return
         try {
             socket.send(
                 JSON.stringify([
@@ -413,7 +432,15 @@ export function lookupNostrRelayProfile(
         })
     }
 
-    function onMessage(message: MessageEvent): void {
+    function closeSubscription(): void {
+        try {
+            socket?.send(JSON.stringify(['CLOSE', subscriptionId]))
+        } catch {
+            // The relay is closing anyway; the result is already known.
+        }
+    }
+
+    function onMessage(message: { readonly data: unknown }): void {
         const frame = parseMessageFrame(message.data, options.maxMessageBytes)
         if (frame === null || !frame.known) return
         const profileName = readProfileName(frame.value, subscriptionId, publicKey)
@@ -445,10 +472,43 @@ export function lookupNostrRelayProfile(
         })
     }
 
-    socket.addEventListener('open', onOpen)
-    socket.addEventListener('message', onMessage)
-    socket.addEventListener('error', onError)
-    socket.addEventListener('close', onClose)
+    void (async () => {
+        const verdict = await checkNostrRelayDestination(relay, options)
+        if (finished) return
+        if (verdict.kind !== 'allowed') {
+            finish({
+                relay,
+                reachable: false,
+                profileName: null,
+                detail: refusedDetail(verdict),
+            })
+            return
+        }
+        if (isAborted(options.signal)) {
+            onAbort()
+            return
+        }
+        try {
+            socket = new WebSocket(relay, relaySocketOptions(verdict, options.maxMessageBytes))
+        } catch {
+            finish({
+                relay,
+                reachable: false,
+                profileName: null,
+                detail: 'The relay address is unusable',
+            })
+            return
+        }
+        if (finished) {
+            closeQuietly(socket)
+            return
+        }
+        socket.addEventListener('open', onOpen)
+        socket.addEventListener('message', onMessage)
+        socket.addEventListener('error', onError)
+        socket.addEventListener('close', onClose)
+        if (isAborted(options.signal)) onAbort()
+    })()
     if (isAborted(options.signal)) onAbort()
     else options.signal?.addEventListener('abort', onAbort)
 
