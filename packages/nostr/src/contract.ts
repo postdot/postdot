@@ -136,4 +136,11 @@ export interface NostrPublisherOptions {
      * the DNS resolver; tests pin it.
      */
     readonly resolveHostname?: ResolveHostname
+    /**
+     * The installation's private-destination policy. A relay on loopback or on
+     * the operator's own network is only reachable when this is explicitly on,
+     * which is how a self-hosted relay is opted into. Everything else — a
+     * public relay — needs no opt-in, so the default is closed.
+     */
+    readonly allowPrivateDestinations?: boolean
 }

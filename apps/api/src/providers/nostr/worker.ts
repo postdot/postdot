@@ -85,7 +85,7 @@ async function executeNostrPublication(input: {
     // time, and when it has none the pinned execution's first attempt is.
     // Reading the clock here would sign a different note on every attempt and
     // publish it to every relay that already held the first one.
-    const createdAt = Math.floor((target.scheduledAt ?? target.executionStartedAt) / 1_000)
+    const createdAt = nostrCreatedAt(target)
 
     await execution.assertActive?.()
 
@@ -98,7 +98,12 @@ async function executeNostrPublication(input: {
             createdAt,
             ...(execution.signal === undefined ? {} : { signal: execution.signal }),
         })
-    } catch {
+    } catch (error) {
+        // A cancelled effect is not an unknown outcome. The executor owns the
+        // cancellation and records it, so inventing an ambiguous publication
+        // here would send a note nobody cancelled to review. Any other throw
+        // did cross the durable boundary and stays ambiguous.
+        if (isNostrCancellation(error, execution.signal)) throw error
         return ambiguousFailure('The Nostr note publication outcome is unknown')
     }
 
@@ -118,6 +123,35 @@ function readNostrRelays(endpointUrl: string | null): readonly string[] | null {
     } catch {
         return null
     }
+}
+
+/**
+ * How old a pinned `created_at` may be before a relay refuses it: NIP-22 lets a
+ * relay bound the past and the future, and every public relay does. Keeping the
+ * publication's own time is what makes a retry the same note; keeping it past
+ * that window only makes every relay reject the same note forever.
+ */
+const NOSTR_CREATED_AT_MAX_AGE_MS = 24 * 60 * 60 * 1_000
+const NOSTR_CREATED_AT_MAX_SKEW_MS = 10 * 60 * 1_000
+
+function nostrCreatedAt(target: PublisherExecutionTarget): number {
+    const scheduledAt = target.scheduledAt
+    const startedAt = target.executionStartedAt
+    const withinRelayWindow =
+        scheduledAt !== null &&
+        scheduledAt >= startedAt - NOSTR_CREATED_AT_MAX_AGE_MS &&
+        scheduledAt <= startedAt + NOSTR_CREATED_AT_MAX_SKEW_MS
+    return Math.floor((withinRelayWindow ? scheduledAt : startedAt) / 1_000)
+}
+
+/**
+ * A cancellation reaches a publisher as the abort signal's own reason, so the
+ * signal is the authority: a worker that turned it into an outcome would report
+ * a note as possibly published when it never left the process.
+ */
+function isNostrCancellation(error: unknown, signal: AbortSignal | undefined): boolean {
+    if (signal?.aborted === true) return true
+    return error instanceof Error && error.name === 'AbortError'
 }
 
 function toNostrDestination(

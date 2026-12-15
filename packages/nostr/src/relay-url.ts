@@ -54,9 +54,13 @@ function ipv4FromMappedHostname(hostname: string): string | null {
 /**
  * Relays are reached over a socket, not through the outbound fetcher that
  * governs provider HTTP traffic, so this package owns the destination rule.
- * A public relay or a loopback development relay is allowed, exactly as the
- * self-hosted providers accept an HTTP origin on loopback. Private networks,
- * link-local addresses and mDNS names are never a legitimate public relay.
+ * This function only decides what shape a stored relay address may have: a
+ * loopback host is a valid relay origin, which is how a development relay is
+ * written down. Whether a socket may actually reach it is the destination
+ * rule's decision, and `checkNostrRelayDestination` refuses loopback and every
+ * private address unless the installation opted into private destinations.
+ * Private networks, link-local addresses and mDNS names are never a legitimate
+ * public relay.
  */
 function isPrivateHostname(hostname: string): boolean {
     if (hostname.length === 0) return true

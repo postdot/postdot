@@ -201,6 +201,36 @@ describe('Nostr provider adapter', () => {
         }
     })
 
+    it('keeps created_at inside the relay window and falls back outside it', async () => {
+        // A relay rejects an event whose created_at is far outside its
+        // tolerance, so a late manual retry must not keep a timestamp that
+        // guarantees the same rejection forever. The pinned attempt time is
+        // still deterministic, so the retry stays one note.
+        const attempts: readonly (readonly [number | null, number, number])[] = [
+            // An ordinary retry: the publication's own time, hours old.
+            [now - 6 * 60 * 60_000, now, now - 6 * 60 * 60_000],
+            // A retry two days late: the relay's past bound is exceeded.
+            [now - 48 * 60 * 60_000, now, now],
+            // A publication scheduled well ahead of its attempt.
+            [now + 30 * 60_000, now, now],
+            [null, now, now],
+        ]
+        for (const [scheduledAt, executionStartedAt, expected] of attempts) {
+            let publishedInput: Parameters<NostrPublisher['publishNote']>[0] | undefined
+            const publisher = stubPublisher(async input => {
+                publishedInput = input
+                return { type: 'published', externalId: 'b'.repeat(64) }
+            })
+            const { adapter, input } = executeWith(
+                publisher,
+                createTarget({ scheduledAt, executionStartedAt })
+            )
+
+            await adapter.execute(input)
+            expect(publishedInput?.createdAt).toBe(Math.floor(expected / 1_000))
+        }
+    })
+
     it('checks the claim before publishing and threads the effect signal into it', async () => {
         const order: string[] = []
         const controller = new AbortController()
@@ -350,6 +380,29 @@ describe('Nostr provider adapter', () => {
         const { adapter, input } = executeWith(publisher)
 
         expect(await adapter.execute(input)).toMatchObject({ type: 'ambiguous' })
+    })
+
+    it('re-throws a cancelled publication instead of reporting an unknown outcome', async () => {
+        // A cancellation that happened before a relay saw the note is not an
+        // ambiguous publication: the executor records the cancellation, and an
+        // ambiguous outcome here would send an uncancelled note to review.
+        const controller = new AbortController()
+        const publisher = stubPublisher(async () => {
+            controller.abort()
+            throw new DOMException('The operation was aborted', 'AbortError')
+        })
+        const { adapter, input } = executeWith(publisher)
+
+        await expect(adapter.execute({ ...input, signal: controller.signal })).rejects.toBeDefined()
+    })
+
+    it('re-throws an abort error the publisher raises directly', async () => {
+        const publisher = stubPublisher(async () => {
+            throw new DOMException('The signal was aborted', 'AbortError')
+        })
+        const { adapter, input } = executeWith(publisher)
+
+        await expect(adapter.execute(input)).rejects.toBeDefined()
     })
 
     it('publishes through the package against the configured relays by default', async () => {

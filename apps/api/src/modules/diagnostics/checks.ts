@@ -340,7 +340,7 @@ function parseInstanceTarget(endpointUrl: string): PlatformHostTarget | null {
         if (!parsed.hostname) return null
         const port = parsed.port
             ? Number.parseInt(parsed.port, 10)
-            : parsed.protocol === 'http:'
+            : parsed.protocol === 'http:' || parsed.protocol === 'ws:'
               ? 80
               : 443
         if (!Number.isInteger(port) || port < 1 || port > 65_535) return null

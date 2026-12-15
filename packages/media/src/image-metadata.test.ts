@@ -459,4 +459,37 @@ describe('stripImageMetadata', () => {
         expect(canStripImageMetadata('heic')).toBe(false)
         expect(canStripImageMetadata('mp4')).toBe(false)
     })
+
+    // A chunk length with bit 31 set is a valid unsigned 32-bit number. Read as
+    // a signed int32 it is negative, the walker advances by zero and every strip
+    // queued behind it waits forever, so these two inputs are the whole denial
+    // of service: no pixels, no metadata, just a header.
+    it('terminates on a PNG chunk whose length has bit 31 set', async () => {
+        const signature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+        const header = new Uint8Array(8)
+        new DataView(header.buffer).setUint32(0, 0xff_ff_ff_f4)
+        header.set(new TextEncoder().encode('IDAT'), 4)
+        const input = new Uint8Array([...signature, ...header, 0, 0, 0, 0])
+
+        const stripped = await stripImageMetadata(input, 'png')
+        expect(stripped.parseBailed).toBe(true)
+        expect(stripped.changed).toBe(false)
+        expect(stripped.bytes).toBe(input)
+    })
+
+    it('terminates on a WebP chunk whose size has bit 31 set', async () => {
+        const header = new Uint8Array(12)
+        header.set(new TextEncoder().encode('RIFF'), 0)
+        new DataView(header.buffer).setUint32(4, 4, true)
+        header.set(new TextEncoder().encode('WEBP'), 8)
+        const chunk = new Uint8Array(8)
+        chunk.set(new TextEncoder().encode('VP8 '), 0)
+        new DataView(chunk.buffer).setUint32(4, 0xff_ff_ff_f8, true)
+        const input = new Uint8Array([...header, ...chunk])
+
+        const stripped = await stripImageMetadata(input, 'webp')
+        expect(stripped.parseBailed).toBe(true)
+        expect(stripped.changed).toBe(false)
+        expect(stripped.bytes).toBe(input)
+    })
 })

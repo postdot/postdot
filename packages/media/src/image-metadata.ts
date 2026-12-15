@@ -321,7 +321,10 @@ function tiffOrientation(tiff: Uint8Array): number | null {
         littleEndian ? readUint32LE(tiff, offset) : readUint32BE(tiff, offset)
     if (read16(2) !== 42) return null
     const ifdOffset = read32(4)
-    if (ifdOffset + 2 > tiff.byteLength) return null
+    // The first IFD starts after the 8-byte TIFF header, and every entry it
+    // claims has to fit: a directory offset is data from the file, not a
+    // promise about the file.
+    if (ifdOffset < 8 || ifdOffset + 2 > tiff.byteLength) return null
     const count = read16(ifdOffset)
     for (let index = 0; index < count; index += 1) {
         const entry = ifdOffset + 2 + index * 12
@@ -552,20 +555,28 @@ function readUint16LE(bytes: Uint8Array, offset: number): number {
     return (bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8)
 }
 
+/**
+ * A chunk length is an unsigned 32-bit field. JavaScript's bitwise operators
+ * produce a signed int32, so `0xfffffff4` would arrive as -12 and a walker that
+ * advances by `offset + length` would stand still instead of rejecting the
+ * chunk: one crafted header is enough to hang every strip queued behind it.
+ */
 function readUint32BE(bytes: Uint8Array, offset: number): number {
     return (
-        ((bytes[offset] ?? 0) << 24) |
-        ((bytes[offset + 1] ?? 0) << 16) |
-        ((bytes[offset + 2] ?? 0) << 8) |
-        (bytes[offset + 3] ?? 0)
+        (((bytes[offset] ?? 0) << 24) |
+            ((bytes[offset + 1] ?? 0) << 16) |
+            ((bytes[offset + 2] ?? 0) << 8) |
+            (bytes[offset + 3] ?? 0)) >>>
+        0
     )
 }
 
 function readUint32LE(bytes: Uint8Array, offset: number): number {
     return (
-        (bytes[offset] ?? 0) |
-        ((bytes[offset + 1] ?? 0) << 8) |
-        ((bytes[offset + 2] ?? 0) << 16) |
-        (((bytes[offset + 3] ?? 0) << 24) >>> 0)
+        ((bytes[offset] ?? 0) |
+            ((bytes[offset + 1] ?? 0) << 8) |
+            ((bytes[offset + 2] ?? 0) << 16) |
+            ((bytes[offset + 3] ?? 0) << 24)) >>>
+        0
     )
 }

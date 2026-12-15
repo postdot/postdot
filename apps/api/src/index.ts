@@ -62,6 +62,7 @@ import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@post
 import { MEDIUM_MAX_RESPONSE_BYTES } from '@postdot/medium'
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
+import type { NostrPublisherOptions } from '@postdot/nostr'
 import { PINTEREST_MAX_RESPONSE_BYTES } from '@postdot/pinterest'
 import { PIXELFED_MAX_RESPONSE_BYTES } from '@postdot/pixelfed'
 import { THREADS_MAX_RESPONSE_BYTES } from '@postdot/threads'
@@ -844,6 +845,13 @@ async function startServerWithRuntimeLock(
         // the 64 KiB default.
         maxResponseBytes: LEMMY_MAX_RESPONSE_BYTES,
     })
+    // A relay is a socket rather than an HTTP request, so the same operator
+    // policy arrives as one flag: an installation that configured private
+    // destinations may run a relay on its own network, and every other
+    // installation opens no loopback or private socket at all.
+    const nostrPublisherOptions: NostrPublisherOptions = {
+        allowPrivateDestinations: config.network.privateDestinations.length > 0,
+    }
     const threadsFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
         maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
@@ -918,6 +926,7 @@ async function startServerWithRuntimeLock(
                 micropubFetcher,
                 pixelfedFetcher,
                 mediumFetcher,
+                nostrPublisherOptions,
             })
         )
     )
@@ -994,6 +1003,7 @@ async function startServerWithRuntimeLock(
         lemmyFetcher,
         threadsFetcher,
         pinterestFetcher,
+        nostrPublisherOptions,
 
         micropubFetcher,
         mastodonCommentsReader: createMastodonThreadReader({ fetcher: mastodonFetcher }),

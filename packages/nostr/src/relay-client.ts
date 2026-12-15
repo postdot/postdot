@@ -26,6 +26,8 @@ export interface NostrRelaySocketOptions {
     readonly signal?: AbortSignal
     /** Resolves the host so the destination rule judges the address, not the name. */
     readonly resolveHostname?: ResolveHostname
+    /** The installation's private-destination policy, which is closed by default. */
+    readonly allowPrivateDestinations?: boolean
 }
 
 export interface NostrRelayProfileResult {
@@ -187,16 +189,19 @@ export function publishNostrEventToRelay(
         // The handshake proves the relay answered. It does not prove where the
         // address led, so resolve again before the note leaves: a name that
         // changed between the configuration check and this connect must not
-        // receive it.
-        const verdict = await checkNostrRelayDestination(relay, {
-            resolveHostname: options.resolveHostname,
-        })
+        // receive it. A destination the rule cannot confirm is refused for the
+        // same reason a private one is: an unconfirmed address is not a public
+        // relay, and the note is already signed and one frame away.
+        const verdict = await checkNostrRelayDestination(relay, options)
         if (finished) return
-        if (verdict.kind === 'denied') {
+        if (verdict.kind !== 'allowed') {
             finish({
                 kind: 'unreachable',
                 relay,
-                detail: 'The relay resolves into a private network',
+                detail:
+                    verdict.kind === 'denied'
+                        ? 'The relay resolves into a private network'
+                        : 'The relay destination could not be verified',
             })
             return
         }
@@ -255,10 +260,18 @@ export function publishNostrEventToRelay(
     return outcome.promise
 }
 
-function readProfileName(value: unknown): string | null {
+/**
+ * Read a NIP-01 `["EVENT", <subscription id>, <event>]`. The subscription id
+ * and the author are both part of the frame: a relay that answers someone
+ * else's filter, or answers a subscription this lookup never opened, must not
+ * be able to name the identity being verified.
+ */
+function readProfileName(value: unknown, subscriptionId: string, publicKey: string): string | null {
     if (!Array.isArray(value) || value[0] !== 'EVENT' || value.length < 3) return null
+    if (value[1] !== subscriptionId) return null
     const event = value[2]
     if (typeof event !== 'object' || event === null) return null
+    if ((event as { pubkey?: unknown }).pubkey !== publicKey) return null
     const kind = (event as { kind?: unknown }).kind
     const content = (event as { content?: unknown }).content
     if (kind !== 0 || typeof content !== 'string') return null
@@ -274,6 +287,16 @@ function readProfileName(value: unknown): string | null {
         if (typeof candidate === 'string' && candidate.trim().length > 0) return candidate.trim()
     }
     return null
+}
+
+/**
+ * A NIP-01 `["EOSE", <subscription id>]` closes the stream. It is the relay
+ * saying "there is no such profile", which is an answer, not a silence: waiting
+ * out the profile deadline would make every identity without `kind: 0` cost the
+ * full wait.
+ */
+function isEoseFrame(value: unknown, subscriptionId: string): boolean {
+    return Array.isArray(value) && value[0] === 'EOSE' && value[1] === subscriptionId
 }
 
 /**
@@ -334,8 +357,38 @@ export function lookupNostrRelayProfile(
         finish({ relay, reachable: false, profileName: null, detail: 'The check was cancelled' })
     }
 
-    function onOpen(): void {
+    function closeSubscription(): void {
+        try {
+            socket.send(JSON.stringify(['CLOSE', subscriptionId]))
+        } catch {
+            // The relay is closing anyway; the result is already known.
+        }
+    }
+
+    async function onOpen(): Promise<void> {
         opened = true
+        // Reading an identity is a read of the relay's state, so the request
+        // has to leave for an address this rule confirms. A name that now
+        // resolves into the installation's own network is not the relay that
+        // was configured.
+        const verdict = await checkNostrRelayDestination(relay, options)
+        if (finished) return
+        if (verdict.kind !== 'allowed') {
+            finish({
+                relay,
+                reachable: false,
+                profileName: null,
+                detail:
+                    verdict.kind === 'denied'
+                        ? 'The relay resolves into a private network'
+                        : 'The relay destination could not be verified',
+            })
+            return
+        }
+        if (isAborted(options.signal)) {
+            onAbort()
+            return
+        }
         try {
             socket.send(
                 JSON.stringify([
@@ -363,16 +416,15 @@ export function lookupNostrRelayProfile(
     function onMessage(message: MessageEvent): void {
         const frame = parseMessageFrame(message.data, options.maxMessageBytes)
         if (frame === null || !frame.known) return
-        const profileName = readProfileName(frame.value)
-        if (profileName === null) return
-        if (Array.isArray(frame.value)) {
-            try {
-                socket.send(JSON.stringify(['CLOSE', subscriptionId]))
-            } catch {
-                // The relay is closing anyway; the result is already known.
-            }
+        const profileName = readProfileName(frame.value, subscriptionId, publicKey)
+        if (profileName !== null) {
+            closeSubscription()
+            finish({ relay, reachable: true, profileName })
+            return
         }
-        finish({ relay, reachable: true, profileName })
+        if (isEoseFrame(frame.value, subscriptionId)) {
+            finish({ relay, reachable: true, profileName: null })
+        }
     }
 
     function onError(): void {
