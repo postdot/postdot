@@ -75,7 +75,7 @@ export function PostSourceReview({
                     size="form"
                     showCloseButton={!pending}
                     className="flex max-h-[calc(100dvh-3rem)] flex-col overflow-hidden">
-                    <DialogHeader className="shrink-0 pr-5">
+                    <DialogHeader className="shrink-0 pe-5">
                         <DialogTitle>{m.source_review_title()}</DialogTitle>
                         <DialogDescription>{m.source_review_description()}</DialogDescription>
                     </DialogHeader>
@@ -446,7 +446,7 @@ function DestinationReview({
                 <Button
                     size="sm"
                     variant="ghost"
-                    className="ml-7 mt-1 text-muted-foreground"
+                    className="ms-7 mt-1 text-muted-foreground"
                     disabled={disabled}
                     onClick={onKeep}>
                     {m.source_review_keep()}

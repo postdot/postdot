@@ -162,13 +162,13 @@ export function PublicationEngagementHistory({
                         tabIndex={0}
                         role="region"
                         aria-label={m.engagement_snapshot_table()}>
-                        <table className="w-full text-left text-xs" data-history-table>
+                        <table className="w-full text-start text-xs" data-history-table>
                             <thead className="sticky top-0 bg-surface-field">
                                 <tr>
                                     <th scope="col" className="p-2 font-medium">
                                         {m.engagement_saved_at()}
                                     </th>
-                                    <th scope="col" className="p-2 text-right font-medium">
+                                    <th scope="col" className="p-2 text-end font-medium">
                                         {m.engagement_value()}
                                     </th>
                                     <th scope="col" className="p-2 font-medium">
@@ -194,7 +194,7 @@ export function PublicationEngagementHistory({
                                                 </span>
                                             ) : null}
                                         </th>
-                                        <td className="p-2 text-right tabular-nums">
+                                        <td className="p-2 text-end tabular-nums">
                                             <span data-history-value>
                                                 {measuredSnapshot(item)
                                                     ? formatNumber(item.value!, locale)

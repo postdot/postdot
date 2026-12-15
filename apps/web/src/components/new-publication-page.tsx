@@ -1183,7 +1183,7 @@ export function NewPublicationPage({
                                                     count: selectedPublicationCount,
                                                 })}
                                             </span>
-                                            <Kbd className="ml-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
+                                            <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">
                                                 {getModifierKey()}↵
                                             </Kbd>
                                         </Button>

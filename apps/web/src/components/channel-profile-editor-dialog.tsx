@@ -362,7 +362,7 @@ export function ChannelProfileEditorDialog({
                 size="wide"
                 className="max-h-[min(46rem,calc(100dvh-2rem))] flex min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle ref={titleRef} tabIndex={-1} className="pr-6 outline-none">
+                    <DialogTitle ref={titleRef} tabIndex={-1} className="pe-6 outline-none">
                         {stage === 'confirm'
                             ? m.profile_activation_confirm_title({
                                   channel: currentChannel.name,
@@ -380,7 +380,7 @@ export function ChannelProfileEditorDialog({
 
                 <div
                     data-channel-dialog-body
-                    className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pr-1">
+                    className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pe-1">
                     {stage === 'edit' &&
                     draftId === null &&
                     (shippedTemplateText !== null || latestTemplateAvailable) ? (

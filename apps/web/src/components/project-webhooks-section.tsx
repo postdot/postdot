@@ -534,7 +534,7 @@ function DeliveriesDialog({
                                     <span className="font-medium">
                                         {deliveryEventLabel(delivery.eventType)}
                                     </span>
-                                    <span className="ml-2 text-xs text-muted-foreground">
+                                    <span className="ms-2 text-xs text-muted-foreground">
                                         {formatDateTime(delivery.createdAt, timeZone, locale)}
                                     </span>
                                 </span>

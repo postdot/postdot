@@ -720,7 +720,7 @@ export function PublicationQueuePage({
                                     </Button>
                                 ))}
                             </div>
-                            <div className="ml-auto flex items-center gap-1">
+                            <div className="ms-auto flex items-center gap-1">
                                 {channelId ? (
                                     <Button
                                         variant="outline"

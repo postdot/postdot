@@ -528,7 +528,7 @@ export default function SharedAssistantPanel({
                             </>
                         }
                         summaryClassName="flex cursor-pointer items-center gap-1 rounded-md p-1.5 text-xs">
-                        <div className="absolute right-0 z-20 mt-1 min-w-40 rounded-md bg-surface-raised p-3 shadow-md">
+                        <div className="absolute end-0 z-20 mt-1 min-w-40 rounded-md bg-surface-raised p-3 shadow-md">
                             {data.participants.length ? (
                                 <ul className="space-y-2 text-sm">
                                     {data.participants.map(person => (
@@ -831,7 +831,7 @@ export default function SharedAssistantPanel({
                                     <li key={person.id}>
                                         <button
                                             type="button"
-                                            className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm hover:bg-surface-hover"
+                                            className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-start text-sm hover:bg-surface-hover"
                                             onClick={() => {
                                                 const text = '@' + person.name
                                                 setMentions(current => ({

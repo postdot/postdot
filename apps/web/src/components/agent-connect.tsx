@@ -232,7 +232,7 @@ export function AgentConnectPill() {
                 <button
                     type="button"
                     onClick={openFromPill}
-                    className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-full py-1 pr-3 pl-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
+                    className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-full py-1 pe-3 ps-3 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50">
                     <span aria-hidden="true" className="flex shrink-0 items-center">
                         {pillAgents.map((agent, index) => (
                             <AgentMark
@@ -244,10 +244,10 @@ export function AgentConnectPill() {
                             />
                         ))}
                     </span>
-                    <span className={`min-w-0 truncate text-left leading-none ${fullLabelClass}`}>
+                    <span className={`min-w-0 truncate text-start leading-none ${fullLabelClass}`}>
                         {m.agent_connect_title()}
                     </span>
-                    <span className={`min-w-0 truncate text-left leading-none ${shortLabelClass}`}>
+                    <span className={`min-w-0 truncate text-start leading-none ${shortLabelClass}`}>
                         {m.agent_connect_title_short()}
                     </span>
                 </button>
@@ -255,7 +255,7 @@ export function AgentConnectPill() {
                     type="button"
                     aria-label={m.agent_connect_dismiss()}
                     onClick={dismissPill}
-                    className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 group-hover:opacity-100">
+                    className="absolute top-1/2 end-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 group-hover:opacity-100">
                     <CloseIcon aria-hidden="true" className="size-3.5" />
                 </button>
             </div>

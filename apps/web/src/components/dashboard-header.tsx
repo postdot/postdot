@@ -117,7 +117,7 @@ export function DashboardHeader({
     return (
         <header
             data-dashboard-header="true"
-            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-surface-canvas px-4 pl-2 sm:gap-4 sm:px-6 sm:pl-2 lg:px-8 lg:pl-2">
+            className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-2 bg-surface-canvas px-4 ps-2 sm:gap-4 sm:px-6 sm:ps-2 lg:px-8 lg:ps-2">
             <div className="flex min-w-0 flex-1 items-center gap-2">
                 <SidebarTrigger label={menuLabel} size="icon" />
                 <DashboardProjectContext
@@ -181,7 +181,7 @@ export function DashboardHeader({
                             name={session.user.name}
                             seed={session.user.id}
                         />
-                        <span className="hidden max-w-44 min-w-0 truncate text-left text-sm font-medium sm:block">
+                        <span className="hidden max-w-44 min-w-0 truncate text-start text-sm font-medium sm:block">
                             {session.user.name}
                         </span>
                     </DropdownMenuTrigger>
@@ -230,7 +230,7 @@ export function DashboardHeader({
                                         onClick={() => setTheme(theme)}>
                                         {themeLabel(theme)}
                                         {selectedTheme === theme ? (
-                                            <CheckIcon aria-hidden="true" className="ml-auto" />
+                                            <CheckIcon aria-hidden="true" className="ms-auto" />
                                         ) : null}
                                     </DropdownMenuItem>
                                 ))}
@@ -253,7 +253,7 @@ export function DashboardHeader({
                                         }}>
                                         {languageLabels[language]()}
                                         {locale === language ? (
-                                            <CheckIcon aria-hidden="true" className="ml-auto" />
+                                            <CheckIcon aria-hidden="true" className="ms-auto" />
                                         ) : null}
                                     </DropdownMenuItem>
                                 ))}

@@ -67,7 +67,7 @@ export function PasskeysSettingsRows() {
                 return (
                     <div
                         key={passkey.id}
-                        className="flex items-center justify-between gap-4 py-2.5 pr-4 pl-15"
+                        className="flex items-center justify-between gap-4 py-2.5 pe-4 ps-15"
                         data-passkey-row="">
                         <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{label}</p>

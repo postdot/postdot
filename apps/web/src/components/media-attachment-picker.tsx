@@ -2296,7 +2296,7 @@ function CompactMediaPreview({
         <div
             data-media-selection-preview={asset !== undefined ? 'true' : undefined}
             data-dragging={dragging || undefined}
-            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pr-1.5 page-sm:flex-row">
+            className="relative flex min-w-0 max-w-full flex-col items-start gap-2 pt-1.5 pe-1.5 page-sm:flex-row">
             <div
                 data-media-reorderable={asset !== undefined && total > 1 ? 'true' : undefined}
                 className="group relative size-16 shrink-0 rounded-md bg-surface-field">
@@ -2334,7 +2334,7 @@ function CompactMediaPreview({
                         shortcut="← →"
                         aria-keyshortcuts="ArrowLeft ArrowRight"
                         disabled={disabled}
-                        className="absolute bottom-1 left-1 size-5 cursor-grab rounded-sm bg-surface-overlay/90 text-foreground shadow-field active:cursor-grabbing"
+                        className="absolute bottom-1 start-1 size-5 cursor-grab rounded-sm bg-surface-overlay/90 text-foreground shadow-field active:cursor-grabbing"
                         style={{ touchAction: 'none' }}
                         {...dragHandleProps}
                         onKeyDown={event => {
@@ -2424,8 +2424,8 @@ function AccessibilityTextBadge({
                 }
                 className={
                     described
-                        ? 'absolute right-1 bottom-1 rounded-sm bg-foreground px-1 text-[10px] leading-4 font-semibold text-background shadow-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
-                        : 'absolute right-1 bottom-1 rounded-sm bg-surface-overlay/90 px-1 text-[10px] leading-4 font-semibold text-muted-foreground shadow-field hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
+                        ? 'absolute end-1 bottom-1 rounded-sm bg-foreground px-1 text-[10px] leading-4 font-semibold text-background shadow-field focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
+                        : 'absolute end-1 bottom-1 rounded-sm bg-surface-overlay/90 px-1 text-[10px] leading-4 font-semibold text-muted-foreground shadow-field hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60'
                 }>
                 {m.media_accessibility_badge()}
             </PopoverTrigger>

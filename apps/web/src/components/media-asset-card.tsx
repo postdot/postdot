@@ -150,7 +150,7 @@ export function MediaAssetCard({
                               })
                     }
                     checked={actionSelected}
-                    className={`absolute top-3 left-3 z-10 size-5 rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}
+                    className={`absolute top-3 start-3 z-10 size-5 rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}
                     data-media-bulk-selection-toggle="true"
                     disabled={
                         interactionDisabled ||
@@ -217,7 +217,7 @@ export function MediaAssetCard({
                             data-media-selection-toggle="true"
                             disabled={interactionDisabled || asset.asset.state !== 'ready'}
                             onClick={() => onToggle(asset)}
-                            className={`flex min-w-0 flex-1 gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50 ${isGrid ? 'items-start' : 'items-center'}`}>
+                            className={`flex min-w-0 flex-1 gap-3 text-start disabled:cursor-not-allowed disabled:opacity-50 ${isGrid ? 'items-start' : 'items-center'}`}>
                             <AssetDetails
                                 asset={asset}
                                 locale={locale}

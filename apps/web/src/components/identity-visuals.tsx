@@ -207,7 +207,7 @@ export function ChannelAvatar({
             {icon !== undefined && variant !== undefined && size !== 'xs' && size !== '2xs' ? (
                 <span
                     data-channel-variant={variant}
-                    className="absolute bottom-0 right-0 rounded-tl-sm bg-[#171717] px-1 text-[9px] font-semibold leading-3 text-white">
+                    className="absolute bottom-0 end-0 rounded-ss-sm bg-[#171717] px-1 text-[9px] font-semibold leading-3 text-white">
                     {variant}
                 </span>
             ) : null}

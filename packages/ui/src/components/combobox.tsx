@@ -105,7 +105,7 @@ function ComboboxItemIndicator({ className, ...props }: ComboboxPrimitive.ItemIn
     return (
         <ComboboxPrimitive.ItemIndicator
             data-slot="combobox-item-indicator"
-            className={cn('ml-auto flex size-4 shrink-0 items-center justify-center', className)}
+            className={cn('ms-auto flex size-4 shrink-0 items-center justify-center', className)}
             {...props}>
             <CheckIcon aria-hidden="true" className="size-4" />
         </ComboboxPrimitive.ItemIndicator>

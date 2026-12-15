@@ -22,7 +22,7 @@ export function AssistantChoices({
             <div className="mt-2 flex flex-wrap gap-2">
                 {block.options.map(option => (
                     <Button
-                        className="h-auto max-w-full wrap-break-word whitespace-normal text-left"
+                        className="h-auto max-w-full wrap-break-word whitespace-normal text-start"
                         key={option}
                         type="button"
                         variant={choice === option ? 'default' : 'outline'}

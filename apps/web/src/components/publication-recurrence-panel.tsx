@@ -113,7 +113,7 @@ export function PublicationRecurrencePanel({
                         <span className="text-sm text-muted-foreground">
                             {m.publication_recurrence_days()}
                         </span>
-                        <span className="ml-1 inline-flex gap-1" role="group">
+                        <span className="ms-1 inline-flex gap-1" role="group">
                             {presetDays.map(days => (
                                 <Button
                                     key={days}

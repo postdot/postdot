@@ -63,13 +63,13 @@ export default function PublicationEmojiPicker({
                 <div className="relative min-w-0 flex-1">
                     <MagnifierIcon
                         aria-hidden="true"
-                        className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+                        className="pointer-events-none absolute start-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
                     />
                     <EmojiPicker.Search
                         data-slot="input"
                         aria-label={m.publication_emoji_search()}
                         placeholder={m.publication_emoji_search()}
-                        className={`${inputClassName} pl-9`}
+                        className={`${inputClassName} ps-9`}
                     />
                 </div>
                 <ActionTooltip label={m.publication_emoji_skin_tone()}>

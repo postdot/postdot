@@ -148,7 +148,7 @@ export function AuthForm({
                         <Input
                             aria-invalid={error !== null || undefined}
                             autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                            className="h-11 bg-surface-raised px-3.5 pr-10"
+                            className="h-11 bg-surface-raised px-3.5 pe-10"
                             id={passwordId}
                             minLength={8}
                             required
@@ -160,7 +160,7 @@ export function AuthForm({
                             aria-label={
                                 passwordVisible ? m.auth_hide_password() : m.auth_show_password()
                             }
-                            className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                            className="absolute top-1/2 end-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                             onClick={() => setPasswordVisible(value => !value)}
                             size="icon-sm"
                             type="button"
@@ -183,7 +183,7 @@ export function AuthForm({
                             <Input
                                 aria-invalid={error !== null || undefined}
                                 autoComplete="one-time-code"
-                                className="h-11 bg-surface-raised px-3.5 pr-10"
+                                className="h-11 bg-surface-raised px-3.5 pe-10"
                                 id={bootstrapTokenId}
                                 required
                                 type={bootstrapTokenVisible ? 'text' : 'password'}
@@ -196,7 +196,7 @@ export function AuthForm({
                                         ? m.auth_hide_bootstrap_token()
                                         : m.auth_show_bootstrap_token()
                                 }
-                                className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                className="absolute top-1/2 end-1 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                 onClick={() => setBootstrapTokenVisible(value => !value)}
                                 size="icon-sm"
                                 type="button"

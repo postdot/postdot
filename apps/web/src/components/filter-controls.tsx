@@ -115,7 +115,7 @@ export function FilterMenu({ groups }: { readonly groups: readonly FilterGroup[]
                                                     {option.media}
                                                     <span className="truncate">{option.label}</span>
                                                     {option.hint ? (
-                                                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                                        <span className="ms-auto shrink-0 text-xs text-muted-foreground">
                                                             {option.hint}
                                                         </span>
                                                     ) : null}
@@ -140,7 +140,7 @@ export function FilterMenu({ groups }: { readonly groups: readonly FilterGroup[]
                                                 {option.media}
                                                 <span className="truncate">{option.label}</span>
                                                 {option.hint ? (
-                                                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                                    <span className="ms-auto shrink-0 text-xs text-muted-foreground">
                                                         {option.hint}
                                                     </span>
                                                 ) : null}
@@ -171,7 +171,7 @@ export function ActiveFilters({ groups }: { readonly groups: readonly FilterGrou
         <div className="flex min-w-0 flex-wrap items-center gap-1.5" data-active-filters="true">
             {conditions.map(({ group, label, value }) => (
                 <span
-                    className="inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border bg-surface-raised pr-0.5 pl-2 text-xs"
+                    className="inline-flex h-7 max-w-full items-center gap-1 rounded-md border border-border bg-surface-raised pe-0.5 ps-2 text-xs"
                     key={`${group.id}:${value}`}>
                     <span className="shrink-0 text-muted-foreground">{group.label}</span>
                     <span className="truncate font-medium">{label}</span>

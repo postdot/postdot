@@ -622,7 +622,7 @@ export function InstanceAccessSettingsPage({
                                         }
                                     }}>
                                     <DialogContent showCloseButton={pendingAction === null}>
-                                        <DialogHeader className="pr-8">
+                                        <DialogHeader className="pe-8">
                                             <DialogTitle>
                                                 {memberToDisable
                                                     ? m.access_member_disable_title({
@@ -807,7 +807,7 @@ export function InstanceAccessSettingsPage({
                     if (!open && pendingAction === null) setInvitationToRevoke(null)
                 }}>
                 <DialogContent showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
                         </DialogTitle>

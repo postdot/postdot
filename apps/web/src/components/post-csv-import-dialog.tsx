@@ -216,19 +216,19 @@ export function PostCsvImportDialog({
                         </p>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
+                            <table className="w-full text-start text-sm">
                                 <thead>
                                     <tr className="border-b text-xs text-muted-foreground">
-                                        <th className="py-1.5 pr-2 font-medium" scope="col">
+                                        <th className="py-1.5 pe-2 font-medium" scope="col">
                                             {m.csv_import_column_row_label()}
                                         </th>
-                                        <th className="py-1.5 pr-2 font-medium" scope="col">
+                                        <th className="py-1.5 pe-2 font-medium" scope="col">
                                             {m.csv_import_column_text()}
                                         </th>
-                                        <th className="py-1.5 pr-2 font-medium" scope="col">
+                                        <th className="py-1.5 pe-2 font-medium" scope="col">
                                             {m.csv_import_column_channels()}
                                         </th>
-                                        <th className="py-1.5 pr-2 font-medium" scope="col">
+                                        <th className="py-1.5 pe-2 font-medium" scope="col">
                                             {m.csv_import_column_scheduled()}
                                         </th>
                                         <th className="py-1.5 font-medium" scope="col">
@@ -241,8 +241,8 @@ export function PostCsvImportDialog({
                                         <tr
                                             className="border-b align-top last:border-0"
                                             key={row.rowNumber}>
-                                            <td className="py-1.5 pr-2">{row.rowNumber}</td>
-                                            <td className="max-w-56 py-1.5 pr-2">
+                                            <td className="py-1.5 pe-2">{row.rowNumber}</td>
+                                            <td className="max-w-56 py-1.5 pe-2">
                                                 <span className="line-clamp-2">
                                                     {row.textPreview}
                                                 </span>
@@ -252,12 +252,12 @@ export function PostCsvImportDialog({
                                                     </span>
                                                 ) : null}
                                             </td>
-                                            <td className="py-1.5 pr-2">
+                                            <td className="py-1.5 pe-2">
                                                 {row.resolvedChannels
                                                     .map(channel => channel.name)
                                                     .join(', ')}
                                             </td>
-                                            <td className="whitespace-nowrap py-1.5 pr-2">
+                                            <td className="whitespace-nowrap py-1.5 pe-2">
                                                 {row.scheduledAt === null
                                                     ? m.csv_import_draft()
                                                     : formatDateTime(

@@ -121,7 +121,7 @@ export function ConfiguredPublicationEditor({
                 ...(invalid ? { 'aria-invalid': 'true' } : {}),
                 'aria-disabled': String(Boolean(disabled)),
                 'aria-multiline': 'true',
-                class: `${compact ? 'min-h-32' : 'min-h-64'} whitespace-pre-wrap p-4 outline-none rounded-md [&_p]:min-h-6 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-6 [&_ol]:pl-6 [&_h2]:text-xl [&_h3]:text-lg [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_pre]:bg-surface-inset [&_pre]:p-3 [&_a]:text-primary [&_a]:underline [&_mark]:bg-primary/20 [&_mark]:text-inherit`,
+                class: `${compact ? 'min-h-32' : 'min-h-64'} whitespace-pre-wrap p-4 outline-none rounded-md [&_p]:min-h-6 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_h2]:text-xl [&_h3]:text-lg [&_blockquote]:ps-4 [&_blockquote]:text-muted-foreground [&_pre]:bg-surface-inset [&_pre]:p-3 [&_a]:text-primary [&_a]:underline [&_mark]:bg-primary/20 [&_mark]:text-inherit`,
             },
             transformPastedText: text => text,
         },
@@ -423,7 +423,7 @@ export function ConfiguredPublicationEditor({
                     {profile !== 'plain' ? (
                         <Button
                             type="button"
-                            className="ml-auto"
+                            className="ms-auto"
                             variant="ghost"
                             aria-pressed={source}
                             disabled={disabled || (source && blocked)}
@@ -445,7 +445,7 @@ export function ConfiguredPublicationEditor({
                     {value === '' ? (
                         <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute left-4 top-4 text-muted-foreground">
+                            className="pointer-events-none absolute start-4 top-4 text-muted-foreground">
                             {m.publication_new_source_placeholder()}
                         </span>
                     ) : null}

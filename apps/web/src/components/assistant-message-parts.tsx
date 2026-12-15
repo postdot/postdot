@@ -144,7 +144,7 @@ export function AssistantMediaChip({
                         data-uploading={uploading ? 'true' : undefined}
                         tabIndex={variant === 'history' ? 0 : undefined}
                         className={
-                            'mx-0.5 inline-flex max-w-60 items-center gap-1.5 rounded-[6px] border bg-surface-inset/70 py-0.5 pr-1.5 pl-0.5 align-middle text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
+                            'mx-0.5 inline-flex max-w-60 items-center gap-1.5 rounded-[6px] border bg-surface-inset/70 py-0.5 pe-1.5 ps-0.5 align-middle text-xs font-medium text-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring ' +
                             (selected ? 'border-primary ring-2 ring-ring' : 'border-border/80') +
                             (uploading ? ' opacity-70' : '')
                         }>
@@ -180,7 +180,7 @@ export function AssistantMediaChip({
                                     event.stopPropagation()
                                     onRemove()
                                 }}
-                                className="ml-0.5 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted-foreground hover:bg-surface-hover hover:text-foreground">
+                                className="ms-0.5 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted-foreground hover:bg-surface-hover hover:text-foreground">
                                 <CloseIcon className="size-3" />
                             </span>
                         ) : null}

@@ -409,7 +409,7 @@ export function AssistantConnectionDialog({
                                                                 {model.id}
                                                             </span>
                                                             {model.name !== model.id ? (
-                                                                <span className="ml-1.5 text-muted-foreground">
+                                                                <span className="ms-1.5 text-muted-foreground">
                                                                     {model.name}
                                                                 </span>
                                                             ) : null}

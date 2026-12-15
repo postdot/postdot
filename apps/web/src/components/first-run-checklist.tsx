@@ -439,7 +439,7 @@ function ChecklistList({
                 <h2 className="shrink-0 text-sm font-medium whitespace-nowrap">
                     {m.checklist_title()}
                 </h2>
-                <span className="ml-auto flex items-center gap-2">
+                <span className="ms-auto flex items-center gap-2">
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
                             done: doneCount,
@@ -498,7 +498,7 @@ function ChecklistList({
                                 {labels[id]}
                             </span>
                             {action !== null ? (
-                                <span className="ml-auto shrink-0">{action}</span>
+                                <span className="ms-auto shrink-0">{action}</span>
                             ) : null}
                         </li>
                     )

@@ -302,7 +302,7 @@ export function ChannelCreationDialog({
                     className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden"
                     size={step === 'rules' ? 'wide' : 'form'}>
                     <DialogHeader className="shrink-0">
-                        <DialogTitle className="pr-6">
+                        <DialogTitle className="pe-6">
                             {step === 'rules'
                                 ? m.builder_configure_channel()
                                 : m.channel_create_title()}
@@ -314,7 +314,7 @@ export function ChannelCreationDialog({
 
                     <div
                         data-channel-dialog-body
-                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pr-1">
+                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pe-1">
                         {step === 'identity' ? (
                             <>
                                 <Field className="gap-1.5">

@@ -380,7 +380,7 @@ function PublisherCallbackFeedback({
                 ) : null}
             </AlertDescription>
             {onDismiss ? (
-                <div className="absolute top-2 right-2">
+                <div className="absolute top-2 end-2">
                     <IconButton
                         label={m.common_close()}
                         onClick={() => void onDismiss()}

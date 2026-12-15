@@ -717,7 +717,7 @@ export function UserApiKeysPage() {
                                             <ComboboxValue
                                                 placeholder={m.api_keys_projects_placeholder()}>
                                                 {(items: Project[]) => (
-                                                    <span className="min-w-0 flex-1 truncate text-left">
+                                                    <span className="min-w-0 flex-1 truncate text-start">
                                                         {items.length === 0
                                                             ? m.api_keys_projects_placeholder()
                                                             : items.length === 1

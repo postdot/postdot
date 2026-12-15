@@ -112,10 +112,10 @@ export function DeliveryAnalyticsDashboard({
         visibleCounterKeys.length === 1
             ? 'grid-cols-1 page-sm:w-fit page-sm:min-w-64'
             : visibleCounterKeys.length === 2
-              ? 'grid-cols-2 [&>div:nth-child(2)]:border-l'
+              ? 'grid-cols-2 [&>div:nth-child(2)]:border-s'
               : visibleCounterKeys.length === 3
-                ? 'grid-cols-1 page-sm:grid-cols-3 [&>div:nth-child(n+2)]:border-t page-sm:[&>div:nth-child(n+2)]:border-t-0 page-sm:[&>div:nth-child(n+2)]:border-l'
-                : 'grid-cols-2 page-lg:grid-cols-4 [&>div:nth-child(n+2)]:page-lg:border-l [&>div:nth-child(2n)]:border-l [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:page-lg:border-t-0'
+                ? 'grid-cols-1 page-sm:grid-cols-3 [&>div:nth-child(n+2)]:border-t page-sm:[&>div:nth-child(n+2)]:border-t-0 page-sm:[&>div:nth-child(n+2)]:border-s'
+                : 'grid-cols-2 page-lg:grid-cols-4 [&>div:nth-child(n+2)]:page-lg:border-s [&>div:nth-child(2n)]:border-s [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:page-lg:border-t-0'
     const destinationFilter: FilterGroup[] = [
         {
             anyValue: 'all',
@@ -375,7 +375,7 @@ export function DeliveryAnalyticsDashboard({
                                         {m.delivery_by_destination()}
                                     </h3>
                                     <table
-                                        className="w-full table-fixed text-left text-sm"
+                                        className="w-full table-fixed text-start text-sm"
                                         data-delivery-destinations>
                                         <thead className="[&_th]:break-words">
                                             <tr className="text-xs text-muted-foreground">
@@ -384,17 +384,17 @@ export function DeliveryAnalyticsDashboard({
                                                 </th>
                                                 <th
                                                     scope="col"
-                                                    className="pb-2 pl-2 text-right font-normal">
+                                                    className="pb-2 ps-2 text-end font-normal">
                                                     {m.delivery_published()}
                                                 </th>
                                                 <th
                                                     scope="col"
-                                                    className="pb-2 pl-2 text-right font-normal">
+                                                    className="pb-2 ps-2 text-end font-normal">
                                                     {m.delivery_failed()}
                                                 </th>
                                                 <th
                                                     scope="col"
-                                                    className="pb-2 pl-2 text-right font-normal">
+                                                    className="pb-2 ps-2 text-end font-normal">
                                                     {m.delivery_ambiguous()}
                                                 </th>
                                             </tr>
@@ -410,13 +410,13 @@ export function DeliveryAnalyticsDashboard({
                                                         {row.name ??
                                                             m.delivery_retired_destination()}
                                                     </th>
-                                                    <td className="py-3 pl-2 text-right tabular-nums">
+                                                    <td className="py-3 ps-2 text-end tabular-nums">
                                                         {formatNumber(row.published, locale)}
                                                     </td>
-                                                    <td className="py-3 pl-2 text-right tabular-nums">
+                                                    <td className="py-3 ps-2 text-end tabular-nums">
                                                         {formatNumber(row.failed, locale)}
                                                     </td>
-                                                    <td className="py-3 pl-2 text-right tabular-nums">
+                                                    <td className="py-3 ps-2 text-end tabular-nums">
                                                         {formatNumber(row.ambiguous, locale)}
                                                     </td>
                                                 </tr>

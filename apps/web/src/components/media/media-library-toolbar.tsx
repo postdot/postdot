@@ -130,7 +130,7 @@ export function MediaLibraryToolbar({
                         </label>
                         <MagnifierIcon
                             aria-hidden="true"
-                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground"
                         />
                         <Input
                             id={`media-search-${projectId}`}
@@ -139,17 +139,17 @@ export function MediaLibraryToolbar({
                             value={searchQuery}
                             onChange={event => onSearchQueryChange(event.target.value)}
                             placeholder={m.media_search_placeholder()}
-                            className="h-8 pl-9 text-sm"
+                            className="h-8 ps-9 text-sm"
                         />
                     </div>
                 ) : null}
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
                     {showResultCount && searchPending ? (
-                        <p aria-live="polite" className="mr-2 text-xs text-muted-foreground">
+                        <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
                             {m.media_searching()}
                         </p>
                     ) : showResultCount && assetCount > 0 && totalAssets > assetCount ? (
-                        <p aria-live="polite" className="mr-2 text-xs text-muted-foreground">
+                        <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
                             {m.media_visible_count({ shown: assetCount, total: totalAssets })}
                         </p>
                     ) : null}

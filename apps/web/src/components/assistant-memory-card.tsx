@@ -302,7 +302,7 @@ export function MemoryApprovalCard({
                     </>
                 )}
                 {snapshot.optIn === undefined || preferences === undefined ? null : (
-                    <div className="ml-auto">{preferences}</div>
+                    <div className="ms-auto">{preferences}</div>
                 )}
             </div>
         </section>

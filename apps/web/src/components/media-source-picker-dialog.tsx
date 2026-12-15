@@ -78,7 +78,7 @@ export function MediaSourcePickerDialog({
                             variant="ghost"
                             disabled={disabled}
                             data-media-source="device"
-                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-left"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={onDevice}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                                 <FolderOpenIcon aria-hidden="true" />
@@ -99,7 +99,7 @@ export function MediaSourcePickerDialog({
                             variant="ghost"
                             disabled={disabled}
                             data-media-source="webcam"
-                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-left"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={onWebcam}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                                 <CameraIcon aria-hidden="true" />
@@ -121,7 +121,7 @@ export function MediaSourcePickerDialog({
                             disabled={disabled || urlImportPending}
                             data-media-source="url"
                             aria-pressed={selectedSource === 'url'}
-                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-left"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
                             onClick={() => setSelectedSource('url')}>
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                                 <LinkIcon aria-hidden="true" />

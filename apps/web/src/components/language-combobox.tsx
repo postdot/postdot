@@ -75,8 +75,8 @@ export function LanguageCombobox({
                             <span
                                 className={
                                     current === null
-                                        ? 'min-w-0 flex-1 truncate text-left text-muted-foreground'
-                                        : 'min-w-0 flex-1 truncate text-left'
+                                        ? 'min-w-0 flex-1 truncate text-start text-muted-foreground'
+                                        : 'min-w-0 flex-1 truncate text-start'
                                 }>
                                 {current?.label ?? m.language_picker_placeholder()}
                             </span>
@@ -90,11 +90,11 @@ export function LanguageCombobox({
                             <div className="relative p-2 pb-1">
                                 <MagnifierIcon
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="pointer-events-none absolute top-1/2 start-4 size-4 -translate-y-1/2 text-muted-foreground"
                                 />
                                 <ComboboxInput
                                     aria-label={m.language_picker_search()}
-                                    className="pl-8"
+                                    className="ps-8"
                                     placeholder={m.language_picker_search()}
                                 />
                             </div>

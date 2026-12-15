@@ -129,7 +129,7 @@ function DiscordSpoiler({ children }: { readonly children: ReactNode }) {
             aria-label={revealed ? undefined : m.publication_spoiler_reveal()}
             aria-expanded={revealed}
             onClick={() => setRevealed(value => !value)}
-            className={`inline rounded-sm px-1 text-left align-baseline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${revealed ? 'bg-black/10 dark:bg-white/10' : 'bg-zinc-700 dark:bg-zinc-800'}`}>
+            className={`inline rounded-sm px-1 text-start align-baseline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${revealed ? 'bg-black/10 dark:bg-white/10' : 'bg-zinc-700 dark:bg-zinc-800'}`}>
             <span aria-hidden={!revealed} className={revealed ? undefined : 'invisible'}>
                 {children}
             </span>
@@ -142,7 +142,7 @@ export function PublicationDiscordBody({ body }: { readonly body: string }) {
     return (
         <div
             data-publication-preview-content="true"
-            className="min-w-0 break-words text-sm leading-6 [&_p]:my-0 [&_p]:whitespace-pre-wrap [&_p+p]:mt-3 [&_h1]:my-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:my-1 [&_blockquote]:border-l-2 [&_blockquote]:border-current [&_blockquote]:pl-3 [&_pre]:my-2 [&_pre]:max-w-full [&_pre]:overflow-auto [&_pre]:rounded-md [&_pre]:bg-black/5 [&_pre]:p-3 dark:[&_pre]:bg-black/20 [&_code]:font-mono [&_code]:text-xs">
+            className="min-w-0 break-words text-sm leading-6 [&_p]:my-0 [&_p]:whitespace-pre-wrap [&_p+p]:mt-3 [&_h1]:my-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-bold [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_blockquote]:my-1 [&_blockquote]:border-s-2 [&_blockquote]:border-current [&_blockquote]:ps-3 [&_pre]:my-2 [&_pre]:max-w-full [&_pre]:overflow-auto [&_pre]:rounded-md [&_pre]:bg-black/5 [&_pre]:p-3 dark:[&_pre]:bg-black/20 [&_code]:font-mono [&_code]:text-xs">
             <Markdown
                 key={body}
                 remarkPlugins={[spoilerPlugin, discordMessageFormatting]}

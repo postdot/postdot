@@ -23,7 +23,7 @@ export function ChoiceButton({
             aria-checked={selected}
             variant="ghost"
             disabled={disabled}
-            className={`h-auto min-h-10 min-w-0 justify-start overflow-hidden px-3 py-2 text-left ${
+            className={`h-auto min-h-10 min-w-0 justify-start overflow-hidden px-3 py-2 text-start ${
                 selected
                     ? 'bg-surface-inset text-foreground shadow-field hover:bg-surface-inset'
                     : 'bg-surface-control/70 hover:bg-surface-control'
@@ -32,7 +32,7 @@ export function ChoiceButton({
             {mark}
             <span className="min-w-0 truncate">{label}</span>
             {selected ? (
-                <CheckIcon aria-hidden="true" className="ml-auto shrink-0 text-primary" />
+                <CheckIcon aria-hidden="true" className="ms-auto shrink-0 text-primary" />
             ) : null}
         </Button>
     )
