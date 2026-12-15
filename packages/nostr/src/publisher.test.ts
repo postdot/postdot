@@ -5,6 +5,8 @@ import { hexToBytes } from '@noble/hashes/utils.js'
 import { bech32 } from '@scure/base'
 import type { ServerWebSocket } from 'bun'
 
+import type { PrivateDestinationRule } from '@postdot/custom-http'
+
 import type { NostrEvent } from './contract'
 import { createNostrTextNoteEvent } from './event'
 import { createNostrPublisher } from './publisher'
@@ -36,6 +38,19 @@ interface TestRelay {
 }
 
 const running: TestRelay[] = []
+
+/** Every relay this suite started, for the rules that name them; cleared per test. */
+const startedRelayUrls: string[] = []
+
+/** The operator rule that admits one loopback test relay and no other destination. */
+function loopbackRelayRule(relayUrl: string): PrivateDestinationRule {
+    return {
+        kind: 'cidr',
+        cidr: '127.0.0.0/8',
+        port: Number(new URL(relayUrl).port),
+        schemes: ['http'],
+    }
+}
 
 function encodeFrame(value: unknown): string {
     return JSON.stringify(value)
@@ -156,6 +171,7 @@ function startRelay(
         },
     }
     running.push(relay)
+    startedRelayUrls.push(relay.url)
     return relay
 }
 
@@ -169,11 +185,14 @@ function startUnresponsiveRelay(): { readonly url: string; readonly stop: () => 
         hostname: '127.0.0.1',
         fetch: () => new Response('This relay is not reachable', { status: 503 }),
     })
-    return { url: `ws://127.0.0.1:${server.port}`, stop: () => void server.stop(true) }
+    const url = `ws://127.0.0.1:${server.port}`
+    startedRelayUrls.push(url)
+    return { url, stop: () => void server.stop(true) }
 }
 
 afterEach(() => {
     while (running.length > 0) running.pop()?.stop()
+    startedRelayUrls.length = 0
 })
 
 function createTestPublisher() {
@@ -181,8 +200,8 @@ function createTestPublisher() {
         timeoutMs: 2_000,
         profileLookupTimeoutMs: 400,
         // The test relays listen on loopback, so the suite plays the part of an
-        // installation that opted into private destinations.
-        allowPrivateDestinations: true,
+        // installation whose operator rules name exactly those relays.
+        privateDestinations: startedRelayUrls.map(loopbackRelayRule),
     })
 }
 
@@ -303,7 +322,7 @@ describe('Nostr publication', () => {
         const relay = startRelay('silent')
         const publisher = createNostrPublisher({
             timeoutMs: 150,
-            allowPrivateDestinations: true,
+            privateDestinations: [loopbackRelayRule(relay.url)],
         })
 
         const outcome = await publisher.publishNote({
@@ -336,7 +355,7 @@ describe('Nostr publication', () => {
         })
         const publisher = createNostrPublisher({
             timeoutMs: 500,
-            allowPrivateDestinations: true,
+            privateDestinations: [loopbackRelayRule(`ws://127.0.0.1:${server.port}`)],
         })
 
         try {
@@ -498,7 +517,7 @@ describe('Nostr connection verification', () => {
             const result = await createNostrPublisher({
                 timeoutMs: 200,
                 profileLookupTimeoutMs: 100,
-                allowPrivateDestinations: true,
+                privateDestinations: [loopbackRelayRule(unreachable.url)],
             }).verifyAccount({ privateKey: PRIVATE_KEY_HEX, relays: [unreachable.url] })
 
             expect(result.kind).toBe('failure')
@@ -605,7 +624,7 @@ describe('Nostr cancellation', () => {
         const relay = startRelay('silent')
         const publisher = createNostrPublisher({
             timeoutMs: 1_500,
-            allowPrivateDestinations: true,
+            privateDestinations: [loopbackRelayRule(relay.url)],
         })
         const controller = new AbortController()
         const startedAt = Date.now()
@@ -654,7 +673,11 @@ describe('Nostr relay destination rule', () => {
             ],
         })
 
-        expect(verdict).toEqual({ kind: 'allowed' })
+        expect(verdict).toMatchObject({
+            kind: 'allowed',
+            endpoint: { hostname: 'relay.example', port: 443, scheme: 'wss' },
+            selectedAddress: { address: '203.0.114.10', family: 4 },
+        })
     })
 
     it('refuses a name that resolves to loopback, link-local or unique-local', async () => {
@@ -669,7 +692,7 @@ describe('Nostr relay destination rule', () => {
         }
     })
 
-    it('refuses a loopback relay unless the installation allows private destinations', async () => {
+    it('refuses a loopback relay unless an operator rule matches it', async () => {
         // A development relay and a request to whatever else listens on the
         // installation's loopback are the same socket, so the default is closed.
         expect(await checkNostrRelayDestination('ws://127.0.0.1:7777')).toEqual({
@@ -680,26 +703,109 @@ describe('Nostr relay destination rule', () => {
             kind: 'denied',
             addresses: ['::1'],
         })
+        const rule: PrivateDestinationRule = {
+            kind: 'cidr',
+            cidr: '127.0.0.0/8',
+            port: 7777,
+            schemes: ['http'],
+        }
         expect(
             await checkNostrRelayDestination('ws://127.0.0.1:7777', {
-                allowPrivateDestinations: true,
+                privateDestinations: [rule],
             })
-        ).toEqual({ kind: 'allowed' })
+        ).toMatchObject({
+            kind: 'allowed',
+            selectedAddress: { address: '127.0.0.1', family: 4 },
+        })
+        // The same loopback host at another port, or under the encrypted
+        // scheme counterpart, is a different destination than the rule allows.
+        expect(
+            await checkNostrRelayDestination('ws://127.0.0.1:7778', {
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['127.0.0.1'] })
+        expect(
+            await checkNostrRelayDestination('wss://127.0.0.1:7777', {
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['127.0.0.1'] })
     })
 
-    it('refuses a private address unless the installation allows private destinations', async () => {
+    it('refuses a private address unless an operator rule matches it', async () => {
         expect(await checkNostrRelayDestination('wss://10.0.0.5')).toEqual({
             kind: 'denied',
             addresses: ['10.0.0.5'],
         })
+        const rule: PrivateDestinationRule = {
+            kind: 'cidr',
+            cidr: '10.0.0.0/8',
+            port: 443,
+            schemes: ['https'],
+        }
         expect(
             await checkNostrRelayDestination('wss://10.0.0.5', {
-                allowPrivateDestinations: true,
+                privateDestinations: [rule],
             })
-        ).toEqual({ kind: 'allowed' })
+        ).toMatchObject({ kind: 'allowed' })
+        expect(
+            await checkNostrRelayDestination('wss://10.0.0.5:8443', {
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['10.0.0.5'] })
     })
 
-    it('never publishes to a loopback relay without the private-destination opt-in', async () => {
+    it('names the exact host, port and scheme a hostname rule allows', async () => {
+        const resolvePrivate = async () => [{ address: '10.0.0.5', family: 4 as const }]
+        const rule: PrivateDestinationRule = {
+            kind: 'hostname',
+            hostname: 'relay.example',
+            port: 8443,
+            schemes: ['https'],
+        }
+        expect(
+            await checkNostrRelayDestination('wss://relay.example:8443', {
+                resolveHostname: resolvePrivate,
+                privateDestinations: [rule],
+            })
+        ).toMatchObject({ kind: 'allowed' })
+        // Allowing one private destination must not admit any other: a
+        // different name, or the same name at the default port, stays closed.
+        expect(
+            await checkNostrRelayDestination('wss://other.example:8443', {
+                resolveHostname: resolvePrivate,
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['10.0.0.5'] })
+        expect(
+            await checkNostrRelayDestination('wss://relay.example', {
+                resolveHostname: resolvePrivate,
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['10.0.0.5'] })
+    })
+
+    it('never allows a metadata address, even with a matching rule', async () => {
+        const verdict = await checkNostrRelayDestination('wss://relay.example', {
+            resolveHostname: async () => [{ address: '169.254.169.254', family: 4 as const }],
+            privateDestinations: [
+                { kind: 'cidr', cidr: '169.254.0.0/16', port: 443, schemes: ['https'] },
+            ],
+        })
+
+        expect(verdict).toEqual({ kind: 'denied', addresses: ['169.254.169.254'] })
+    })
+
+    it('refuses a plaintext relay to a public address', async () => {
+        // `ws:` to a public host is the plaintext counterpart of public HTTP:
+        // only the encrypted scheme may reach a public relay.
+        const verdict = await checkNostrRelayDestination('ws://relay.example', {
+            resolveHostname: async () => [{ address: '203.0.114.10', family: 4 as const }],
+        })
+
+        expect(verdict).toEqual({ kind: 'denied', addresses: [] })
+    })
+
+    it('never publishes to a loopback relay without a matching operator rule', async () => {
         const relay = startRelay('accept')
         const outcome = await createNostrPublisher({ timeoutMs: 500 }).publishNote({
             privateKey: PRIVATE_KEY_HEX,
@@ -712,7 +818,7 @@ describe('Nostr relay destination rule', () => {
         expect(relay.received).toHaveLength(0)
     })
 
-    it('fails open when the name does not resolve, so the socket reports it', async () => {
+    it('reports a name that does not resolve as unresolved, for the caller to refuse', async () => {
         const verdict = await checkNostrRelayDestination('wss://relay.example', {
             resolveHostname: async () => {
                 throw new Error('NXDOMAIN')

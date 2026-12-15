@@ -1,4 +1,4 @@
-import type { ResolveHostname } from '@postdot/custom-http'
+import type { PrivateDestinationRule, ResolveHostname } from '@postdot/custom-http'
 
 import type { NostrEvent } from './contract'
 import { checkNostrRelayDestination } from './relay-destination'
@@ -26,8 +26,8 @@ export interface NostrRelaySocketOptions {
     readonly signal?: AbortSignal
     /** Resolves the host so the destination rule judges the address, not the name. */
     readonly resolveHostname?: ResolveHostname
-    /** The installation's private-destination policy, which is closed by default. */
-    readonly allowPrivateDestinations?: boolean
+    /** The operator's private-destination rules, closed by default. */
+    readonly privateDestinations?: readonly PrivateDestinationRule[]
 }
 
 export interface NostrRelayProfileResult {

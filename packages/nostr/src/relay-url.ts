@@ -57,10 +57,11 @@ function ipv4FromMappedHostname(hostname: string): string | null {
  * This function only decides what shape a stored relay address may have: a
  * loopback host is a valid relay origin, which is how a development relay is
  * written down. Whether a socket may actually reach it is the destination
- * rule's decision, and `checkNostrRelayDestination` refuses loopback and every
- * private address unless the installation opted into private destinations.
- * Private networks, link-local addresses and mDNS names are never a legitimate
- * public relay.
+ * rule's decision: `checkNostrRelayDestination` applies the operator's
+ * private-destination rules to the resolved address, so loopback and every
+ * other private address stay closed unless a rule matches that host, port
+ * and scheme. Private networks, link-local addresses and mDNS names are never
+ * a legitimate public relay.
  */
 function isPrivateHostname(hostname: string): boolean {
     if (hostname.length === 0) return true
@@ -138,12 +139,40 @@ export function readNostrRelayHost(relay: string): string {
 }
 
 /**
- * Loopback is the one non-public host this package opens: `ws://127.0.0.1`
- * is how a development and test relay runs. Every other socket must land on a
- * public address.
+ * Whether a relay address names a loopback host: `ws://127.0.0.1` is how a
+ * development and test relay runs. Naming loopback is not permission to
+ * reach it — the destination rule still decides, per operator rule.
  */
 export function isNostrLoopbackRelay(relay: string): boolean {
     return isLoopbackHostname(readNostrRelayHost(relay))
+}
+
+/** The parts of a relay address the destination policy judges. */
+export interface NostrRelayEndpoint {
+    readonly hostname: string
+    readonly port: number
+    readonly scheme: 'ws' | 'wss'
+}
+
+/**
+ * Read a relay address as host, port and scheme: the same three things the
+ * private-destination rules match on for an HTTP endpoint, with the scheme's
+ * default port filled in. Throws when the value is not a `ws:` or `wss:`
+ * address with a usable host and port.
+ */
+export function readNostrRelayEndpoint(relay: string): NostrRelayEndpoint {
+    const url = new URL(relay)
+    if (url.protocol !== 'ws:' && url.protocol !== 'wss:') {
+        throw new TypeError('Nostr relay URL must use ws or wss')
+    }
+    const hostname = unwrapHostname(url)
+    if (hostname.length === 0) throw new TypeError('Nostr relay URL hostname is blank')
+    const scheme = url.protocol === 'wss:' ? 'wss' : 'ws'
+    const port = url.port.length === 0 ? (scheme === 'wss' ? 443 : 80) : Number(url.port)
+    if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
+        throw new TypeError('Nostr relay URL port is invalid')
+    }
+    return { hostname, port, scheme }
 }
 
 /**

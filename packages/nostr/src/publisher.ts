@@ -101,7 +101,7 @@ export function createNostrPublisher(options: NostrPublisherOptions = {}): Nostr
      * configuration error, exactly like a private address typed into the relay
      * list: the socket would reach an address the public relay rule forbids.
      * Loopback is judged the same way, so a development relay is reachable only
-     * from an installation that opted into private destinations.
+     * from an installation whose private-destination rules name it.
      */
     const refusedDestination = async (relays: readonly string[]): Promise<string | null> => {
         const verdicts = await Promise.all(
@@ -111,7 +111,7 @@ export function createNostrPublisher(options: NostrPublisherOptions = {}): Nostr
                         relay,
                         await checkNostrRelayDestination(relay, {
                             resolveHostname: options.resolveHostname,
-                            allowPrivateDestinations: options.allowPrivateDestinations,
+                            privateDestinations: options.privateDestinations,
                         }),
                     ] as const
             )
@@ -165,9 +165,9 @@ export function createNostrPublisher(options: NostrPublisherOptions = {}): Nostr
                         ...(options.resolveHostname === undefined
                             ? {}
                             : { resolveHostname: options.resolveHostname }),
-                        ...(options.allowPrivateDestinations === undefined
+                        ...(options.privateDestinations === undefined
                             ? {}
-                            : { allowPrivateDestinations: options.allowPrivateDestinations }),
+                            : { privateDestinations: options.privateDestinations }),
                         ...(signal === undefined ? {} : { signal }),
                     })
                 )
@@ -239,9 +239,9 @@ export function createNostrPublisher(options: NostrPublisherOptions = {}): Nostr
                         ...(options.resolveHostname === undefined
                             ? {}
                             : { resolveHostname: options.resolveHostname }),
-                        ...(options.allowPrivateDestinations === undefined
+                        ...(options.privateDestinations === undefined
                             ? {}
-                            : { allowPrivateDestinations: options.allowPrivateDestinations }),
+                            : { privateDestinations: options.privateDestinations }),
                     })
                 )
             )

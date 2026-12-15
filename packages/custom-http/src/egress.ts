@@ -34,6 +34,84 @@ export interface AuthorizedCustomHttpEndpoint extends NormalizedCustomHttpEndpoi
     readonly selectedAddress: ResolvedNetworkAddress
 }
 
+/** The parts of a destination the private-destination policy judges. */
+export interface PrivateDestinationEndpoint {
+    readonly hostname: string
+    readonly port: number
+    readonly scheme: 'http' | 'https'
+}
+
+export type PrivateDestinationDecision =
+    | { readonly allowed: true }
+    | {
+          readonly allowed: false
+          readonly reason: 'metadata' | 'outside_policy' | 'public_plaintext'
+          /**
+           * The restricted addresses behind the refusal, so a caller can
+           * name what the destination resolved to. Empty when every
+           * address is public and only the plaintext scheme is wrong.
+           */
+          readonly deniedAddresses: readonly string[]
+      }
+
+/**
+ * The one private-destination rule every outbound connection in Postdot
+ * applies, judged on the resolved addresses rather than the name. The HTTP
+ * endpoint authorizer and transports that do not go through the HTTP
+ * fetcher (such as a Nostr relay socket) share this decision instead of
+ * restating the ranges or the rule matching: a metadata address is always
+ * refused, every restricted address must match a rule on hostname or CIDR
+ * plus port and scheme, a host that also resolves publicly needs a
+ * hostname rule for its public addresses, and a purely public destination
+ * must use the encrypted scheme.
+ */
+export function evaluatePrivateDestinationPolicy(input: {
+    readonly endpoint: PrivateDestinationEndpoint
+    readonly addresses: readonly ResolvedNetworkAddress[]
+    readonly privateDestinations: readonly PrivateDestinationRule[]
+}): PrivateDestinationDecision {
+    const { endpoint, addresses, privateDestinations } = input
+    const classifications = addresses.map(address => classifyAddress(address.address))
+    const metadata = addresses.filter((_, index) => classifications[index] === 'metadata')
+    if (metadata.length > 0) {
+        return {
+            allowed: false,
+            reason: 'metadata',
+            deniedAddresses: metadata.map(address => address.address),
+        }
+    }
+
+    const restricted = addresses.filter((_, index) => classifications[index] !== 'public')
+    if (restricted.length === 0) {
+        return endpoint.scheme === 'http'
+            ? { allowed: false, reason: 'public_plaintext', deniedAddresses: [] }
+            : { allowed: true }
+    }
+
+    const hasPublicAddress = classifications.some(classification => classification === 'public')
+    const hostnameRuleMatches = privateDestinations.some(
+        rule =>
+            rule.kind === 'hostname' &&
+            normalizeRuleHostname(rule.hostname) === endpoint.hostname &&
+            rule.port === endpoint.port &&
+            rule.schemes.includes(endpoint.scheme)
+    )
+    const restrictedAddressesAllowed = addresses.every((address, index) => {
+        const classification = classifications[index]
+        if (classification === 'public') return hostnameRuleMatches
+        return matchesPrivateRule(privateDestinations, endpoint, address)
+    })
+
+    if (!restrictedAddressesAllowed || (hasPublicAddress && !hostnameRuleMatches)) {
+        return {
+            allowed: false,
+            reason: 'outside_policy',
+            deniedAddresses: restricted.map(address => address.address),
+        }
+    }
+    return { allowed: true }
+}
+
 export function normalizeCustomHttpEndpoint(value: string): NormalizedCustomHttpEndpoint {
     if (typeof value !== 'string' || value.trim() !== value || value.length === 0) {
         throw new TypeError('Custom HTTP endpoint must be a non-blank URL')
@@ -100,41 +178,23 @@ export function createCustomHttpEndpointAuthorizer(options: CustomHttpEgressOpti
                 )
             }
 
-            const classifications = addresses.map(address => classifyAddress(address.address))
-            if (classifications.some(classification => classification === 'metadata')) {
-                throw new CustomHttpPolicyError(
-                    'Custom HTTP delivery cannot target infrastructure metadata endpoints'
-                )
-            }
-
-            const hasRestrictedAddress = classifications.some(
-                classification => classification !== 'public'
-            )
-            const hasPublicAddress = classifications.some(
-                classification => classification === 'public'
-            )
-            const hostnameRuleMatches = privateDestinations.some(
-                rule =>
-                    rule.kind === 'hostname' &&
-                    normalizeRuleHostname(rule.hostname) === endpoint.hostname &&
-                    rule.port === endpoint.port &&
-                    rule.schemes.includes(endpoint.scheme)
-            )
-
-            if (hasRestrictedAddress) {
-                const restrictedAddressesAllowed = addresses.every((address, index) => {
-                    const classification = classifications[index]
-                    if (classification === 'public') return hostnameRuleMatches
-                    return matchesPrivateRule(privateDestinations, endpoint, address)
-                })
-
-                if (!restrictedAddressesAllowed || (hasPublicAddress && !hostnameRuleMatches)) {
+            const decision = evaluatePrivateDestinationPolicy({
+                endpoint,
+                addresses,
+                privateDestinations,
+            })
+            if (!decision.allowed) {
+                if (decision.reason === 'metadata') {
                     throw new CustomHttpPolicyError(
-                        `Custom HTTP endpoint ${endpoint.hostname}:${endpoint.port} is outside the operator private-destination policy`
+                        'Custom HTTP delivery cannot target infrastructure metadata endpoints'
                     )
                 }
-            } else if (endpoint.scheme === 'http') {
-                throw new CustomHttpPolicyError('Public custom HTTP delivery must use HTTPS')
+                if (decision.reason === 'public_plaintext') {
+                    throw new CustomHttpPolicyError('Public custom HTTP delivery must use HTTPS')
+                }
+                throw new CustomHttpPolicyError(
+                    `Custom HTTP endpoint ${endpoint.hostname}:${endpoint.port} is outside the operator private-destination policy`
+                )
             }
 
             return {
@@ -200,7 +260,7 @@ function parsePrivateDestinationRule(value: unknown, index: number): PrivateDest
 
 function matchesPrivateRule(
     rules: readonly PrivateDestinationRule[],
-    endpoint: NormalizedCustomHttpEndpoint,
+    endpoint: PrivateDestinationEndpoint,
     address: ResolvedNetworkAddress
 ): boolean {
     return rules.some(rule => {

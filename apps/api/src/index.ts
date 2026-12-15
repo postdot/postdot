@@ -845,12 +845,13 @@ async function startServerWithRuntimeLock(
         // the 64 KiB default.
         maxResponseBytes: LEMMY_MAX_RESPONSE_BYTES,
     })
-    // A relay is a socket rather than an HTTP request, so the same operator
-    // policy arrives as one flag: an installation that configured private
-    // destinations may run a relay on its own network, and every other
-    // installation opens no loopback or private socket at all.
+    // A relay is a socket rather than an HTTP request, but it reaches the
+    // same networks, so it is governed by the same operator rules: a relay
+    // on a private address opens only when a rule matches its host, port
+    // and scheme (ws against http rules, wss against https rules), and
+    // every other installation opens no loopback or private socket at all.
     const nostrPublisherOptions: NostrPublisherOptions = {
-        allowPrivateDestinations: config.network.privateDestinations.length > 0,
+        privateDestinations: config.network.privateDestinations,
     }
     const threadsFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
