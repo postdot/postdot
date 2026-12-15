@@ -17,7 +17,9 @@ export interface PlatformSetupSubject {
  * Whether a platform is configured on this installation, read once for the
  * whole list (audit H1, F2). Both channel scopes ask the same question of the
  * same answer, so one channel never reads "Setup needed" in one scope and
- * "Not connected" in the other.
+ * "Not connected" in the other: the answer belongs to the installation, and
+ * any project the caller can read returns it, so the workspace list asks
+ * through the project that manages its channels.
  */
 export function useProviderSetup({
     enabled = true,
@@ -26,6 +28,7 @@ export function useProviderSetup({
 }: {
     readonly enabled?: boolean
     readonly isInstanceAdmin: boolean
+    /** Any project the caller can read; readiness is not the project's. */
     readonly projectId: string | undefined
 }) {
     const connectedList = enabled && projectId !== undefined

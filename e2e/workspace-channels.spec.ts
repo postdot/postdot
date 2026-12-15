@@ -101,6 +101,66 @@ for (const [locale, messages] of [
                 exact: true,
             })
         ).toHaveAttribute('href', /settings\/provider-applications/)
+        // Audit H1: the workspace list offers the lifecycle the project list
+        // offers, through the same menu, instead of a shorter one.
+        const workspaceMenu = async () => {
+            await row
+                .getByRole('button', {
+                    name: messages.channel_manage.replace('{channel}', channel.name),
+                })
+                .click()
+            const items = await page.getByRole('menuitem').allTextContents()
+            await page.keyboard.press('Escape')
+            await expect(page.getByRole('menu')).toHaveCount(0)
+            return items
+        }
+        expect(await workspaceMenu()).toEqual([
+            messages.channel_edit_profile,
+            messages.channel_rename,
+            messages.cadence_action,
+            messages.nav_projects,
+            messages.channel_managing_project_action,
+            messages.channel_archive,
+        ])
+        // The workspace scope without a project context still answers readiness:
+        // readiness belongs to the installation, not to the routed project.
+        await page.goto(`/dashboard/channels?workspaceId=${workspaceId}&projectId=none`)
+        await expect(
+            page.getByRole('heading', { name: messages.channels_title, exact: true })
+        ).toBeVisible()
+        await expect(row).toContainText(messages.publisher_setup_required)
+        await expect(
+            row.getByRole('link', {
+                name: messages.channel_setup_platform.replace('{platform}', 'Bluesky'),
+                exact: true,
+            })
+        ).toBeVisible()
+        expect(await workspaceMenu()).toEqual([
+            messages.channel_edit_profile,
+            messages.channel_rename,
+            messages.cadence_action,
+            messages.nav_projects,
+            messages.channel_managing_project_action,
+            messages.channel_archive,
+        ])
+        await page.goto(`/dashboard/projects/${source.id}/channels?scope=workspace`)
+        await expect(row).toBeVisible()
+        // The item is wired, not only listed: it opens the channel's content rules.
+        await row
+            .getByRole('button', {
+                name: messages.channel_manage.replace('{channel}', channel.name),
+            })
+            .click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_edit_profile, exact: true })
+            .click()
+        const contentRules = page.getByRole('dialog', {
+            name: messages.profile_editor_title.replace('{channel}', channel.name),
+            exact: true,
+        })
+        await expect(contentRules).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(contentRules).toHaveCount(0)
         await row
             .getByRole('button', {
                 name: messages.channel_manage.replace('{channel}', channel.name),
