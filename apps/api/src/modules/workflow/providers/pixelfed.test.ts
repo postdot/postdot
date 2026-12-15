@@ -59,6 +59,7 @@ function createTarget(overrides: Partial<PublisherExecutionTarget> = {}): Publis
         projectId: 'project-pixelfed',
         publicationId: 'publication-pixelfed',
         scheduledAt: now,
+        executionStartedAt: now,
         executionRevisionId: 'execution-revision-1',
         profileVersionId: 'profile-version-1',
         mediaReferenceCount: media.length,

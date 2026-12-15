@@ -111,6 +111,7 @@ import type { MediaStore } from '@postdot/media'
 import { mediumChannelProfileValidationAdapter, type MediumFetcher } from '@postdot/medium'
 import { micropubChannelProfileValidationAdapter, type MicropubFetcher } from '@postdot/micropub'
 import { misskeyChannelProfileValidationAdapter, type MisskeyFetcher } from '@postdot/misskey'
+import { nostrChannelProfileValidationAdapter, type NostrPublisherOptions } from '@postdot/nostr'
 import { pinterestChannelProfileValidationAdapter, type PinterestFetcher } from '@postdot/pinterest'
 import { pixelfedChannelProfileValidationAdapter, type PixelfedFetcher } from '@postdot/pixelfed'
 import { redditChannelProfileValidationAdapter, type RedditFetcher } from '@postdot/reddit'
@@ -337,6 +338,7 @@ export interface PostdotAppOptions {
     readonly discourseFetcher?: DiscourseFetcher
     readonly pixelfedFetcher?: PixelfedFetcher
     readonly lemmyFetcher?: LemmyFetcher
+    readonly nostrPublisherOptions?: NostrPublisherOptions
     readonly threadsFetcher?: ThreadsFetcher
     readonly pinterestFetcher?: PinterestFetcher
 
@@ -558,6 +560,7 @@ function createDomainApp({
     discourseFetcher,
     pixelfedFetcher,
     lemmyFetcher,
+    nostrPublisherOptions,
     threadsFetcher,
     pinterestFetcher,
 
@@ -682,6 +685,7 @@ function createDomainApp({
                     matrixChannelProfileValidationAdapter,
                     discourseChannelProfileValidationAdapter,
                     lemmyChannelProfileValidationAdapter,
+                    nostrChannelProfileValidationAdapter,
                     threadsChannelProfileValidationAdapter,
                     pinterestChannelProfileValidationAdapter,
 
@@ -925,6 +929,7 @@ function createDomainApp({
                 discourseFetcher,
                 pixelfedFetcher,
                 lemmyFetcher,
+                nostrPublisherOptions,
                 threadsFetcher,
                 pinterestFetcher,
 
@@ -1153,6 +1158,7 @@ export function createApp({
     discourseFetcher,
     pixelfedFetcher,
     lemmyFetcher,
+    nostrPublisherOptions,
     threadsFetcher,
     pinterestFetcher,
 
@@ -1490,6 +1496,7 @@ export function createApp({
         discourseFetcher,
         pixelfedFetcher,
         lemmyFetcher,
+        nostrPublisherOptions,
         threadsFetcher,
         pinterestFetcher,
 

@@ -110,6 +110,13 @@ export interface PublisherExecutionTarget {
     readonly projectId: string
     readonly publicationId: string
     readonly scheduledAt: number | null
+    /**
+     * When this execution's pinned revision was created: the first attempt's
+     * time, stable across a retry of the same job. A provider that has to
+     * reproduce the same remote identity after a retry derives its timestamp
+     * from here instead of reading the clock again.
+     */
+    readonly executionStartedAt: number
     readonly executionRevisionId: string
     readonly profileVersionId: string
     readonly mediaReferenceCount: number
@@ -219,6 +226,7 @@ interface ExecutionJobRow {
     readonly channelName: string
     readonly scheduledAt: number | null
     readonly attempt: number
+    readonly executionStartedAt: number
     readonly executionRevisionId: string
     readonly profileVersionId: string
     readonly mediaReferenceCount: number
@@ -430,6 +438,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                channels.name as channelName,
                publications.scheduled_at as scheduledAt,
                jobs.attempts as attempt,
+               execution.created_at as executionStartedAt,
                execution.id as executionRevisionId,
                execution.profile_version_id as profileVersionId,
                execution.media_reference_count as mediaReferenceCount,
@@ -1027,6 +1036,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                     projectId: job.projectId,
                     publicationId: job.publicationId,
                     scheduledAt: job.scheduledAt,
+                    executionStartedAt: job.executionStartedAt,
                     executionRevisionId: job.executionRevisionId,
                     profileVersionId: job.profileVersionId,
                     mediaReferenceCount: job.mediaReferenceCount,

@@ -1,0 +1,186 @@
+import { NOSTR_MAX_RELAY_COUNT, NOSTR_MAX_RELAY_URL_LENGTH } from './contract'
+
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1'])
+const IPV4_MAPPED_PREFIX = '::ffff:'
+
+function unwrapHostname(url: URL): string {
+    // A trailing dot names the same host to DNS, so it must not slip past the
+    // suffix and range rules below.
+    return url.hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/u, '')
+        .toLowerCase()
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+    return LOOPBACK_HOSTNAMES.has(hostname) || hostname.endsWith('.localhost')
+}
+
+function isPrivateIpv4(hostname: string): boolean {
+    const parts = hostname.split('.')
+    if (parts.length !== 4) return false
+    const octets = parts.map(part => Number(part))
+    if (octets.some(octet => !Number.isInteger(octet) || octet < 0 || octet > 255)) return false
+    const [first, second] = octets as [number, number, number, number]
+    return (
+        first === 10 ||
+        first === 127 ||
+        first === 0 ||
+        (first === 172 && second >= 16 && second <= 31) ||
+        (first === 192 && second === 168) ||
+        (first === 169 && second === 254) ||
+        (first === 100 && second >= 64 && second <= 127)
+    )
+}
+
+/**
+ * The IPv4 address an IPv4-mapped IPv6 literal carries, or null when the host
+ * is not one. The URL parser rewrites `[::ffff:10.0.0.5]` to the compressed
+ * hex form `[::ffff:a00:5]`, so the dotted tail is not what arrives here.
+ */
+function ipv4FromMappedHostname(hostname: string): string | null {
+    if (!hostname.startsWith(IPV4_MAPPED_PREFIX)) return null
+    const tail = hostname.slice(IPV4_MAPPED_PREFIX.length)
+    if (tail.includes('.')) return tail
+    const groups = tail.split(':')
+    if (groups.length !== 2) return null
+    const high = Number.parseInt(groups[0] ?? '', 16)
+    const low = Number.parseInt(groups[1] ?? '', 16)
+    if (!Number.isInteger(high) || !Number.isInteger(low)) return null
+    if (high < 0 || high > 0xff_ff || low < 0 || low > 0xff_ff) return null
+    return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.')
+}
+
+/**
+ * Relays are reached over a socket, not through the outbound fetcher that
+ * governs provider HTTP traffic, so this package owns the destination rule.
+ * A public relay or a loopback development relay is allowed, exactly as the
+ * self-hosted providers accept an HTTP origin on loopback. Private networks,
+ * link-local addresses and mDNS names are never a legitimate public relay.
+ */
+function isPrivateHostname(hostname: string): boolean {
+    if (hostname.length === 0) return true
+    if (isLoopbackHostname(hostname)) return true
+    if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return true
+    if (isPrivateIpv4(hostname)) return true
+    const mapped = ipv4FromMappedHostname(hostname)
+    if (mapped !== null) return isPrivateHostname(mapped)
+    // Only an IPv6 literal carries a colon; a name without one is a DNS name,
+    // which resolves through DNS and is not judged by its first two letters.
+    if (!hostname.includes(':')) return false
+    return (
+        hostname === '::' ||
+        hostname.startsWith('fc') ||
+        hostname.startsWith('fd') ||
+        hostname.startsWith('fe80:')
+    )
+}
+
+/**
+ * Normalize one relay address to its origin. `wss://` is the public protocol;
+ * `ws://` is accepted only for a loopback relay, which is how a local test relay
+ * runs. Embedded credentials, query strings, fragments and sub-paths are
+ * rejected so a stored relay is always a plain socket origin.
+ */
+export function normalizeNostrRelayUrl(value: string): string {
+    const exact = value.trim()
+    if (exact.length === 0 || exact !== value || exact.length > NOSTR_MAX_RELAY_URL_LENGTH) {
+        throw new TypeError('Nostr relay URL is invalid')
+    }
+    let url: URL
+    try {
+        url = new URL(exact)
+    } catch {
+        throw new TypeError('Nostr relay URL is invalid')
+    }
+    const hostname = unwrapHostname(url)
+    if (hostname.length === 0) throw new TypeError('Nostr relay URL is invalid')
+
+    const loopback = isLoopbackHostname(hostname)
+    if (url.protocol !== 'wss:' && !(url.protocol === 'ws:' && loopback)) {
+        throw new TypeError('Nostr relay URL must be a wss: address')
+    }
+    if (isPrivateHostname(hostname) && !loopback) {
+        throw new TypeError('Nostr relay URL must be a public wss: address')
+    }
+    if (
+        url.username.length > 0 ||
+        url.password.length > 0 ||
+        url.search.length > 0 ||
+        url.hash.length > 0 ||
+        (url.pathname !== '/' && url.pathname !== '')
+    ) {
+        throw new TypeError('Nostr relay URL must be an origin without credentials')
+    }
+    return url.origin
+}
+
+export function isNostrRelayUrl(value: string): boolean {
+    try {
+        normalizeNostrRelayUrl(value)
+        return true
+    } catch {
+        return false
+    }
+}
+
+/**
+ * The host a normalized relay URL names, without the brackets around an IPv6
+ * literal and without a trailing dot. Resolution and the WebSocket both need
+ * the same spelling of the host, so they read it here.
+ */
+export function readNostrRelayHost(relay: string): string {
+    return unwrapHostname(new URL(relay))
+}
+
+/**
+ * Loopback is the one non-public host this package opens: `ws://127.0.0.1`
+ * is how a development and test relay runs. Every other socket must land on a
+ * public address.
+ */
+export function isNostrLoopbackRelay(relay: string): boolean {
+    return isLoopbackHostname(readNostrRelayHost(relay))
+}
+
+/**
+ * Normalize the relay set a person configured. Repeats collapse, order is
+ * preserved, and the count stays within the one relay to ten relays the
+ * contract publishes to.
+ */
+export function normalizeNostrRelayList(values: readonly string[]): readonly string[] {
+    if (!Array.isArray(values)) throw new TypeError('Nostr relays are invalid')
+    const relays: string[] = []
+    for (const value of values) {
+        if (typeof value !== 'string') throw new TypeError('Nostr relays are invalid')
+        const relay = normalizeNostrRelayUrl(value)
+        if (!relays.includes(relay)) relays.push(relay)
+    }
+    if (relays.length === 0 || relays.length > NOSTR_MAX_RELAY_COUNT) {
+        throw new TypeError('Nostr relays are invalid')
+    }
+    return relays
+}
+
+/** Relays split one per line, the shape the connection dialog accepts. */
+export function parseNostrRelayText(value: string): string[] {
+    return value
+        .split(/\r?\n|,/u)
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+}
+
+/**
+ * A connection stores its relay set in the one configuration column a
+ * publisher connection has. URLs never contain a space, so the set survives
+ * storage and reload without a second table.
+ */
+export function formatNostrRelayList(relays: readonly string[]): string {
+    return relays.join(' ')
+}
+
+export function parseNostrRelayList(endpointUrl: string): string[] {
+    return endpointUrl
+        .split(/\s+/u)
+        .map(relay => relay.trim())
+        .filter(relay => relay.length > 0)
+}

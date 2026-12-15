@@ -293,6 +293,7 @@ export type WebApiRequests = {
     connectPixelfedPublisher: RequestBody<ChannelRoute['publisher']['pixelfed']['connect']['post']>
     connectThreadsPublisher: RequestBody<ChannelRoute['publisher']['threads']['connect']['post']>
     connectLemmyPublisher: RequestBody<ChannelRoute['publisher']['lemmy']['connect']['post']>
+    connectNostrPublisher: RequestBody<ChannelRoute['publisher']['nostr']['connect']['post']>
     connectCustomHttpPublisher: RequestBody<
         ChannelRoute['publisher']['custom-http']['connect']['post']
     >
