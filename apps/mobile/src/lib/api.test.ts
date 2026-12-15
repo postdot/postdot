@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import type { PostdotClient } from '@postdot/client'
+import { createPostdotClient, type PostdotClient } from '@postdot/client'
 
 import {
     assertUploadAllowed,
@@ -10,6 +10,7 @@ import {
     checkServer,
     classifyConnectionError,
     createMobileClient,
+    createTimedFetcher,
     extractSessionCookie,
     fetchWithTimeout,
     getPublicationEditor,
@@ -33,8 +34,45 @@ import {
     unwrap,
     validateApiKey,
     uploadPickedMedia,
+    type NativeUploadFileSystem,
     type UploadPolicy,
 } from './api'
+import { base64ToBytes, bytesToBase64 } from './media-metadata'
+
+function mediaClient(
+    reserved: unknown[],
+    policy: UploadPolicy = { allowedContentTypes: ['image/*', 'video/*'], maxFileSize: 1024 }
+): PostdotClient {
+    const uploads = Object.assign(
+        (_args: unknown) => ({
+            finalize: {
+                post: async () => ({
+                    data: { media: { asset: { id: 'asset-1' } } },
+                    error: null,
+                    status: 200,
+                }),
+            },
+        }),
+        {
+            post: async (body: unknown) => {
+                reserved.push(body)
+                return { data: { upload: { intentId: 'intent-1' } }, error: null, status: 200 }
+            },
+        }
+    )
+    return {
+        api: {
+            projects: () => ({
+                media: {
+                    'upload-policy': {
+                        get: async () => ({ data: policy, error: null, status: 200 }),
+                    },
+                    uploads,
+                },
+            }),
+        },
+    } as unknown as PostdotClient
+}
 
 function headersWith(cookies: readonly string[], getValue: string | null = null): Headers {
     return {
@@ -607,41 +645,6 @@ describe('publication sheet helpers', () => {
 })
 
 describe('uploadPickedMedia', () => {
-    function mediaClient(
-        reserved: unknown[],
-        policy: UploadPolicy = { allowedContentTypes: ['image/*', 'video/*'], maxFileSize: 1024 }
-    ): PostdotClient {
-        const uploads = Object.assign(
-            (_args: unknown) => ({
-                finalize: {
-                    post: async () => ({
-                        data: { media: { asset: { id: 'asset-1' } } },
-                        error: null,
-                        status: 200,
-                    }),
-                },
-            }),
-            {
-                post: async (body: unknown) => {
-                    reserved.push(body)
-                    return { data: { upload: { intentId: 'intent-1' } }, error: null, status: 200 }
-                },
-            }
-        )
-        return {
-            api: {
-                projects: () => ({
-                    media: {
-                        'upload-policy': {
-                            get: async () => ({ data: policy, error: null, status: 200 }),
-                        },
-                        uploads,
-                    },
-                }),
-            },
-        } as unknown as PostdotClient
-    }
-
     const webFetcher = async (_input: string | URL | Request, init?: RequestInit) => {
         if (init?.method === 'PUT') return new Response(null, { status: 204 })
         return new Response(new Blob(['abc'], { type: 'video/mp4' }), { status: 200 })
@@ -688,5 +691,231 @@ describe('uploadPickedMedia', () => {
         ).catch((caught: unknown) => caught)
         expect(failure).toMatchObject({ code: 'file_too_large' })
         expect(reserved).toEqual([])
+    })
+})
+
+const JPEG_WITH_GPS = (() => {
+    const exif = [...'Exif\u0000\u0000GPSLatitude=51.5N,0.12W'].map(character =>
+        character.charCodeAt(0)
+    )
+    const length = exif.length + 2
+    return new Uint8Array([
+        0xff,
+        0xd8,
+        0xff,
+        0xe1,
+        (length >> 8) & 0xff,
+        length & 0xff,
+        ...exif,
+        0xff,
+        0xda,
+        0x00,
+        0x04,
+        0x01,
+        0x00,
+        0x11,
+        0x22,
+        0xff,
+        0xd9,
+    ])
+})()
+
+function readable(bytes: Uint8Array): string {
+    return new TextDecoder().decode(bytes)
+}
+
+describe('upload privacy metadata', () => {
+    it('strips the place the photo was taken before the bytes are sent', async () => {
+        const reserved: unknown[] = []
+        const seen = { body: null as Uint8Array | null }
+        const fetcher = async (_input: string | URL | Request, init?: RequestInit) => {
+            if (init?.method === 'PUT') {
+                seen.body = new Uint8Array(await (init.body as Blob).arrayBuffer())
+                return new Response(null, { status: 204 })
+            }
+            return new Response(JPEG_WITH_GPS, { status: 200 })
+        }
+        const assetId = await uploadPickedMedia(
+            'https://postdot.example.com',
+            mediaClient(reserved),
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/photo.jpg',
+                fileName: 'photo.jpg',
+                mimeType: 'image/jpeg',
+                mediaType: 'image',
+                size: JPEG_WITH_GPS.byteLength,
+            },
+            fetcher
+        )
+        expect(assetId).toBe('asset-1')
+        const sent = seen.body as Uint8Array | null
+        expect(sent).not.toBeNull()
+        expect(readable(sent as Uint8Array)).not.toContain('GPSLatitude')
+        // The pixels the person chose are untouched: only the metadata segment went.
+        expect([...(sent as Uint8Array).subarray(-4)]).toEqual([0x11, 0x22, 0xff, 0xd9])
+        expect(reserved).toEqual([
+            {
+                originalFilename: 'photo.jpg',
+                contentType: 'image/jpeg',
+                expectedSize: (sent as Uint8Array).byteLength,
+            },
+        ])
+    })
+
+    it('uploads a stripped copy on the device and removes it afterwards', async () => {
+        const reserved: unknown[] = []
+        const original = 'file:///photos/IMG_0001.jpg'
+        const files = new Map<string, Uint8Array>([[original, JPEG_WITH_GPS]])
+        const deleted: string[] = []
+        const seen = { uri: '', body: null as Uint8Array | null }
+        const fileSystem: NativeUploadFileSystem = {
+            cacheDirectory: 'file:///cache/',
+            getInfoAsync: async uri => ({
+                exists: files.has(uri),
+                size: files.get(uri)?.byteLength,
+            }),
+            readAsStringAsync: async uri => {
+                const bytes = files.get(uri)
+                if (bytes === undefined) throw new Error(`no file at ${uri}`)
+                return bytesToBase64(bytes)
+            },
+            writeAsStringAsync: async (uri, data) => {
+                files.set(uri, base64ToBytes(data))
+            },
+            deleteAsync: async uri => {
+                deleted.push(uri)
+                files.delete(uri)
+            },
+            uploadAsync: async (_url, uri) => {
+                seen.uri = uri
+                seen.body = files.get(uri) ?? null
+                return { status: 200, body: '{}' }
+            },
+            FileSystemUploadType: { BINARY_CONTENT: 1 },
+        }
+        const assetId = await uploadPickedMedia(
+            'https://postdot.example.com',
+            mediaClient(reserved),
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: original,
+                fileName: 'IMG_0001.jpg',
+                mimeType: 'image/jpeg',
+                mediaType: 'image',
+            },
+            fetch,
+            fileSystem
+        )
+        expect(assetId).toBe('asset-1')
+        expect(seen.uri.startsWith('file:///cache/postdot-upload-')).toBe(true)
+        const sent = seen.body as Uint8Array | null
+        expect(sent).not.toBeNull()
+        expect(readable(sent as Uint8Array)).not.toContain('GPSLatitude')
+        expect(reserved).toEqual([
+            {
+                originalFilename: 'IMG_0001.jpg',
+                contentType: 'image/jpeg',
+                expectedSize: (sent as Uint8Array).byteLength,
+            },
+        ])
+        // The stripped copy does not stay behind in the cache directory.
+        expect(deleted).toEqual([seen.uri])
+        expect(files.has(seen.uri)).toBe(false)
+        // The picked file itself is untouched, so a retry can read it again.
+        expect(files.get(original)).toEqual(JPEG_WITH_GPS)
+    })
+
+    it('refuses an image whose metadata cannot be removed', async () => {
+        const reserved: unknown[] = []
+        const truncated = JPEG_WITH_GPS.subarray(0, 20)
+        const fetcher = async () => new Response(truncated, { status: 200 })
+        const failure = await uploadPickedMedia(
+            'https://postdot.example.com',
+            mediaClient(reserved),
+            { kind: 'apiKey', token: 'key-1' },
+            'project-1',
+            {
+                uri: 'https://picker.example/broken.jpg',
+                fileName: 'broken.jpg',
+                mimeType: 'image/jpeg',
+                mediaType: 'image',
+            },
+            fetcher
+        ).catch((caught: unknown) => caught)
+        expect(failure).toBeInstanceOf(MobileApiError)
+        expect((failure as MobileApiError).code).toBe('metadata_unstrippable')
+        // Nothing was reserved, so no unstripped bytes can reach the server.
+        expect(reserved).toEqual([])
+    })
+})
+
+describe('a hung server cannot keep a screen spinning', () => {
+    const hangingFetcher = (_input: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+            const fail = () => {
+                const error = new Error('aborted')
+                error.name = 'AbortError'
+                reject(error)
+            }
+            if (init?.signal?.aborted) {
+                fail()
+                return
+            }
+            init?.signal?.addEventListener?.('abort', fail)
+        })
+
+    it('reaches the caller of a typed read as a timeout it can show', async () => {
+        const client = createPostdotClient('https://example.com', {
+            fetcher: createTimedFetcher(hangingFetcher, 5),
+        })
+        const failure = await listPublicationsPage(client, 'project-1').catch(
+            (caught: unknown) => caught
+        )
+        expect(failure).toBeInstanceOf(MobileApiError)
+        expect(isTimeoutError(failure)).toBe(true)
+        expect((failure as MobileApiError).code).toBe('timeout')
+    })
+
+    it('keeps the deadline over a body that never arrives', async () => {
+        const stallingBody = (_input: string | URL | Request, init?: RequestInit) =>
+            Promise.resolve({
+                ok: true,
+                status: 200,
+                json: () =>
+                    new Promise((_resolve, reject) => {
+                        const fail = () => {
+                            const error = new Error('aborted')
+                            error.name = 'AbortError'
+                            reject(error)
+                        }
+                        if (init?.signal?.aborted) {
+                            fail()
+                            return
+                        }
+                        init?.signal?.addEventListener?.('abort', fail)
+                    }),
+            } as unknown as Response)
+        const response = await fetchWithTimeout(stallingBody, 'https://example.com', undefined, 5)
+        const failure = await response.json().catch((caught: unknown) => caught)
+        expect(isTimeoutError(failure)).toBe(true)
+    })
+
+    it('leaves a body that fails for its own reason alone', async () => {
+        const brokenBody = () =>
+            Promise.resolve({
+                ok: true,
+                status: 200,
+                json: () => Promise.reject(new SyntaxError('unexpected end of json')),
+            } as unknown as Response)
+        const response = await fetchWithTimeout(
+            brokenBody,
+            'https://example.com',
+            undefined,
+            60_000
+        )
+        await expect(response.json()).rejects.toThrow('unexpected end of json')
     })
 })

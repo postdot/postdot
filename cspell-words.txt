@@ -234,3 +234,10 @@ copia
 copie
 Kolkata
 Calcutta
+fourcc
+JFIF
+IPTC
+Strippable
+teardowns
+unstrippable
+xmpmeta

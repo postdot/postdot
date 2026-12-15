@@ -6,6 +6,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from 'react'
@@ -24,6 +25,7 @@ import { resolveProjectTimeZone } from './date-time'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import { queryCache } from './query-cache'
 import { normalizeServerUrl } from './server-url'
+import { SessionExpiryGate } from './session-expiry'
 import {
     createShowcaseFetcher,
     SHOWCASE_ENABLED,
@@ -107,6 +109,13 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system')
     const [sessionExpired, setSessionExpired] = useState(false)
     const [expiredServerUrl, setExpiredServerUrl] = useState<string | null>(null)
+    // The session ends once, even though a stale secret fails every screen
+    // that reads at the same moment.
+    const expiry = useRef(new SessionExpiryGate())
+    const connectionRef = useRef<Connection | null>(null)
+    useEffect(() => {
+        connectionRef.current = connection
+    }, [connection])
 
     useEffect(() => {
         if (SHOWCASE_ENABLED) {
@@ -206,19 +215,27 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         [connection]
     )
 
+    /**
+     * A 401 ends the session locally and returns the person to Connect. The
+     * gate makes several screens failing at once produce one teardown, and it
+     * keeps its identity stable so a screen whose error is unchanged does not
+     * ask again.
+     */
     const expireSession = useCallback(async () => {
-        const serverUrl = connection?.serverUrl ?? null
-        queryCache.clear()
-        setConnection(null)
-        setProjectIdState(null)
-        setProjects([])
-        setSessionExpired(true)
-        setExpiredServerUrl(serverUrl)
-        await Promise.all([
-            tokenStorage.removeItem(keys.connection),
-            tokenStorage.removeItem(keys.projectId),
-        ])
-    }, [connection])
+        await expiry.current.end(async () => {
+            const serverUrl = connectionRef.current?.serverUrl ?? null
+            queryCache.clear()
+            setConnection(null)
+            setProjectIdState(null)
+            setProjects([])
+            setSessionExpired(true)
+            setExpiredServerUrl(serverUrl)
+            await Promise.all([
+                tokenStorage.removeItem(keys.connection),
+                tokenStorage.removeItem(keys.projectId),
+            ])
+        })
+    }, [])
 
     useEffect(() => {
         if (client === null) {
@@ -258,6 +275,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
     const connect = useCallback(async (next: Connection, nextProjectId: string) => {
         queryCache.clear()
+        // A new sign-in is a new session: the next 401 ends it in turn.
+        expiry.current.reset()
         setConnection(next)
         setProjectIdState(nextProjectId)
         setSessionExpired(false)
@@ -279,6 +298,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const disconnect = useCallback(async () => {
         const current = connection
         queryCache.clear()
+        expiry.current.reset()
         setConnection(null)
         setProjectIdState(null)
         setProjects([])
