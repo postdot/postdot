@@ -49,7 +49,7 @@ export function GroupedSection({
                                 style={{
                                     height: StyleSheet.hairlineWidth,
                                     backgroundColor: theme.border,
-                                    marginLeft: 16,
+                                    marginStart: 16,
                                 }}
                             />
                         ) : null}

@@ -16,6 +16,7 @@ import { ErrorBanner } from '../components/ui'
 import {
     checkServer,
     createMobileClient,
+    isTimeoutError,
     listProjects,
     MobileApiError,
     signInWithEmail,
@@ -98,8 +99,10 @@ export function ConnectScreen() {
             if (loaded.length === 1) {
                 await connect({ serverUrl, credentials: creds, userLabel: label }, loaded[0]!.id)
             }
-        } catch {
-            setAuthError(t('sign_in_failed'))
+        } catch (error) {
+            // A slow server is not a rejected password: saying "sign in failed"
+            // sends the person to retype a password that was never the problem.
+            setAuthError(t(isTimeoutError(error) ? 'request_timeout' : 'sign_in_failed'))
         } finally {
             setSigningIn(false)
         }
@@ -244,8 +247,8 @@ export function ConnectScreen() {
                                 alignItems: 'center',
                                 gap: 8,
                                 minHeight: 52,
-                                paddingLeft: 16,
-                                paddingRight: 8,
+                                paddingStart: 16,
+                                paddingEnd: 8,
                                 borderRadius: 999,
                                 borderCurve: 'continuous',
                                 backgroundColor: theme.recessed,

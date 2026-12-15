@@ -51,7 +51,7 @@ export function BottomSheet({
     readonly canDismiss?: () => boolean
     readonly children: ReactNode
 }) {
-    const { t, theme } = useApp()
+    const { t, theme, rtl } = useApp()
     const insets = useSafeAreaInsets()
     const reducedMotion = useReducedMotion()
     const translateY = useSharedValue(HIDDEN_OFFSET)
@@ -157,8 +157,11 @@ export function BottomSheet({
             onRequestClose={dismiss}>
             {/* Android Modal mounts in a separate native window outside
                 the root GestureHandlerRootView, so the drag gesture
-                below needs its own root to receive touches. */}
-            <GestureHandlerRootView style={{ flex: 1 }}>
+                below needs its own root to receive touches. That window
+                also starts as left to right, so the writing direction
+                travels with it or an Arabic, Persian or Urdu sheet lays
+                out against the rest of the app. */}
+            <GestureHandlerRootView style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr' }}>
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                     style={{ flex: 1, justifyContent: 'flex-end' }}>

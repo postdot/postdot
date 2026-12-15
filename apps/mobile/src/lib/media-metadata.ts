@@ -89,6 +89,12 @@ const JPEG_COM = 0xfe
 
 const EXIF_PREFIX = 'Exif\u0000\u0000'
 const XMP_PREFIX = 'http://ns.adobe.com/xap/1.0/\u0000'
+/**
+ * Extended XMP travels as its own APP1, carrying the bulk of a payload too
+ * large for one segment. It holds the same description the standard block
+ * does, so leaving it behind keeps everything the strip is meant to remove.
+ */
+const XMP_EXTENSION_PREFIX = 'http://ns.adobe.com/xmp/extension/\u0000'
 const IPTC_PREFIX = 'Photoshop 3.0\u0000'
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
@@ -168,6 +174,11 @@ function stripJpeg(bytes: Uint8Array): StrippedImageBytes {
             offset = end
             continue
         }
+        if (marker === JPEG_APP1 && startsWithText(bytes, payloadStart, XMP_EXTENSION_PREFIX)) {
+            changed = true
+            offset = end
+            continue
+        }
         if (marker === JPEG_APP13 && startsWithText(bytes, payloadStart, IPTC_PREFIX)) {
             changed = true
             offset = end
@@ -198,7 +209,10 @@ function readExifOrientation(bytes: Uint8Array, payloadStart: number, end: numbe
     const read32 = littleEndian ? readUint32LE : readUint32BE
     if (read16(bytes, tiff + 2) !== 42) return null
     const directory = tiff + read32(bytes, tiff + 4)
-    if (directory + 2 > end) return null
+    // A directory pointer that lands before the TIFF header reads the Exif
+    // prefix or the APP1 length as an entry count, so it is checked on both
+    // sides and not only against the segment end.
+    if (directory < tiff || directory + 2 > end) return null
     const count = read16(bytes, directory)
     for (let index = 0; index < count; index += 1) {
         const entry = directory + 2 + index * 12
@@ -322,6 +336,7 @@ function hasMetadataSignature(bytes: Uint8Array, format: StrippableImageFormat):
             return (
                 containsText(bytes, EXIF_PREFIX) ||
                 containsText(bytes, XMP_PREFIX) ||
+                containsText(bytes, XMP_EXTENSION_PREFIX) ||
                 containsText(bytes, IPTC_PREFIX)
             )
         case 'png':
@@ -382,22 +397,28 @@ function readUint16LE(bytes: Uint8Array, offset: number): number {
     return (bytes[offset] ?? 0) | ((bytes[offset + 1] ?? 0) << 8)
 }
 
+/**
+ * The unsigned shift belongs outside the whole expression. `|` and `<<` work on
+ * signed 32-bit integers, so a length with the top bit set would come back
+ * negative: `end` would then land before `offset`, the walker would read the
+ * same chunk forever, and one crafted chunk length would hang the app.
+ */
 function readUint32BE(bytes: Uint8Array, offset: number): number {
-    return (
+    const value =
         ((bytes[offset] ?? 0) << 24) |
         ((bytes[offset + 1] ?? 0) << 16) |
         ((bytes[offset + 2] ?? 0) << 8) |
         (bytes[offset + 3] ?? 0)
-    )
+    return value >>> 0
 }
 
 function readUint32LE(bytes: Uint8Array, offset: number): number {
-    return (
+    const value =
         (bytes[offset] ?? 0) |
         ((bytes[offset + 1] ?? 0) << 8) |
         ((bytes[offset + 2] ?? 0) << 16) |
-        (((bytes[offset + 3] ?? 0) << 24) >>> 0)
-    )
+        ((bytes[offset + 3] ?? 0) << 24)
+    return value >>> 0
 }
 
 function writeUint32LE(bytes: Uint8Array, offset: number, value: number): void {

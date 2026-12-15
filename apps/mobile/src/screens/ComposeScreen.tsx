@@ -244,6 +244,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     function errorMessageFor(caught: unknown): string {
         if (caught instanceof MobileApiError) {
             if (caught.code === 'timeout') return t('request_timeout')
+            if (caught.code === 'metadata_unstrippable') return t('media_metadata_unstrippable')
             if (caught.code === 'file_too_large') return t('media_file_too_large')
             if (caught.code === 'file_type_not_allowed') return t('media_file_type_not_allowed')
             if (caught.status === 422 && caught.message.length > 0) return caught.message
@@ -549,7 +550,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
+                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
                                 {(channels ?? []).map(channel => {
                                     const isSelected = selected.has(channel.id)
                                     return (
@@ -565,8 +566,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                                 gap: 8,
                                                 minHeight: 44,
                                                 paddingVertical: 6,
-                                                paddingLeft: 8,
-                                                paddingRight: isSelected ? 10 : 14,
+                                                paddingStart: 8,
+                                                paddingEnd: isSelected ? 10 : 14,
                                                 borderRadius: 999,
                                                 borderCurve: 'continuous',
                                                 borderWidth: 1,
@@ -700,7 +701,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 <ScrollView
                                     horizontal
                                     showsHorizontalScrollIndicator={false}
-                                    contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+                                    contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
                                     {media.map((file, index) => {
                                         const isVideo = isVideoPickedMedia(file)
                                         return (
