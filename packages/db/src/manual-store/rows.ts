@@ -227,6 +227,10 @@ export interface PublicationCsvRow {
     readonly channelName: string
     readonly postTitle: string | null
     readonly sourceContentJson: string
+    readonly draftContentJson: string | null
+    readonly draftProfileJson: string | null
+    readonly targetContentJson: string | null
+    readonly targetProfileJson: string | null
     readonly tagNamesJson: string
 }
 

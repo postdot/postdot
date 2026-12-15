@@ -74,6 +74,17 @@ describe('spreadsheet formula neutralization', () => {
         expect(neutralizeCsvFormula('   @import')).toBe("'   @import")
     })
 
+    test('looks past a leading line feed, so the trigger keeps its apostrophe', () => {
+        expect(neutralizeCsvFormula('\n=1+1')).toBe("'\n=1+1")
+        expect(neutralizeCsvFormula('\n\n@import')).toBe("'\n\n@import")
+        expect(neutralizeCsvFormula(' \n +1+1')).toBe("' \n +1+1")
+    })
+
+    test('leaves a line feed outside a formula alone', () => {
+        expect(neutralizeCsvFormula('\nFriday collection')).toBe('\nFriday collection')
+        expect(neutralizeCsvFormula('\n')).toBe('\n')
+    })
+
     test('leaves ordinary text and an empty value alone', () => {
         expect(neutralizeCsvFormula('Friday collection')).toBe('Friday collection')
         expect(neutralizeCsvFormula('2 + 2')).toBe('2 + 2')
@@ -174,6 +185,11 @@ describe('publication export document', () => {
             "'=cmd",
             "'\t=1",
         ])
+    })
+
+    test('neutralizes a body whose trigger follows a line feed', () => {
+        const rows = parseCsvRecords(publicationCsvDocument([publication({ body: '\n=1+1' })]))
+        expect(rows[1]?.[6]).toBe("'\n=1+1")
     })
 
     test('round-trips through the import parser without losing a cell', () => {

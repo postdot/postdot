@@ -216,15 +216,63 @@ test('exports every publication with the documented columns and headers', async 
 
 test('neutralizes a cell a spreadsheet could read as a formula', async () => {
     await fixture(async f => {
-        await f.createPost({
+        const titled = await f.createPost({
             title: '=HYPERLINK("x","y")',
             text: '=1+1',
             channelId: f.channels[0]!.id,
         })
+        const newlineLed = await f.createPost({
+            text: '\n=1+1',
+            channelId: f.channels[0]!.id,
+        })
 
         const rows = await csvRows(await f.exportCsv())
-        expect(rows[1]?.[5]).toBe('\'=HYPERLINK("x","y")')
-        expect(rows[1]?.[6]).toBe("'=1+1")
+        const byId = new Map(rows.slice(1).map(row => [row[0], row]))
+        expect(byId.get(titled.publicationId)?.[5]).toBe('\'=HYPERLINK("x","y")')
+        expect(byId.get(titled.publicationId)?.[6]).toBe("'=1+1")
+        // A line feed before the trigger must not hide it from the neutralizer.
+        expect(byId.get(newlineLed.publicationId)?.[6]).toBe("'\n=1+1")
+    })
+})
+
+test('exports the channel version tailored for its channel over the shared source', async () => {
+    await fixture(async f => {
+        const sharedText = 'The collection arrives on Friday.'
+        const tailored = await f.createPost({
+            title: 'Launch week',
+            text: sharedText,
+            channelId: f.channels[0]!.id,
+        })
+        const shared = await f.createPost({
+            title: 'Launch week',
+            text: sharedText,
+            channelId: f.channels[1]!.id,
+        })
+        const editor = await f.call(`${f.root}/publications/${tailored.publicationId}/editor`)
+        expect(editor.status).toBe(200)
+        const revision = ((await editor.json()) as { editor: { draft: { revision: number } } })
+            .editor.draft.revision
+        // Writing the channel version leaves the shared post source untouched.
+        const saved = await f.call(
+            `${f.root}/publications/${tailored.publicationId}/draft`,
+            'PATCH',
+            {
+                expectedRevision: revision,
+                targetContent: {
+                    body: 'Friday, one collection, Main channel first.',
+                    headline: 'Launch week',
+                    media: [],
+                },
+            }
+        )
+        expect(saved.status).toBe(200)
+
+        const rows = await csvRows(await f.exportCsv())
+        const bodyById = new Map(rows.slice(1).map(row => [row[0], row[6]]))
+        expect(bodyById.get(tailored.publicationId)).toBe(
+            'Friday, one collection, Main channel first.'
+        )
+        expect(bodyById.get(shared.publicationId)).toBe(sharedText)
     })
 })
 

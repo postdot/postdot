@@ -1,6 +1,7 @@
 import {
     createPublicationTagFilter,
     DomainInvariantError,
+    readPrimaryTargetText,
     requireNonBlank,
     type Publication,
     type PublicationState,
@@ -17,7 +18,12 @@ import { readPublicationMovement } from '../publication-move-state'
 import { createPublicationRemoteEditStore } from '../publication-remote-edit-store'
 import { createPublicationThreadStore } from '../publication-thread-store'
 import { jsonEachTextFromSql, jsonGroupArrayTextSql, scalarMaxSql } from '../sql/dialect'
-import { parseJsonStringArray, parseSourceContent } from './content-codec'
+import {
+    parseJsonObject,
+    parseJsonStringArray,
+    parseProfile,
+    parseSourceContent,
+} from './content-codec'
 import {
     toPost,
     toProfileVersion,
@@ -120,9 +126,11 @@ export type PublicationListSort =
 /**
  * What one CSV export row needs, and nothing else.
  *
- * `body` is the post's full source text, not the queue excerpt: an export a
- * person reuses elsewhere must not stop mid-sentence. `tagNames` holds the
- * human names, ordered the way the queue orders tags.
+ * `body` is the full text the channel sends, not the queue excerpt: an export a
+ * person reuses elsewhere must not stop mid-sentence. A channel version a
+ * person tailored for this channel wins over the shared post source, so the
+ * file reports what the channel sends rather than what the post says. `tagNames`
+ * holds the human names, ordered the way the queue orders tags.
  */
 export interface PublicationCsvExportRow {
     readonly id: string
@@ -147,6 +155,35 @@ export interface PublicationCsvExportOptions {
     /** Exclusive UTC upper bound, in the same unit as `from`. */
     readonly to?: number | null
     readonly limit?: number
+}
+
+/**
+ * The body cell of one export row: the channel's own text when a person
+ * tailored it, otherwise the shared post source.
+ *
+ * The working draft carries the channel version being prepared, and follows the
+ * post source while nobody tailors it. The committed target revision is the
+ * version a publish sends, and it is the only one left for a row whose draft can
+ * no longer be edited. Blank tailored text counts as absent, so a channel that
+ * clears its own copy exports the post rather than an empty cell.
+ */
+function csvExportBody(row: PublicationCsvRow): string | null {
+    return (
+        channelVersionText(row.draftContentJson, row.draftProfileJson) ??
+        channelVersionText(row.targetContentJson, row.targetProfileJson) ??
+        parseSourceContent(row.sourceContentJson).body?.text ??
+        null
+    )
+}
+
+/** One stored channel version's main text, read through its own profile. */
+function channelVersionText(contentJson: string | null, profileJson: string | null): string | null {
+    if (contentJson === null || profileJson === null) return null
+    const text = readPrimaryTargetText(
+        parseProfile(profileJson),
+        parseJsonObject(contentJson, 'publication channel version')
+    )
+    return text === null || text.trim().length === 0 ? null : text
 }
 
 /**
@@ -854,6 +891,10 @@ export function createPublicationReadStore(
                channels.name as channelName,
                posts.title as postTitle,
                posts.source_content as sourceContentJson,
+               working_drafts.content_json as draftContentJson,
+               draft_profiles.profile_json as draftProfileJson,
+               target_revisions.content_json as targetContentJson,
+               target_profiles.profile_json as targetProfileJson,
                coalesce((
                    select ${jsonGroupArrayTextSql(sql.dialect, 'ordered_tags.name')}
                    from (
@@ -874,6 +915,19 @@ export function createPublicationReadStore(
         inner join project_channel_contexts as channels
             on channels.project_id = publications.project_id
            and channels.id = publications.channel_id
+        left join publication_working_drafts as working_drafts
+            on working_drafts.project_id = publications.project_id
+           and working_drafts.publication_id = publications.id
+        left join project_channel_profile_contexts as draft_profiles
+            on draft_profiles.project_id = working_drafts.project_id
+           and draft_profiles.id = working_drafts.profile_version_id
+        left join publication_target_revisions as target_revisions
+            on target_revisions.project_id = publications.project_id
+           and target_revisions.publication_id = publications.id
+           and target_revisions.id = publications.target_revision_id
+        left join project_channel_profile_contexts as target_profiles
+            on target_profiles.project_id = target_revisions.project_id
+           and target_profiles.id = target_revisions.profile_version_id
         where publications.project_id = ?1
           and posts.deleted_at is null
           and (cast(?2 as text) is null or publications.state = ?2)
@@ -1161,7 +1215,7 @@ export function createPublicationReadStore(
                 scheduledAt: row.scheduledAt,
                 publishedAt: row.publishedAt,
                 title: row.postTitle,
-                body: parseSourceContent(row.sourceContentJson).body?.text ?? null,
+                body: csvExportBody(row),
                 tagNames: parseJsonStringArray(row.tagNamesJson, 'publication tag names'),
                 platformUrl: row.externalUrl,
             }))

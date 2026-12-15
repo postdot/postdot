@@ -49,7 +49,7 @@
 
 - [x] **[CSV-101]** Bulk CSV export of project publications, an import template and a `export-csv` CLI command, with formula-injection neutralization `Priority: 🔵` `Complexity: M` Completed: 2026-12-15 (PR #424)
 
-- [x] **[NOSTR-1]** Nostr publishing channel: NIP-01 package, connect route, worker adapter, MCP and CLI parity, Studio surface, docs in 21 locales `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #421)
+- [x] **[NOSTR-1]** Nostr publishing channel: NIP-01 package, connect route, worker adapter, MCP and CLI parity, Studio surface, an English setup guide whose sidebar entry is named in all 21 locales `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #421)
 
 - [ ] **[NOSTR-2]** Nostr relay address pinning: the WHATWG WebSocket API cannot pin the connection to the resolved address, so the private-range check before the handshake and after it is the only guard. Named residual of PR #421 `Priority: 🔵` `Complexity: M`
 

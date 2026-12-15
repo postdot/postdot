@@ -47,7 +47,9 @@ postdot posts import-csv --project "$PROJECT_ID" --file posts.csv --confirm
 ## Export publications
 
 The export returns one row per publication, including drafts, cancelled work and
-failed sends. It is the whole record, not a queue page.
+failed sends. It is the whole record, not a queue page. Each row reports the text
+its channel sends, so a channel version a person tailored for that channel appears
+instead of the shared post text.
 
 ```sh
 postdot publications export-csv --project "$PROJECT_ID" --output publications.csv
@@ -64,7 +66,7 @@ can pipe it. `--json` returns the filename and the document in one object.
 | `scheduled_at` | ISO 8601 UTC time the publication is due, or empty.                                             |
 | `published_at` | ISO 8601 UTC time the platform accepted it, or empty.                                           |
 | `title`        | The post title, or empty when the post has none.                                                |
-| `body`         | The full post text.                                                                             |
+| `body`         | The text this channel sends: its own channel version when tailored, otherwise the post text.    |
 | `tags`         | Tag names separated by semicolons.                                                              |
 | `platform_url` | The published URL, or empty.                                                                    |
 

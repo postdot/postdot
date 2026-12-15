@@ -2,8 +2,8 @@
 
 Outcome: the composer no longer reports a time it also asks for, never offers a delivery mode
 that cannot change, keeps the writer's own blank lines, compares thumbnails in its media picker
-instead of repeating the library, and reads before its buttons on a phone. Findings P1–P6 and
-P8–P11 were already closed at `main` (`a0fc15005`, audit step 1 and step 2); this pass verified
+instead of repeating the library, and reads before its buttons on a phone. Findings P1 to P6 and
+P8 to P11 were already closed at `main` (`a0fc15005`, audit step 1 and step 2); this pass verified
 each against the rendered surface and changed only what still reproduced.
 
 Decisions:
