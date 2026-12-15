@@ -56,7 +56,8 @@ export const Invitation: Story = {
 export const InvalidCredentials: Story = {
     render: args => <AuthPreview {...args} />,
     args: {
-        error: 'The email or password is incorrect.',
+        credentialsRejected: true,
+        error: 'Email or password is incorrect.',
         initialEmail: 'operator@example.com',
         onSubmit: () => undefined,
         showSetupAction: false,

@@ -18,6 +18,12 @@ const TwoFactorChallenge = lazy(() =>
     }))
 )
 
+interface SignInError {
+    readonly message: string
+    /** A refused email and password pair marks both fields, not the password alone. */
+    readonly credentials: boolean
+}
+
 export const Route = createFileRoute('/login')({
     loader: async () => {
         try {
@@ -51,10 +57,15 @@ function LoginPage() {
     const invitationFlow = isOrganizationInvitationContinuation(search.continue)
     const [mode, setMode] = useState<AuthMode>('sign-in')
     const setupStatus = Route.useLoaderData()
-    const [error, setError] = useState<string | null>(() =>
+    const [error, setError] = useState<SignInError | null>(() =>
         search.error === undefined
             ? null
-            : m.sso_sign_in_failed({ provider: setupStatus.singleSignOn?.label ?? '' })
+            : {
+                  message: m.sso_sign_in_failed({
+                      provider: setupStatus.singleSignOn?.label ?? '',
+                  }),
+                  credentials: false,
+              }
     )
     const [pending, setPending] = useState(false)
     const [twoFactorStep, setTwoFactorStep] = useState(false)
@@ -75,11 +86,12 @@ function LoginPage() {
             }
             await continueAfterAuthentication()
         } catch (caughtError) {
-            // Better Auth answers a wrong email or password with 401; say so plainly.
+            // Better Auth answers a wrong email or password with 401; say so plainly and mark
+            // both fields, because the pair is what failed, not the password alone.
             setError(
                 mode === 'sign-in' && caughtError instanceof ApiError && caughtError.status === 401
-                    ? m.auth_invalid_credentials()
-                    : formatApiError(caughtError)
+                    ? { message: m.auth_invalid_credentials(), credentials: true }
+                    : { message: formatApiError(caughtError), credentials: false }
             )
         } finally {
             setPending(false)
@@ -101,7 +113,7 @@ function LoginPage() {
             })
             window.location.assign(url)
         } catch (caughtError) {
-            setError(formatApiError(caughtError))
+            setError({ message: formatApiError(caughtError), credentials: false })
             setPending(false)
         }
     }
@@ -113,13 +125,14 @@ function LoginPage() {
             await api.signInWithPasskey()
             await continueAfterAuthentication()
         } catch (caughtError) {
-            setError(
-                isPasskeyPromptDismissed(caughtError)
+            setError({
+                credentials: false,
+                message: isPasskeyPromptDismissed(caughtError)
                     ? m.passkeys_prompt_dismissed()
                     : caughtError instanceof ApiError && caughtError.status === 401
                       ? m.passkeys_sign_in_failed()
-                      : formatApiError(caughtError)
-            )
+                      : formatApiError(caughtError),
+            })
         } finally {
             setPending(false)
         }
@@ -199,8 +212,9 @@ function LoginPage() {
                         </>
                     ) : undefined
                 }
+                credentialsRejected={error?.credentials ?? false}
                 description={invitationFlow ? m.auth_invitation_account_description() : undefined}
-                error={error}
+                error={error?.message ?? null}
                 mode={mode}
                 modeToggleLabels={
                     invitationFlow
