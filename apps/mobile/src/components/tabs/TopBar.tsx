@@ -33,7 +33,6 @@ export function TopBar() {
     const identity = (
         <>
             <PostdotLogo size={22} color={theme.ink} />
-            <Text style={{ color: theme.muted, fontFamily: fontFor(), fontSize: 20 }}>/</Text>
             <Text
                 numberOfLines={1}
                 style={{
@@ -62,43 +61,26 @@ export function TopBar() {
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 8,
-                        minHeight: 56,
+                        minHeight: 52,
                         paddingHorizontal: 12,
                     }}>
-                    {canSwitch ? (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={accessibilityLabel}
-                            accessibilityState={{ expanded: switcherOpen }}
-                            onPress={() => setSwitcherOpen(true)}
-                            style={({ pressed }) => ({
-                                flexShrink: 1,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 8,
-                                minHeight: HIT,
-                                paddingHorizontal: 4,
-                                borderRadius: RADIUS_SM,
-                                opacity: pressed ? 0.6 : 1,
-                            })}>
-                            {identity}
-                        </Pressable>
-                    ) : (
-                        <View
-                            accessible
-                            accessibilityRole="header"
-                            accessibilityLabel={accessibilityLabel}
-                            style={{
-                                flexShrink: 1,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 8,
-                                minHeight: HIT,
-                                paddingHorizontal: 4,
-                            }}>
-                            {identity}
-                        </View>
-                    )}
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={accessibilityLabel}
+                        accessibilityState={{ expanded: switcherOpen }}
+                        onPress={() => setSwitcherOpen(true)}
+                        style={({ pressed }) => ({
+                            flexShrink: 1,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 10,
+                            minHeight: HIT,
+                            paddingHorizontal: 4,
+                            borderRadius: RADIUS_SM,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        {identity}
+                    </Pressable>
                     <View style={{ flex: 1 }} />
                     <Pressable
                         accessibilityRole="button"

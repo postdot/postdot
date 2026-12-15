@@ -357,7 +357,7 @@ export function QueueScreen() {
     return (
         <Screen>
             <View style={{ flex: 1 }}>
-                <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
                     <TitleRow title={t('queue_title')} />
                 </View>
                 <View
