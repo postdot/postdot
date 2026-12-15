@@ -10,6 +10,7 @@ import {
     PopoverTrigger,
 } from '@postdot/ui/components/popover'
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Switch } from '@postdot/ui/components/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
@@ -781,21 +782,23 @@ function NotificationItem({
 
 function NotificationLoadingState() {
     return (
-        <div className="grid gap-2" aria-label={m.notifications_loading()} role="status">
+        <SkeletonRegion className="grid gap-2" label={m.notifications_loading()}>
             {[0, 1, 2].map(item => (
                 <div className="rounded-md bg-muted px-3.5 py-3" key={item}>
                     <div className="flex gap-3">
-                        <div className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/25" />
+                        <div
+                            aria-hidden="true"
+                            className="mt-1.5 size-2 shrink-0 rounded-full bg-muted-foreground/25"
+                        />
                         <div className="grid flex-1 gap-2">
-                            <div className="h-4 w-2/3 animate-pulse rounded bg-muted-foreground/15" />
-                            <div className="h-3 w-full animate-pulse rounded bg-muted-foreground/10" />
-                            <div className="h-3 w-1/3 animate-pulse rounded bg-muted-foreground/10" />
+                            <Skeleton className="h-4 w-2/3 bg-muted-foreground/15" />
+                            <Skeleton className="h-3 w-full bg-muted-foreground/10" />
+                            <Skeleton className="h-3 w-1/3 bg-muted-foreground/10" />
                         </div>
                     </div>
                 </div>
             ))}
-            <span className="sr-only">{m.notifications_loading()}</span>
-        </div>
+        </SkeletonRegion>
     )
 }
 
@@ -812,15 +815,13 @@ function NotificationPreferencesPanel({
 }) {
     if (loading && preferences === null) {
         return (
-            <div
+            <SkeletonRegion
                 className="grid gap-2 px-3 pb-3"
-                aria-label={m.notifications_loading_preferences()}
-                role="status">
+                label={m.notifications_loading_preferences()}>
                 {[0, 1, 2].map(item => (
-                    <div className="h-[4.75rem] animate-pulse rounded-md bg-muted" key={item} />
+                    <Skeleton className="h-[4.75rem] rounded-md" key={item} />
                 ))}
-                <span className="sr-only">{m.notifications_loading_preferences()}</span>
-            </div>
+            </SkeletonRegion>
         )
     }
 

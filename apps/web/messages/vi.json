@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "một kết nối trình đăng",
     "api_blocker_must_be_archived": "kênh phải được lưu trữ",
     "api_blocker_shared": "dự án khác vẫn dùng kênh",
+    "api_blocker_unknown": "một điều kiện khác",
     "realtime_refreshing": "Đang làm mới…",
     "access_invite_to_scope": "Mời vào {name}",
     "access_invitation_revoke_title": "Thu hồi lời mời này?",

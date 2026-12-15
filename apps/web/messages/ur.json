@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "ناشر کنکشن",
     "api_blocker_must_be_archived": "چینل ارشیو کرنا ضروری ہے",
     "api_blocker_shared": "دوسرے منصوبے ابھی چینل استعمال کرتے ہیں",
+    "api_blocker_unknown": "ایک اور شرط",
     "realtime_refreshing": "تازہ ہو رہا ہے…",
     "access_invite_to_scope": "{name} میں مدعو کریں",
     "access_invitation_revoke_title": "یہ دعوت منسوخ کریں؟",

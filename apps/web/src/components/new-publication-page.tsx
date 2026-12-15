@@ -884,15 +884,16 @@ export function NewPublicationPage({
                     ) : null}
                     <span className="flex items-center gap-1">
                         {restoredNotice ? (
+                            // One Start over story: the banner asks for confirmation
+                            // through the same dialog as the toolbar button (PUB-10),
+                            // so a stray click cannot throw the saved copy away.
                             <Button
-                                disabled={discardingRecovery}
-                                onClick={() => void startOver()}
+                                disabled={discardingRecovery || pending}
+                                onClick={() => setDiscardConfirmOpen(true)}
                                 size="sm"
                                 type="button"
                                 variant="ghost">
-                                {discardingRecovery
-                                    ? m.common_loading()
-                                    : m.publication_new_recovery_start_over()}
+                                {m.publication_new_recovery_start_over()}
                             </Button>
                         ) : null}
                         {/* Text actions only: no lone icon beside a text button (pattern 8). */}
@@ -914,14 +915,6 @@ export function NewPublicationPage({
                             data-new-publication-schedule-moved="true">
                             {m.publication_new_schedule_moved()}
                         </span>
-                    ) : null}
-                    {discardError !== null ? (
-                        <p
-                            role="alert"
-                            className="w-full break-words text-sm text-state-failed"
-                            data-discard-error="true">
-                            {discardError} {m.publication_new_draft_read_retry()}
-                        </p>
                     ) : null}
                     {error || autosaveError ? (
                         <p role="alert" className="w-full break-words text-sm text-state-failed">
@@ -1214,12 +1207,17 @@ export function NewPublicationPage({
                             {m.publication_new_discard_description()}
                         </DialogDescription>
                     </DialogHeader>
-                    {discardError !== null ? (
+                    {/* The refusal belongs where the person acted: a draft that could not be
+                        read, or the save error the delete raised, said inside the panel. */}
+                    {discardError !== null || autosaveError !== null ? (
                         <p
                             role="alert"
                             className="text-sm text-state-failed"
                             data-discard-error="true">
-                            {discardError} {m.publication_new_draft_read_retry()}
+                            {discardError ?? autosaveError}
+                            {discardError === null
+                                ? null
+                                : ` ${m.publication_new_draft_read_retry()}`}
                         </p>
                     ) : null}
                     {/* Long locale labels wrap instead of clipping at the dialog edge (QA2-01). */}

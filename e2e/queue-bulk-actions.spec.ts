@@ -202,6 +202,14 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true)
+    // Audit Q6: a narrow page keeps its row checkboxes, so a pointer still starts a
+    // selection there. A phone and a desktop pane squeezed beside the Assistant reach
+    // the same width, and only one of them must lose the box.
+    await expect(selectionToggles.first()).toBeVisible()
+    await selectionToggles.first().click()
+    await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(1)
+    await page.locator('[data-bulk-clear-selection="true"]').click()
+    await expect(page.locator('[data-publication-selection-active="true"]')).toHaveCount(0)
     await captureEvidencePath(page, { path: '/tmp/postdot-content382-narrow.png', fullPage: true })
     await page.setViewportSize({ width: 1280, height: 900 })
     await captureEvidencePath(page, { path: '/tmp/postdot-content382-wide.png', fullPage: true })

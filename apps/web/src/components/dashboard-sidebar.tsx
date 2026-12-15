@@ -180,7 +180,12 @@ export function DashboardSidebar({
                 {/* The workspace switcher is the one header job the phone drawer takes over:
                     its list is a combobox, which keeps working inside the sheet, unlike the
                     floating panels the header's other actions open. */}
-                {isMobile ? <DashboardWorkspaceSelector className="pt-1" /> : null}
+                {isMobile ? (
+                    <DashboardWorkspaceSelector
+                        className="pt-1"
+                        selectedProjectId={selectedProjectId}
+                    />
+                ) : null}
             </SidebarHeader>
             <div className="hidden md:contents">
                 <AssistantModeSwitch />

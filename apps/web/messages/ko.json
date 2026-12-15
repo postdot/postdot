@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "게시 연결",
     "api_blocker_must_be_archived": "채널을 먼저 보관해야 함",
     "api_blocker_shared": "다른 프로젝트가 아직 이 채널을 사용 중",
+    "api_blocker_unknown": "다른 조건",
     "realtime_refreshing": "새로 고치는 중…",
     "access_invite_to_scope": "{name}에 초대",
     "access_invitation_revoke_title": "이 초대를 해지할까요?",

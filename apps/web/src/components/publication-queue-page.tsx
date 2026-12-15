@@ -863,6 +863,10 @@ export function PublicationQueuePage({
                                         void navigate({
                                             search: current => ({
                                                 ...current,
+                                                // Every filter the button clears, the address
+                                                // drops too (audit Q5): a channel filter left in
+                                                // the address kept the list empty after a reload.
+                                                channelId: undefined,
                                                 filter:
                                                     nextFilter === 'all' ? undefined : nextFilter,
                                                 sort: undefined,

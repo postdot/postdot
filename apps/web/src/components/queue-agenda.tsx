@@ -358,12 +358,7 @@ const AgendaRow = memo(function AgendaRow({
                 'page-sm:flex page-sm:items-center page-sm:gap-x-3',
                 selected && 'bg-primary/[0.07]'
             )}>
-            <div
-                className={cn(
-                    'relative z-10 [grid-area:check]',
-                    // On a phone with a pointer, the box takes room only once selecting.
-                    !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
-                )}>
+            <div className="relative z-10 [grid-area:check]">
                 {onToggleSelection ? (
                     <SelectionCheckbox
                         checked={selected}
@@ -393,7 +388,9 @@ const AgendaRow = memo(function AgendaRow({
                         render={
                             <span
                                 className={cn(
-                                    'min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
+                                    // The title link stretches an overlay across the row, so
+                                    // the time lifts above it to keep its own tooltip.
+                                    'relative z-10 min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
                                     item.attention && !showEdited && 'text-state-attention'
                                 )}
                             />
@@ -551,11 +548,7 @@ function ComposerDraftRow({
                 'page-sm:flex page-sm:items-center page-sm:gap-x-3',
                 selected && 'bg-primary/[0.07]'
             )}>
-            <div
-                className={cn(
-                    'relative z-10 [grid-area:check]',
-                    !selecting && '[@media(hover:hover)]:max-page-sm:hidden'
-                )}>
+            <div className="relative z-10 [grid-area:check]">
                 {onToggleComposerDraft ? (
                     <SelectionCheckbox
                         checked={selected}
@@ -586,7 +579,14 @@ function ComposerDraftRow({
                         className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-control text-muted-foreground">
                         <GalleryIcon className="size-4" />
                     </span>
-                ) : null}
+                ) : (
+                    // Same spacer as an agenda row with no cover, so both kinds of row
+                    // keep the title and the state chip in one column.
+                    <span
+                        aria-hidden="true"
+                        className="hidden shrink-0 page-sm:block page-sm:size-8"
+                    />
+                )}
                 <div className="flex min-w-0 items-center gap-2" data-queue-channels>
                     {channels.map(channel => (
                         <span key={channel.id} className="flex min-w-0 items-center gap-2">
@@ -623,7 +623,7 @@ function ComposerDraftRow({
                     <TooltipContent>{title}</TooltipContent>
                 </Tooltip>
             </div>
-            <div className="relative z-10 flex min-w-0 items-center gap-1.5 [grid-area:chip]">
+            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
                 <PublicationStatus state="draft" variant="chip" />
             </div>
             {!readOnly && actions.onDiscardComposerDraft ? (

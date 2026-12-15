@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { useQuery } from '@tanstack/react-query'
@@ -178,9 +179,14 @@ export function DeliveryAnalyticsDashboard({
             ) : null}
             {query.isError ? <QueryErrorState onRetry={() => void query.refetch()} /> : null}
             {!report && query.isPending ? (
-                <p role="status" className="py-6 text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
+                <SkeletonRegion className="mt-4 grid gap-3" label={m.common_loading()}>
+                    <Skeleton className="h-4 w-1/3" />
+                    <div className="grid gap-3 page-sm:grid-cols-3">
+                        {[0, 1, 2].map(counter => (
+                            <Skeleton key={counter} className="h-20 rounded-lg" />
+                        ))}
+                    </div>
+                </SkeletonRegion>
             ) : null}
             {report && counters && isReportEmpty ? (
                 <EmptyState

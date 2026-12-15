@@ -285,7 +285,7 @@ function EventCalendarMonthView({
                     <div
                         ref={slotProbeRef}
                         aria-hidden
-                        className="pointer-events-none invisible absolute h-[var(--ec-month-bar-h,1.75rem)] w-0"
+                        className="pointer-events-none invisible absolute h-[var(--ec-month-bar-h,2rem)] w-0"
                     />
                 )}
             </>
@@ -531,7 +531,7 @@ function EventCalendarMonthWeek({
                     )}
                     style={{
                         gridTemplateColumns,
-                        gridAutoRows: 'var(--ec-month-bar-h, 1.75rem)',
+                        gridAutoRows: 'var(--ec-month-bar-h, 2rem)',
                     }}>
                     {visibleBars.map(bar => {
                         const pos = gridPos(bar.colStart ?? 0, bar.colSpan ?? 1)
@@ -550,7 +550,7 @@ function EventCalendarMonthWeek({
                                 {/* lane height minus the 2px inter-lane gap */}
                                 <EventCalendarEvent
                                     segment={bar}
-                                    className="h-[calc(var(--ec-month-bar-h,1.75rem)-0.125rem)]"
+                                    className="h-[calc(var(--ec-month-bar-h,2rem)-0.125rem)]"
                                 />
                             </div>
                         )
@@ -568,7 +568,7 @@ function EventCalendarMonthWeek({
                                 data-kind={dragGhost.kind}
                                 data-drop-invalid={!dragGhost.valid || undefined}
                                 className={cn(
-                                    'h-[calc(var(--ec-month-bar-h,1.75rem)-0.125rem)]',
+                                    'h-[calc(var(--ec-month-bar-h,2rem)-0.125rem)]',
                                     dragGhost.kind === 'move'
                                         ? // faint drop placeholder only: the cursor-attached
                                           // carry clone owns the visual during moves
@@ -763,19 +763,18 @@ function EventCalendarMonthCell({
     const m = segments.timed.length
     const timedSlots = expanded ? Number.MAX_SAFE_INTEGER : Math.max(0, cap - reservedLanes)
 
-    // Static (at-rest) split: what the cell shows with no drag, and - crucially -
-    // what the "+N more" popover lists. The popover carries ONLY the hidden events
-    // (hidden bars + timed past the cap), never the chips already visible in the
-    // cell, so it never duplicates them. autoFit gives up one timed row to the
-    // "+N more" indicator so the visible chips fit the clipped cell height.
+    // Static (at-rest) split: what the cell shows with no drag. autoFit gives up
+    // one timed row to the "+N more" indicator so the visible chips fit the
+    // clipped cell height.
     const staticOverflow = !expanded && (extraHidden > 0 || m > timedSlots)
     const staticShown = expanded
         ? m
         : autoFit && staticOverflow
           ? Math.max(0, timedSlots - 1)
           : timedSlots
-    // The overflow popover lists the whole day, so the reader never pieces it together
-    // from the cell and the popover (Postdot DESIGN.md calendar contract).
+    // The "+N more" popover lists the whole day, the chips already visible in the
+    // cell included, so the reader never pieces the day together out of the two
+    // (Postdot DESIGN.md calendar contract, C4).
     const overflowSegments = expanded ? [] : [...hiddenBarSegs, ...segments.timed]
 
     // Live split: while a timed chip is dragged onto this day, render the day
@@ -835,7 +834,7 @@ function EventCalendarMonthCell({
             style={
                 {
                     '--ec-event-color': inlineDrop.color ?? 'var(--color-primary)',
-                    height: 'calc(var(--ec-month-bar-h, 1.75rem) - 0.125rem)',
+                    height: 'calc(var(--ec-month-bar-h, 2rem) - 0.125rem)',
                 } as CSSProperties
             }
         />
@@ -917,7 +916,7 @@ function EventCalendarMonthCell({
                             // lane height already carries the 2px inter-lane gap; subtract
                             // it so spacer + the column's own gap-0.5 = the SAME 2px rhythm
                             // between the last bar and the first timed chip
-                            height: `calc(${reservedLanes} * var(--ec-month-bar-h, 1.75rem) - 0.125rem)`,
+                            height: `calc(${reservedLanes} * var(--ec-month-bar-h, 2rem) - 0.125rem)`,
                         }}
                     />
                 )}
@@ -1065,8 +1064,8 @@ function EventCalendarMonthCell({
 interface EventCalendarMoreIndicatorProps {
     day: Date
     count: number
-    /** The OVERFLOW (hidden) segments for this day - bars first, then timed. The
-     *  popover lists only these, never the chips already visible in the cell. */
+    /** The day's segments - bars first, then timed. The popover lists all of them,
+     *  including the chips already visible in the cell, so the day reads whole. */
     segments: EventCalendarSegment[]
     /** Set while a timed chip is dragged and will land in THIS overflow bucket:
      *  the indicator itself becomes the drop placeholder (dashed, event-tinted) so
@@ -1129,7 +1128,7 @@ function EventCalendarMoreIndicator({
                     dropInto
                         ? ({
                               '--ec-event-color': dropInto.color ?? 'var(--color-primary)',
-                              height: 'calc(var(--ec-month-bar-h, 1.75rem) - 0.125rem)',
+                              height: 'calc(var(--ec-month-bar-h, 2rem) - 0.125rem)',
                           } as CSSProperties)
                         : undefined
                 }

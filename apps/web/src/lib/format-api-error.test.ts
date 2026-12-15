@@ -42,3 +42,17 @@ test('separates declared outages from unexpected failures on the server side', (
         m.api_server_failed({ code: 'internal_error' })
     )
 })
+
+// Audit Q4: a blocker Studio has no words for is named in a phrase that fits the
+// sentence `api_blockers` builds, never a channel sentence that ends the line twice
+// or blames a channel the error is not about.
+test('names an unknown blocker without blaming a channel or doubling the period', () => {
+    const refused = new ApiError(409, 'write_conflict', 'Someone changed this', ['not_a_blocker'])
+    const message = formatApiError(refused)
+
+    expect(message).toBe(
+        m.api_blockers({ message: m.api_write_conflict(), blockers: m.api_blocker_unknown() })
+    )
+    expect(message).not.toContain(m.api_validation_issue())
+    expect(message.endsWith('..')).toBe(false)
+})

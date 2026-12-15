@@ -2259,6 +2259,7 @@
     "api_blocker_publisher": "подключение публикатора",
     "api_blocker_must_be_archived": "канал нужно отправить в архив",
     "api_blocker_shared": "канал ещё используют другие проекты",
+    "api_blocker_unknown": "другое условие",
     "realtime_refreshing": "Обновляем…",
     "access_invite_to_scope": "Пригласить в {name}",
     "access_invitation_revoke_title": "Отозвать это приглашение?",

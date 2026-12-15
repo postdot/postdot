@@ -69,6 +69,8 @@ import type {
     EventCalendarSlotInfo,
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
+import { defaultTimeOn } from '@/lib/calendar-default-time'
+import { urduLocale } from '@/lib/date-fns-locale-ur'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { usesTwelveHourClock } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
@@ -1277,18 +1279,6 @@ function ChannelMarks({
     )
 }
 
-function defaultTimeOn(day: Date, timeZone: string) {
-    const now = Date.now()
-    const parts = getZonedDateTimeParts(day.getTime(), timeZone)
-    const morning = new Date(day.getTime() + (9 - parts.hour) * 3_600_000 - parts.minute * 60_000)
-    // Today after nine: the next full hour. Any other day: nine in the morning.
-    if (toDateKey(day, timeZone) !== toDateKey(new Date(now), timeZone) || morning.getTime() > now)
-        return morning
-    const next = new Date(now + 3_600_000)
-    next.setUTCMinutes(0, 0, 0)
-    return next
-}
-
 function calendarTimeFor(date: Date, timeZone: string) {
     const parts = getZonedDateTimeParts(date.getTime(), timeZone)
     return `${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`
@@ -1326,6 +1316,7 @@ const dateFnsLocales = {
     ru,
     th,
     tr,
+    ur: urduLocale,
     vi,
     zh: zhCN,
 } as const
@@ -1349,7 +1340,8 @@ function calendarLocale(locale: string): keyof typeof dateFnsLocales {
         locale === 'hi' ||
         locale === 'pt-pt' ||
         locale === 'ar' ||
-        locale === 'fa'
+        locale === 'fa' ||
+        locale === 'ur'
         ? locale
         : 'en'
 }

@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "اتصال ناشر",
     "api_blocker_must_be_archived": "يجب أرشفة القناة",
     "api_blocker_shared": "مشاريع أخرى ما زالت تستخدم القناة",
+    "api_blocker_unknown": "شرط آخر",
     "realtime_refreshing": "جارٍ التحديث…",
     "access_invite_to_scope": "دعوة إلى {name}",
     "access_invitation_revoke_title": "إلغاء هذه الدعوة؟",

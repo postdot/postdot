@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "发布连接",
     "api_blocker_must_be_archived": "渠道必须已归档",
     "api_blocker_shared": "其他项目仍在使用该渠道",
+    "api_blocker_unknown": "另一项条件",
     "realtime_refreshing": "正在刷新…",
     "access_invite_to_scope": "邀请加入 {name}",
     "access_invitation_revoke_title": "撤销此邀请？",

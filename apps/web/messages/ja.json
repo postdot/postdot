@@ -2159,6 +2159,7 @@
     "api_blocker_publisher": "公開元の接続",
     "api_blocker_must_be_archived": "チャンネルをアーカイブする必要があります",
     "api_blocker_shared": "ほかのプロジェクトがこのチャンネルをまだ使っています",
+    "api_blocker_unknown": "別の条件",
     "realtime_refreshing": "更新中…",
     "access_invite_to_scope": "{name}に招待",
     "access_invitation_revoke_title": "この招待を失効しますか？",

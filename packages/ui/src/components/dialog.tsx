@@ -96,7 +96,7 @@ function DialogContent({
                             <Button
                                 aria-label={closeLabel}
                                 variant="ghost"
-                                className="fixed top-2 right-2"
+                                className="fixed top-2 end-2"
                                 size="icon-sm"
                             />
                         }>

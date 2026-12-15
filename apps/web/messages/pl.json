@@ -2259,6 +2259,7 @@
     "api_blocker_publisher": "połączenie wydawcy",
     "api_blocker_must_be_archived": "kanał musi zostać zarchiwizowany",
     "api_blocker_shared": "inne projekty nadal korzystają z kanału",
+    "api_blocker_unknown": "inny warunek",
     "realtime_refreshing": "Odświeżanie…",
     "access_invite_to_scope": "Zaproś do {name}",
     "access_invitation_revoke_title": "Cofnąć to zaproszenie?",
