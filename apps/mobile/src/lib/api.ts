@@ -8,6 +8,14 @@ import {
     type PublicationSummary,
 } from '@postdot/client'
 
+import {
+    base64ToBytes,
+    bytesToBase64,
+    imageFormatFor,
+    stripImageMetadataBytes,
+    type StrippableImageFormat,
+} from './media-metadata'
+
 export type MobileCredentials =
     | { readonly kind: 'cookie'; readonly cookie: string }
     | { readonly kind: 'apiKey'; readonly token: string }
@@ -166,6 +174,55 @@ export function classifyConnectionError(error: unknown): ConnectionErrorKind {
 
 type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
+const BODY_READERS = ['arrayBuffer', 'blob', 'bytes', 'json', 'text'] as const
+
+/**
+ * Keep the deadline armed while the caller reads the body.
+ *
+ * `fetch` resolves when the response headers arrive, not when the body lands.
+ * A server that answers with headers and then stalls would leave `.json()`
+ * pending with no timer left to stop it, and the screen that awaited it would
+ * spin forever. Wrapping the read methods keeps the same deadline over the
+ * body, and a deadline abort during a read becomes the same `timeout` error
+ * the header path produces.
+ */
+function withBodyDeadline(
+    response: Response,
+    timedOut: () => boolean,
+    settle: () => void
+): Response {
+    let wrapped = 0
+    for (const reader of BODY_READERS) {
+        const original = (response as unknown as Record<string, unknown>)[reader]
+        if (typeof original !== 'function') continue
+        const read = original as () => Promise<unknown>
+        try {
+            Object.defineProperty(response, reader, {
+                configurable: true,
+                writable: true,
+                value: async () => {
+                    try {
+                        return await read.call(response)
+                    } catch (error) {
+                        if (timedOut()) throw new MobileApiError(0, 'timeout', '')
+                        throw error
+                    } finally {
+                        settle()
+                    }
+                },
+            })
+            wrapped += 1
+        } catch {
+            // A frozen response cannot carry the deadline; fall through and
+            // release it now rather than leaving a timer behind.
+            wrapped = 0
+            break
+        }
+    }
+    if (wrapped === 0) settle()
+    return response
+}
+
 /**
  * Run one fetch with an abort deadline. A caller-supplied signal (for
  * example from the typed client) still aborts the request; when our own
@@ -192,15 +249,31 @@ export async function fetchWithTimeout(
             callerSignal.addEventListener?.('abort', forwardAbort, { once: true })
         }
     }
-    try {
-        return await fetcher(input, { ...init, signal: controller.signal })
-    } catch (error) {
-        if (timedOut) throw new MobileApiError(0, 'timeout', '')
-        throw error
-    } finally {
+    const settle = () => {
         clearTimeout(timer)
         callerSignal?.removeEventListener?.('abort', forwardAbort)
     }
+    let response: Response
+    try {
+        response = await fetcher(input, { ...init, signal: controller.signal })
+    } catch (error) {
+        settle()
+        if (timedOut) throw new MobileApiError(0, 'timeout', '')
+        throw error
+    }
+    return withBodyDeadline(response, () => timedOut, settle)
+}
+
+/**
+ * The transport every request goes through: the deadline is part of it, so no
+ * call site can forget one. Exported with its deadline so the wiring can be
+ * proven without waiting for the production budget.
+ */
+export function createTimedFetcher(
+    fetcher: Fetcher = fetch,
+    timeoutMs: number = REQUEST_TIMEOUT_MS
+): Fetcher {
+    return (input, init) => fetchWithTimeout(fetcher, input, init, timeoutMs)
 }
 
 interface TreatyLikeResult<T> {
@@ -300,7 +373,7 @@ export function createMobileClient(
         redirect: 'error',
         cookie: credentials.kind === 'cookie' ? credentials.cookie : undefined,
         token: credentials.kind === 'apiKey' ? credentials.token : undefined,
-        fetcher: (input, init) => fetchWithTimeout(fetcher, input, init, REQUEST_TIMEOUT_MS),
+        fetcher: createTimedFetcher(fetcher, REQUEST_TIMEOUT_MS),
     })
 }
 
@@ -950,7 +1023,15 @@ export function assertUploadAllowed(
 }
 
 interface NativeFileSystem {
+    cacheDirectory: string | null
     getInfoAsync(fileUri: string): Promise<{ exists: boolean; size?: number }>
+    readAsStringAsync(fileUri: string, options?: { encoding?: string }): Promise<string>
+    writeAsStringAsync(
+        fileUri: string,
+        data: string,
+        options?: { encoding?: string }
+    ): Promise<void>
+    deleteAsync(fileUri: string, options?: { idempotent?: boolean }): Promise<void>
     uploadAsync(
         url: string,
         fileUri: string,
@@ -961,6 +1042,9 @@ interface NativeFileSystem {
     ): Promise<{ status: number; body: string }>
     FileSystemUploadType: { BINARY_CONTENT: number }
 }
+
+/** The slice of `expo-file-system` the upload needs, so a test can stand in for it. */
+export type NativeUploadFileSystem = NativeFileSystem
 
 async function loadNativeFileSystem(): Promise<NativeFileSystem | null> {
     try {
@@ -978,13 +1062,90 @@ function isLocalFileUri(uri: string): boolean {
     return uri.startsWith('file://') || uri.startsWith('content://')
 }
 
+const extensionForFormat = { jpeg: 'jpg', png: 'png', webp: 'webp' } as const
+
+async function readBlob(fetcher: Fetcher, uri: string): Promise<Blob> {
+    return (await fetchWithTimeout(fetcher, uri, undefined, UPLOAD_TIMEOUT_MS)).blob()
+}
+
 /**
- * Fetch the upload policy, enforce it, then reserve, upload and finalize one
- * picked photo. Returns the stored asset id.
+ * Strip one image, reporting a refusal as a typed API error so the composer
+ * shows a message instead of an unhandled failure. A file this cannot be done
+ * to never reaches the server: its bytes still carry the place it was taken.
+ */
+function stripOrFail(bytes: Uint8Array, format: StrippableImageFormat) {
+    try {
+        return stripImageMetadataBytes(bytes, format)
+    } catch (error) {
+        throw new MobileApiError(
+            0,
+            'metadata_unstrippable',
+            error instanceof Error ? error.message : ''
+        )
+    }
+}
+
+interface StrippedNativeImage {
+    readonly uri: string
+    readonly size: number
+    /** The cache copy to remove once the upload finished, when one was made. */
+    readonly temporaryUri: string | null
+}
+
+/**
+ * Read, strip and park one picked image. The upload then streams the copy that
+ * carries no metadata, and `uploadPickedMedia` removes that copy afterwards.
+ */
+async function stripNativeImage(
+    nativeFileSystem: NativeFileSystem,
+    file: PickedMediaFile,
+    format: StrippableImageFormat
+): Promise<StrippedNativeImage> {
+    const encoded = await nativeFileSystem.readAsStringAsync(file.uri, { encoding: 'base64' })
+    const stripped = stripOrFail(base64ToBytes(encoded), format)
+    const size = stripped.bytes.byteLength
+    if (!stripped.changed) return { uri: file.uri, size, temporaryUri: null }
+    const directory = nativeFileSystem.cacheDirectory
+    if (directory === null) throw new MobileApiError(0, 'metadata_unstrippable', '')
+    const name = `postdot-upload-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${extensionForFormat[format]}`
+    const temporaryUri = `${directory}${name}`
+    try {
+        await nativeFileSystem.writeAsStringAsync(temporaryUri, bytesToBase64(stripped.bytes), {
+            encoding: 'base64',
+        })
+    } catch (error) {
+        // A half-written cache copy is not worth keeping.
+        await nativeFileSystem
+            .deleteAsync(temporaryUri, { idempotent: true })
+            .catch(() => undefined)
+        throw error
+    }
+    return { uri: temporaryUri, size, temporaryUri }
+}
+
+/** The web half of the same step: the picked blob becomes a stripped blob. */
+async function stripWebImage(
+    blob: Blob,
+    format: StrippableImageFormat
+): Promise<{ readonly blob: Blob; readonly size: number }> {
+    const stripped = stripOrFail(new Uint8Array(await blob.arrayBuffer()), format)
+    if (!stripped.changed) return { blob, size: blob.size }
+    const next = new Blob([stripped.bytes as unknown as BlobPart], { type: blob.type })
+    return { blob: next, size: next.size }
+}
+
+/**
+ * Fetch the upload policy, strip privacy metadata from an image, enforce the
+ * policy on what is left, then reserve, upload and finalize one picked file.
+ * Returns the stored asset id.
  *
  * The server PUT streams a raw body (`parse: 'none'`), so native uploads use
  * `expo-file-system` binary upload and web uploads send the blob raw. A
  * multipart FormData body would store the boundaries as part of the file.
+ *
+ * Stripping happens before the reservation: the size the server is told is
+ * the size it stores, and the bytes that travel never carry the place the
+ * photo was taken.
  */
 export async function uploadPickedMedia(
     serverUrl: string,
@@ -992,82 +1153,109 @@ export async function uploadPickedMedia(
     credentials: MobileCredentials,
     projectId: string,
     file: PickedMediaFile,
-    fetcher: Fetcher = fetch
+    fetcher: Fetcher = fetch,
+    injectedFileSystem?: NativeUploadFileSystem | null
 ): Promise<string> {
     const policy = await fetchUploadPolicy(client, projectId)
-    const nativeFileSystem = isLocalFileUri(file.uri) ? await loadNativeFileSystem() : null
+    const nativeFileSystem =
+        injectedFileSystem ?? (isLocalFileUri(file.uri) ? await loadNativeFileSystem() : null)
 
+    let uploadUri = file.uri
     let size = file.size
-    if (size === undefined && nativeFileSystem !== null) {
-        const info = await nativeFileSystem.getInfoAsync(file.uri)
-        if (info.exists && typeof info.size === 'number') size = info.size
-    }
     let blob: Blob | null = null
-    if (size === undefined && nativeFileSystem === null) {
-        blob = await (
-            await fetchWithTimeout(fetcher, file.uri, undefined, UPLOAD_TIMEOUT_MS)
-        ).blob()
-        size = blob.size
-    }
-    assertUploadAllowed({ mimeType: file.mimeType, size }, policy)
+    let temporaryUri: string | null = null
 
-    const reservation = unwrap(
-        await client.api.projects({ projectId }).media.uploads.post({
-            originalFilename: file.fileName,
-            ...(file.mimeType ? { contentType: file.mimeType } : {}),
-            ...(size === undefined ? {} : { expectedSize: size }),
-        })
-    )
-    const intentId = reservation.upload.intentId
-    const uploadUrl = `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/uploads/${encodeURIComponent(intentId)}`
-    const headers = {
-        ...authHeaders(credentials),
-        'content-type': file.mimeType ?? blob?.type ?? 'application/octet-stream',
-    }
-
-    if (nativeFileSystem !== null) {
-        // The native uploader cannot be aborted; the race only bounds how
-        // long the person waits. A late finish leaves an unused reservation
-        // that expires on the server.
-        const uploaded = await withUploadTimeout(
-            nativeFileSystem.uploadAsync(uploadUrl, file.uri, {
-                httpHeaders: headers,
-                uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
-            }),
-            UPLOAD_TIMEOUT_MS
-        )
-        if (uploaded.status < 200 || uploaded.status >= 300) {
-            let details: unknown = null
-            try {
-                details = JSON.parse(uploaded.body) as unknown
-            } catch {
-                details = null
+    try {
+        // Refuse a pick the policy already rules out before reading its bytes:
+        // a rejected 40 MB photo should not travel through memory first.
+        assertUploadAllowed({ mimeType: file.mimeType, size: file.size }, policy)
+        const format = imageFormatFor(file)
+        if (format !== null) {
+            if (nativeFileSystem !== null) {
+                const stripped = await stripNativeImage(nativeFileSystem, file, format)
+                uploadUri = stripped.uri
+                temporaryUri = stripped.temporaryUri
+                size = stripped.size
+            } else {
+                const stripped = await stripWebImage(await readBlob(fetcher, file.uri), format)
+                blob = stripped.blob
+                size = stripped.size
             }
-            throw parseApiError(uploaded.status, details)
         }
-    } else {
-        blob ??= await (
-            await fetchWithTimeout(fetcher, file.uri, undefined, UPLOAD_TIMEOUT_MS)
-        ).blob()
-        const uploaded = await fetchWithTimeout(
-            fetcher,
-            uploadUrl,
-            {
-                method: 'PUT',
-                credentials: 'omit',
-                redirect: 'error',
-                headers,
-                body: blob,
-            },
-            UPLOAD_TIMEOUT_MS
+        if (size === undefined && nativeFileSystem !== null) {
+            const info = await nativeFileSystem.getInfoAsync(uploadUri)
+            if (info.exists && typeof info.size === 'number') size = info.size
+        }
+        if (size === undefined && nativeFileSystem === null) {
+            blob ??= await readBlob(fetcher, file.uri)
+            size = blob.size
+        }
+        // The second look is the one the server will see: the stripped bytes,
+        // whose size can differ from what the picker reported.
+        assertUploadAllowed({ mimeType: file.mimeType, size }, policy)
+
+        const reservation = unwrap(
+            await client.api.projects({ projectId }).media.uploads.post({
+                originalFilename: file.fileName,
+                ...(file.mimeType ? { contentType: file.mimeType } : {}),
+                ...(size === undefined ? {} : { expectedSize: size }),
+            })
         )
-        if (!uploaded.ok) {
-            throw parseApiError(uploaded.status, await uploaded.json().catch(() => null))
+        const intentId = reservation.upload.intentId
+        const uploadUrl = `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/uploads/${encodeURIComponent(intentId)}`
+        const headers = {
+            ...authHeaders(credentials),
+            'content-type': file.mimeType ?? blob?.type ?? 'application/octet-stream',
+        }
+
+        if (nativeFileSystem !== null) {
+            // The native uploader cannot be aborted; the race only bounds how
+            // long the person waits. A late finish leaves an unused
+            // reservation that expires on the server.
+            const uploaded = await withUploadTimeout(
+                nativeFileSystem.uploadAsync(uploadUrl, uploadUri, {
+                    httpHeaders: headers,
+                    uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
+                }),
+                UPLOAD_TIMEOUT_MS
+            )
+            if (uploaded.status < 200 || uploaded.status >= 300) {
+                let details: unknown = null
+                try {
+                    details = JSON.parse(uploaded.body) as unknown
+                } catch {
+                    details = null
+                }
+                throw parseApiError(uploaded.status, details)
+            }
+        } else {
+            blob ??= await readBlob(fetcher, file.uri)
+            const uploaded = await fetchWithTimeout(
+                fetcher,
+                uploadUrl,
+                {
+                    method: 'PUT',
+                    credentials: 'omit',
+                    redirect: 'error',
+                    headers,
+                    body: blob,
+                },
+                UPLOAD_TIMEOUT_MS
+            )
+            if (!uploaded.ok) {
+                throw parseApiError(uploaded.status, await uploaded.json().catch(() => null))
+            }
+        }
+
+        const finalized = unwrap(
+            await client.api.projects({ projectId }).media.uploads({ intentId }).finalize.post()
+        )
+        return finalized.media.asset.id
+    } finally {
+        if (temporaryUri !== null && nativeFileSystem !== null) {
+            await nativeFileSystem
+                .deleteAsync(temporaryUri, { idempotent: true })
+                .catch(() => undefined)
         }
     }
-
-    const finalized = unwrap(
-        await client.api.projects({ projectId }).media.uploads({ intentId }).finalize.post()
-    )
-    return finalized.media.asset.id
 }
