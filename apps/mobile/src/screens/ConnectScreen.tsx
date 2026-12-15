@@ -225,6 +225,7 @@ export function ConnectScreen() {
                             placeholder="https://postdot.example.com"
                             keyboardType="url"
                             autoComplete="url"
+                            ltr
                             testID="server-url"
                         />
                         <ActionButton
@@ -328,6 +329,7 @@ export function ConnectScreen() {
                                     onChangeText={setEmail}
                                     keyboardType="email-address"
                                     autoComplete="email"
+                                    ltr
                                     testID="email"
                                 />
                                 <TextField
@@ -336,6 +338,7 @@ export function ConnectScreen() {
                                     onChangeText={setPassword}
                                     secureTextEntry
                                     autoComplete="password"
+                                    ltr
                                     testID="password"
                                 />
                             </View>
@@ -348,6 +351,7 @@ export function ConnectScreen() {
                                     hint={t('api_key_hint')}
                                     secureTextEntry
                                     autoComplete="off"
+                                    ltr
                                     testID="api-key"
                                 />
                                 {cookieNote ? (

@@ -31,7 +31,7 @@ export function SettingsRow({
     readonly showChevron?: boolean
     readonly testID?: string
 }) {
-    const { theme } = useApp()
+    const { theme, rtl } = useApp()
     const chevron = showChevron ?? (onPress !== undefined && !selected)
     const labelColor = destructive ? theme.destructive : theme.foreground
 
@@ -88,7 +88,11 @@ export function SettingsRow({
             {selected ? (
                 <SolarIcon name="check" color={theme.link} size={20} />
             ) : chevron ? (
-                <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
+                <SolarIcon
+                    name={rtl ? 'chevronLeft' : 'chevronRight'}
+                    color={theme.mutedForeground}
+                    size={18}
+                />
             ) : null}
         </Pressable>
     )

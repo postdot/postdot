@@ -532,7 +532,7 @@ function PickerRow({
     readonly onPress: () => void
     readonly disabled?: boolean
 }) {
-    const { theme } = useApp()
+    const { theme, rtl } = useApp()
     return (
         <Pressable
             accessibilityRole="button"
@@ -565,7 +565,11 @@ function PickerRow({
                 <Text style={{ color: theme.foreground, fontFamily: fontFor(), fontSize: 15 }}>
                     {value}
                 </Text>
-                <SolarIcon name="chevronRight" color={theme.mutedForeground} size={18} />
+                <SolarIcon
+                    name={rtl ? 'chevronLeft' : 'chevronRight'}
+                    color={theme.mutedForeground}
+                    size={18}
+                />
             </View>
         </Pressable>
     )
