@@ -95,5 +95,8 @@
     "engines": {
         "bun": ">=1.4.5"
     },
-    "packageManager": "bun@1.4.5"
+    "packageManager": "bun@1.4.5",
+    "patchedDependencies": {
+        "@expo/cli@54.0.28": "patches/@expo%2Fcli@54.0.28.patch"
+    }
 }
