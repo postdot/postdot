@@ -145,13 +145,13 @@ export function registerNostrPublisherRoutes<const Routes extends Record<string,
                     'Nostr publisher connection verification failed'
                 )
                 if (account.outcome.type === 'permanent_failure') {
+                    const relaysRejected = account.outcome.code === 'no_relays'
                     return status(400, {
                         error: {
-                            code: 'invalid_private_key',
-                            message:
-                                account.outcome.code === 'no_relays'
-                                    ? 'The Nostr relay addresses are invalid'
-                                    : 'The Nostr private key could not be verified',
+                            code: relaysRejected ? 'invalid_relays' : 'invalid_private_key',
+                            message: relaysRejected
+                                ? 'The Nostr relay addresses are invalid'
+                                : 'The Nostr private key could not be verified',
                         },
                     })
                 }

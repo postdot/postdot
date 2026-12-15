@@ -1,9 +1,15 @@
 import { NOSTR_MAX_RELAY_COUNT, NOSTR_MAX_RELAY_URL_LENGTH } from './contract'
 
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1'])
+const IPV4_MAPPED_PREFIX = '::ffff:'
 
 function unwrapHostname(url: URL): string {
-    return url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    // A trailing dot names the same host to DNS, so it must not slip past the
+    // suffix and range rules below.
+    return url.hostname
+        .replace(/^\[|\]$/g, '')
+        .replace(/\.+$/u, '')
+        .toLowerCase()
 }
 
 function isLoopbackHostname(hostname: string): boolean {
@@ -28,6 +34,24 @@ function isPrivateIpv4(hostname: string): boolean {
 }
 
 /**
+ * The IPv4 address an IPv4-mapped IPv6 literal carries, or null when the host
+ * is not one. The URL parser rewrites `[::ffff:10.0.0.5]` to the compressed
+ * hex form `[::ffff:a00:5]`, so the dotted tail is not what arrives here.
+ */
+function ipv4FromMappedHostname(hostname: string): string | null {
+    if (!hostname.startsWith(IPV4_MAPPED_PREFIX)) return null
+    const tail = hostname.slice(IPV4_MAPPED_PREFIX.length)
+    if (tail.includes('.')) return tail
+    const groups = tail.split(':')
+    if (groups.length !== 2) return null
+    const high = Number.parseInt(groups[0] ?? '', 16)
+    const low = Number.parseInt(groups[1] ?? '', 16)
+    if (!Number.isInteger(high) || !Number.isInteger(low)) return null
+    if (high < 0 || high > 0xff_ff || low < 0 || low > 0xff_ff) return null
+    return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.')
+}
+
+/**
  * Relays are reached over a socket, not through the outbound fetcher that
  * governs provider HTTP traffic, so this package owns the destination rule.
  * A public relay or a loopback development relay is allowed, exactly as the
@@ -39,8 +63,11 @@ function isPrivateHostname(hostname: string): boolean {
     if (isLoopbackHostname(hostname)) return true
     if (hostname.endsWith('.local') || hostname.endsWith('.internal')) return true
     if (isPrivateIpv4(hostname)) return true
-    const mapped = hostname.startsWith('::ffff:') ? hostname.slice('::ffff:'.length) : null
+    const mapped = ipv4FromMappedHostname(hostname)
     if (mapped !== null) return isPrivateHostname(mapped)
+    // Only an IPv6 literal carries a colon; a name without one is a DNS name,
+    // which resolves through DNS and is not judged by its first two letters.
+    if (!hostname.includes(':')) return false
     return (
         hostname === '::' ||
         hostname.startsWith('fc') ||

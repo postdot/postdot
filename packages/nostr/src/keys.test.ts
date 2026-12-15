@@ -147,6 +147,41 @@ describe('Nostr relay addresses', () => {
         expect(isNostrRelayUrl('wss://[::1]')).toBe(true)
     })
 
+    it('rejects a private address hidden in an IPv4-mapped IPv6 literal', () => {
+        // The URL parser rewrites the dotted tail to the compressed hex form, so
+        // the rule has to read the hex groups rather than a dotted address.
+        for (const relay of [
+            'wss://[::ffff:10.0.0.5]',
+            'wss://[::ffff:a00:5]',
+            'wss://[::ffff:192.168.1.10]',
+            'wss://[::ffff:c0a8:10a]',
+            'wss://[::ffff:169.254.169.254]',
+            'wss://[::ffff:a9fe:a9fe]',
+            'wss://[0:0:0:0:0:ffff:10.0.0.5]',
+        ]) {
+            expect(isNostrRelayUrl(relay)).toBe(false)
+        }
+    })
+
+    it('rejects an internal or private name written with a trailing dot', () => {
+        for (const relay of [
+            'wss://relay.local.',
+            'wss://relay.internal.',
+            'wss://relay.internal.:7777',
+        ]) {
+            expect(isNostrRelayUrl(relay)).toBe(false)
+        }
+        // A trailing dot is the same public name, not a different destination.
+        expect(isNostrRelayUrl('wss://relay.damus.io.')).toBe(true)
+    })
+
+    it('does not judge a DNS name by the first two letters of an IPv6 prefix', () => {
+        // `fc`/`fd` mark a unique-local IPv6 literal, which always carries a
+        // colon; a public hostname that merely starts with those letters is fine.
+        expect(isNostrRelayUrl('wss://fc.relay.example')).toBe(true)
+        expect(isNostrRelayUrl('wss://fd.example.com')).toBe(true)
+    })
+
     it('rejects credentials, query strings, fragments, sub-paths and other schemes', () => {
         expect(isNostrRelayUrl('wss://user:secret@relay.damus.io')).toBe(false)
         expect(isNostrRelayUrl('wss://relay.damus.io?token=1')).toBe(false)
