@@ -238,7 +238,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                 />
             ) : null}
             <Dialog open={confirming} onOpenChange={open => !open && setConfirming(false)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>{m.memory_settings_delete_all_title()}</DialogTitle>
                         <DialogDescription>

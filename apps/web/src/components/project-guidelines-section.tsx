@@ -14,6 +14,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 import { Textarea } from '@postdot/ui/components/textarea'
+import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
@@ -277,7 +278,11 @@ export function ProjectGuidelinesSection() {
                 />
             ) : null}
             {query.isSuccess && entries.length === 0 && editing !== 'new' ? (
-                <EmptyState layout="compact" title={m.guideline_empty()} />
+                <EmptyState
+                    icon={<DocumentTextIcon aria-hidden="true" />}
+                    layout="compact"
+                    title={m.guideline_empty()}
+                />
             ) : null}
             {editing === 'new' && canManage ? (
                 <SettingsCard>

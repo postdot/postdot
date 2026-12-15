@@ -232,14 +232,19 @@ export function PostComposer({
     )
     const showHeadline =
         headlineVisible ?? (textFields?.headline !== undefined && textFields?.headline !== null)
-    const headlineCount = textFields?.headline
-        ? countComposerText(postTitle, textFields.headline)
-        : null
+    // A channel's field limits describe that channel's copy. The shared text on "All channels" has
+    // no destination yet, so it carries no channel's limit and no channel's validation (audit).
+    const channelSelected = activeContentTarget !== undefined
+    const headlineCount =
+        channelSelected && textFields?.headline
+            ? countComposerText(postTitle, textFields.headline)
+            : null
     const textRule = providerRegistry.forExecution(activePreviewChannel?.execution)?.text
     const TextCount = textRule?.Count
     const usesWeightedTextRules = textRule !== undefined
     const activeTextValidation = usesWeightedTextRules ? textRule!.parse(activeText) : null
-    const bodyCount = textFields?.body ? countComposerText(activeText, textFields.body) : null
+    const bodyCount =
+        channelSelected && textFields?.body ? countComposerText(activeText, textFields.body) : null
     const activeTextInvalid =
         bodyCount?.invalid === true ||
         (activeTextValidation !== null &&

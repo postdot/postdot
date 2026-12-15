@@ -47,7 +47,9 @@ export function calendarEntryStatus(
 }
 
 function entryStatusLabel(status: EntryStatus, publications: readonly PublicationSummary[]) {
-    if (status === 'due') return m.publication_due_manual()
+    // A due entry is a scheduled one whose time has come: the mark keeps the state word and
+    // takes the attention colour, so the calendar never calls a delivery mode a state (audit).
+    if (status === 'due') return publicationStateLabel('scheduled')
     if (status === 'published') return publicationStateLabel('published')
     return publications.some(item => item.state === 'failed')
         ? publicationStateLabel('failed')

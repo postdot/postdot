@@ -728,7 +728,7 @@ export function AgentConnectDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 size="form"
-                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised">
+                className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
                     <DialogTitle>{m.agent_connect_title()}</DialogTitle>
                     <DialogDescription>{m.agent_connect_description()}</DialogDescription>

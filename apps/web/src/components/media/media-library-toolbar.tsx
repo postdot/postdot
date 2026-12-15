@@ -8,7 +8,6 @@ import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
-import type { ReactNode } from 'react'
 
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { type MediaListDateFilter, type MediaListFamilyFilter, type MediaListSort } from '@/lib/api'
@@ -41,7 +40,6 @@ export interface MediaLibraryToolbarProps {
     readonly totalAssets: number
     readonly className?: string
     readonly features?: MediaLibraryFeatureOptions
-    readonly navigationAction?: ReactNode
     readonly showResultCount?: boolean
     readonly showViewControls?: boolean
     readonly onSearchQueryChange: (query: string) => void
@@ -64,7 +62,6 @@ export function MediaLibraryToolbar({
     totalAssets,
     className,
     features,
-    navigationAction,
     showResultCount: showResultCountProp = true,
     showViewControls: showViewControlsProp = true,
     onSearchQueryChange,
@@ -176,7 +173,6 @@ export function MediaLibraryToolbar({
                             onChange={onViewModeChange}
                         />
                     ) : null}
-                    {navigationAction}
                 </div>
             </div>
             {showFilters ? (

@@ -269,6 +269,9 @@ test('keeps core project surfaces free of automated accessibility violations', a
     ]) {
         await page.goto(`/dashboard/projects/${projectId}/${path}`)
         await expect(page.locator('[data-dashboard-scroll]')).toBeVisible()
+        // The shell is on screen before the route's own frame is, so audit the page and not
+        // the gap: every surface here draws its title as the level-one heading.
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
         const results = await new AxeBuilder({ page }).analyze()
         expect(results.violations, `Accessibility violations on ${path}`).toEqual([])

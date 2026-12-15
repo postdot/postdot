@@ -145,7 +145,9 @@ test('the calendar quick view leads with the next action and keeps the rest in a
     const quickView = page.locator('[data-calendar-preview]')
     await expect(quickView.getByRole('heading', { name: title, exact: true })).toBeVisible()
     await expect(quickView.getByText('Written once, posted by hand.')).toBeVisible()
-    await expect(quickView.locator('[data-status-variant="chip"]')).toHaveText('Publish by hand')
+    // A due post is still Scheduled: the chip states the publication's state, and the
+    // delivery mode lives where a mode is chosen (the composer).
+    await expect(quickView.locator('[data-status-variant="chip"]')).toHaveText('Scheduled')
     // One action in front; Close is the linear glyph in the corner.
     await expect(quickView.locator('[data-calendar-preview-primary]')).toHaveText('Mark published')
     await expect(quickView.getByRole('button', { name: 'Close', exact: true })).toBeVisible()

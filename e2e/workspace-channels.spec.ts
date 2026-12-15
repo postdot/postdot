@@ -106,7 +106,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         const workspaceSharing = page.getByRole('dialog')
         await workspaceSharing
             .getByRole('button', { name: messages.channel_share_available, exact: true })
@@ -183,7 +185,9 @@ for (const [locale, messages] of [
                     name: messages.channel_manage.replace('{channel}', channel.name),
                 })
                 .click()
-            await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+            await page
+                .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+                .click()
             const navigation = page
                 .getByRole('dialog')
                 .getByRole('link', { name: `Target ${suffix}`, exact: true })
@@ -208,7 +212,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         await page
             .getByRole('dialog')
             .getByRole('link', { name: `Target ${suffix}`, exact: true })
@@ -268,7 +274,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         const retirement = page.getByRole('dialog')
         for (const name of [`Source ${suffix}`, `Target ${suffix}`, `Third ${suffix}`]) {
             await retirement
@@ -320,7 +328,9 @@ for (const [locale, messages] of [
                 name: messages.channel_manage.replace('{channel}', channel.name),
             })
             .click()
-        await page.getByRole('menuitem', { name: messages.nav_projects, exact: true }).click()
+        await page
+            .getByRole('menuitem', { name: messages.channel_share_action, exact: true })
+            .click()
         await expect(
             page.getByRole('dialog').getByText(messages.workspace_channel_detached, { exact: true })
         ).toHaveCount(3)

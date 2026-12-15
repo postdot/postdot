@@ -557,7 +557,7 @@ export function InstanceAccessSettingsPage({
                                         if (pendingAction === null) setInviteOpen(open)
                                     }}>
                                     <DialogContent
-                                        className="bg-surface-raised"
+                                        size="form"
                                         showCloseButton={pendingAction === null}>
                                         <DialogHeader>
                                             <DialogTitle>
@@ -571,14 +571,16 @@ export function InstanceAccessSettingsPage({
                                                 <AlertDescription>{error}</AlertDescription>
                                             </Alert>
                                         ) : null}
+                                        {/* A form is form width, and both of its actions sit in
+                                            the footer, as the API-key and channel forms do. */}
                                         <form
                                             noValidate
-                                            className="mt-3 flex flex-col gap-3 page-sm:flex-row page-sm:items-end"
+                                            className="grid gap-4"
                                             aria-label={m.access_invite_to_scope({
                                                 name: 'Postdot',
                                             })}
                                             onSubmit={handleCreateInvitation}>
-                                            <Field className="min-w-0 flex-1 gap-1.5">
+                                            <Field className="min-w-0 gap-1.5">
                                                 <FieldLabel htmlFor="instance-access-email">
                                                     {m.access_invite_email()}
                                                 </FieldLabel>
@@ -590,24 +592,26 @@ export function InstanceAccessSettingsPage({
                                                     placeholder={m.access_invite_email_placeholder()}
                                                 />
                                             </Field>
-                                            <Button type="submit" disabled={pendingAction !== null}>
-                                                <UserPlusRoundedIcon aria-hidden="true" />
-                                                {m.access_invite_button()}
-                                            </Button>
+                                            {/* Same Cancel as the workspace invite (settings-30):
+                                                the X alone left no named way out. */}
+                                            <DialogFooter>
+                                                <DialogClose
+                                                    render={
+                                                        <Button
+                                                            variant="outline"
+                                                            disabled={pendingAction !== null}
+                                                        />
+                                                    }>
+                                                    {m.common_cancel()}
+                                                </DialogClose>
+                                                <Button
+                                                    type="submit"
+                                                    disabled={pendingAction !== null}>
+                                                    <UserPlusRoundedIcon aria-hidden="true" />
+                                                    {m.access_invite_button()}
+                                                </Button>
+                                            </DialogFooter>
                                         </form>
-                                        {/* Same Cancel as the workspace invite (settings-30):
-                                            the X alone left no named way out. */}
-                                        <DialogFooter>
-                                            <DialogClose
-                                                render={
-                                                    <Button
-                                                        variant="outline"
-                                                        disabled={pendingAction !== null}
-                                                    />
-                                                }>
-                                                {m.common_cancel()}
-                                            </DialogClose>
-                                        </DialogFooter>
                                     </DialogContent>
                                 </Dialog>
                                 <Dialog
@@ -617,9 +621,7 @@ export function InstanceAccessSettingsPage({
                                             setMemberToDisable(null)
                                         }
                                     }}>
-                                    <DialogContent
-                                        className="bg-surface-raised"
-                                        showCloseButton={pendingAction === null}>
+                                    <DialogContent showCloseButton={pendingAction === null}>
                                         <DialogHeader className="pr-8">
                                             <DialogTitle>
                                                 {memberToDisable
@@ -762,7 +764,7 @@ export function InstanceAccessSettingsPage({
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setMemoryToErase(null)
                 }}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
                             {m.memory_member_delete_title({ name: memoryToErase?.name ?? '' })}
@@ -804,9 +806,7 @@ export function InstanceAccessSettingsPage({
                 onOpenChange={open => {
                     if (!open && pendingAction === null) setInvitationToRevoke(null)
                 }}>
-                <DialogContent
-                    className="bg-surface-raised"
-                    showCloseButton={pendingAction === null}>
+                <DialogContent showCloseButton={pendingAction === null}>
                     <DialogHeader className="pr-8">
                         <DialogTitle>
                             {invitationToRevoke ? m.access_invitation_revoke_title() : ''}

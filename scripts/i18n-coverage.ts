@@ -116,6 +116,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'media_source_webcam',
             'nav_channel_tooltip',
             'installation_assistant_title', // Assistant is also the French noun.
+            'nav_preferences_general', // Interface is the French noun too.
             'nav_installation',
             'release_api', // Protocol acronym, identical in every supported locale.
             'nav_instance_settings',
@@ -467,6 +468,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'nav_preferences_general', // Interface is the Portuguese noun too.
             'api_blockers',
             'assistant_approval_browser_origin',
             'assistant_duration_minutes',
@@ -565,6 +567,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'nav_preferences_general', // Interface is the Dutch noun too.
             'access_project_access_via_group',
             'api_blockers',
             'assistant_approval_browser_origin',
@@ -1451,6 +1454,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'nav_preferences_general', // Interface is the European Portuguese noun too.
             // Platform names, placeholders and units, plus Portuguese words that coincide with
             // English. Bare "Manual", "Editor", "Original" and "Agenda" are the pt-PT spelling.
             'access_invite_email_placeholder',

@@ -438,6 +438,11 @@ function PublicationDueIndicator() {
     )
 }
 
+/**
+ * One state word, in its state colour. A publication whose time has come while it waits for a
+ * person keeps its own state and takes the attention colour: the delivery mode ("Publish by
+ * hand") belongs where a mode is chosen, and due is a time relation, not a state (audit).
+ */
 export function PublicationStatus({
     due = false,
     state,
@@ -448,12 +453,8 @@ export function PublicationStatus({
     readonly variant?: 'text' | 'chip'
 }) {
     useLanguage()
-    return due ? (
-        <StatusText tone="attention" variant={variant}>
-            {m.publication_due_manual()}
-        </StatusText>
-    ) : (
-        <StatusText tone={publicationStatusTone(state)} variant={variant}>
+    return (
+        <StatusText tone={due ? 'attention' : publicationStatusTone(state)} variant={variant}>
             {publicationStateLabel(state)}
         </StatusText>
     )

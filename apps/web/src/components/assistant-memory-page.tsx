@@ -613,7 +613,7 @@ export function AssistantMemoryPage() {
                         setError(null)
                     }
                 }}>
-                <DialogContent size="form" className="bg-surface-raised">
+                <DialogContent size="form">
                     <DialogHeader>
                         <DialogTitle>{m.memory_add()}</DialogTitle>
                         <DialogDescription className="sr-only">
@@ -625,7 +625,7 @@ export function AssistantMemoryPage() {
             </Dialog>
 
             <Dialog open={toDelete !== null} onOpenChange={open => !open && setToDelete(null)}>
-                <DialogContent className="bg-surface-raised">
+                <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
                             {toDelete === 'all'

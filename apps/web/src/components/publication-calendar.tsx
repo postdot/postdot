@@ -1047,7 +1047,9 @@ function PublicationCalendarAgenda({
         <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised">
             {groups.map(group => (
                 <section className="p-2" key={toDateKey(group.date, timeZone)}>
-                    <h3 className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground capitalize">
+                    {/* A day heading capitalizes its first letter only: the locale owns the
+                        rest of the casing, so a month name keeps its own lower case. */}
+                    <h3 className="px-2 pt-1 pb-1.5 text-xs font-medium text-muted-foreground first-letter:uppercase">
                         {dateFormatter.format(group.date)}
                     </h3>
                     <div className="grid gap-1">

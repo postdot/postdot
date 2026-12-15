@@ -24,7 +24,7 @@ export function PostPageMenu({
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger
                 data-post-page-menu="true"
-                render={<Button variant="ghost" disabled={disabled} />}>
+                render={<Button variant="outline" disabled={disabled} />}>
                 {m.post_actions()}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-44">

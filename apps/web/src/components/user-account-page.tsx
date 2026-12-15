@@ -343,7 +343,6 @@ function PasswordChangeDialog() {
                     <Pen2Icon aria-hidden="true" />
                 </DialogTrigger>
                 <DialogContent
-                    className="bg-surface-raised"
                     aria-describedby="account-password-consequence"
                     showCloseButton={false}>
                     {!pending ? (

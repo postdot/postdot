@@ -387,7 +387,6 @@ function WorkspaceChannelContent({
                                                     ? () => setManagingChannelId(channel.id)
                                                     : undefined
                                             }
-                                            sharingLabel={m.nav_projects()}
                                             onCadence={
                                                 channel.canManage
                                                     ? () => setCadenceChannel(channel)
