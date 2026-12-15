@@ -153,7 +153,7 @@ function NoticePopover({
                             size="icon-sm"
                             variant="ghost"
                             tooltip={false}
-                            className="-mt-1 -mr-1 shrink-0"
+                            className="-mt-1 -me-1 shrink-0"
                         />
                     }>
                     <CloseIcon aria-hidden="true" />

@@ -155,7 +155,7 @@ export function DateTimePicker({
                         aria-invalid={ariaInvalid || undefined}
                         aria-required={required || undefined}
                         className={cn(
-                            'h-10 w-full justify-between bg-surface-field px-3 text-left font-normal text-foreground shadow-none hover:bg-surface-field-hover aria-expanded:bg-surface-field-hover',
+                            'h-10 w-full justify-between bg-surface-field px-3 text-start font-normal text-foreground shadow-none hover:bg-surface-field-hover aria-expanded:bg-surface-field-hover',
                             !formattedValue && 'text-muted-foreground',
                             ariaInvalid && 'bg-destructive/5 text-destructive'
                         )}>

@@ -284,7 +284,7 @@ export function OAuthConsentPanel({
                                     type="button"
                                     role="checkbox"
                                     aria-checked={checked}
-                                    className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:bg-surface-hover"
+                                    className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-start text-sm text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:bg-surface-hover"
                                     onClick={() => toggleProject(project.id)}>
                                     <span
                                         aria-hidden="true"

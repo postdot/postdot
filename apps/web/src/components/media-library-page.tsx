@@ -58,7 +58,7 @@ export function MediaLibraryPage() {
                                           <Button
                                               type="button"
                                               disabled={disabled}
-                                              className="border-r-0 shadow-none focus-visible:border-r"
+                                              className="border-e-0 shadow-none focus-visible:border-e"
                                               onClick={onImport}>
                                               <UploadIcon aria-hidden="true" />
                                               {uploading === null

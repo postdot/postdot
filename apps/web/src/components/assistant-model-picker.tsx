@@ -428,7 +428,7 @@ export function AssistantModelPicker({
                                 role="tablist"
                                 aria-orientation="vertical"
                                 aria-label={m.assistant_connections_title()}
-                                className="hidden w-44 shrink-0 flex-col gap-0.5 border-r border-border bg-surface-inset/40 p-1.5 sm:flex">
+                                className="hidden w-44 shrink-0 flex-col gap-0.5 border-e border-border bg-surface-inset/40 p-1.5 sm:flex">
                                 <button
                                     type="button"
                                     role="tab"
@@ -438,7 +438,7 @@ export function AssistantModelPicker({
                                         setHighlightedIndex(0)
                                     }}
                                     className={cn(
-                                        'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors',
+                                        'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors',
                                         providerFilter === null
                                             ? 'bg-surface-selected font-medium text-foreground'
                                             : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
@@ -459,7 +459,7 @@ export function AssistantModelPicker({
                                             setHighlightedIndex(0)
                                         }}
                                         className={cn(
-                                            'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors',
+                                            'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors',
                                             providerFilter === connection.id
                                                 ? 'bg-surface-selected font-medium text-foreground'
                                                 : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
@@ -550,7 +550,7 @@ export function AssistantModelPicker({
                                                         })
                                                     }
                                                     className={cn(
-                                                        'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                                                        'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors',
                                                         isHighlighted
                                                             ? 'bg-surface-hover text-foreground'
                                                             : 'text-foreground'
@@ -626,7 +626,7 @@ export function AssistantModelPicker({
                                         {level !== null ? (
                                             <span
                                                 aria-hidden="true"
-                                                className="mr-1 inline-flex items-end gap-px align-middle">
+                                                className="me-1 inline-flex items-end gap-px align-middle">
                                                 {activeLevels.map((barLevel, bar) => (
                                                     <span
                                                         key={barLevel}

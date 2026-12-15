@@ -758,7 +758,7 @@ function ProjectDirectoryList({
                                                     />
                                                 ))}
                                                 {hiddenChannelCount > 0 ? (
-                                                    <span className="pl-1 text-xs font-medium text-muted-foreground tabular-nums">
+                                                    <span className="ps-1 text-xs font-medium text-muted-foreground tabular-nums">
                                                         +{hiddenChannelCount}
                                                     </span>
                                                 ) : null}

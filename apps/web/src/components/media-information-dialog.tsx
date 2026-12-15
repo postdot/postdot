@@ -106,7 +106,7 @@ export function MediaInformationDialog({
                 data-media-info-dialog="true"
                 className="max-h-[min(46rem,calc(100dvh-2rem))] gap-0 overflow-hidden">
                 <DialogHeader className="px-5 pt-5 pb-3 sm:px-6">
-                    <DialogTitle className="flex min-w-0 items-center gap-2 pr-8">
+                    <DialogTitle className="flex min-w-0 items-center gap-2 pe-8">
                         {m.media_info_title()}
                     </DialogTitle>
                     <DialogDescription className="truncate">
@@ -121,7 +121,7 @@ export function MediaInformationDialog({
                             variant="ghost"
                             size="icon-sm"
                             label={m.common_close()}
-                            className="absolute top-2 right-2"
+                            className="absolute top-2 end-2"
                         />
                     }>
                     <CloseIcon aria-hidden="true" />
@@ -281,7 +281,7 @@ function InfoRow({ label, value }: { readonly label: string; readonly value: Rea
     return (
         <div className="grid min-w-0 grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] items-start gap-3 text-sm">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 break-words text-right">{value}</dd>
+            <dd className="min-w-0 break-words text-end">{value}</dd>
         </div>
     )
 }

@@ -379,7 +379,7 @@ export function DashboardShell({
                     data-launcher-present={showLauncher || undefined}
                     data-pane-side={workspace.split ? workspace.preferences.side : undefined}
                     className={
-                        'relative isolate flex md:overflow-clip md:rounded-tl-2xl ' +
+                        'relative isolate flex md:overflow-clip md:rounded-ss-2xl ' +
                         (boundedEffective && !workspace.assistant
                             ? 'bg-surface-canvas '
                             : 'bg-surface-background ') +

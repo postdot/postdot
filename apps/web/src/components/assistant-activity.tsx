@@ -100,7 +100,7 @@ export function AssistantReasoningBlock({
                 aria-expanded={expanded}
                 aria-controls={panelId}
                 onClick={() => setExpanded(open => !open)}
-                className="group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                className="group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-start text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 <span className="truncate">{label}</span>
                 <AltArrowRightIcon
                     aria-hidden="true"
@@ -267,7 +267,7 @@ export function AssistantLiveActivity({
                             aria-expanded={expanded}
                             aria-controls={panelId}
                             onClick={() => setExpanded(open => !open)}
-                            className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-left text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                            className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[3px] py-0.5 text-start text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                             <span className="assistant-activity-shimmer tabular-nums">{text}</span>
                             <AltArrowRightIcon
                                 aria-hidden="true"

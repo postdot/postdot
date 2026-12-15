@@ -771,7 +771,7 @@ function EventCalendarToolbar({
                 id="calendar-title">
                 {title}
             </h2>
-            <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 page-sm:ml-auto page-sm:w-auto page-sm:justify-end page-sm:gap-3">
+            <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 page-sm:ms-auto page-sm:w-auto page-sm:justify-end page-sm:gap-3">
                 {filterControl}
                 {selectionAvailable ? (
                     <Button
@@ -1073,7 +1073,7 @@ function PublicationCalendarAgenda({
                                         <span className="min-w-0 truncate text-sm">
                                             {occurrence.event.title}
                                         </span>
-                                        <span className="ml-auto shrink-0 text-xs">
+                                        <span className="ms-auto shrink-0 text-xs">
                                             {formatProjectTime(taken.at, timeZone, locale)}
                                         </span>
                                     </div>
@@ -1092,7 +1092,7 @@ function PublicationCalendarAgenda({
                                 <button
                                     aria-pressed={selectionMode ? selected : undefined}
                                     className={cn(
-                                        'group flex min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
+                                        'group flex min-w-0 items-center gap-3 rounded-md px-2 py-2 text-start transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
                                         selected &&
                                             'bg-primary/15 hover:bg-primary/20 dark:bg-primary/20 dark:hover:bg-primary/25'
                                     )}

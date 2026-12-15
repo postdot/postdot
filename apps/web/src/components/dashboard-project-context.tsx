@@ -123,7 +123,7 @@ function ContextSelector({
                             quiet={breadcrumb}
                         />
                     ) : (
-                        <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">
+                        <span className="min-w-0 flex-1 truncate text-start text-muted-foreground">
                             {placeholder}
                         </span>
                     )
@@ -163,14 +163,14 @@ function ContextSelector({
                         <div className="relative p-2 pb-1">
                             <MagnifierIcon
                                 aria-hidden="true"
-                                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+                                className="pointer-events-none absolute top-1/2 start-4 size-4 -translate-y-1/2 text-muted-foreground"
                             />
                             <ComboboxInput
                                 aria-label={searchPlaceholder}
-                                className="pr-12 pl-8"
+                                className="pe-12 ps-8"
                                 placeholder={searchPlaceholder}
                             />
-                            <Kbd className="absolute top-1/2 right-4 -translate-y-1/2">Esc</Kbd>
+                            <Kbd className="absolute top-1/2 end-4 -translate-y-1/2">Esc</Kbd>
                         </div>
                         <ComboboxList className="pt-0">
                             {(item, index) => {
@@ -191,7 +191,7 @@ function ContextSelector({
                                 {footerAction?.(() => setOpen(false))}
                                 {onCreate && createLabel ? (
                                     <button
-                                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                                         onClick={() => {
                                             setOpen(false)
                                             onCreate()
@@ -222,7 +222,7 @@ function ContextOptionContent({
     return (
         <>
             {quiet ? (option.quietIcon ?? option.icon) : option.icon}
-            <span className="min-w-0 flex-1 text-left">
+            <span className="min-w-0 flex-1 text-start">
                 <span className={cn('block truncate', !quiet && 'font-medium')}>
                     {option.label}
                 </span>
@@ -408,7 +408,7 @@ export function DashboardProjectContext({
                                 canManageSelectedWorkspace ? (
                                     <Link
                                         onClick={close}
-                                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                                         search={{
                                             projectId: selectedProjectId ?? 'none',
                                             workspaceId: selectedWorkspaceId ?? undefined,
@@ -466,7 +466,7 @@ export function DashboardProjectContext({
                         selectedProject === null ? null : (
                             <Link
                                 onClick={close}
-                                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                                 params={{ projectId: selectedProject.id }}
                                 search={{}}
                                 to="/dashboard/projects/$projectId/settings">
@@ -619,7 +619,7 @@ export function DashboardWorkspaceSelector({
                     canManage ? (
                         <Link
                             onClick={close}
-                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                             search={{
                                 projectId: selectedProjectId ?? 'none',
                                 workspaceId: global.selectedWorkspaceId ?? undefined,

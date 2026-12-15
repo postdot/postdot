@@ -833,7 +833,7 @@ function EntryRow({
             <li
                 data-assistant-message={entry.id}
                 tabIndex={-1}
-                className="ml-8 flex flex-col items-end gap-1.5 self-end">
+                className="ms-8 flex flex-col items-end gap-1.5 self-end">
                 <AssistantUserMessage text={entry.text} />
             </li>
         )
@@ -908,7 +908,7 @@ function placeAssistantActions(origin: string) {
 function AssistantMarkdown({ text }: { readonly text: string }) {
     const workspace = useAssistantWorkspace()
     return (
-        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:pl-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
+        <div className="min-w-0 break-words text-sm leading-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ol,&_ul]:ps-5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_code]:font-mono">
             <Markdown
                 {...assistantMarkdownOptions}
                 rehypePlugins={[[placeAssistantActions, window.location.origin]]}

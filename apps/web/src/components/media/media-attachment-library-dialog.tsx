@@ -110,7 +110,7 @@ export function MediaAttachmentLibraryDialog({
                 data-media-picker-mode="attach"
                 className="flex max-h-[min(44rem,calc(100dvh-2rem))] flex-col overflow-hidden">
                 <DialogHeader>
-                    <div className="flex items-start justify-between gap-4 pr-8">
+                    <div className="flex items-start justify-between gap-4 pe-8">
                         <div className="min-w-0">
                             <DialogTitle>{m.media_title()}</DialogTitle>
                         </div>
@@ -172,7 +172,7 @@ export function MediaAttachmentLibraryDialog({
                 <div
                     ref={scrollRef}
                     data-media-attachment-scroll="true"
-                    className="-mr-5 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1 pr-5">
+                    className="-me-5 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1 pe-5">
                     {loading ? (
                         <MediaLibrarySkeleton viewMode="grid" />
                     ) : error === null && assets.length === 0 && nextCursor === null ? (

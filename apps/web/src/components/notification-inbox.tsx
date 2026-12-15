@@ -369,7 +369,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     }>
                     <BellIcon aria-hidden="true" />
                     {unreadCount > 0 ? (
-                        <span className="absolute top-0.5 right-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums">
+                        <span className="absolute top-0.5 end-0.5 flex min-w-3.5 translate-x-1/4 -translate-y-1/4 items-center justify-center rounded-full bg-primary px-1 text-[0.6rem] leading-3.5 font-semibold text-primary-foreground tabular-nums rtl:-translate-x-1/4">
                             {unreadCount > 99 ? '99+' : unreadCount}
                         </span>
                     ) : null}
@@ -462,7 +462,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                             <li key={notice.messageId}>
                                                 <button
                                                     type="button"
-                                                    className={`w-full rounded-md p-2 text-left text-sm hover:bg-surface-hover ${notice.readAt === null ? 'font-medium' : ''}`}
+                                                    className={`w-full rounded-md p-2 text-start text-sm hover:bg-surface-hover ${notice.readAt === null ? 'font-medium' : ''}`}
                                                     onClick={() => {
                                                         setOpen(false)
                                                         workspace.selectSharedConversation(
@@ -691,9 +691,9 @@ function NotificationItem({
                         </span>
                     </div>
                 </div>
-                <div className="pointer-events-none min-w-0 flex-1 pl-1">
+                <div className="pointer-events-none min-w-0 flex-1 ps-1">
                     <p
-                        className={`truncate text-sm font-medium ${unread ? 'pr-24 text-foreground sm:pr-18' : 'pr-12 text-muted-foreground sm:pr-9'}`}>
+                        className={`truncate text-sm font-medium ${unread ? 'pe-24 text-foreground sm:pe-18' : 'pe-12 text-muted-foreground sm:pe-9'}`}>
                         {title}
                     </p>
                     <div className="mt-1 text-xs leading-5 break-words text-muted-foreground">
@@ -737,7 +737,7 @@ function NotificationItem({
                         {notification.kind === 'publication_failed' &&
                         group.members.some(item => item.context?.canRetry) ? (
                             <Button
-                                className="pointer-events-auto relative z-10 ml-2"
+                                className="pointer-events-auto relative z-10 ms-2"
                                 size="xs"
                                 variant="secondary"
                                 disabled={disabled}
@@ -752,7 +752,7 @@ function NotificationItem({
                         </p>
                     ) : null}
                 </div>
-                <div className="absolute top-2 right-2 z-10 flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+                <div className="absolute top-2 end-2 z-10 flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
                     {unread ? (
                         <IconButton
                             label={m.notifications_mark_as_read({ title })}

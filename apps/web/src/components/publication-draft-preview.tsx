@@ -417,7 +417,7 @@ export function PublicationDraftPreview({
                             className={cn(
                                 'min-w-0',
                                 (social && !professional && !wideContent && !card) || message
-                                    ? 'pl-16 pr-4 pb-4 pt-2'
+                                    ? 'ps-16 pe-4 pb-4 pt-2'
                                     : professional
                                       ? 'px-3 pb-2 pt-1'
                                       : card
@@ -438,7 +438,7 @@ export function PublicationDraftPreview({
                                     definition?.preview.footerClassName ??
                                         (card
                                             ? 'max-w-sm px-4 py-3 [&_svg]:size-5'
-                                            : 'max-w-sm px-5 pb-4 pl-16 [&_svg]:size-5')
+                                            : 'max-w-sm px-5 pb-4 ps-16 [&_svg]:size-5')
                                 )}>
                                 {socialActions}
                             </div>

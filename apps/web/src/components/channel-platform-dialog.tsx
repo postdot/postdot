@@ -73,13 +73,13 @@ export function ChannelPlatformDialog({
                 size="form"
                 className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle className="pr-6">
+                    <DialogTitle className="pe-6">
                         {m.channel_choose_platform_title({ channel: channel.name })}
                     </DialogTitle>
                     <DialogDescription>{m.channel_choose_platform_description()}</DialogDescription>
                 </DialogHeader>
                 <div
-                    className="grid min-h-0 gap-2 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2"
+                    className="grid min-h-0 gap-2 overflow-y-auto overscroll-contain pe-1 sm:grid-cols-2"
                     role="radiogroup"
                     aria-label={m.channel_profile()}
                     data-channel-platform-choices>

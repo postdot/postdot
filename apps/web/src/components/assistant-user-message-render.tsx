@@ -34,7 +34,7 @@ export function renderUserNode(
         }
         case 'bulletList':
             return (
-                <ul key={key} className="list-disc pl-5">
+                <ul key={key} className="list-disc ps-5">
                     {children}
                 </ul>
             )
@@ -43,7 +43,7 @@ export function renderUserNode(
                 <ol
                     key={key}
                     start={typeof node.attrs?.start === 'number' ? node.attrs.start : undefined}
-                    className="list-decimal pl-5">
+                    className="list-decimal ps-5">
                     {children}
                 </ol>
             )
@@ -51,7 +51,7 @@ export function renderUserNode(
             return <li key={key}>{children}</li>
         case 'blockquote':
             return (
-                <blockquote key={key} className="border-l-2 border-muted-foreground/40 pl-3">
+                <blockquote key={key} className="border-s-2 border-muted-foreground/40 ps-3">
                     {children}
                 </blockquote>
             )

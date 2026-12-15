@@ -180,7 +180,7 @@ function ThreadControl({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="-ml-2 text-muted-foreground"
+                    className="-ms-2 text-muted-foreground"
                     disabled={disabled || full}
                     onClick={add}>
                     <AddIcon aria-hidden="true" />

@@ -102,7 +102,7 @@ export function MediaImageEditorDialog({
                 showCloseButton
                 className="max-h-[calc(100vh-2rem)] gap-0 overflow-hidden">
                 <DialogHeader className="border-b border-border/60 px-5 py-4 sm:px-6">
-                    <DialogTitle className="flex min-w-0 items-center gap-2 pr-8">
+                    <DialogTitle className="flex min-w-0 items-center gap-2 pe-8">
                         <CropMinimalisticIcon aria-hidden="true" className="shrink-0" />
                         <span className="truncate">{asset.asset.originalFilename}</span>
                     </DialogTitle>

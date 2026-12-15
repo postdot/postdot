@@ -1074,7 +1074,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     if (!open && pendingAction === null) setMemberToRemove(null)
                 }}>
                 <DialogContent showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {memberToRemove
                                 ? m.access_workspace_member_remove_title({
@@ -1122,7 +1122,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     if (!open && pendingAction === null) setInvitationToRevoke(null)
                 }}>
                 <DialogContent showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {invitationToRevoke ? m.access_invitation_revoke_title() : ''}
                         </DialogTitle>
@@ -1166,7 +1166,7 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                     if (!open && pendingAction === null) setTeamToDelete(null)
                 }}>
                 <DialogContent showCloseButton={pendingAction === null}>
-                    <DialogHeader className="pr-8">
+                    <DialogHeader className="pe-8">
                         <DialogTitle>
                             {teamToDelete ? m.access_workspace_group_delete_title() : ''}
                         </DialogTitle>

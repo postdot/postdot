@@ -155,7 +155,7 @@ export function TargetFieldControl({
                 <FieldLabel htmlFor={fieldId}>
                     {field.label}
                     {field.semantic === 'headline' ? (
-                        <span className="ml-2 font-normal text-muted-foreground">
+                        <span className="ms-2 font-normal text-muted-foreground">
                             {field.required ? m.builder_required() : m.builder_optional()}
                         </span>
                     ) : null}

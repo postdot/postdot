@@ -169,7 +169,7 @@ export function ChannelSharingDialog({
                                         return (
                                             <li
                                                 key={usage.projectId}
-                                                className="flex min-h-11 items-center justify-between gap-3 py-1.5 pr-1.5 pl-3">
+                                                className="flex min-h-11 items-center justify-between gap-3 py-1.5 pe-1.5 ps-3">
                                                 <span className="min-w-0">
                                                     {workspaceId ? (
                                                         <Link

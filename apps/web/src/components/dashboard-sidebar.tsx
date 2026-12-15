@@ -158,7 +158,7 @@ export function DashboardSidebar({
                         <Link
                             to="/dashboard"
                             aria-label={m.nav_aria_label()}
-                            className="-ml-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pr-2 pl-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
+                            className="-ms-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pe-2 ps-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
                             <PostdotLogo className="size-7 shrink-0" />
                             <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                                 Postdot
@@ -169,7 +169,7 @@ export function DashboardSidebar({
                             to="/dashboard/projects/$projectId/overview"
                             params={{ projectId: selectedProjectId }}
                             aria-label={m.nav_aria_label()}
-                            className="-ml-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pr-2 pl-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
+                            className="-ms-0.5 flex h-8 min-w-0 items-center gap-2 rounded-md pe-2 ps-0.5 text-foreground hover:text-foreground/75 group-data-[collapsible=icon]:size-full! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:ms-0 group-data-[collapsible=icon]:rounded-none group-data-[collapsible=icon]:p-0">
                             <PostdotLogo className="size-7 shrink-0" />
                             <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                                 Postdot

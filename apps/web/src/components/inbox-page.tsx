@@ -194,7 +194,7 @@ export function InboxPage({
                                     <div className="flex min-w-0 items-center gap-2">
                                         <Skeleton className="size-4 shrink-0 rounded-full" />
                                         <Skeleton className="h-3 w-28" />
-                                        <Skeleton className="ml-auto h-4 w-16 shrink-0 rounded-full" />
+                                        <Skeleton className="ms-auto h-4 w-16 shrink-0 rounded-full" />
                                     </div>
                                     <div className="mt-2 space-y-2">
                                         <Skeleton className="h-3.5 w-full" />
@@ -202,7 +202,7 @@ export function InboxPage({
                                     </div>
                                     <div className="mt-2.5 flex min-w-0 items-center gap-3">
                                         <Skeleton className="h-3 w-40" />
-                                        <Skeleton className="ml-auto h-7 w-16 shrink-0" />
+                                        <Skeleton className="ms-auto h-7 w-16 shrink-0" />
                                     </div>
                                 </div>
                             ))}
@@ -324,7 +324,7 @@ function InboxCommentCard({
                     {formatDateTime(comment.publishedAt, timeZone, locale)}
                 </time>
                 {/* The unsettled state carries the emphasis; an answered comment recedes. */}
-                <Badge className="ml-auto" variant={comment.replied ? 'outline' : 'default'}>
+                <Badge className="ms-auto" variant={comment.replied ? 'outline' : 'default'}>
                     {comment.replied ? m.inbox_replied_label() : m.inbox_unreplied_label()}
                 </Badge>
             </div>
@@ -340,7 +340,7 @@ function InboxCommentCard({
                 </Link>
                 {canReply && comment.canReply && !composing ? (
                     <Button
-                        className="ml-auto"
+                        className="ms-auto"
                         onClick={onCompose}
                         size="sm"
                         type="button"

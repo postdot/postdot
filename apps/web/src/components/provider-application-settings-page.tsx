@@ -347,7 +347,7 @@ export function ProviderApplicationSettingsPage() {
                 size="form"
                 className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden bg-surface-raised"
                 showCloseButton={!pending}>
-                <DialogTitle className="shrink-0 pr-6">
+                <DialogTitle className="shrink-0 pe-6">
                     {editingId === null ? m.provider_apps_new() : m.provider_apps_edit()}
                 </DialogTitle>
                 {error ? (
@@ -375,7 +375,7 @@ export function ProviderApplicationSettingsPage() {
                 <DialogContent
                     className="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden bg-surface-raised"
                     showCloseButton={!pending}>
-                    <DialogHeader className="shrink-0 pr-8">
+                    <DialogHeader className="shrink-0 pe-8">
                         <DialogTitle>
                             {disableTarget
                                 ? m.provider_apps_disable_confirm_title({

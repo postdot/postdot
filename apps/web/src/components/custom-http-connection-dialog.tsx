@@ -166,7 +166,7 @@ export function CustomHttpConnectionDialog({
                         </DialogHeader>
                         <div
                             data-channel-dialog-body
-                            className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pr-1">
+                            className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain pe-1">
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`custom-http-endpoint-${channel.id}`}>
                                     {m.provider_endpoint_url()}

@@ -308,7 +308,7 @@ export function ApprovalCard({
                             </Button>
                         </>
                     ) : null}
-                    {href && renderOpen ? <div className="ml-auto">{renderOpen(href)}</div> : null}
+                    {href && renderOpen ? <div className="ms-auto">{renderOpen(href)}</div> : null}
                 </div>
             ) : null}
         </section>

@@ -101,7 +101,7 @@ export function CopyableText({
         // The text keeps a gutter for its copy button, so the button never covers a word.
         <div className={cn('group/copy relative pe-8', className)} data-preview-copyable={action}>
             {children}
-            <div className="absolute -top-1 right-0">
+            <div className="absolute -top-1 end-0">
                 <CopyControl
                     action={action}
                     label={label}
@@ -128,7 +128,7 @@ export function MediaCopyTools({
     const description = accessibilityText.trim()
     return (
         <div
-            className="absolute right-2 bottom-2 flex items-center gap-1"
+            className="absolute end-2 bottom-2 flex items-center gap-1"
             data-preview-media-tools={asset.asset.id}>
             {canCopyImages() && isCopyableImage(contentType) ? (
                 <CopyControl

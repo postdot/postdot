@@ -865,7 +865,7 @@ export function AgentConnectDialog({
                                         }
                                         text={pasteText?.instruction ?? ''}
                                     />
-                                    <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
+                                    <ol className="grid list-decimal gap-1 ps-5 text-sm text-muted-foreground">
                                         <li>{oauthStepOne()}</li>
                                         <li>{m.agent_connect_oauth_step_signin()}</li>
                                     </ol>
@@ -1065,7 +1065,7 @@ export function AgentConnectDialog({
                                     </button>
                                     {showFixes ? (
                                         <div className="grid gap-2">
-                                            <ul className="grid list-disc gap-1 pl-5 text-sm text-muted-foreground">
+                                            <ul className="grid list-disc gap-1 ps-5 text-sm text-muted-foreground">
                                                 <li>{m.agent_connect_fix_full_prompt()}</li>
                                                 <li>{m.agent_connect_fix_store_key()}</li>
                                                 <li>{m.agent_connect_fix_address()}</li>

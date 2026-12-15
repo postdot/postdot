@@ -43,7 +43,9 @@ export function EngagementHistoryChart({
                     count: observations.length,
                 })}
             </figcaption>
-            <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
+            {/* Time reads left to right in every catalog, so the axis column stays on the physical
+                left of the plot and the labels hug it from there. */}
+            <div dir="ltr" className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2">
                 <div
                     aria-hidden="true"
                     className="flex flex-col justify-between py-2 text-right text-xs tabular-nums text-muted-foreground">
