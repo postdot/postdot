@@ -485,10 +485,10 @@ const sidebarMenuButtonVariants = cva(
                     'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground',
                 outline:
                     'bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]',
-                // The leading action of a scope: the theme's ink fill in the light theme and a
-                // neutral raised fill in the dark theme, where a white slab would outrank the
-                // page (audit S7).
-                action: 'bg-action text-action-foreground hover:bg-action/90 hover:text-action-foreground active:bg-action/90 active:text-action-foreground data-active:bg-action/90 data-active:text-action-foreground dark:bg-surface-selected dark:text-foreground dark:hover:bg-surface-selected/80 dark:hover:text-foreground dark:active:bg-surface-selected/80 dark:active:text-foreground dark:data-active:bg-surface-selected dark:data-active:text-foreground',
+                // The leading action of a scope keeps the neutral primary fill in both
+                // themes (#1C1C1C on white, #F4F4F4 on #1C1C1C), so it stays the loudest
+                // object beside an active row instead of matching its grey (audit S7).
+                action: 'bg-action text-action-foreground hover:bg-action/90 hover:text-action-foreground active:bg-action/90 active:text-action-foreground data-active:bg-action/90 data-active:text-action-foreground',
             },
             size: {
                 default: 'h-9 text-sm',
