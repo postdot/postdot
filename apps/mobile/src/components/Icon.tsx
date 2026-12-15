@@ -136,14 +136,22 @@ export function SolarIcon({
     name,
     color,
     size = 22,
+    mirrored = false,
 }: {
     readonly name: IconName
     readonly color: string
     readonly size?: number
+    /** Flips a directional glyph for a right-to-left interface. */
+    readonly mirrored?: boolean
 }): ReactElement {
     const glyph = glyphs[name]
     return (
-        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <Svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            style={mirrored ? { transform: [{ scaleX: -1 }] } : undefined}>
             {(glyph.circles ?? []).map((circle, index) => (
                 <Circle
                     key={`c${index}`}

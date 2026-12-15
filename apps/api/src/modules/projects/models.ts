@@ -921,6 +921,57 @@ export function parsePublicationTagFilter(value: PublicationListQuery['tagIds'])
     return createPublicationTagFilter(values.flatMap(item => item.split(',')))
 }
 
+/** The most rows one CSV export returns. */
+export const publicationCsvExportMaximumRows = 5000
+
+export const publicationCsvExportQuery = Type.Object({
+    status: Type.Optional(
+        Type.Union(
+            [
+                'draft',
+                'scheduled',
+                'ready',
+                'publishing',
+                'published',
+                'failed',
+                'ambiguous',
+                'cancelled',
+            ].map(state => Type.Literal(state)),
+            {
+                description:
+                    'Only publications in this state. Every stored state is accepted, so an export can include failed and ambiguous work.',
+            }
+        )
+    ),
+    channelId: Type.Optional(
+        Type.String({ minLength: 1, maxLength: 100, description: 'Only this channel.' })
+    ),
+    from: Type.Optional(
+        Type.String({
+            minLength: 1,
+            maxLength: 64,
+            description:
+                'ISO 8601 date or date-time, inclusive. It bounds the time the publication is due: its scheduled time, or its publish time when it has no schedule.',
+        })
+    ),
+    to: Type.Optional(
+        Type.String({
+            minLength: 1,
+            maxLength: 64,
+            description: 'ISO 8601 date or date-time, exclusive. Same unit as from.',
+        })
+    ),
+    limit: Type.Optional(
+        Type.Integer({
+            minimum: 1,
+            maximum: publicationCsvExportMaximumRows,
+            description: `Rows to return, earliest due first and undated rows last. Defaults to 1000, at most ${publicationCsvExportMaximumRows}.`,
+        })
+    ),
+})
+
+export type PublicationCsvExportQuery = Static<typeof publicationCsvExportQuery>
+
 export const channelParams = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     channelId: Type.String({ minLength: 1 }),

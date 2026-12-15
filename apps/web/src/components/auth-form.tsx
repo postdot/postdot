@@ -21,6 +21,8 @@ interface AuthFormProps {
     /** Another way to sign in, shown under the form in sign-in mode. */
     readonly alternative?: ReactNode
     readonly beforeForm?: ReactNode
+    /** Set when the last sign-in was refused for its email and password pair. */
+    readonly credentialsRejected?: boolean
     readonly description?: string
     readonly emailReadOnly?: boolean
     readonly error?: string | null
@@ -42,6 +44,7 @@ interface AuthFormProps {
 export function AuthForm({
     alternative,
     beforeForm,
+    credentialsRejected = false,
     description,
     emailReadOnly = false,
     error = null,
@@ -127,6 +130,7 @@ export function AuthForm({
                 <Field>
                     <FieldLabel htmlFor={emailId}>{m.auth_email()}</FieldLabel>
                     <Input
+                        aria-invalid={credentialsRejected || undefined}
                         autoComplete="email"
                         className="h-11 bg-surface-raised px-3.5"
                         id={emailId}

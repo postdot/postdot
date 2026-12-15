@@ -73,6 +73,8 @@ export type {
     RestoreChannelInput,
 } from './manual-store/channel-lifecycle-store'
 export type {
+    PublicationCsvExportOptions,
+    PublicationCsvExportRow,
     PublicationListState,
     PublicationListSort,
     PublicationSummaryCounts,

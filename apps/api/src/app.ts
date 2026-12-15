@@ -843,6 +843,17 @@ function createDomainApp({
                         },
                     ],
                 },
+                /*
+                 * The CSV downloads end in `.csv`, and the plugin treats every
+                 * dotted path as a static file. Enabling them is the only way
+                 * to publish those two contracts, so the other dotted routes
+                 * this instance also serves are listed instead: a page, an
+                 * asset and the provider callback document.
+                 */
+                exclude: {
+                    staticFile: false,
+                    paths: ['/robots.txt', '/index.html', '/oauth/bluesky/client-metadata.json'],
+                },
                 path: '/openapi',
                 specPath: '/openapi/json',
             })

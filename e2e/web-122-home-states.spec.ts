@@ -715,7 +715,7 @@ test('keeps the empty project overview focused while Queue remains usable', asyn
     await expect(page.locator('main a[href*="/publications/new"]')).toHaveCount(0)
     await page.getByRole('button', { name: 'Add channel', exact: true }).click()
     await expect(page).toHaveURL(/\/channels$/)
-    await expect(page.getByRole('dialog', { name: 'Add a channel' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'New channel' })).toBeVisible()
     await page.keyboard.press('Escape')
     await page.goto(page.url().replace(/\/channels(?:\?.*)?$/, '/overview'))
 

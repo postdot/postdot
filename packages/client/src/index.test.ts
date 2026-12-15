@@ -4,7 +4,12 @@ import { createApp, createPublisherRuntime } from '@postdot/api'
 import { createAuth } from '@postdot/auth'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 
-import { createAccessInvitationClient, createPostdotClient } from './index'
+import {
+    createAccessInvitationClient,
+    createPostdotClient,
+    downloadPostImportTemplateCsv,
+    exportProjectPublicationsCsv,
+} from './index'
 
 describe('Postdot client', () => {
     it('exposes the typed project route tree', () => {
@@ -218,6 +223,80 @@ describe('Postdot client', () => {
                     },
                 },
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('downloads CSV documents as text with the server filename', async () => {
+        const database = (await openTestDatabase()).database
+        const publisher = createPublisherRuntime(database, {
+            apiOrigin: 'http://localhost:3000',
+            webOrigin: 'http://localhost:5173',
+            publisherEncryptionKey: new Uint8Array(32).fill(7),
+            publisherEncryptionKeyId: 'test-v1',
+        })
+        const app = createApp({
+            auth: createAuth(database, {
+                baseURL: 'http://localhost:3000',
+                secret: 'postdot-test-secret-with-at-least-32-characters',
+            }),
+            database,
+            publisher,
+        })
+
+        try {
+            const signUpResponse = await app.handle(
+                new Request('http://localhost:3000/api/auth/sign-up/email', {
+                    method: 'POST',
+                    headers: {
+                        'content-type': 'application/json',
+                        origin: 'http://localhost:3000',
+                    },
+                    body: JSON.stringify({
+                        email: 'csv-client@postdot.local',
+                        name: 'CSV Client',
+                        password: 'correct-horse-battery-staple',
+                    }),
+                })
+            )
+            const cookie = signUpResponse.headers.get('set-cookie')?.split(';', 1)[0]
+            expect(cookie).toBeDefined()
+            const client = createPostdotClient('http://localhost:3000', {
+                cookie,
+                fetcher: (input, init) => {
+                    const url =
+                        typeof input === 'string'
+                            ? input
+                            : input instanceof URL
+                              ? input.href
+                              : input.url
+                    return app.handle(new Request(url, init))
+                },
+            })
+            const created = await client.api.projects.post({ name: 'CSV client project' })
+            const projectId = (created.data as { project: { id: string } }).project.id
+            const channel = await client.api
+                .projects({ projectId })
+                .channels.post({ name: 'Main channel' })
+            expect(channel.status).toBe(201)
+
+            const template = await downloadPostImportTemplateCsv(client, projectId)
+            expect(template.error).toBeNull()
+            expect(template.data?.filename).toBe('postdot-import-template.csv')
+            expect(template.data?.csv.split('\r\n')[0]).toBe('text,channels,scheduled_at,title')
+            expect(template.data?.csv).toContain('Main channel')
+
+            const exported = await exportProjectPublicationsCsv(client, projectId)
+            expect(exported.error).toBeNull()
+            expect(exported.data?.filename).toBe('postdot-publications.csv')
+            expect(exported.data?.csv).toBe(
+                'id,channel,status,scheduled_at,published_at,title,body,tags,platform_url\r\n'
+            )
+
+            const missing = await exportProjectPublicationsCsv(client, 'missing-project')
+            expect(missing.data).toBeNull()
+            expect(missing.status).toBe(404)
         } finally {
             await closeTestDatabase(database)
         }

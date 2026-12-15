@@ -21,6 +21,7 @@ export function TextField({
     keyboardType,
     autoCapitalize = 'none',
     autoComplete,
+    ltr = false,
     testID,
     accessibilityLabel,
 }: {
@@ -35,6 +36,8 @@ export function TextField({
     readonly keyboardType?: 'default' | 'email-address' | 'url'
     readonly autoCapitalize?: 'none' | 'sentences'
     readonly autoComplete?: 'email' | 'password' | 'off' | 'url'
+    /** Addresses, keys and other code stay left to right inside a right-to-left interface. */
+    readonly ltr?: boolean
     readonly testID?: string
     readonly accessibilityLabel?: string
 }) {
@@ -79,6 +82,8 @@ export function TextField({
                     minHeight: 52,
                     fontFamily: fontFor(),
                     fontSize: 16,
+                    writingDirection: ltr ? 'ltr' : undefined,
+                    textAlign: ltr ? 'left' : undefined,
                 }}
             />
             {error !== undefined ? (

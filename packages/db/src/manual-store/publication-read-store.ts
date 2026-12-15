@@ -3,6 +3,7 @@ import {
     DomainInvariantError,
     requireNonBlank,
     type Publication,
+    type PublicationState,
     type PublicationTagFilter,
 } from '@postdot/core'
 
@@ -16,6 +17,7 @@ import { readPublicationMovement } from '../publication-move-state'
 import { createPublicationRemoteEditStore } from '../publication-remote-edit-store'
 import { createPublicationThreadStore } from '../publication-thread-store'
 import { jsonEachTextFromSql, jsonGroupArrayTextSql, scalarMaxSql } from '../sql/dialect'
+import { parseJsonStringArray, parseSourceContent } from './content-codec'
 import {
     toPost,
     toProfileVersion,
@@ -30,6 +32,7 @@ import type {
     PostRow,
     ProfileRow,
     PublicationChannelRow,
+    PublicationCsvRow,
     PublicationRow,
     PublicationSummaryRow,
     TargetRevisionRow,
@@ -79,6 +82,11 @@ export interface PublicationReadStoreApi {
         subjectId: string,
         options?: PublicationSummaryPageOptions
     ) => Promise<PublicationSummaryPage | null>
+    readonly listPublicationCsvExportRows: (
+        projectId: string,
+        subjectId: string,
+        options?: PublicationCsvExportOptions
+    ) => Promise<PublicationCsvExportRow[] | null>
 }
 
 export interface PublicationSummaryPageOptions {
@@ -99,6 +107,7 @@ export type PublicationListState = Extract<
     Publication['state'],
     'draft' | 'scheduled' | 'published' | 'cancelled'
 >
+
 export type PublicationListSort =
     | 'queue'
     | 'updated_desc'
@@ -107,6 +116,38 @@ export type PublicationListSort =
     | 'created_asc'
     | 'scheduled_desc'
     | 'scheduled_asc'
+
+/**
+ * What one CSV export row needs, and nothing else.
+ *
+ * `body` is the post's full source text, not the queue excerpt: an export a
+ * person reuses elsewhere must not stop mid-sentence. `tagNames` holds the
+ * human names, ordered the way the queue orders tags.
+ */
+export interface PublicationCsvExportRow {
+    readonly id: string
+    readonly channelName: string
+    readonly state: PublicationState
+    readonly scheduledAt: number | null
+    readonly publishedAt: number | null
+    readonly title: string | null
+    readonly body: string | null
+    readonly tagNames: readonly string[]
+    readonly platformUrl: string | null
+}
+
+export interface PublicationCsvExportOptions {
+    readonly channelId?: string | null
+    readonly state?: PublicationState | null
+    /**
+     * Inclusive UTC lower bound on the time the publication is due: its
+     * scheduled time, or its publish time when it has no schedule.
+     */
+    readonly from?: number | null
+    /** Exclusive UTC upper bound, in the same unit as `from`. */
+    readonly to?: number | null
+    readonly limit?: number
+}
 
 /**
  * Queue summary counts in two units. The top-level fields count
@@ -794,6 +835,67 @@ export function createPublicationReadStore(
         from visible_publications
     `)
 
+    const listPublicationCsvStatement = sql.statement<
+        PublicationCsvRow,
+        [
+            projectId: string,
+            state: PublicationState | null,
+            channelId: string | null,
+            from: number | null,
+            to: number | null,
+            limit: number,
+        ]
+    >(`
+        select publications.id,
+               publications.state,
+               publications.scheduled_at as scheduledAt,
+               publications.published_at as publishedAt,
+               publications.external_url as externalUrl,
+               channels.name as channelName,
+               posts.title as postTitle,
+               posts.source_content as sourceContentJson,
+               coalesce((
+                   select ${jsonGroupArrayTextSql(sql.dialect, 'ordered_tags.name')}
+                   from (
+                       select tags.name as name
+                       from publication_tags as assignments
+                       inner join project_tags as tags
+                           on tags.project_id = assignments.project_id
+                          and tags.id = assignments.tag_id
+                       where assignments.project_id = publications.project_id
+                         and assignments.publication_id = publications.id
+                       order by tags.normalized_name, tags.id
+                   ) as ordered_tags
+               ), '[]') as tagNamesJson
+        from publications
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
+        inner join project_channel_contexts as channels
+            on channels.project_id = publications.project_id
+           and channels.id = publications.channel_id
+        where publications.project_id = ?1
+          and posts.deleted_at is null
+          and (cast(?2 as text) is null or publications.state = ?2)
+          and (cast(?3 as text) is null or publications.channel_id = ?3)
+          and (
+              cast(?4 as bigint) is null
+              or coalesce(publications.scheduled_at, publications.published_at) >= ?4
+          )
+          and (
+              cast(?5 as bigint) is null
+              or coalesce(publications.scheduled_at, publications.published_at) < ?5
+          )
+        order by
+            case
+                when coalesce(publications.scheduled_at, publications.published_at) is null then 1
+                else 0
+            end,
+            coalesce(publications.scheduled_at, publications.published_at),
+            publications.id
+        limit ?6
+    `)
+
     const loadWorkingDraft = async (projectId: string, publicationId: string) =>
         await loadWorkingDraftStatement.get(projectId, publicationId)
 
@@ -1017,6 +1119,54 @@ export function createPublicationReadStore(
         }, 'deferred')
     }
 
+    const listPublicationCsvExportRows = async (
+        projectId: string,
+        subjectId: string,
+        exportOptions: PublicationCsvExportOptions = {}
+    ): Promise<PublicationCsvExportRow[] | null> =>
+        await database.sql.transaction(async () => {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedSubjectId = requireNonBlank(subjectId, 'subjectId')
+            if ((await options.loadActor(normalizedProjectId, normalizedSubjectId)) === null)
+                return null
+
+            const limit = exportOptions.limit ?? 1000
+            if (!Number.isSafeInteger(limit) || limit < 1 || limit > 5000) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'publication export limit must be between 1 and 5000'
+                )
+            }
+            const from = normalizeOptionalTimestamp(exportOptions.from, 'from')
+            const to = normalizeOptionalTimestamp(exportOptions.to, 'to')
+            if (from !== null && to !== null && to <= from) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'publication export range must have a to timestamp after from'
+                )
+            }
+
+            const rows = await listPublicationCsvStatement.all(
+                normalizedProjectId,
+                exportOptions.state ?? null,
+                exportOptions.channelId ?? null,
+                from,
+                to,
+                limit
+            )
+            return rows.map(row => ({
+                id: row.id,
+                channelName: row.channelName,
+                state: row.state,
+                scheduledAt: row.scheduledAt,
+                publishedAt: row.publishedAt,
+                title: row.postTitle,
+                body: parseSourceContent(row.sourceContentJson).body?.text ?? null,
+                tagNames: parseJsonStringArray(row.tagNamesJson, 'publication tag names'),
+                platformUrl: row.externalUrl,
+            }))
+        }, 'deferred')
+
     return {
         loadWorkingDraft,
         api: {
@@ -1166,6 +1316,7 @@ export function createPublicationReadStore(
             },
             listPublicationSummaries,
             listPublicationSummaryPage,
+            listPublicationCsvExportRows,
         },
     }
 }

@@ -28,6 +28,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
         disconnect,
         setProjectId,
         locale,
+        rtl,
         themePreference,
     } = useApp()
     const [languageOpen, setLanguageOpen] = useState(false)
@@ -82,7 +83,11 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                         borderRadius: 999,
                         opacity: pressed ? 0.6 : 1,
                     })}>
-                    <SolarIcon name="chevronLeft" color={theme.foreground} size={24} />
+                    <SolarIcon
+                        name={rtl ? 'chevronRight' : 'chevronLeft'}
+                        color={theme.foreground}
+                        size={24}
+                    />
                 </Pressable>
                 <Text
                     accessibilityRole="header"

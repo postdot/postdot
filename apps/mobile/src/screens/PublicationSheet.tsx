@@ -94,7 +94,7 @@ export function PublicationSheet({
     readonly onClose: () => void
     readonly onChanged: () => Promise<boolean>
 }) {
-    const { t, theme, client, projectId, connection, locale, projectTimeZone, expireSession } =
+    const { t, theme, client, projectId, connection, locale, rtl, projectTimeZone, expireSession } =
         useApp()
     const [editor, setEditor] = useState<PublicationEditorState | null>(null)
     const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed' | 'timeout'>(
@@ -646,6 +646,7 @@ export function PublicationSheet({
                             keyboardType="url"
                             placeholder="https://…"
                             autoCapitalize="none"
+                            ltr
                         />
                         {publishConfirmOpen && flags.needsMarkConfirm ? (
                             <>
@@ -779,6 +780,7 @@ export function PublicationSheet({
                                         name="undoLeft"
                                         color={theme.mutedForeground}
                                         size={20}
+                                        mirrored={rtl}
                                     />
                                 }
                                 onPress={busy === null ? () => void doUndo() : undefined}

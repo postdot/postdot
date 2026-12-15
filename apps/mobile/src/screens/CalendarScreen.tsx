@@ -130,7 +130,7 @@ function DayNumber({
 }
 
 export function CalendarScreen() {
-    const { t, client, projectId, theme, locale, projectTimeZone, expireSession } = useApp()
+    const { t, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } = useApp()
     const router = useRouter()
     const todayCivil = useMemo(
         () => getZonedDateTimeParts(Date.now(), projectTimeZone),
@@ -324,7 +324,7 @@ export function CalendarScreen() {
                 <TitleRow title={t('calendar_title')} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <ChevronButton
-                        icon="chevronLeft"
+                        icon={rtl ? 'chevronRight' : 'chevronLeft'}
                         label={previousLabel}
                         onPress={() => step(-1)}
                     />
@@ -339,7 +339,11 @@ export function CalendarScreen() {
                         }}>
                         {formatMonth(locale, viewCivil.year, viewCivil.month)}
                     </Text>
-                    <ChevronButton icon="chevronRight" label={nextLabel} onPress={() => step(1)} />
+                    <ChevronButton
+                        icon={rtl ? 'chevronLeft' : 'chevronRight'}
+                        label={nextLabel}
+                        onPress={() => step(1)}
+                    />
                 </View>
                 <View
                     style={{
@@ -533,6 +537,7 @@ export function CalendarScreen() {
         theme,
         viewCivil,
         locale,
+        rtl,
         labels,
         visibleCells,
         dots,

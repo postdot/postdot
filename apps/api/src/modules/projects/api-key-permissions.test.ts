@@ -71,6 +71,8 @@ describe('user API-key capability policy', () => {
         ['PUT', '/api/projects/project-1/publication-composer-draft', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/import-csv', 'publication:manage'],
+        ['GET', '/api/projects/project-1/posts/import/template.csv', 'project:read'],
+        ['GET', '/api/projects/project-1/publications/export.csv', 'project:read'],
         ['PATCH', '/api/projects/project-1/posts/post-1', 'publication:manage'],
         ['PUT', '/api/projects/project-1/posts/post-1/composition', 'publication:manage'],
         ['POST', '/api/projects/project-1/posts/post-1/cancel', 'publication:dispatch'],

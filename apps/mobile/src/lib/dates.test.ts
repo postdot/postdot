@@ -6,15 +6,72 @@ import {
     civilFromWebInput,
     formatCivilDate,
     formatCivilTime,
+    formatDay,
+    formatMonth,
     formatScheduledDateTime,
+    localeTag,
     parseDateTimeInput,
     pickerDateFromCivil,
     projectZoneSuffix,
     timestampFromCivil,
     toDateTimeInputValue,
+    weekdayLabels,
 } from './dates'
+import { supportedLocales } from './i18n'
 
 const newYork = 'America/New_York'
+
+describe('localeTag', () => {
+    it('maps every locale to the BCP 47 tag Intl expects', () => {
+        /* cspell:disable */
+        const expected: Record<string, string> = {
+            en: 'en',
+            fr: 'fr-FR',
+            de: 'de-DE',
+            es: 'es-ES',
+            it: 'it-IT',
+            pt: 'pt-BR',
+            'pt-pt': 'pt-PT',
+            nl: 'nl-NL',
+            pl: 'pl-PL',
+            ja: 'ja-JP',
+            zh: 'zh-CN',
+            ko: 'ko-KR',
+            id: 'id-ID',
+            ru: 'ru-RU',
+            tr: 'tr-TR',
+            vi: 'vi-VN',
+            th: 'th-TH',
+            hi: 'hi-IN',
+            ar: 'ar',
+            fa: 'fa-IR',
+            ur: 'ur-PK',
+        }
+        /* cspell:enable */
+        for (const locale of supportedLocales) {
+            expect(localeTag(locale)).toBe(expected[locale])
+        }
+    })
+})
+
+describe('localized date labels', () => {
+    it('formats days, months and weekdays in every language', () => {
+        const winter = Date.UTC(2026, 0, 15, 12)
+        for (const locale of supportedLocales) {
+            expect(formatDay(locale, winter, 'Europe/Paris').length, locale).toBeGreaterThan(0)
+            expect(formatMonth(locale, 2026, 0).length, locale).toBeGreaterThan(0)
+            expect(weekdayLabels(locale, 'UTC').length, locale).toBe(7)
+        }
+        // Thai and Persian read their own calendars, so only the Gregorian
+        // locales carry the plain year.
+        expect(formatMonth('en', 2026, 0)).toContain('2026')
+    })
+
+    it('keeps European and Brazilian Portuguese apart', () => {
+        expect(localeTag('pt-pt')).toBe('pt-PT')
+        expect(localeTag('pt')).toBe('pt-BR')
+    })
+})
 
 describe('parseDateTimeInput', () => {
     it('parses the space-separated compose format in the project zone', () => {

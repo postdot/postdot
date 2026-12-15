@@ -8,6 +8,7 @@ import type {
     Publication,
     PublicationRemoteRemovalState,
     PublicationReviewState,
+    PublicationState,
     MediaRepresentation,
     TargetMediaReference,
 } from '@postdot/core'
@@ -215,6 +216,18 @@ export interface PublicationSummaryRow extends PublicationRow {
     readonly targetSourceRevision: number | null
     readonly targetContentJson: string | null
     readonly tagIdsJson: string
+}
+
+export interface PublicationCsvRow {
+    readonly id: string
+    readonly state: PublicationState
+    readonly scheduledAt: number | null
+    readonly publishedAt: number | null
+    readonly externalUrl: string | null
+    readonly channelName: string
+    readonly postTitle: string | null
+    readonly sourceContentJson: string
+    readonly tagNamesJson: string
 }
 
 export interface ResolvedTargetMedia {

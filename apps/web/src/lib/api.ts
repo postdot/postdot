@@ -2539,7 +2539,9 @@ function channelLifecycleBlockerLabel(blocker: string): string {
     if (blocker === 'publisher') return m.api_blocker_publisher()
     if (blocker === 'must_be_archived') return m.api_blocker_must_be_archived()
     if (blocker === 'shared') return m.api_blocker_shared()
-    return m.api_validation_issue({ code: blocker })
+    // An unrecognized blocker becomes the same sentence a person can act on; the slug stays
+    // in the API so Diagnostics can report it (ADR-103 §1).
+    return m.api_validation_issue()
 }
 
 function apiErrorMessage(code: string): string | null {
