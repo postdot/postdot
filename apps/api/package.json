@@ -57,6 +57,7 @@
         "@postdot/medium": "workspace:*",
         "@postdot/micropub": "workspace:*",
         "@postdot/misskey": "workspace:*",
+        "@postdot/nostr": "workspace:*",
         "@postdot/oauth": "workspace:*",
         "@postdot/pinterest": "workspace:*",
         "@postdot/pixelfed": "workspace:*",

@@ -21,6 +21,7 @@ import { matrixModule, createMatrixAdapters } from './matrix/module'
 import { mediumModule, createMediumAdapters } from './medium/module'
 import { micropubModule, createMicropubAdapters } from './micropub/module'
 import { misskeyModule, createMisskeyAdapters } from './misskey/module'
+import { nostrModule, createNostrAdapters } from './nostr/module'
 import { pinterestModule, createPinterestAdapters } from './pinterest/module'
 import { pixelfedModule, createPixelfedAdapters } from './pixelfed/module'
 import { redditModule, createRedditAdapters } from './reddit/module'
@@ -69,6 +70,7 @@ export const serverProviders = [
     youtubeModule,
     tiktokModule,
     lemmyModule,
+    nostrModule,
 ] as const
 // Provider-owned tables with envelopes that stored secret key rotation must re-encrypt.
 export const providerStoredSecretGroups: readonly StoredSecretGroup[] = [
@@ -148,6 +150,7 @@ export const providerWorkerFactories = [
     createYouTubeAdapters,
     createTikTokAdapters,
     createLemmyAdapters,
+    createNostrAdapters,
 ] as const
 
 export const providerPostPublishCheckFactories: readonly PostPublishCheckFactory<ProviderWorkerContext>[] =

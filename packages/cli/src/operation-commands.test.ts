@@ -1354,6 +1354,29 @@ const fixtures = [
     [
         [
             'publishers',
+            'connect-nostr',
+            '--project',
+            'test-projectId',
+            '--confirm',
+            '--channel',
+            'test-channelId',
+            '--relay',
+            'wss://relay.damus.io',
+            '--relay',
+            'wss://nos.lol',
+            '--private-key-file',
+            '{secret}',
+        ],
+        'POST /api/projects/test-projectId/channels/test-channelId/publisher/nostr/connect',
+        {},
+        {
+            privateKey: 'test-secret',
+            relays: ['wss://relay.damus.io', 'wss://nos.lol'],
+        },
+    ],
+    [
+        [
+            'publishers',
             'connect-pinterest',
             '--project',
             'test-projectId',

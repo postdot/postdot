@@ -10,6 +10,7 @@ import type { MatrixFetcher } from '@postdot/matrix'
 import type { MediumFetcher } from '@postdot/medium'
 import type { MicropubFetcher } from '@postdot/micropub'
 import type { MisskeyFetcher } from '@postdot/misskey'
+import type { NostrPublisherOptions } from '@postdot/nostr'
 import type { PinterestFetcher } from '@postdot/pinterest'
 import type { PixelfedFetcher } from '@postdot/pixelfed'
 import type { RedditFetcher } from '@postdot/reddit'
@@ -37,6 +38,7 @@ import { registerMatrixPublisherRoutes } from './matrix/routes'
 import { registerMediumPublisherRoutes } from './medium/routes'
 import { registerMicropubPublisherRoutes } from './micropub/routes'
 import { registerMisskeyPublisherRoutes } from './misskey/routes'
+import { registerNostrPublisherRoutes } from './nostr/routes'
 import { registerPinterestPublisherRoutes } from './pinterest/routes'
 import { registerPixelfedPublisherRoutes } from './pixelfed/routes'
 import { registerRedditPublisherRoutes } from './reddit/routes'
@@ -50,6 +52,7 @@ import { registerYouTubePublisherRoutes } from './youtube/routes'
 export interface ProviderConnectionFetchers {
     readonly mastodonFetcher?: MastodonFetcher
     readonly misskeyFetcher?: MisskeyFetcher
+    readonly nostrPublisherOptions?: NostrPublisherOptions
     readonly pixelfedFetcher?: PixelfedFetcher
     readonly redditFetcher?: RedditFetcher
     readonly mediumFetcher?: MediumFetcher
@@ -178,8 +181,12 @@ export function registerProviderPublisherRoutes<const Routes extends Record<stri
         publisher,
         options
     )
-    return registerLemmyPublisherRoutes(
-        registerPixelfedPublisherRoutes(registered, publisher, options),
+    return registerNostrPublisherRoutes(
+        registerLemmyPublisherRoutes(
+            registerPixelfedPublisherRoutes(registered, publisher, options),
+            publisher,
+            options
+        ),
         publisher,
         options
     )

@@ -117,6 +117,10 @@
       "path": "packages/lemmy",
     },
     {
+      "name": "nostr",
+      "path": "packages/nostr",
+    },
+    {
       "name": "pinterest",
       "path": "packages/pinterest",
     },

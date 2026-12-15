@@ -13,6 +13,7 @@ import { matrixApi } from './matrix/api'
 import { mediumApi } from './medium/api'
 import { micropubApi } from './micropub/api'
 import { misskeyApi } from './misskey/api'
+import { nostrApi } from './nostr/api'
 import { pinterestApi } from './pinterest/api'
 import { pixelfedApi } from './pixelfed/api'
 import { redditApi } from './reddit/api'
@@ -49,4 +50,5 @@ export const providerApi = {
     ...youtubeApi,
     ...tiktokApi,
     ...lemmyApi,
+    ...nostrApi,
 }

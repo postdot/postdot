@@ -16,6 +16,7 @@ import { matrixProvider } from './matrix/definition'
 import { mediumProvider } from './medium/definition'
 import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
+import { nostrProvider } from './nostr/definition'
 import { pinterestProvider } from './pinterest/definition'
 import { pixelfedProvider } from './pixelfed/definition'
 import { redditProvider } from './reddit/definition'
@@ -53,6 +54,7 @@ export type BuiltInProviderId =
     | typeof youtubeProvider.id
     | typeof tiktokProvider.id
     | typeof lemmyProvider.id
+    | typeof nostrProvider.id
 
 export const installedProviders: readonly (ProviderDefinition & {
     readonly id: BuiltInProviderId
@@ -82,6 +84,7 @@ export const installedProviders: readonly (ProviderDefinition & {
     youtubeProvider,
     tiktokProvider,
     lemmyProvider,
+    nostrProvider,
 ]
 
 export function createProviderRegistry(definitions: readonly ProviderDefinition[]) {

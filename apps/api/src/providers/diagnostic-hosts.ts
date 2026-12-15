@@ -84,4 +84,5 @@ export const instancePlatformHosts = new Map<string, string>([
     ['discourse', 'Discourse'],
     ['lemmy', 'Lemmy'],
     ['micropub', 'Micropub'],
+    ['nostr', 'Nostr'],
 ])
