@@ -199,6 +199,11 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [])
 
     const dark = themePreference === 'system' ? systemScheme === 'dark' : themePreference === 'dark'
+    // The system scheme can still be unknown on the first frame. Holding
+    // `ready` until it resolves keeps every themed surface, the floating
+    // compose button included, on the scheme the device actually reports
+    // instead of flipping colours between launches.
+    const schemeSettled = themePreference !== 'system' || systemScheme !== null
     const theme = dark ? darkTheme : lightTheme
 
     const client = useMemo(
@@ -315,7 +320,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
     const value = useMemo<AppState>(
         () => ({
-            ready,
+            ready: ready && schemeSettled,
             connection,
             projectId,
             projects,
@@ -349,6 +354,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             projects,
             projectTimeZone,
             ready,
+            schemeSettled,
             sessionExpired,
             setLocale,
             setThemePreference,

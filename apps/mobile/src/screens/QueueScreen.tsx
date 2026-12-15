@@ -9,7 +9,7 @@ import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { PublicationCard } from '../components/queue/PublicationCard'
-import { ComposerFab } from '../components/tabs/ComposerFab'
+import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
 import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
 import {
     isAuthenticationError,
@@ -50,9 +50,6 @@ const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
 }
 
 const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'drafts', 'attention']
-
-/** Space kept below the last row so the floating composer never covers it. */
-const FAB_CLEARANCE = 88
 
 function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
     return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])

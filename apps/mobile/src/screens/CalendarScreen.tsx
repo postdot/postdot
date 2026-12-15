@@ -8,7 +8,7 @@ import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { PublicationCard } from '../components/queue/PublicationCard'
-import { ComposerFab } from '../components/tabs/ComposerFab'
+import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
 import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
 import {
     isAuthenticationError,
@@ -43,8 +43,6 @@ type AgendaRow =
 const DAY_SQUARE = 32
 const MONTH_DAY_SQUARE = 30
 const STEP_BUTTON = 36
-/** Space kept below the last row so the floating composer never covers it. */
-const FAB_CLEARANCE = 88
 
 function selectionTick() {
     if (process.env.EXPO_OS !== 'web') {

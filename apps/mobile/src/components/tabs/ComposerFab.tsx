@@ -10,6 +10,13 @@ const FAB_SIZE = 48
 const FAB_EDGE = 16
 
 /**
+ * Bottom space a list keeps for this control: its edge gap, its height,
+ * and 24 dp of breathing room, so the last row and its thumbnails rest
+ * clear of the button instead of sliding underneath it.
+ */
+export const FAB_CLEARANCE = FAB_EDGE + FAB_SIZE + 24
+
+/**
  * The one create entry point, anchored in the bottom-end thumb zone above
  * the tab bar. A tab screen ends above that bar, so its own bottom inset is
  * already spoken for; adding it again would lift the control off the thumb.
@@ -46,7 +53,6 @@ export function ComposerFab({ date }: { readonly date?: string }) {
                 justifyContent: 'center',
                 borderRadius: RADIUS_MD,
                 backgroundColor: theme.action,
-                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.12)',
                 opacity: pressed ? 0.85 : 1,
             })}>
             <View
