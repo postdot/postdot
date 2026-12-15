@@ -655,7 +655,7 @@ function ApprovalCard({
                                 <View
                                     style={{
                                         position: 'absolute',
-                                        right: 6,
+                                        end: 6,
                                         bottom: 6,
                                         borderRadius: 3,
                                         backgroundColor: 'rgba(0, 0, 0, 0.62)',

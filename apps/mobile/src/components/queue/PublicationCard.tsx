@@ -248,7 +248,7 @@ export const PublicationCard = memo(function PublicationCard({
                             <View
                                 style={{
                                     position: 'absolute',
-                                    right: 3,
+                                    end: 3,
                                     bottom: 3,
                                     borderRadius: 3,
                                     backgroundColor: 'rgba(0, 0, 0, 0.62)',

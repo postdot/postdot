@@ -810,7 +810,7 @@ export function ComposeScreen({
                                                     <View
                                                         style={{
                                                             position: 'absolute',
-                                                            left: 6,
+                                                            start: 6,
                                                             bottom: 6,
                                                             flexDirection: 'row',
                                                             alignItems: 'center',
@@ -848,7 +848,7 @@ export function ComposeScreen({
                                                     style={({ pressed }) => ({
                                                         position: 'absolute',
                                                         top: 5,
-                                                        right: 5,
+                                                        end: 5,
                                                         width: 36,
                                                         height: 36,
                                                         borderRadius: RADIUS_SM,
