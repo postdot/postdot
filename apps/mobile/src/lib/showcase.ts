@@ -221,12 +221,23 @@ const showcaseProfileDefinition = {
     fieldBindings: [
         { id: 'body', path: '/body/text', semantic: 'primary_text' },
         { id: 'headline', path: '/headline', semantic: 'headline' },
+        {
+            id: 'media',
+            path: '/media',
+            semantic: 'ordered_media',
+            item: { assetIdPath: '/assetId' },
+        },
     ],
 } as const
 
 /** Editor state for the publication sheet, built from one fixture row. */
 export function showcaseEditorFor(item: PublicationSummary): PublicationEditorState {
     const text = item.sourceExcerpt ?? item.postTitle ?? ''
+    const content = {
+        body: { text },
+        headline: item.postTitle ?? '',
+        media: item.mediaAssetIds.map(assetId => ({ assetId })),
+    }
     return {
         publication: {
             id: item.id,
@@ -251,11 +262,8 @@ export function showcaseEditorFor(item: PublicationSummary): PublicationEditorSt
             profileId: item.channelProfileId,
         },
         profile: showcaseProfileDefinition,
-        draft: { content: { body: { text }, headline: item.postTitle ?? '' } },
-        selectedTarget:
-            item.state === 'published'
-                ? { content: { body: { text }, headline: item.postTitle ?? '' } }
-                : null,
+        draft: { content },
+        selectedTarget: item.state === 'published' ? { content } : null,
     }
 }
 

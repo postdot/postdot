@@ -3,21 +3,28 @@ import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AccessibilityInfo, Linking, Pressable, ScrollView, Text, View } from 'react-native'
+import {
+    AccessibilityInfo,
+    ActivityIndicator,
+    Linking,
+    Pressable,
+    ScrollView,
+    Text,
+    View,
+} from 'react-native'
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
-import { GroupedSection } from '../components/primitives/GroupedSection'
-import { SettingsRow } from '../components/primitives/SettingsRow'
 import { TextField } from '../components/primitives/TextField'
 import {
     CadenceConfirm,
     ConfirmSubject,
     DateTimePickerFields,
     ErrorBanner,
+    IconButton,
     LoadingRow,
 } from '../components/ui'
 import {
@@ -55,6 +62,7 @@ import {
 } from '../lib/publication-detail'
 import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
+import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 
@@ -419,7 +427,6 @@ export function PublicationSheet({
     const subtitle =
         platform ??
         t(item.deliveryMode === 'manual' ? 'pub_delivery_manual' : 'pub_delivery_automatic')
-    const postTitle = editor?.post.title ?? item.postTitle
     const shownAt = deliveredAt(item)
     const externalUrl =
         item.externalUrl !== null && item.externalUrl.length > 0
@@ -439,8 +446,18 @@ export function PublicationSheet({
 
     const needsReviewRow =
         flags.needsReview && item.state !== 'published' && item.state !== 'cancelled'
-    const statusValue = needsReviewRow ? `${t(stateKey)} · ${t('review_required')}` : t(stateKey)
-    const hasActionRows = flags.canCopyText || flags.canReschedule || flags.canUndoPublish
+    const failedReason =
+        item.state === 'failed' || item.state === 'ambiguous'
+            ? item.errorMessage !== null && item.errorMessage.length > 0
+                ? item.errorMessage
+                : t(stateKey)
+            : null
+    const stateLineText =
+        item.state === 'published' && shownAt !== null
+            ? `${t('pub_published_on')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
+            : item.state === 'scheduled' && shownAt !== null
+              ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
+              : t(stateKey)
     // Undo sits with the outcome it reverses: marking published is one tap, so
     // taking it back is one tap too, even before the list behind the sheet
     // has caught up (a failed list refresh must not strand the change).
@@ -501,52 +518,42 @@ export function PublicationSheet({
                     </Pressable>
                 </View>
 
-                {postTitle !== null && postTitle.length > 0 ? (
-                    <Text
-                        style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(600),
-                            fontSize: 16,
-                        }}>
-                        {postTitle}
-                    </Text>
-                ) : null}
-
-                <GroupedSection title={t('pub_details')}>
-                    <SettingsRow label={t('pub_status')} value={statusValue} />
-                    {shownAt !== null ? (
-                        <SettingsRow
-                            label={t(
-                                item.state === 'published'
-                                    ? 'pub_published_on'
-                                    : 'pub_scheduled_for'
-                            )}
-                            value={formatScheduledDateTime(locale, shownAt, projectTimeZone)}
-                        />
+                <View style={{ gap: 2 }}>
+                    {failedReason !== null ? (
+                        <Text
+                            style={{
+                                color: theme.danger,
+                                fontFamily: fontFor(500),
+                                fontSize: 14,
+                            }}>
+                            {failedReason}
+                        </Text>
+                    ) : (
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(500),
+                                fontSize: 14,
+                            }}>
+                            {stateLineText}
+                            {needsReviewRow ? (
+                                <Text style={{ color: theme.attention }}>
+                                    {` ${t('review_required')}`}
+                                </Text>
+                            ) : null}
+                        </Text>
+                    )}
+                    {item.deliveryMode === 'manual' && failedReason === null ? (
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(),
+                                fontSize: 13,
+                            }}>
+                            {`${t('pub_delivery_label')}: ${t('pub_delivery_manual')}`}
+                        </Text>
                     ) : null}
-                    <SettingsRow
-                        label={t('pub_delivery_label')}
-                        value={t(
-                            item.deliveryMode === 'manual'
-                                ? 'pub_delivery_manual'
-                                : 'pub_delivery_automatic'
-                        )}
-                    />
-                    {platform !== null ? (
-                        <SettingsRow label={t('pub_platform_label')} value={platform} />
-                    ) : null}
-                </GroupedSection>
-
-                {item.errorMessage !== null && item.errorMessage.length > 0 ? (
-                    <Text
-                        style={{
-                            color: theme.danger,
-                            fontFamily: fontFor(),
-                            fontSize: 13,
-                        }}>
-                        {item.errorMessage}
-                    </Text>
-                ) : null}
+                </View>
 
                 {externalUrl !== null ? (
                     <Pressable
@@ -617,15 +624,6 @@ export function PublicationSheet({
                     <>
                         {text.body.length > 0 || text.headline.length > 0 ? (
                             <View style={{ gap: 8 }}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(600),
-                                        fontSize: 15,
-                                    }}>
-                                    {t('pub_channel_text')}
-                                </Text>
                                 {text.headline.length > 0 ? (
                                     <Text
                                         style={{
@@ -653,15 +651,6 @@ export function PublicationSheet({
 
                         {mediaIds.length > 0 && connection !== null && projectId !== null ? (
                             <View style={{ gap: 8 }}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(600),
-                                        fontSize: 15,
-                                    }}>
-                                    {t('media_label')}
-                                </Text>
                                 <ScrollView
                                     horizontal
                                     showsHorizontalScrollIndicator={false}
@@ -683,69 +672,41 @@ export function PublicationSheet({
                 ) : null}
 
                 {flags.canMarkPublished ? (
-                    <View style={{ gap: 10 }}>
-                        <TextField
-                            label={t('pub_published_url_label')}
-                            value={publishedUrl}
-                            onChangeText={value => {
-                                setPublishedUrl(value)
-                                if (actionError === 'pub_url_invalid') {
-                                    setActionError(null)
-                                }
-                            }}
-                            editable={busy === null}
-                            keyboardType="url"
-                            placeholder="https://…"
-                            autoCapitalize="none"
-                            ltr
+                    <TextField
+                        label={t('pub_published_url_label')}
+                        value={publishedUrl}
+                        onChangeText={value => {
+                            setPublishedUrl(value)
+                            if (actionError === 'pub_url_invalid') {
+                                setActionError(null)
+                            }
+                        }}
+                        editable={busy === null}
+                        keyboardType="url"
+                        placeholder="https://…"
+                        autoCapitalize="none"
+                        ltr
+                    />
+                ) : null}
+
+                {publishConfirmOpen && flags.needsMarkConfirm ? (
+                    <View style={{ gap: 8 }}>
+                        <ConfirmSubject
+                            title={channelName}
+                            detail={
+                                item.scheduledAt !== null
+                                    ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`
+                                    : undefined
+                            }
                         />
-                        {publishConfirmOpen && flags.needsMarkConfirm ? (
-                            <>
-                                <ConfirmSubject
-                                    title={channelName}
-                                    detail={
-                                        item.scheduledAt !== null
-                                            ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, item.scheduledAt, projectTimeZone)}`
-                                            : undefined
-                                    }
-                                />
-                                <Text
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(),
-                                        fontSize: 14,
-                                    }}>
-                                    {t('pub_future_consequence')}
-                                </Text>
-                                <ActionButton
-                                    label={t('pub_mark_published')}
-                                    icon="check"
-                                    loading={busy === 'publish'}
-                                    disabled={busy !== null}
-                                    onPress={() => void doPublish()}
-                                />
-                                <ActionButton
-                                    label={t('common_cancel')}
-                                    variant="ghost"
-                                    disabled={busy !== null}
-                                    onPress={() => setPublishConfirmOpen(false)}
-                                />
-                            </>
-                        ) : (
-                            <ActionButton
-                                label={t('pub_mark_published')}
-                                icon="check"
-                                loading={busy === 'publish'}
-                                disabled={busy !== null}
-                                onPress={() => {
-                                    if (flags.needsMarkConfirm) {
-                                        setPublishConfirmOpen(true)
-                                    } else {
-                                        void doPublish()
-                                    }
-                                }}
-                            />
-                        )}
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(),
+                                fontSize: 14,
+                            }}>
+                            {t('pub_future_consequence')}
+                        </Text>
                     </View>
                 ) : null}
 
@@ -763,15 +724,88 @@ export function PublicationSheet({
                     </Text>
                 ) : null}
 
-                {flags.canRetry ? (
-                    <ActionButton
-                        label={t('pub_retry_delivery')}
-                        icon="restart"
-                        loading={busy === 'retry'}
-                        disabled={busy !== null}
-                        onPress={() => void doRetry()}
-                    />
-                ) : null}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    {flags.canRetry ? (
+                        <ActionButton
+                            label={t('pub_retry_delivery')}
+                            icon="restart"
+                            loading={busy === 'retry'}
+                            disabled={busy !== null}
+                            onPress={() => void doRetry()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : flags.canMarkPublished ? (
+                        publishConfirmOpen && flags.needsMarkConfirm ? (
+                            <>
+                                <ActionButton
+                                    label={t('pub_mark_published')}
+                                    icon="check"
+                                    loading={busy === 'publish'}
+                                    disabled={busy !== null}
+                                    onPress={() => void doPublish()}
+                                    style={{ flex: 1, minHeight: 44 }}
+                                />
+                                <ActionButton
+                                    label={t('common_cancel')}
+                                    variant="ghost"
+                                    disabled={busy !== null}
+                                    onPress={() => setPublishConfirmOpen(false)}
+                                    style={{ minHeight: 44 }}
+                                />
+                            </>
+                        ) : (
+                            <ActionButton
+                                label={t('pub_mark_published')}
+                                icon="check"
+                                loading={busy === 'publish'}
+                                disabled={busy !== null}
+                                onPress={() => {
+                                    if (flags.needsMarkConfirm) {
+                                        setPublishConfirmOpen(true)
+                                    } else {
+                                        void doPublish()
+                                    }
+                                }}
+                                style={{ flex: 1, minHeight: 44 }}
+                            />
+                        )
+                    ) : flags.canReschedule ? (
+                        <ActionButton
+                            label={t('pub_reschedule')}
+                            icon="calendar"
+                            disabled={busy !== null}
+                            onPress={() => {
+                                if (rescheduleOpen) {
+                                    setRescheduleOpen(false)
+                                } else {
+                                    openReschedule()
+                                }
+                            }}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : flags.canUndoPublish && !undoOffered ? (
+                        <ActionButton
+                            label={t('pub_undo_publish')}
+                            variant="secondary"
+                            icon="undoLeft"
+                            iconMirrored={rtl}
+                            disabled={busy !== null}
+                            onPress={() => void doUndo()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
+                    ) : null}
+                    {textBlocks.map(block => (
+                        <IconButton
+                            key={block.kind}
+                            icon={copied === block.kind ? 'check' : 'copy'}
+                            label={t(
+                                block.kind === 'headline' ? 'pub_copy_title' : 'pub_copy_text'
+                            )}
+                            disabled={busy !== null}
+                            onPress={() => void copyBlock(block)}
+                        />
+                    ))}
+                </View>
 
                 {cadence?.kind === 'retry' ? (
                     <CadenceConfirm
@@ -780,70 +814,6 @@ export function PublicationSheet({
                         onConfirm={() => void doRetry(cadence.conflict.confirmation)}
                         onCancel={() => setCadence(null)}
                     />
-                ) : null}
-
-                {hasActionRows ? (
-                    <GroupedSection title={t('pub_actions')}>
-                        {flags.canCopyText
-                            ? textBlocks.map(block => (
-                                  <SettingsRow
-                                      key={block.kind}
-                                      label={t(
-                                          block.kind === 'headline'
-                                              ? 'pub_copy_title'
-                                              : 'pub_copy_text'
-                                      )}
-                                      value={copied === block.kind ? t('pub_copied') : undefined}
-                                      icon={<SolarIcon name="copy" color={theme.muted} size={20} />}
-                                      onPress={
-                                          busy === null ? () => void copyBlock(block) : undefined
-                                      }
-                                  />
-                              ))
-                            : null}
-                        {flags.canReschedule ? (
-                            <SettingsRow
-                                label={t('pub_reschedule')}
-                                value={
-                                    item.scheduledAt !== null
-                                        ? formatScheduledDateTime(
-                                              locale,
-                                              item.scheduledAt,
-                                              projectTimeZone
-                                          )
-                                        : undefined
-                                }
-                                icon={<SolarIcon name="calendar" color={theme.muted} size={20} />}
-                                onPress={
-                                    busy === null
-                                        ? () => {
-                                              if (rescheduleOpen) {
-                                                  setRescheduleOpen(false)
-                                              } else {
-                                                  openReschedule()
-                                              }
-                                          }
-                                        : undefined
-                                }
-                            />
-                        ) : null}
-                        {/* One way back, not two: while the notice under the
-                            status carries the inline Undo, this row steps aside. */}
-                        {flags.canUndoPublish && !undoOffered ? (
-                            <SettingsRow
-                                label={t('pub_undo_publish')}
-                                icon={
-                                    <SolarIcon
-                                        name="undoLeft"
-                                        color={theme.muted}
-                                        size={20}
-                                        mirrored={rtl}
-                                    />
-                                }
-                                onPress={busy === null ? () => void doUndo() : undefined}
-                            />
-                        ) : null}
-                    </GroupedSection>
                 ) : null}
 
                 {flags.canReschedule && rescheduleOpen ? (
@@ -883,54 +853,104 @@ export function PublicationSheet({
                 ) : null}
 
                 {flags.canCancel ? (
-                    <View style={{ gap: 10 }}>
-                        {cancelConfirmOpen ? (
-                            <>
-                                <ConfirmSubject
-                                    title={channelName}
-                                    detail={
-                                        item.scheduledAt !== null
-                                            ? formatScheduledDateTime(
-                                                  locale,
-                                                  item.scheduledAt,
-                                                  projectTimeZone
-                                              )
-                                            : undefined
-                                    }
-                                />
-                                <Text
-                                    style={{
-                                        color: theme.ink,
-                                        fontFamily: fontFor(),
-                                        fontSize: 14,
-                                    }}>
-                                    {t('pub_cancel_confirm')}
-                                </Text>
-                                <ActionButton
-                                    label={t('pub_cancel_publication')}
-                                    variant="destructive"
-                                    icon="close"
-                                    loading={busy === 'cancel'}
+                    cancelConfirmOpen ? (
+                        <View style={{ gap: 8 }}>
+                            <ConfirmSubject
+                                title={channelName}
+                                detail={
+                                    item.scheduledAt !== null
+                                        ? formatScheduledDateTime(
+                                              locale,
+                                              item.scheduledAt,
+                                              projectTimeZone
+                                          )
+                                        : undefined
+                                }
+                            />
+                            <Text
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(),
+                                    fontSize: 14,
+                                }}>
+                                {t('pub_cancel_confirm')}
+                            </Text>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 20,
+                                }}>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={t('pub_cancel_publication')}
+                                    accessibilityState={{ disabled: busy !== null }}
                                     disabled={busy !== null}
                                     onPress={() => void doCancel()}
-                                />
-                                <ActionButton
-                                    label={t('common_cancel')}
-                                    variant="ghost"
+                                    style={{
+                                        flexDirection: 'row',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        minHeight: 44,
+                                        justifyContent: 'center',
+                                        opacity: busy !== null && busy !== 'cancel' ? 0.5 : 1,
+                                    }}>
+                                    {busy === 'cancel' ? (
+                                        <ActivityIndicator color={theme.danger} size="small" />
+                                    ) : null}
+                                    <Text
+                                        style={{
+                                            color: theme.danger,
+                                            fontFamily: fontFor(600),
+                                            fontSize: 15,
+                                        }}>
+                                        {t('pub_cancel_publication')}
+                                    </Text>
+                                </Pressable>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={t('common_cancel')}
+                                    accessibilityState={{ disabled: busy !== null }}
                                     disabled={busy !== null}
                                     onPress={() => setCancelConfirmOpen(false)}
-                                />
-                            </>
-                        ) : (
-                            <ActionButton
-                                label={t('pub_cancel_publication')}
-                                variant="destructive"
-                                icon="close"
-                                disabled={busy !== null}
-                                onPress={() => setCancelConfirmOpen(true)}
-                            />
-                        )}
-                    </View>
+                                    style={{
+                                        minHeight: 44,
+                                        justifyContent: 'center',
+                                        opacity: busy !== null ? 0.5 : 1,
+                                    }}>
+                                    <Text
+                                        style={{
+                                            color: theme.ink,
+                                            fontFamily: fontFor(500),
+                                            fontSize: 15,
+                                        }}>
+                                        {t('common_cancel')}
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        </View>
+                    ) : (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('pub_cancel_publication')}
+                            accessibilityState={{ disabled: busy !== null }}
+                            disabled={busy !== null}
+                            onPress={() => setCancelConfirmOpen(true)}
+                            style={{
+                                minHeight: 44,
+                                justifyContent: 'center',
+                                opacity: busy !== null ? 0.5 : 1,
+                            }}>
+                            <Text
+                                style={{
+                                    color: theme.danger,
+                                    fontFamily: fontFor(500),
+                                    fontSize: 15,
+                                }}>
+                                {t('pub_cancel_publication')}
+                            </Text>
+                        </Pressable>
+                    )
                 ) : null}
             </>
         </BottomSheet>
@@ -979,7 +999,14 @@ function MediaThumbnail({
     return (
         <Image
             accessibilityLabel={label}
-            source={mediaThumbnailSource(serverUrl, credentials, projectId, assetId)}
+            source={
+                SHOWCASE_ENABLED
+                    ? {
+                          uri: `https://picsum.photos/seed/postdot-${encodeURIComponent(assetId)}/320/320`,
+                          headers: {},
+                      }
+                    : mediaThumbnailSource(serverUrl, credentials, projectId, assetId)
+            }
             contentFit="cover"
             cachePolicy="memory-disk"
             onError={() => setFailed(true)}

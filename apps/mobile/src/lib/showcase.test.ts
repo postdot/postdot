@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
+import { channelMediaAssetIds } from './publication-detail'
 import { dayKey } from './queue'
 import {
     buildShowcaseData,
@@ -76,6 +77,12 @@ describe('buildShowcaseData', () => {
 })
 
 describe('showcaseEditorFor', () => {
+    it('carries the fixture media through the channel media binding', () => {
+        const item = data.publications.find(row => row.id === 'pub-tomorrow-2')!
+        const editor = showcaseEditorFor(item)
+        expect(channelMediaAssetIds(editor)).toEqual(item.mediaAssetIds)
+    })
+
     it('binds the fixture text through a primary_text field', () => {
         const item = data.publications.find(row => row.id === 'pub-today-1')!
         const editor = showcaseEditorFor(item)

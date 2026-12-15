@@ -28,6 +28,7 @@ export function ActionButton({
     disabled = false,
     loading = false,
     icon,
+    iconMirrored = false,
     accessibilityLabel,
     style,
     testID,
@@ -38,6 +39,8 @@ export function ActionButton({
     readonly disabled?: boolean
     readonly loading?: boolean
     readonly icon?: IconName
+    /** Flips a directional glyph for a right-to-left interface. */
+    readonly iconMirrored?: boolean
     readonly accessibilityLabel?: string
     readonly style?: StyleProp<ViewStyle>
     readonly testID?: string
@@ -104,7 +107,12 @@ export function ActionButton({
             {loading ? (
                 <ActivityIndicator color={palette.foreground} size="small" />
             ) : icon !== undefined ? (
-                <SolarIcon name={icon} color={palette.foreground} size={18} />
+                <SolarIcon
+                    name={icon}
+                    color={palette.foreground}
+                    size={18}
+                    mirrored={iconMirrored}
+                />
             ) : null}
             <Text
                 numberOfLines={1}
