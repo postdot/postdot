@@ -57,7 +57,7 @@ import {
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { fontFor, RADIUS_MD, RADIUS_SM } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -214,7 +214,7 @@ export function ApprovalsScreen() {
 
     const renderHeader = useCallback(() => {
         return (
-            <View style={{ gap: 12, paddingBottom: 16 }}>
+            <View style={{ gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
                 <TitleRow title={t('approvals_title')} />
                 {approvals.isLoading && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
@@ -272,16 +272,11 @@ export function ApprovalsScreen() {
                     getItemType={(row: ApprovalRow) =>
                         hasApprovalThumbnail(row.publication) ? 'media' : 'text'
                     }
-                    estimatedItemSize={210}
+                    estimatedItemSize={196}
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
                     ListEmptyComponent={renderEmpty}
-                    ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-                    contentContainerStyle={{
-                        paddingHorizontal: 16,
-                        paddingTop: 16,
-                        paddingBottom: 24,
-                    }}
+                    contentContainerStyle={{ paddingBottom: 24 }}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
@@ -537,11 +532,10 @@ function ApprovalCard({
         <View
             style={{
                 backgroundColor: theme.surface,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: theme.border,
-                borderRadius: RADIUS_MD,
-                borderCurve: 'continuous',
-                padding: 14,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: theme.border,
+                paddingHorizontal: 16,
+                paddingVertical: 14,
                 gap: 12,
             }}>
             <Pressable
@@ -637,8 +631,8 @@ function ApprovalCard({
                             accessible
                             accessibilityLabel={`${t('media_label')} ${mediaCount}`}
                             style={{
-                                width: 84,
-                                height: 84,
+                                width: 64,
+                                height: 64,
                                 borderRadius: RADIUS_SM,
                                 borderCurve: 'continuous',
                                 overflow: 'hidden',
@@ -652,7 +646,7 @@ function ApprovalCard({
                                     contentFit="cover"
                                     cachePolicy="memory-disk"
                                     onError={() => setImageFailed(true)}
-                                    style={{ width: 84, height: 84 }}
+                                    style={{ width: 64, height: 64 }}
                                 />
                             ) : (
                                 <SolarIcon name="gallery" color={theme.muted} size={28} />
@@ -735,13 +729,13 @@ function ApprovalCard({
                 </View>
             ) : (
                 <>
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         <ActionButton
                             label={primaryLabel}
                             icon="check"
                             loading={busy}
                             disabled={busy}
-                            style={{ flex: 1.5 }}
+                            style={{ flex: 1.35, minHeight: 44 }}
                             onPress={() => {
                                 if (proposedPassed) openNewTime()
                                 else void decide('approve')
@@ -751,23 +745,37 @@ function ApprovalCard({
                             label={t('approval_requests_reject')}
                             variant="secondary"
                             disabled={busy}
-                            style={{ flex: 1 }}
+                            style={{ flex: 1, minHeight: 44 }}
                             onPress={openReject}
                         />
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('approval_more_actions')}
+                            accessibilityState={{ disabled: busy, expanded: menuOpen }}
+                            disabled={busy}
+                            hitSlop={6}
+                            onPress={() => setMenuOpen(open => !open)}
+                            style={({ pressed }) => ({
+                                width: 40,
+                                height: 40,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: RADIUS_SM,
+                                borderWidth: 1,
+                                borderColor: theme.border,
+                                backgroundColor: theme.surface,
+                                opacity: busy ? 0.45 : pressed ? 0.8 : 1,
+                            })}>
+                            <SolarIcon name="dots" color={theme.ink} size={20} />
+                        </Pressable>
                     </View>
-                    <ActionButton
-                        label={t('approval_more_actions')}
-                        variant="ghost"
-                        disabled={busy}
-                        accessibilityLabel={t('approval_more_actions')}
-                        onPress={() => setMenuOpen(open => !open)}
-                    />
                     {menuOpen ? (
-                        <>
+                        <View style={{ gap: 10 }}>
                             <ActionButton
                                 label={t('approval_requests_publish_now')}
                                 variant="secondary"
                                 disabled={busy}
+                                style={{ minHeight: 44 }}
                                 onPress={() => void decide('publishNow')}
                             />
                             {proposedPassed ? null : (
@@ -775,10 +783,11 @@ function ApprovalCard({
                                     label={t('approval_change_time')}
                                     variant="secondary"
                                     disabled={busy}
+                                    style={{ minHeight: 44 }}
                                     onPress={openNewTime}
                                 />
                             )}
-                        </>
+                        </View>
                     ) : null}
                 </>
             )}

@@ -23,10 +23,16 @@ export type IconName =
     | 'copy'
     | 'undoLeft'
     | 'restart'
+    | 'dots'
 
 interface IconGlyph {
     readonly paths?: readonly string[]
     readonly circles?: readonly { readonly cx: number; readonly cy: number; readonly r: number }[]
+    readonly filledCircles?: readonly {
+        readonly cx: number
+        readonly cy: number
+        readonly r: number
+    }[]
 }
 
 const glyphs: Record<IconName, IconGlyph> = {
@@ -125,6 +131,13 @@ const glyphs: Record<IconName, IconGlyph> = {
             'M4 7H15C16.8692 7 17.8039 7 18.5 7.40193C18.9561 7.66523 19.3348 8.04394 19.5981 8.49999C20 9.19615 20 10.1308 20 12C20 13.8692 20 14.8038 19.5981 15.5C19.3348 15.9561 18.9561 16.3348 18.5 16.5981C17.8039 17 16.8692 17 15 17H8.00001M7 10L4 7L7 4',
         ],
     },
+    dots: {
+        filledCircles: [
+            { cx: 5, cy: 12, r: 1.7 },
+            { cx: 12, cy: 12, r: 1.7 },
+            { cx: 19, cy: 12, r: 1.7 },
+        ],
+    },
     restart: {
         paths: [
             'M18.364 8.05026L17.6569 7.34315C14.5327 4.21896 9.46734 4.21896 6.34315 7.34315C3.21895 10.4673 3.21895 15.5327 6.34315 18.6569C9.46734 21.7811 14.5327 21.7811 17.6569 18.6569C19.4737 16.84 20.234 14.3668 19.9377 12.0005M18.364 3.80762V8.05026H14.1213',
@@ -152,6 +165,16 @@ export function SolarIcon({
             viewBox="0 0 24 24"
             fill="none"
             style={mirrored ? { transform: [{ scaleX: -1 }] } : undefined}>
+            {(glyph.filledCircles ?? []).map((circle, index) => (
+                <Circle
+                    key={`f${index}`}
+                    cx={circle.cx}
+                    cy={circle.cy}
+                    r={circle.r}
+                    fill={color}
+                    stroke="none"
+                />
+            ))}
             {(glyph.circles ?? []).map((circle, index) => (
                 <Circle
                     key={`c${index}`}
