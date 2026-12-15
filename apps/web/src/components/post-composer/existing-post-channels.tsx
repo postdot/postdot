@@ -134,9 +134,15 @@ export function ExistingPostChannels({
                                 <span className="truncate">{editor.channel.name}</span>
                             </Button>
                             {/* The chip keeps the channel's state (Scheduled, Cancelled...): a
-                                successful save is told under the editor, a failed one here. */}
+                                successful save is told under the editor, a failed one here.
+                                The mark is the state vocabulary, not a page-error sentence:
+                                the sentence belongs to the notice under the editor, and a
+                                sentence this long pushed the chip past a phone's width
+                                (audit D2). */}
                             {result && result.state !== 'applied' ? (
-                                <StatusText tone="attention">{m.common_error_title()}</StatusText>
+                                <StatusText tone="attention">
+                                    {m.publication_state_needs_review()}
+                                </StatusText>
                             ) : (
                                 <PublicationStatus
                                     due={isManualPublicationDue(editor.publication)}

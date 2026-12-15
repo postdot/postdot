@@ -324,9 +324,12 @@ test('applies a scheduled edit once while protecting in-flight editing', async (
     })
     try {
         const action = saveButton(page)
-        await expect(action).toHaveText('Apply')
+        // The one save of the pending-changes bar is labelled with the glossary's verb,
+        // "Save changes", not "Apply" (ADR-103 §1, audit D2). The behaviour asserted
+        // below is unchanged: one request, and the editor locked while it runs.
+        await expect(action).toHaveText('Save changes')
         await action.dblclick()
-        await expect(action).toHaveText('Applying…')
+        await expect(action).toHaveText('Saving…')
         await expect(action).toHaveAttribute('aria-busy', 'true')
         await expect(content).toHaveAttribute('contenteditable', 'false')
         await expect.poll(() => requests).toBe(1)
