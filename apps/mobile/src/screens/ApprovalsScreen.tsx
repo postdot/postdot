@@ -702,7 +702,7 @@ function ApprovalCard({
                             icon="check"
                             loading={busy}
                             disabled={busy}
-                            style={{ flex: 1 }}
+                            style={{ flex: 1.5 }}
                             onPress={() => {
                                 if (proposedPassed) openNewTime()
                                 else void decide('approve')
