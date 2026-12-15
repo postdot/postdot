@@ -83,7 +83,7 @@ const en = {
     connect_intro:
         'Enter the address of your own Postdot installation. The app talks only to that server.',
     server_url_label: 'Server address',
-    server_url_hint: 'Example: https://postdot.example.com or http://192.168.1.20:3000',
+    server_url_hint: 'Example: https://postdot.example.com',
     server_url_error:
         'This is not a valid server address. Use an origin such as https://postdot.example.com.',
     server_checking: 'Checking the server',
@@ -311,7 +311,7 @@ const fr: Catalog = {
     connect_intro:
         'Saisissez l’adresse de votre propre installation Postdot. L’application ne communique qu’avec ce serveur.',
     server_url_label: 'Adresse du serveur',
-    server_url_hint: 'Exemple : https://postdot.example.com ou http://192.168.1.20:3000',
+    server_url_hint: 'Exemple : https://postdot.example.com',
     server_url_error:
         'Cette adresse de serveur est invalide. Utilisez une origine telle que https://postdot.example.com.',
     server_checking: 'Vérification du serveur',
@@ -538,7 +538,7 @@ const de: Catalog = {
     connect_intro:
         'Geben Sie die Adresse Ihrer eigenen Postdot-Installation ein. Die App kommuniziert nur mit diesem Server.',
     server_url_label: 'Serveradresse',
-    server_url_hint: 'Beispiel: https://postdot.example.com oder http://192.168.1.20:3000',
+    server_url_hint: 'Beispiel: https://postdot.example.com',
     server_url_error:
         'Dies ist keine gültige Serveradresse. Verwenden Sie einen Ursprung wie https://postdot.example.com.',
     server_checking: 'Server wird geprüft',
@@ -773,7 +773,7 @@ const es: Catalog = {
     connect_intro:
         'Introduce la dirección de tu propia instalación de Postdot. La app solo habla con ese servidor.',
     server_url_label: 'Dirección del servidor',
-    server_url_hint: 'Ejemplo: https://postdot.example.com o http://192.168.1.20:3000',
+    server_url_hint: 'Ejemplo: https://postdot.example.com',
     server_url_error:
         'Esta no es una dirección de servidor válida. Usa un origen como https://postdot.example.com.',
     server_checking: 'Comprobando el servidor',
@@ -1000,7 +1000,7 @@ const it: Catalog = {
     connect_intro:
         'Inserisci l’indirizzo della tua installazione Postdot. L’app comunica solo con quel server.',
     server_url_label: 'Indirizzo del server',
-    server_url_hint: 'Esempio: https://postdot.example.com oppure http://192.168.1.20:3000',
+    server_url_hint: 'Esempio: https://postdot.example.com',
     server_url_error:
         'Questo non è un indirizzo del server valido. Usa un’origine come https://postdot.example.com.',
     server_checking: 'Verifica del server',
@@ -1227,7 +1227,7 @@ const pt: Catalog = {
     connect_intro:
         'Digite o endereço da sua própria instalação do Postdot. O aplicativo fala somente com esse servidor.',
     server_url_label: 'Endereço do servidor',
-    server_url_hint: 'Exemplo: https://postdot.example.com ou http://192.168.1.20:3000',
+    server_url_hint: 'Exemplo: https://postdot.example.com',
     server_url_error:
         'Este não é um endereço de servidor válido. Use uma origem como https://postdot.example.com.',
     server_checking: 'Verificando o servidor',
@@ -1454,7 +1454,7 @@ const ptPt: Catalog = {
     connect_intro:
         'Introduza o endereço da sua própria instalação Postdot. A aplicação comunica apenas com esse servidor.',
     server_url_label: 'Endereço do servidor',
-    server_url_hint: 'Exemplo: https://postdot.example.com ou http://192.168.1.20:3000',
+    server_url_hint: 'Exemplo: https://postdot.example.com',
     server_url_error:
         'Este não é um endereço de servidor válido. Use uma origem como https://postdot.example.com.',
     server_checking: 'A verificar o servidor',
@@ -1681,7 +1681,7 @@ const nl: Catalog = {
     connect_intro:
         'Voer het adres van je eigen Postdot-installatie in. De app praat alleen met die server.',
     server_url_label: 'Serveradres',
-    server_url_hint: 'Voorbeeld: https://postdot.example.com of http://192.168.1.20:3000',
+    server_url_hint: 'Voorbeeld: https://postdot.example.com',
     server_url_error:
         'Dit is geen geldig serveradres. Gebruik een oorsprong zoals https://postdot.example.com.',
     server_checking: 'Server controleren',
@@ -1908,7 +1908,7 @@ const pl: Catalog = {
     connect_intro:
         'Wpisz adres własnej instalacji Postdot. Aplikacja rozmawia tylko z tym serwerem.',
     server_url_label: 'Adres serwera',
-    server_url_hint: 'Przykład: https://postdot.example.com albo http://192.168.1.20:3000',
+    server_url_hint: 'Przykład: https://postdot.example.com',
     server_url_error:
         'To nie jest prawidłowy adres serwera. Użyj źródła takiego jak https://postdot.example.com.',
     server_checking: 'Sprawdzanie serwera',
@@ -2135,7 +2135,7 @@ const ja: Catalog = {
     connect_intro:
         'ご自身の Postdot インストールのアドレスを入力してください。アプリはそのサーバーとのみ通信します。',
     server_url_label: 'サーバーのアドレス',
-    server_url_hint: '例：https://postdot.example.com または http://192.168.1.20:3000',
+    server_url_hint: '例：https://postdot.example.com',
     server_url_error:
         '有効なサーバーアドレスではありません。https://postdot.example.com のようなオリジンを使ってください。',
     server_checking: 'サーバーを確認しています',
@@ -2361,7 +2361,7 @@ const zh: Catalog = {
     connect_title: '连接到你的安装',
     connect_intro: '输入你自己 Postdot 安装的地址。应用只与那台服务器通信。',
     server_url_label: '服务器地址',
-    server_url_hint: '示例：https://postdot.example.com 或 http://192.168.1.20:3000',
+    server_url_hint: '示例：https://postdot.example.com',
     server_url_error: '这不是有效的服务器地址。请使用 https://postdot.example.com 这样的源。',
     server_checking: '正在检查服务器',
     server_ok: '已找到服务器',
@@ -2575,7 +2575,7 @@ const ko: Catalog = {
     connect_title: '설치에 연결',
     connect_intro: '사용자의 Postdot 설치 주소를 입력하세요. 앱은 해당 서버와만 통신합니다.',
     server_url_label: '서버 주소',
-    server_url_hint: '예: https://postdot.example.com 또는 http://192.168.1.20:3000',
+    server_url_hint: '예: https://postdot.example.com',
     server_url_error:
         '유효한 서버 주소가 아닙니다. https://postdot.example.com 같은 원본을 사용하세요.',
     server_checking: '서버 확인 중',
@@ -2799,7 +2799,7 @@ const id: Catalog = {
     connect_intro:
         'Masukkan alamat instalasi Postdot Anda sendiri. Aplikasi hanya berkomunikasi dengan server itu.',
     server_url_label: 'Alamat server',
-    server_url_hint: 'Contoh: https://postdot.example.com atau http://192.168.1.20:3000',
+    server_url_hint: 'Contoh: https://postdot.example.com',
     server_url_error:
         'Ini bukan alamat server yang valid. Gunakan asal seperti https://postdot.example.com.',
     server_checking: 'Memeriksa server',
@@ -3024,7 +3024,7 @@ const ru: Catalog = {
     connect_intro:
         'Введите адрес вашей установки Postdot. Приложение связывается только с этим сервером.',
     server_url_label: 'Адрес сервера',
-    server_url_hint: 'Пример: https://postdot.example.com или http://192.168.1.20:3000',
+    server_url_hint: 'Пример: https://postdot.example.com',
     server_url_error:
         'Это недопустимый адрес сервера. Используйте источник вида https://postdot.example.com.',
     server_checking: 'Проверка сервера',
@@ -3250,7 +3250,7 @@ const tr: Catalog = {
     connect_intro:
         'Kendi Postdot kurulumunuzun adresini girin. Uygulama yalnızca o sunucuyla konuşur.',
     server_url_label: 'Sunucu adresi',
-    server_url_hint: 'Örnek: https://postdot.example.com veya http://192.168.1.20:3000',
+    server_url_hint: 'Örnek: https://postdot.example.com',
     server_url_error:
         'Bu geçerli bir sunucu adresi değil. https://postdot.example.com gibi bir köken kullanın.',
     server_checking: 'Sunucu denetleniyor',
@@ -3476,7 +3476,7 @@ const vi: Catalog = {
     connect_intro:
         'Nhập địa chỉ bản cài đặt Postdot của bạn. Ứng dụng chỉ trao đổi với máy chủ đó.',
     server_url_label: 'Địa chỉ máy chủ',
-    server_url_hint: 'Ví dụ: https://postdot.example.com hoặc http://192.168.1.20:3000',
+    server_url_hint: 'Ví dụ: https://postdot.example.com',
     server_url_error:
         'Đây không phải địa chỉ máy chủ hợp lệ. Hãy dùng một nguồn gốc như https://postdot.example.com.',
     server_checking: 'Đang kiểm tra máy chủ',
@@ -3698,7 +3698,7 @@ const th: Catalog = {
     connect_title: 'เชื่อมต่อกับการติดตั้งของคุณ',
     connect_intro: 'ป้อนที่อยู่ของการติดตั้ง Postdot ของคุณเอง แอปจะสื่อสารกับเซิร์ฟเวอร์นั้นเท่านั้น',
     server_url_label: 'ที่อยู่เซิร์ฟเวอร์',
-    server_url_hint: 'ตัวอย่าง: https://postdot.example.com หรือ http://192.168.1.20:3000',
+    server_url_hint: 'ตัวอย่าง: https://postdot.example.com',
     server_url_error: 'ที่อยู่นี้ไม่ใช่ที่อยู่เซิร์ฟเวอร์ที่ถูกต้อง ใช้ต้นกำเนิดเช่น https://postdot.example.com',
     server_checking: 'กำลังตรวจสอบเซิร์ฟเวอร์',
     server_ok: 'พบเซิร์ฟเวอร์แล้ว',
@@ -3911,7 +3911,7 @@ const hi: Catalog = {
     connect_title: 'अपने इंस्टॉलेशन से कनेक्ट करें',
     connect_intro: 'अपने Postdot इंस्टॉलेशन का पता दर्ज करें। ऐप केवल उसी सर्वर से बात करता है।',
     server_url_label: 'सर्वर पता',
-    server_url_hint: 'उदाहरण: https://postdot.example.com या http://192.168.1.20:3000',
+    server_url_hint: 'उदाहरण: https://postdot.example.com',
     server_url_error: 'यह मान्य सर्वर पता नहीं है। https://postdot.example.com जैसा ऑरिजिन इस्तेमाल करें।',
     server_checking: 'सर्वर जाँचा जा रहा है',
     server_ok: 'सर्वर मिल गया',
@@ -4131,7 +4131,7 @@ const ar: Catalog = {
     connect_title: 'اتصل بتثبيتك',
     connect_intro: 'أدخل عنوان تثبيت Postdot الخاص بك. لا يتواصل التطبيق إلا مع ذلك الخادم.',
     server_url_label: 'عنوان الخادم',
-    server_url_hint: 'مثال: https://postdot.example.com أو http://192.168.1.20:3000',
+    server_url_hint: 'مثال: https://postdot.example.com',
     server_url_error: 'هذا ليس عنوان خادم صالحًا. استخدم أصلًا مثل https://postdot.example.com.',
     server_checking: 'جارٍ التحقق من الخادم',
     server_ok: 'تم العثور على الخادم',
@@ -4352,7 +4352,7 @@ const fa: Catalog = {
     connect_intro:
         'نشانی نصب Postdot خودتان را وارد کنید. برنامه فقط با همان سرور ارتباط برقرار می‌کند.',
     server_url_label: 'نشانی سرور',
-    server_url_hint: 'مثال: https://postdot.example.com یا http://192.168.1.20:3000',
+    server_url_hint: 'مثال: https://postdot.example.com',
     server_url_error:
         'این نشانی سرور معتبر نیست. از یک مبدأ مانند https://postdot.example.com استفاده کنید.',
     server_checking: 'در حال بررسی سرور',
@@ -4575,7 +4575,7 @@ const ur: Catalog = {
     connect_title: 'اپنی انسٹالیشن سے جڑیں',
     connect_intro: 'اپنی Postdot انسٹالیشن کا پتہ درج کریں۔ ایپ صرف اسی سرور سے بات کرتی ہے۔',
     server_url_label: 'سرور کا پتہ',
-    server_url_hint: 'مثال: https://postdot.example.com یا http://192.168.1.20:3000',
+    server_url_hint: 'مثال: https://postdot.example.com',
     server_url_error:
         'یہ درست سرور پتہ نہیں ہے۔ ایسا ماخذ استعمال کریں جیسے https://postdot.example.com۔',
     server_checking: 'سرور کی جانچ ہو رہی ہے',

@@ -234,6 +234,7 @@ export function ConnectScreen() {
                         <ActionButton
                             label={t('continue_button')}
                             loading={checking}
+                            disabled={checking || normalizeServerUrl(serverInput) === null}
                             onPress={() => void checkEnteredServer()}
                         />
                     </View>

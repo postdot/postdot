@@ -101,6 +101,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
             </View>
 
             <ScrollView
+                style={{ flex: 1 }}
                 contentInsetAdjustmentBehavior="automatic"
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ padding: 20, gap: 28, paddingBottom: 40 }}>
