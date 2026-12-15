@@ -19,7 +19,7 @@ import ruFlag from '@iconify-icons/flag/ru-4x3'
 import saFlag from '@iconify-icons/flag/sa-4x3'
 import thFlag from '@iconify-icons/flag/th-4x3'
 import trFlag from '@iconify-icons/flag/tr-4x3'
-import viFlag from '@iconify-icons/flag/vi-4x3'
+import vnFlag from '@iconify-icons/flag/vn-4x3'
 import { Icon } from '@iconify/react'
 import {
     Select,
@@ -104,7 +104,7 @@ export const languageFlags: Record<Locale, typeof gbFlag> = {
     id: idFlag,
     ru: ruFlag,
     tr: trFlag,
-    vi: viFlag,
+    vi: vnFlag,
     th: thFlag,
     hi: inFlag,
     'pt-pt': ptFlag,
