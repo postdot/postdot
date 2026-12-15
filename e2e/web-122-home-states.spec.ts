@@ -114,9 +114,30 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.getByRole('link', { name: 'New post', exact: true })).toBeVisible()
     await expect(page.locator('main [data-page-header]').getByText('New post')).not.toBeVisible()
     await expect(overviewCalendar.locator('[data-calendar-view="month"]')).toBeVisible()
-    // Three entries per day, then a "+1 more" popover; the row height never changes.
-    await expect(overviewCalendar.locator('[data-slot="event-calendar-event"]')).toHaveCount(3)
-    await expect(overviewCalendar.getByText('+1 more', { exact: true })).toBeVisible()
+    // C3: every week row keeps one height instead of growing with its content, and a day shows
+    // the entries its height can pay for with the rest counted in its anchored popover (C4).
+    // The count of visible chips therefore follows the window, not a fixed number.
+    const weekRows = overviewCalendar.locator('[data-slot="event-calendar-month-row"]')
+    const weekRowHeights = await weekRows.evaluateAll(rows =>
+        rows.map(row => Math.round(row.getBoundingClientRect().height))
+    )
+    expect(weekRowHeights.length).toBeGreaterThan(0)
+    expect(Math.max(...weekRowHeights) - Math.min(...weekRowHeights)).toBeLessThanOrEqual(2)
+    await expect(
+        overviewCalendar.locator('[data-slot="event-calendar-event"]').first()
+    ).toBeVisible()
+    await expect(
+        overviewCalendar.locator('[data-slot="event-calendar-more"]').first()
+    ).toBeAttached()
+    // The toolbar keeps its place under the application header while the page scrolls.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const todayControl = await page
+        .getByRole('button', { name: 'Today', exact: true })
+        .boundingBox()
+    expect(todayControl).not.toBeNull()
+    expect(todayControl!.y).toBeGreaterThanOrEqual(0)
+    expect(todayControl!.y).toBeLessThan(page.viewportSize()!.height)
+    await page.evaluate(() => window.scrollTo(0, 0))
 
     let cancelPayload: { publicationIds: string[] } | null = null
     await page.route(`**/api/projects/${projectId}/publications/cancel`, async route => {
@@ -138,10 +159,13 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
         })
     })
 
+    // C3: a cell pays for as many entries as the window allows, so the selection record below
+    // is read at a window tall enough to draw the day's first two publications as chips.
+    await page.setViewportSize({ width: 1440, height: 1100 })
     await overviewCalendar.getByRole('button', { name: 'Select', exact: true }).click()
     const calendarEvents = overviewCalendar.locator('[data-slot="event-calendar-event"]')
-    const firstSelectedEvent = calendarEvents.filter({ hasText: 'E2E-122 publication 2' })
-    const secondSelectedEvent = calendarEvents.filter({ hasText: 'E2E-122 publication 3' })
+    const firstSelectedEvent = calendarEvents.filter({ hasText: 'E2E-122 publication 1' })
+    const secondSelectedEvent = calendarEvents.filter({ hasText: 'E2E-122 publication 2' })
     await firstSelectedEvent.click()
     await secondSelectedEvent.click()
     await expect(firstSelectedEvent).toHaveAttribute('aria-pressed', 'true')
@@ -165,7 +189,7 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect
         .poll(() => cancelPayload)
         .toEqual({
-            publicationIds: [publications[1]!.id, publications[2]!.id],
+            publicationIds: [publications[0]!.id, publications[1]!.id],
         })
     await expect(calendarBulkActionBar).toHaveCount(0)
     // The selection toggle keeps its label; it only reports its pressed state.
@@ -525,11 +549,15 @@ test('preserves day view and opens dense month days in an anchored popover', asy
         .filter({ hasText: `E2E-122 ReUI publication 1 ${suffix}` })
         .first()
     await expect(denseCell).toBeVisible()
-    await expect(denseCell.locator('[data-slot="event-calendar-event"]')).toHaveCount(3)
-    await expect(denseCell.getByText('+3 more', { exact: true })).toBeVisible()
+    // C3/C4: the cell shows the entries its height can pay for and counts the rest; the day is
+    // read in full in the anchored popover, never by letting the cell grow.
+    const shownEntries = await denseCell.locator('[data-slot="event-calendar-event"]').count()
+    expect(shownEntries).toBeGreaterThanOrEqual(1)
+    const denseMore = denseCell.locator('[data-slot="event-calendar-more"]')
+    await expect(denseMore).toContainText(`+${6 - shownEntries} more`)
 
     // ADR-103: the overflow opens a popover anchored to the day.
-    await denseCell.getByText('+3 more', { exact: true }).click()
+    await denseMore.click()
     const morePopover = page.locator('[data-slot="event-calendar-more-popover"]')
     await expect(morePopover).toBeVisible()
     await expect(morePopover.locator('[data-slot="event-calendar-event"]')).toHaveCount(6)

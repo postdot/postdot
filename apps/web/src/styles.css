@@ -148,10 +148,10 @@ html:has([data-dashboard-header]) {
     overflow-x: clip;
 }
 
-/* C5: days outside the month only mute their number; no texture competes with the work. */
-[data-calendar='reui'] [data-slot='event-calendar-month-cell'][data-outside] {
-    background-color: color-mix(in oklch, var(--background) 60%, var(--muted));
-}
+/* C5/C6: a day outside the month and a day already behind us are two different facts, so they
+   do not share one grey. The neighbour month only mutes its number (event-calendar-month-view)
+   over the same hairline grid; a past day takes the recessed surface, set by the calendar's
+   own `dayClassName`. */
 
 @keyframes postdot-search-scan {
     0%,

@@ -86,6 +86,19 @@ import * as m from '@/paraglide/messages.js'
 
 const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day', 'agenda']
 const MOBILE_CALENDAR_QUERY = '(max-width: 47.999rem)'
+/** Fallback gap under the grid, for a page that carries no bottom padding of its own. */
+const MONTH_BOTTOM_GAP_REM = 1.5
+/**
+ * From tablet width up a month never shrinks below six rows that each hold one entry and the
+ * day's remaining count: on a short window the page scrolls under the sticky toolbar instead
+ * of turning every day into a bare counter (C3).
+ */
+const MONTH_MIN_HEIGHT_REM = 38
+/**
+ * A phone cell is a few characters wide, so a chip there is a stub: the month keeps the window
+ * it is given instead, and the agenda remains the phone's reading mode (PUB-01).
+ */
+const MONTH_NARROW_MIN_HEIGHT_REM = 16
 // A publication is a moment, not a span: entries move, they never stretch.
 const CALENDAR_INTERACTIONS = {
     drag: true,
@@ -207,6 +220,12 @@ export function PublicationCalendar({
     // Month and agenda only say the day, so a post's channels share one entry for the day;
     // week and day place entries on a time axis, where only the same minute can share one.
     const groupByDay = view === 'month' || view === 'agenda'
+    // C3: the month takes the height the window leaves it, once, and keeps it.
+    const monthHeight = useViewportHeight(
+        calendarShellRef,
+        view === 'month',
+        isNarrow ? MONTH_NARROW_MIN_HEIGHT_REM : MONTH_MIN_HEIGHT_REM
+    )
     // A dropped entry stays where it was dropped while the move is saved, instead of jumping
     // back until the refreshed list arrives.
     const [movedTimes, setMovedTimes] = useState<ReadonlyMap<string, number>>(new Map())
@@ -524,6 +543,9 @@ export function PublicationCalendar({
         <div className="min-w-0" data-calendar="reui" ref={calendarShellRef} tabIndex={-1}>
             <EventCalendar<PublicationCalendarEventData>
                 date={calendarDate}
+                // C3: the month fills the viewport instead of growing past the fold; its rows
+                // are equal fractions of that height, so no week can push the next one down.
+                style={monthHeight === null ? undefined : { height: monthHeight }}
                 agendaDayCount={extractDays}
                 defaultView="month"
                 defaultViewSettings={{
@@ -551,16 +573,20 @@ export function PublicationCalendar({
                 }}
                 onSlotClick={handleSlotClick}
                 onViewChange={handleViewChange}
-                scrollMode={view === 'week' || view === 'day' ? 'contained' : 'page'}
+                // Only the agenda flows with the page: it is an ordered list. The month and the
+                // time grids own their height so the toolbar and the weeks stay in place.
+                scrollMode={view === 'agenda' ? 'page' : 'contained'}
                 showDayAddButton={!readOnly}
                 showOutsideDays
                 slotDuration={60}
                 timeZone={timeZone}
                 view={view}
-                // C6: the past recedes; today and the future carry the weight.
+                // C6: the past recedes into the recessed surface and its number steps back, so
+                // today and the future carry the weight. Work still waiting there keeps its
+                // own state mark, so an overdue publication does not look like settled work.
                 dayClassName={day =>
                     toDateKey(day, timeZone) < todayKey
-                        ? '!bg-background text-muted-foreground'
+                        ? '!bg-surface-inset text-muted-foreground'
                         : undefined
                 }
                 views={CALENDAR_VIEWS}
@@ -580,7 +606,7 @@ export function PublicationCalendar({
                     monthBarOverlay: 'pt-8',
                     // C3/C5: one hairline grid with equal rows instead of 35 separate tiles.
                     monthBody: 'gap-px',
-                    monthCell: '!border-0 rounded-none bg-surface-raised min-h-[7.25rem]',
+                    monthCell: '!border-0 rounded-none bg-surface-raised',
                     monthCellContent: 'gap-0.5 px-1 pt-1 pb-1',
                     monthCellFooter: 'px-1 pt-0.5',
                     monthDayHeader:
@@ -703,7 +729,8 @@ function EventCalendarToolbar({
     )
 
     return (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        // C3: the toolbar keeps its place under the application header while the page scrolls.
+        <div className="sticky top-14 z-20 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 bg-surface-background px-1 py-2">
             {/* One date control: the arrows belong to Today, not beside it (pattern 8). */}
             <div
                 className="flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border bg-surface-raised [&>button]:rounded-none"
@@ -846,12 +873,76 @@ function CalendarBody({
 
     // The month fits the width it is given, phones included: a 60rem floor left most
     // columns off-screen with no pan affordance (PUB-01). The agenda stays the phone
-    // default; an explicit month is narrow but whole.
+    // default; an explicit month is narrow but whole. Its cell height decides how many
+    // entries fit, and the rest wait in the day's popover, so the week rows never grow.
     return (
-        <div data-calendar-view="month">
-            <EventCalendarMonthView maxEventsPerCell={3} />
+        <div className="flex min-h-0 flex-1 flex-col" data-calendar-view="month">
+            <EventCalendarMonthView maxEventsPerCell="auto" />
         </div>
     )
+}
+
+/**
+ * The height a surface gets when it has to fill the window: from its own top edge to the
+ * bottom of the viewport, less the page's own bottom gap. The top is read in document
+ * coordinates, so scrolling never feeds back into the measurement, and the strip above the
+ * calendar is measured rather than assumed.
+ */
+function useViewportHeight(
+    shell: RefObject<HTMLDivElement | null>,
+    active: boolean,
+    minHeightRem: number
+) {
+    const [height, setHeight] = useState<number | null>(null)
+    useLayoutEffect(() => {
+        if (!active) {
+            setHeight(null)
+            return
+        }
+        const element = shell.current
+        if (element === null) return
+        const measure = () => {
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+            const top = documentTop(element)
+            const available = window.innerHeight - top - pageBottomPadding(element, rem)
+            const next = Math.max(minHeightRem * rem, Math.round(available))
+            setHeight(current => (current === next ? current : next))
+        }
+        measure()
+        const observer = new ResizeObserver(measure)
+        // The summary strip and the filter conditions above the calendar appear, wrap and
+        // disappear with the data, which moves the calendar's top edge.
+        const above = element.parentElement
+        if (above !== null) observer.observe(above)
+        window.addEventListener('resize', measure)
+        return () => {
+            observer.disconnect()
+            window.removeEventListener('resize', measure)
+        }
+    }, [active, minHeightRem, shell])
+    return height
+}
+
+/**
+ * The gap the page already leaves under its content, so a grid that fills the window ends
+ * where the page ends instead of adding a scrollbar for a few stray pixels.
+ */
+function pageBottomPadding(element: HTMLElement, rem: number) {
+    const page = element.closest('main')
+    const padding = page === null ? Number.NaN : parseFloat(getComputedStyle(page).paddingBottom)
+    return Number.isFinite(padding) ? padding : MONTH_BOTTOM_GAP_REM * rem
+}
+
+/**
+ * An element's distance from the top of the document, whichever container scrolls it: the
+ * window in Studio, or the page pane when the Assistant shares the frame.
+ */
+function documentTop(element: HTMLElement) {
+    let top = element.getBoundingClientRect().top
+    for (let parent = element.parentElement; parent !== null; parent = parent.parentElement) {
+        top += parent.scrollTop
+    }
+    return top + window.scrollY
 }
 
 /**
@@ -1082,7 +1173,12 @@ function PublicationEventContent({
     return (
         <PublicationEntryMenu {...actions} publications={members}>
             <span
-                className="flex min-w-0 flex-1 items-center gap-1.5"
+                // A month chip is the narrowest entry in Studio: it holds a mark, a time and a
+                // title in a few characters, so its inner rhythm is tighter there.
+                className={cn(
+                    'flex min-w-0 flex-1 items-center gap-1.5',
+                    view === 'month' && 'gap-1'
+                )}
                 data-calendar-entry-channels={members.length}>
                 <CalendarStatusGlyph
                     publications={members}
@@ -1096,13 +1192,14 @@ function PublicationEventContent({
                     size="xs"
                     className={view === 'month' ? '@max-[6rem]:hidden' : undefined}
                 />
-                {/* In the week grid the position already says the time; the title gets the room. */}
-                {/* In a narrow month cell the title wins; the hover card still gives each time. */}
+                {/* In the week grid the position already says the time; the title gets the room.
+                    In the month the chip is its own container: a phone cell pays for the title,
+                    a full column pays for the time as well (C1). */}
                 <span
                     className={cn(
                         'shrink-0 tabular-nums text-muted-foreground',
                         view === 'week' && 'sr-only',
-                        view === 'month' && 'sr-only @[10rem]:not-sr-only'
+                        view === 'month' && 'sr-only @[8rem]:not-sr-only'
                     )}>
                     {time}
                 </span>
