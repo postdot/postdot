@@ -679,13 +679,25 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     })
     await expect(availableDestination).toBeVisible()
     await expect(page.locator('[data-header-context="true"]')).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Select workspace' })).toBeVisible()
+    // The header's scope is one breadcrumb at phone width: the project stays in the header
+    // and the workspace switcher is one tap inside the drawer (audit S16).
+    await expect(page.getByRole('combobox', { name: 'Select workspace' })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: 'Select project' })).toBeVisible()
-    await page.getByRole('combobox', { name: 'Select workspace' }).click()
+    await page.locator('[data-slot="sidebar-trigger"]').click()
+    const phoneDrawer = page.getByRole('dialog', { name: 'Postdot workspace', exact: true })
+    await expect(phoneDrawer).toBeVisible()
+    const drawerWorkspace = phoneDrawer.getByRole('combobox', {
+        name: 'Select workspace',
+        exact: true,
+    })
+    await expect(drawerWorkspace).toBeVisible()
+    await drawerWorkspace.click()
     await expect(page.getByRole('combobox', { name: 'Find a workspace…' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create workspace' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('combobox', { name: 'Find a workspace…' })).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(phoneDrawer).toBeHidden()
     await page.getByRole('combobox', { name: 'Select project' }).click()
     await expect(page.getByRole('combobox', { name: 'Find a project…' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
