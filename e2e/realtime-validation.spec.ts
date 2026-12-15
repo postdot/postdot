@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 import de from '../apps/web/messages/de.json' with { type: 'json' }
 import en from '../apps/web/messages/en.json' with { type: 'json' }
@@ -11,6 +11,19 @@ import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { createAuthenticatedProject } from './support/session'
+/**
+ * `**` and `?` make the inbox glob below match `/api/notifications/events` as well as
+ * `/api/notifications?limit=…`. Faking the event stream with a JSON body makes the browser's
+ * EventSource fail and reconnect in a loop, and every reconnect refetches the whole project, so
+ * the page never settles and a click can land between two renders. Only the inbox list is
+ * faked; everything else, the stream included, reaches the server.
+ */
+async function isNotificationListRequest(route: Route): Promise<boolean> {
+    if (new URL(route.request().url()).pathname === '/api/notifications') return true
+    await route.continue()
+    return false
+}
+
 type TestEventSourceController = {
     readonly url: string
     readonly withCredentials: boolean
@@ -353,6 +366,7 @@ test('shows unread notification count before opening the inbox', async ({ page }
     const projectId = await createAccountAndProject(page, suffix)
 
     await page.route('**/api/notifications?*', async route => {
+        if (!(await isNotificationListRequest(route))) return
         const response = await route.fetch()
         const body = (await response.json()) as {
             readonly notifications: readonly unknown[]
@@ -434,6 +448,7 @@ test('keeps operational labels localized without changing custom notification co
         ],
     ]
     await page.route('**/api/notifications?*', async route => {
+        if (!(await isNotificationListRequest(route))) return
         await route.fulfill({
             json: {
                 notifications: templates.map(([kind, severity, title, body], index) => ({
@@ -541,6 +556,12 @@ test('keeps operational labels localized without changing custom notification co
             copy.profile_field_language
         )
         await page.goto(`/dashboard/projects/${projectId}/publications/new`)
+        // The composer is inert until its server draft is read; a click that arrives first is
+        // dispatched and ignored, so the picker never opens. The form says when it is ready.
+        await expect(page.locator('[data-new-publication-form]')).toHaveAttribute(
+            'aria-busy',
+            'false'
+        )
         await page.locator('[data-publication-schedule-disclosure] > summary').click()
         await page.locator('#publication-default-schedule').click()
         const picker = page.getByRole('dialog', { name: copy.date_time_picker_date, exact: true })
@@ -845,7 +866,8 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
     })
     const readIds: string[] = []
     const archivedIds: string[] = []
-    await page.route('**/api/notifications?*', route => {
+    await page.route('**/api/notifications?*', async route => {
+        if (!(await isNotificationListRequest(route))) return
         const active = notifications.filter(item => item.archivedAt === null)
         const unreadCount = active.filter(item => item.readAt === null).length
         return route.fulfill({
@@ -1053,8 +1075,9 @@ test('opens notification subjects without acknowledgement and handles unavailabl
         await switchTheme(page, 'light')
     }
     const titles = ['Delivered subject', 'Failed subject', 'Uncertain subject']
-    await page.route('**/api/notifications?*', route =>
-        route.fulfill({
+    await page.route('**/api/notifications?*', async route => {
+        if (!(await isNotificationListRequest(route))) return
+        await route.fulfill({
             json: {
                 notifications: titles
                     .map((title, index) => ({
@@ -1094,7 +1117,7 @@ test('opens notification subjects without acknowledgement and handles unavailabl
                 nextCursor: null,
             },
         })
-    )
+    })
     let mutations = 0
     page.on('request', request => {
         if (
