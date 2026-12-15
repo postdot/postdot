@@ -8,7 +8,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@postdot/ui/components/select'
-import { Skeleton } from '@postdot/ui/components/skeleton'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { Textarea } from '@postdot/ui/components/textarea'
 import { toast } from '@postdot/ui/components/toast'
@@ -182,12 +182,32 @@ export function InboxPage({
 
             <div className="mt-4 min-w-0">
                 {inbox.isPending ? (
-                    <div className="space-y-3" role="status" aria-busy="true">
-                        <span className="sr-only">{m.common_loading()}</span>
-                        {[0, 1, 2].map(index => (
-                            <Skeleton key={index} className="h-24 w-full rounded-lg" />
-                        ))}
-                    </div>
+                    <SkeletonRegion
+                        className="space-y-3"
+                        data-inbox-loading="true"
+                        label={m.common_loading()}>
+                        <div aria-hidden="true" className="space-y-3">
+                            {[0, 1, 2].map(index => (
+                                <div
+                                    key={index}
+                                    className="rounded-lg border border-border/70 bg-surface-raised/40 px-4 py-3.5">
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <Skeleton className="size-4 shrink-0 rounded-full" />
+                                        <Skeleton className="h-3 w-28" />
+                                        <Skeleton className="ml-auto h-4 w-16 shrink-0 rounded-full" />
+                                    </div>
+                                    <div className="mt-2 space-y-2">
+                                        <Skeleton className="h-3.5 w-full" />
+                                        <Skeleton className="h-3.5 w-3/4" />
+                                    </div>
+                                    <div className="mt-2.5 flex min-w-0 items-center gap-3">
+                                        <Skeleton className="h-3 w-40" />
+                                        <Skeleton className="ml-auto h-7 w-16 shrink-0" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </SkeletonRegion>
                 ) : inbox.isError ? (
                     <QueryErrorState onRetry={() => void inbox.refetch()} />
                 ) : comments.length === 0 ? (

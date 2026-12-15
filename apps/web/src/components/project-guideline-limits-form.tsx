@@ -6,6 +6,7 @@ import { useState } from 'react'
 import {
     SettingsCard,
     SettingsErrorState,
+    SettingsLoadingState,
     SettingsRow,
     SettingsSection,
 } from '@/components/settings-layout'
@@ -153,11 +154,7 @@ export function ProjectGuidelineLimitsForm() {
             title={m.guideline_settings_title()}
             info={m.guideline_settings_description()}>
             {limits.data ? <LimitsFields limits={limits.data} /> : null}
-            {limits.isPending ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
-            ) : null}
+            {limits.isPending ? <SettingsLoadingState label={m.common_loading()} /> : null}
             {limits.isError ? (
                 <SettingsErrorState
                     message={m.guideline_load_error()}

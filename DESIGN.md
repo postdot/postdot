@@ -317,6 +317,20 @@ below. It changes styling of existing surfaces, not page layouts or workflows.
 - Motion principles: follow ADR-024's native-first motion policy. Animate
   state or spatial change only when it improves orientation or feedback, and
   preserve the same meaning with reduced motion enabled.
+- Loading shapes (audit S19): a read never announces itself with a line of
+  "Loading…" text. The shape follows the job. A first paint of content whose
+  layout is known is a skeleton that reproduces the rows, columns and panel it
+  replaces, measured against the real thing so the page does not move when the
+  data lands. A refresh of content already on screen keeps that content and adds
+  at most a quiet indicator. A blocking action keeps its own label and reports
+  that it is working, rather than renaming itself. A read that resolves within a
+  frame or two shows nothing. All three pieces live in one place,
+  `@postdot/ui/components/skeleton`: `Skeleton` is one block, `SkeletonText` a
+  paragraph, and `SkeletonRegion` the container that marks the region busy and
+  announces it once through a polite live region, so a placeholder row is never
+  its own announcement. No placeholder animates when the person asked for
+  reduced motion. A surface composes a shape from those pieces; it does not
+  invent a fourth.
 - Component rules: promote primitives only when a pattern recurs across
   surfaces. Cards, pills, badges, dividers, tables, and panels are semantic
   tools, not universal grammar. Product composition stays in the consuming

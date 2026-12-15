@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 
 import { EmptyState } from '@/components/empty-state'
+import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
 import { ExistingPostPage } from '@/components/post-composer/existing-post-page'
 import { loadExistingPost } from '@/components/post-composer/load-existing-post'
 import { QueryErrorState } from '@/components/query-error-state'
@@ -71,7 +72,9 @@ function PostRoute() {
                     <QueryErrorState onRetry={() => void query.refetch()} />
                 )
             ) : (
-                <p role="status">{m.common_loading()}</p>
+                <div className="mt-2">
+                    <PageLoadingSkeleton rows={4} />
+                </div>
             )}
         </main>
     )

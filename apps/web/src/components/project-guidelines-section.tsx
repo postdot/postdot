@@ -20,7 +20,12 @@ import { useId, useState } from 'react'
 import { useAssistantWorkspace } from '@/components/assistant-workspace-context'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
-import { SettingsCard, SettingsErrorState, SettingsSection } from '@/components/settings-layout'
+import {
+    SettingsCard,
+    SettingsErrorState,
+    SettingsLoadingState,
+    SettingsSection,
+} from '@/components/settings-layout'
 import type { Channel } from '@/lib/api'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
 import { guidelineTopicLabel } from '@/lib/assistant-memory'
@@ -263,11 +268,7 @@ export function ProjectGuidelinesSection() {
                     </Button>
                 ) : undefined
             }>
-            {query.isPending ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                    {m.common_loading()}
-                </p>
-            ) : null}
+            {query.isPending ? <SettingsLoadingState label={m.common_loading()} /> : null}
             {query.isError ? (
                 <SettingsErrorState
                     message={m.guideline_load_error()}

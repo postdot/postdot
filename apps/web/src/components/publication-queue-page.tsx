@@ -3,6 +3,7 @@ import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
+import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -22,6 +23,7 @@ import { PublicationApprovalRequests } from '@/components/publication-approval-r
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
+import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
 import { QueryErrorState } from '@/components/query-error-state'
 import { QueueAgenda } from '@/components/queue-agenda'
 import { api, formatApiError, type PublicationSummary } from '@/lib/api'
@@ -335,6 +337,10 @@ export function PublicationQueuePage({
         sort === 'queue'
             ? prioritizeQueuePublications(filteredPublications, duePublicationIds)
             : filteredPublications
+    // Only a first read has nothing to keep on screen. A refetch of a list that is
+    // already shown keeps its rows, so it never falls back to a placeholder.
+    const queueFirstRead = useServerQueue && queueQuery.isPending
+    const loadingMore = useServerQueue ? queueQuery.isFetchingNextPage : loadingMorePublications
     const selectedPublications = visiblePublications.filter(publication =>
         selectedPublicationIds.has(publication.id)
     )
@@ -837,12 +843,12 @@ export function PublicationQueuePage({
                             timeZone={project.timeZone}
                         />
                     ) : (
-                        <p role="status" className="mt-4 text-sm text-muted-foreground">
-                            {m.common_loading()}
-                        </p>
+                        <PublicationListSkeleton rows={5} />
                     )
                 ) : queueQuery.isError && useServerQueue ? (
                     <QueryErrorState onRetry={() => void queueQuery.refetch()} />
+                ) : queueFirstRead ? (
+                    <PublicationListSkeleton />
                 ) : visiblePublications.length === 0 && composerDraftItem === undefined ? (
                     <EmptyState
                         action={
@@ -964,24 +970,23 @@ export function PublicationQueuePage({
                 !queueQuery.isError &&
                 (useServerQueue ? queueQuery.hasNextPage : publicationsNextCursor !== null) ? (
                     <div className="mt-5 flex justify-center">
+                        {/* A blocking action keeps its label and shows that it is working,
+                            instead of renaming itself to a loading placeholder (audit S19). */}
                         <Button
-                            disabled={
-                                useServerQueue
-                                    ? queueQuery.isFetchingNextPage
-                                    : loadingMorePublications
-                            }
+                            aria-busy={loadingMore}
+                            disabled={loadingMore}
                             onClick={() => {
                                 if (useServerQueue) void queueQuery.fetchNextPage()
                                 else void onLoadMorePublications()
                             }}
                             variant="secondary">
-                            {useServerQueue
-                                ? queueQuery.isFetchingNextPage
-                                    ? m.common_loading()
-                                    : m.queue_load_more()
-                                : loadingMorePublications
-                                  ? m.common_loading()
-                                  : m.queue_load_more()}
+                            {loadingMore ? (
+                                <RefreshIcon
+                                    aria-hidden="true"
+                                    className="animate-spin motion-reduce:animate-none"
+                                />
+                            ) : null}
+                            {m.queue_load_more()}
                         </Button>
                     </div>
                 ) : null}
