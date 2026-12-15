@@ -5,12 +5,15 @@ import { Type } from 'typebox'
 import type { createQuoteValidation } from '../../providers/quote-validation'
 import { apiKeyHasCapability } from './api-key-permissions'
 import { accountChanged, canAccessProjectRole, forbiddenProjectMutation } from './authorization'
+import { publicationCsvDocument } from './csv-export'
+import { parseImportTimestamp } from './csv-import'
 import { copyFirstComments } from './duplicate-first-comments'
 import {
     duePublicationSchema,
     contentErrorResponse,
     errorResponse,
     projectParams,
+    publicationCsvExportQuery,
     publicationParams,
     publicationEditorStateSchema,
     publicationListQuery,
@@ -69,6 +72,18 @@ export interface PublicationRouteOptions {
     readonly onWorkScheduled?: () => void
     readonly quotes?: ReturnType<typeof createQuoteValidation>
     readonly firstComments?: Pick<PublicationFirstCommentService, 'get' | 'save'>
+}
+
+/** The filename a browser saves the publication export under. */
+const publicationCsvFilename = 'postdot-publications.csv'
+
+function invalidExportBound(value: string, bound: 'from' | 'to') {
+    return {
+        error: {
+            code: 'invalid_input',
+            message: `"${value}" is not a valid ISO 8601 ${bound === 'from' ? 'start' : 'end'} date. Use a date like 2026-02-01 or a date-time like 2026-02-01T09:00:00Z.`,
+        },
+    } as const
 }
 
 export function registerPublicationRoutes<const Routes extends Record<string, unknown>>(
@@ -580,6 +595,67 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     })
                 }
                 return page
+            }
+        )
+        .get(
+            '/api/projects/:projectId/publications/export.csv',
+            {
+                auth: true,
+                params: projectParams,
+                query: publicationCsvExportQuery,
+                response: {
+                    200: Type.String(),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'exportProjectPublicationsCsv',
+                    summary: 'Download project publications as a spreadsheet-ready CSV file',
+                    tags: ['Publications'],
+                    description:
+                        'Returns one RFC 4180 CSV row per publication with the columns id, channel, status, scheduled_at, published_at, title, body, tags and platform_url. Timestamps are ISO 8601 in UTC and an absent time is an empty cell. tags holds the tag names separated by semicolons. A cell that a spreadsheet could read as a formula is written as plain text. status accepts every stored publication state, channelId limits the rows to one channel, and from and to are ISO 8601 bounds on the time the publication is due: its scheduled time, or its publish time when it has no schedule. limit defaults to 1000 and accepts at most 5000. The file is UTF-8, sent as text/csv; charset=utf-8, and is never cached. Reading needs project:read access.',
+                },
+            },
+            async ({ params, query, set, status, user }) => {
+                const from = query.from === undefined ? undefined : parseImportTimestamp(query.from)
+                if (from === null) {
+                    return status(422, invalidExportBound(query.from ?? '', 'from'))
+                }
+                const to = query.to === undefined ? undefined : parseImportTimestamp(query.to)
+                if (to === null) {
+                    return status(422, invalidExportBound(query.to ?? '', 'to'))
+                }
+                if (from !== undefined && to !== undefined && to <= from) {
+                    return status(422, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'The to date must be after the from date.',
+                        },
+                    })
+                }
+                const rows = await manualStore.listPublicationCsvExportRows(
+                    params.projectId,
+                    user.id,
+                    {
+                        channelId: query.channelId,
+                        state: query.status,
+                        from,
+                        to,
+                        limit: query.limit ?? 1000,
+                    }
+                )
+                if (rows === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Project not found' },
+                    })
+                }
+                set.headers['content-type'] = 'text/csv; charset=utf-8'
+                set.headers['content-disposition'] =
+                    `attachment; filename="${publicationCsvFilename}"`
+                set.headers['cache-control'] = 'no-store'
+                return publicationCsvDocument(rows)
             }
         )
         .get(

@@ -6,6 +6,7 @@
         "providers",
         "media",
         "first-comments",
+        "bulk-csv",
         "channels",
         "shared-channels",
         "projects",
