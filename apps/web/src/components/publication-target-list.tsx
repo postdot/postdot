@@ -1,6 +1,6 @@
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
-import { Field as UiField, FieldLabel } from '@postdot/ui/components/field'
+import { Field as UiField, FieldLabel, FieldTitle } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import {
     Select,
@@ -286,7 +286,9 @@ export function PublicationChannelTabs({
                                     variant="ghost"
                                     size="icon-sm"
                                     className={cn(
-                                        'me-1 size-7 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
+                                        // P3: a full control inside the chip, not a mark on its
+                                        // corner: 32 px of target for the pointer and the thumb.
+                                        'me-1 size-8 shrink-0 rounded-full text-muted-foreground hover:bg-foreground/8 hover:text-foreground',
                                         // On touch and narrow screens only the active chip offers removal.
                                         !active &&
                                             'max-page-sm:hidden [@media(pointer:coarse)]:hidden'
@@ -411,38 +413,42 @@ export function PublicationChannelSettings({
         <div data-publication-settings="true" className="min-w-0">
             <section data-publication-shared-settings="true">
                 <div className="grid gap-3 page-sm:grid-cols-2">
-                    <TargetField
-                        htmlFor="publication-default-delivery"
-                        label={m.publication_new_default_delivery()}>
-                        <Select
-                            items={{
-                                manual: m.publication_new_manual_publication(),
-                                ...(automaticDeliveryAllowedForDefaults
-                                    ? { automatic: m.publication_new_automatic_publication() }
-                                    : {}),
-                            }}
-                            value={
-                                automaticDeliveryAllowedForDefaults ? defaultDeliveryMode : 'manual'
-                            }
-                            onValueChange={value =>
-                                onDefaultDeliveryModeChange(value as DeliveryMode)
-                            }
-                            disabled={disabled}>
-                            <SelectTrigger id="publication-default-delivery">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent align="start">
-                                <SelectItem value="manual">
-                                    {m.publication_new_manual_publication()}
-                                </SelectItem>
-                                {automaticDeliveryAllowedForDefaults ? (
+                    {automaticDeliveryAllowedForDefaults ? (
+                        <TargetField
+                            htmlFor="publication-default-delivery"
+                            label={m.publication_new_default_delivery()}>
+                            <Select
+                                items={{
+                                    manual: m.publication_new_manual_publication(),
+                                    automatic: m.publication_new_automatic_publication(),
+                                }}
+                                value={defaultDeliveryMode}
+                                onValueChange={value =>
+                                    onDefaultDeliveryModeChange(value as DeliveryMode)
+                                }
+                                disabled={disabled}>
+                                <SelectTrigger id="publication-default-delivery">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent align="start">
+                                    <SelectItem value="manual">
+                                        {m.publication_new_manual_publication()}
+                                    </SelectItem>
                                     <SelectItem value="automatic">
                                         {m.publication_new_automatic_publication()}
                                     </SelectItem>
-                                ) : null}
-                            </SelectContent>
-                        </Select>
-                    </TargetField>
+                                </SelectContent>
+                            </Select>
+                        </TargetField>
+                    ) : (
+                        // P7: no channel here can be delivered automatically, so publishing by
+                        // hand is stated rather than offered as the only choice of a menu.
+                        <TargetFieldValue
+                            id="publication-default-delivery"
+                            label={m.publication_new_default_delivery()}
+                            value={m.publication_new_manual_publication()}
+                        />
+                    )}
                     <TargetField
                         htmlFor="publication-default-schedule"
                         label={m.publication_new_default_schedule()}>
@@ -511,42 +517,43 @@ export function PublicationChannelSettings({
 
                     {customizedTargetIds.has(activeTarget.id) ? (
                         <div className="mt-3 grid gap-3 page-sm:grid-cols-2">
-                            <TargetField
-                                htmlFor={`publication-target-${activeTarget.id}-delivery`}
-                                label={m.publication_new_delivery_mode()}>
-                                <Select
-                                    items={{
-                                        manual: m.publication_new_manual_publication(),
-                                        ...(automaticDeliveryAllowedForActiveTarget
-                                            ? {
-                                                  automatic:
-                                                      m.publication_new_automatic_publication(),
-                                              }
-                                            : {}),
-                                    }}
-                                    value={activeTarget.deliveryMode}
-                                    onValueChange={value =>
-                                        updateTarget(activeTarget.id, {
-                                            deliveryMode: value as DeliveryMode,
-                                        })
-                                    }
-                                    disabled={disabled}>
-                                    <SelectTrigger
-                                        id={`publication-target-${activeTarget.id}-delivery`}>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent align="start">
-                                        <SelectItem value="manual">
-                                            {m.publication_new_manual_publication()}
-                                        </SelectItem>
-                                        {automaticDeliveryAllowedForActiveTarget ? (
+                            {automaticDeliveryAllowedForActiveTarget ? (
+                                <TargetField
+                                    htmlFor={`publication-target-${activeTarget.id}-delivery`}
+                                    label={m.publication_new_delivery_mode()}>
+                                    <Select
+                                        items={{
+                                            manual: m.publication_new_manual_publication(),
+                                            automatic: m.publication_new_automatic_publication(),
+                                        }}
+                                        value={activeTarget.deliveryMode}
+                                        onValueChange={value =>
+                                            updateTarget(activeTarget.id, {
+                                                deliveryMode: value as DeliveryMode,
+                                            })
+                                        }
+                                        disabled={disabled}>
+                                        <SelectTrigger
+                                            id={`publication-target-${activeTarget.id}-delivery`}>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            <SelectItem value="manual">
+                                                {m.publication_new_manual_publication()}
+                                            </SelectItem>
                                             <SelectItem value="automatic">
                                                 {m.publication_new_automatic_publication()}
                                             </SelectItem>
-                                        ) : null}
-                                    </SelectContent>
-                                </Select>
-                            </TargetField>
+                                        </SelectContent>
+                                    </Select>
+                                </TargetField>
+                            ) : (
+                                <TargetFieldValue
+                                    id={`publication-target-${activeTarget.id}-delivery`}
+                                    label={m.publication_new_delivery_mode()}
+                                    value={m.publication_new_manual_publication()}
+                                />
+                            )}
                             <TargetField
                                 htmlFor={`publication-target-${activeTarget.id}-schedule`}
                                 label={m.publication_new_scheduled_for()}>
@@ -665,6 +672,26 @@ function TargetField({
                 {label}
             </FieldLabel>
             {children}
+        </UiField>
+    )
+}
+
+/** A value the person cannot choose between: stated like a field, never offered as a menu. */
+function TargetFieldValue({
+    id,
+    label,
+    value,
+}: {
+    readonly id: string
+    readonly label: string
+    readonly value: string
+}) {
+    return (
+        <UiField className="min-w-0 gap-1.5">
+            <FieldTitle className="text-muted-foreground">{label}</FieldTitle>
+            <p id={id} className="flex h-10 min-w-0 items-center text-sm">
+                {value}
+            </p>
         </UiField>
     )
 }

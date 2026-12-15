@@ -838,14 +838,11 @@ test('uses active execution for custom channel readiness and connection actions'
         settings.getByText(en.publication_new_automatic_connection_required, { exact: true })
     ).toHaveCount(0)
     const defaults = page.locator('#publication-default-delivery')
+    // P7: nothing here can be delivered automatically, so the composer states "Publish by hand"
+    // instead of offering a menu whose only choice is the same word.
+    await expect(defaults).toHaveText(new RegExp(en.publication_new_manual_publication, 'i'))
     await defaults.click()
-    await expect(
-        page.getByRole('option', { name: en.publication_new_manual_publication, exact: true })
-    ).toBeVisible()
-    await expect(
-        page.getByRole('option', { name: en.publication_new_automatic_publication, exact: true })
-    ).toHaveCount(0)
-    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
     const destinationSettings = page.locator('[data-publication-active-channel-settings]')
     if (!(await destinationSettings.evaluate(element => (element as HTMLDetailsElement).open))) {
         await destinationSettings.locator('summary').click()
@@ -855,14 +852,9 @@ test('uses active execution for custom channel readiness and connection actions'
         .getByRole('button', { name: en.publication_new_customize_delivery, exact: true })
         .click()
     const delivery = destinationSettings.locator('[id^="publication-target-"][id$="-delivery"]')
+    await expect(delivery).toHaveText(new RegExp(en.publication_new_manual_publication, 'i'))
     await delivery.click()
-    await expect(
-        page.getByRole('option', { name: en.publication_new_manual_publication, exact: true })
-    ).toBeVisible()
-    await expect(
-        page.getByRole('option', { name: en.publication_new_automatic_publication, exact: true })
-    ).toHaveCount(0)
-    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
     await page
         .locator(`[data-channel-available][data-channel-id="${ids['custom-webhook']}"]`)
         .click()
@@ -882,14 +874,10 @@ test('uses active execution for custom channel readiness and connection actions'
     await page
         .getByRole('option', { name: en.publication_new_automatic_publication, exact: true })
         .click()
-    // Mixed defaults cannot make the manual destination automatic.
+    // Mixed defaults cannot make the manual destination automatic: the shared mode stays a
+    // stated value while one selected destination can only be published by hand.
+    await expect(defaults).toHaveText(new RegExp(en.publication_new_manual_publication, 'i'))
     await defaults.click()
-    await expect(
-        page.getByRole('option', { name: en.publication_new_automatic_publication, exact: true })
-    ).toHaveCount(0)
-    await page
-        .getByRole('option', { name: en.publication_new_manual_publication, exact: true })
-        .click()
     await expect(page.getByRole('listbox')).toHaveCount(0)
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
     await expect(content).toHaveText('Preserve this composition while checking delivery choices.')
