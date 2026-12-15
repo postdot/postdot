@@ -33,6 +33,11 @@ test('exports all filtered stored results and handles cancellation or incomplete
     ).json()
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await expect(page.getByRole('status').filter({ hasText: 'No engagement yet' })).toBeVisible()
+    // The platforms that report engagement are named once, in the state that needs the answer
+    // (audit R3); the section heading says what the numbers are instead (audit R1).
+    await expect(
+        page.getByText(en.performance_never_published_description, { exact: true })
+    ).toHaveCount(1)
     await expect(
         page.getByRole('heading', { name: 'Latest engagement by post and channel', exact: true })
     ).toHaveCount(0)
@@ -340,6 +345,11 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
     releaseReads()
     await expect(page.locator('[data-performance-publication]')).toHaveCount(4)
     await expect(page.getByRole('heading', { name: 'Shared release', exact: true })).toHaveCount(1)
+    // Loaded results state what they are in their heading; they do not repeat the platform list
+    // that the empty state owns (audit R1, R3).
+    await expect(
+        page.getByText(en.performance_never_published_description, { exact: true })
+    ).toHaveCount(0)
     const first = page
         .locator('[data-performance-publication]')
         .filter({ has: page.getByRole('link', { name: 'Bluesky primary', exact: true }) })
@@ -545,8 +555,13 @@ test('filters real publication cohorts by current tags and retains selection acr
     })
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     await expect(trigger).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Export CSV', exact: true })).toHaveCount(1)
+    // The export ships the saved engagement readings the tags narrow, so it sits with them and
+    // leaves with the engagement tab instead of staying in the page header, where it never
+    // said what it read (audit R1).
+    const exportCsv = page.getByRole('button', { name: 'Export CSV', exact: true })
+    await expect(exportCsv).toHaveCount(0)
     await page.getByRole('tab', { name: 'Engagement', exact: true }).click()
+    await expect(exportCsv).toHaveCount(1)
     await expect(rows).toHaveCount(1)
     await page.setViewportSize({ width: 390, height: 844 })
     await openLanguageMenu(page)
