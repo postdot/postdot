@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Nostr-Privatschlüssel",
     "provider_nostr_private_key_required": "Geben Sie einen Nostr-Privatschlüssel ein.",
     "provider_nostr_private_key_help": "Ihr nsec-Schlüssel oder die 64-stellige Hex-Form. Postdot speichert ihn verschlüsselt und zeigt ihn nie wieder an.",
-    "provider_nostr_relays": "Relay-Adressen",
+    "provider_nostr_relays_label": "Relay-Adressen",
     "provider_nostr_relays_required": "Geben Sie mindestens eine Relay-Adresse ein.",
     "provider_nostr_relays_help": "Eine wss-Adresse pro Zeile, bis zu zehn Relays. Postdot veröffentlicht jede Notiz auf allen Relays.",
     "provider_nostr_relays_invalid": "Geben Sie bis zu zehn Relay-Adressen ein, die mit wss:// beginnen.",

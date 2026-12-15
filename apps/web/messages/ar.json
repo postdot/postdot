@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "مفتاح Nostr الخاص",
     "provider_nostr_private_key_required": "أدخل مفتاح Nostr الخاص.",
     "provider_nostr_private_key_help": "مفتاح nsec الخاص بك أو صيغته السداسية العشرية من 64 حرفًا. يخزّنه Postdot مشفّرًا ولا يعرضه مرة أخرى أبدًا.",
-    "provider_nostr_relays": "عناوين ريلاي",
+    "provider_nostr_relays_label": "عناوين ريلاي",
     "provider_nostr_relays_required": "أدخل عنوان ريلاي واحدًا على الأقل.",
     "provider_nostr_relays_help": "عنوان wss واحد في كل سطر، حتى 10 ريلايات. ينشر Postdot كل ملاحظة إلى جميعها.",
     "provider_nostr_relays_invalid": "أدخل حتى 10 عناوين ريلاي تبدأ بـ wss://.",

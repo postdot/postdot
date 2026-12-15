@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Nostr निजी कुंजी",
     "provider_nostr_private_key_required": "Nostr निजी कुंजी दर्ज करें।",
     "provider_nostr_private_key_help": "आपकी nsec कुंजी या उसका 64 वर्ण का हेक्स रूप। Postdot इसे एन्क्रिप्ट करके रखता है और फिर कभी नहीं दिखाता।",
-    "provider_nostr_relays": "रिले पते",
+    "provider_nostr_relays_label": "रिले पते",
     "provider_nostr_relays_required": "कम से कम एक रिले पता दर्ज करें।",
     "provider_nostr_relays_help": "हर पंक्ति में एक wss पता, अधिकतम 10 रिले। Postdot हर नोट को इन सभी पर प्रकाशित करता है।",
     "provider_nostr_relays_invalid": "wss:// से शुरू होने वाले अधिकतम 10 रिले पते दर्ज करें।",

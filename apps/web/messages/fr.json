@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Clé privée Nostr",
     "provider_nostr_private_key_required": "Saisissez une clé privée Nostr.",
     "provider_nostr_private_key_help": "Votre clé nsec ou sa forme hexadécimale de 64 caractères. Postdot la stocke chiffrée et ne l’affiche plus jamais.",
-    "provider_nostr_relays": "Adresses de relais",
+    "provider_nostr_relays_label": "Adresses de relais",
     "provider_nostr_relays_required": "Saisissez au moins une adresse de relais.",
     "provider_nostr_relays_help": "Une adresse wss par ligne, jusqu’à dix relais. Postdot publie chaque note sur tous vos relais.",
     "provider_nostr_relays_invalid": "Saisissez jusqu’à dix adresses de relais commençant par wss://.",

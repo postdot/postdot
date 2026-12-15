@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Kunci privat Nostr",
     "provider_nostr_private_key_required": "Masukkan kunci privat Nostr.",
     "provider_nostr_private_key_help": "Kunci nsec Anda atau 64 karakter heksadesimal. Postdot menyimpannya terenkripsi dan tidak menampilkan lagi.",
-    "provider_nostr_relays": "Alamat relay",
+    "provider_nostr_relays_label": "Alamat relay",
     "provider_nostr_relays_required": "Masukkan minimal satu alamat relay.",
     "provider_nostr_relays_help": "Satu alamat wss per baris, maksimal 10 relay. Postdot memublikasikan setiap catatan ke semuanya.",
     "provider_nostr_relays_invalid": "Masukkan maksimal 10 alamat relay yang diawali wss://.",

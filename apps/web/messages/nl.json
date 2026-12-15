@@ -4738,7 +4738,7 @@
     "provider_nostr_private_key": "Nostr-privésleutel",
     "provider_nostr_private_key_required": "Voer een Nostr-privésleutel in.",
     "provider_nostr_private_key_help": "Je nsec-sleutel of de hex-vorm van 64 tekens. Postdot bewaart hem versleuteld en toont hem nooit meer.",
-    "provider_nostr_relays": "Relayadressen",
+    "provider_nostr_relays_label": "Relayadressen",
     "provider_nostr_relays_required": "Voer minstens één relayadres in.",
     "provider_nostr_relays_help": "Eén wss-adres per regel, tot tien relays. Postdot publiceert elke notitie op alle relays.",
     "provider_nostr_relays_invalid": "Voer tot tien relayadressen in die met wss:// beginnen.",

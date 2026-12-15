@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Nostr özel anahtarı",
     "provider_nostr_private_key_required": "Bir Nostr özel anahtarı girin.",
     "provider_nostr_private_key_help": "nsec anahtarınız veya 64 karakterlik onaltılık biçimi. Postdot bunu şifreli saklar ve bir daha göstermez.",
-    "provider_nostr_relays": "Röle adresleri",
+    "provider_nostr_relays_label": "Röle adresleri",
     "provider_nostr_relays_required": "En az bir röle adresi girin.",
     "provider_nostr_relays_help": "Her satıra bir wss adresi, en fazla 10 röle. Postdot her notu bunların hepsine yayınlar.",
     "provider_nostr_relays_invalid": "wss:// ile başlayan en fazla 10 röle adresi girin.",

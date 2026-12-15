@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Nostr 私钥",
     "provider_nostr_private_key_required": "请输入 Nostr 私钥。",
     "provider_nostr_private_key_help": "你的 nsec 密钥或其 64 个字符的十六进制形式。Postdot 会加密保存，之后不再显示。",
-    "provider_nostr_relays": "中继地址",
+    "provider_nostr_relays_label": "中继地址",
     "provider_nostr_relays_required": "请至少输入一个中继地址。",
     "provider_nostr_relays_help": "每行一个 wss 地址，最多十个中继。Postdot 会把每条笔记发布到所有中继。",
     "provider_nostr_relays_invalid": "请输入最多十个以 wss:// 开头的中继地址。",

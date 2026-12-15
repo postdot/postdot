@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Khóa riêng tư Nostr",
     "provider_nostr_private_key_required": "Nhập khóa riêng tư Nostr.",
     "provider_nostr_private_key_help": "Khóa nsec của bạn hoặc dạng hex 64 ký tự. Postdot lưu mã hóa và không bao giờ hiện lại.",
-    "provider_nostr_relays": "Địa chỉ relay",
+    "provider_nostr_relays_label": "Địa chỉ relay",
     "provider_nostr_relays_required": "Nhập ít nhất một địa chỉ relay.",
     "provider_nostr_relays_help": "Mỗi dòng một địa chỉ wss, tối đa 10 relay. Postdot đăng mọi ghi chú lên tất cả các relay đó.",
     "provider_nostr_relays_invalid": "Nhập tối đa 10 địa chỉ relay bắt đầu bằng wss://.",

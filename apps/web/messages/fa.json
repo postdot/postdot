@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "کلید خصوصی Nostr",
     "provider_nostr_private_key_required": "کلید خصوصی Nostr را وارد کنید.",
     "provider_nostr_private_key_help": "کلید nsec شما یا قالب هگزادسیمال 64 نویسه‌ای. Postdot آن را رمزنگاری‌شده ذخیره می‌کند و دیگر نشان نمی‌دهد.",
-    "provider_nostr_relays": "نشانی رله‌ها",
+    "provider_nostr_relays_label": "نشانی رله‌ها",
     "provider_nostr_relays_required": "دست‌کم یک نشانی رله وارد کنید.",
     "provider_nostr_relays_help": "در هر خط یک نشانی wss، حداکثر 10 رله. Postdot هر یادداشت را در همه آن‌ها منتشر می‌کند.",
     "provider_nostr_relays_invalid": "حداکثر 10 نشانی رله وارد کنید که با wss:// شروع شوند.",

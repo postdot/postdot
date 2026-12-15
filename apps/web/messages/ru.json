@@ -1047,7 +1047,7 @@
     "provider_nostr_private_key": "Закрытый ключ Nostr",
     "provider_nostr_private_key_required": "Введите закрытый ключ Nostr.",
     "provider_nostr_private_key_help": "Ваш ключ nsec или его шестнадцатеричная форма из 64 символов. Postdot хранит его зашифрованным и больше не показывает.",
-    "provider_nostr_relays": "Адреса реле",
+    "provider_nostr_relays_label": "Адреса реле",
     "provider_nostr_relays_required": "Введите хотя бы один адрес реле.",
     "provider_nostr_relays_help": "По одному адресу wss в строке, до 10 реле. Postdot публикует каждую заметку во все из них.",
     "provider_nostr_relays_invalid": "Введите до 10 адресов реле, которые начинаются с wss://.",

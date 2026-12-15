@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Chiave privata Nostr",
     "provider_nostr_private_key_required": "Inserisci una chiave privata Nostr.",
     "provider_nostr_private_key_help": "La tua chiave nsec o la sua forma esadecimale di 64 caratteri. Postdot la memorizza cifrata e non la mostra più.",
-    "provider_nostr_relays": "Indirizzi dei relay",
+    "provider_nostr_relays_label": "Indirizzi dei relay",
     "provider_nostr_relays_required": "Inserisci almeno un indirizzo dei relay.",
     "provider_nostr_relays_help": "Un indirizzo wss per riga, fino a dieci relay. Postdot pubblica ogni nota su tutti i relay.",
     "provider_nostr_relays_invalid": "Inserisci fino a dieci indirizzi dei relay che iniziano con wss://.",

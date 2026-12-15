@@ -150,7 +150,7 @@ export function NostrConnectionDialog({
                             </Field>
                             <Field className="gap-1.5">
                                 <FieldLabel htmlFor={`nostr-relays-${channel.id}`}>
-                                    {m.provider_nostr_relays()}
+                                    {m.provider_nostr_relays_label()}
                                 </FieldLabel>
                                 <Textarea
                                     disabled={disabled || submitting}

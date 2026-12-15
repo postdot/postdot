@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Nostrの秘密鍵",
     "provider_nostr_private_key_required": "Nostrの秘密鍵を入力してください。",
     "provider_nostr_private_key_help": "nsecキーまたは64文字の16進数形式です。Postdotは暗号化して保存し、二度と表示しません。",
-    "provider_nostr_relays": "リレーのアドレス",
+    "provider_nostr_relays_label": "リレーのアドレス",
     "provider_nostr_relays_required": "リレーのアドレスを1つ以上入力してください。",
     "provider_nostr_relays_help": "1行に1つのwssアドレス、最大10個のリレー。Postdotはすべてのノートをすべてのリレーに公開します。",
     "provider_nostr_relays_invalid": "wss://で始まるリレーのアドレスを最大10個入力してください。",

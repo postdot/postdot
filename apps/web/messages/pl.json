@@ -1047,7 +1047,7 @@
     "provider_nostr_private_key": "Klucz prywatny Nostr",
     "provider_nostr_private_key_required": "Wprowadź klucz prywatny Nostr.",
     "provider_nostr_private_key_help": "Twój klucz nsec lub 64-znakowa postać szesnastkowa. Postdot przechowuje go zaszyfrowany i nigdy więcej nie pokaże.",
-    "provider_nostr_relays": "Adresy przekaźników",
+    "provider_nostr_relays_label": "Adresy przekaźników",
     "provider_nostr_relays_required": "Wprowadź co najmniej jeden adres przekaźnika.",
     "provider_nostr_relays_help": "Jeden adres wss w wierszu, do dziesięciu przekaźników. Postdot publikuje każdą notatkę na wszystkich przekaźnikach.",
     "provider_nostr_relays_invalid": "Wprowadź do dziesięciu adresów przekaźników zaczynających się od wss://.",

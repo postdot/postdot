@@ -1007,7 +1007,7 @@
     "provider_nostr_private_key": "Nostr private key",
     "provider_nostr_private_key_required": "Enter a Nostr private key.",
     "provider_nostr_private_key_help": "Your nsec key or its 64 character hex form. Postdot stores it encrypted and never shows it again.",
-    "provider_nostr_relays": "Relay addresses",
+    "provider_nostr_relays_label": "Relay addresses",
     "provider_nostr_relays_required": "Enter at least one relay address.",
     "provider_nostr_relays_help": "One wss address per line, up to ten relays. Postdot publishes every note to all of them.",
     "provider_nostr_relays_invalid": "Enter up to ten relay addresses that start with wss://.",
