@@ -231,12 +231,12 @@ function makeDefaultFunctions(
             if (format(start, 'yyyy-MM-dd') !== format(lastInstant, 'yyyy-MM-dd')) {
                 return localizeDigits(
                     `${format(start, `MMM d, ${fmt}`, opts)} - ${format(end, `MMM d, ${fmt}`, opts)}`,
-                    opts.locale?.code ?? 'en'
+                    opts?.locale?.code ?? 'en'
                 )
             }
             return localizeDigits(
                 `${format(start, fmt, opts)} - ${format(end, fmt, opts)}`,
-                opts.locale?.code ?? 'en'
+                opts?.locale?.code ?? 'en'
             )
         },
         formatDayRange: (range, opts) => {
@@ -244,7 +244,7 @@ function makeDefaultFunctions(
             const rangeEnd = subMilliseconds(range.end, 1)
             return localizeDigits(
                 `${format(range.start, 'MMM d', opts)} - ${format(rangeEnd, 'MMM d', opts)}`,
-                opts.locale?.code ?? 'en'
+                opts?.locale?.code ?? 'en'
             )
         },
     }
