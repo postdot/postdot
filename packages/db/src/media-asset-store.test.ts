@@ -1742,6 +1742,47 @@ describe('upload metadata stripping', () => {
         })
     })
 
+    it('strips before the first write, so no stored byte carries metadata', async () => {
+        await withFixture(async ({ media, store, projectId, subjectId }) => {
+            const bytes = await jpegWithGps(1)
+            const reservation = (await media.reserveUpload({
+                projectId,
+                subjectId,
+                originalFilename: 'photo.jpg',
+                contentType: 'image/jpeg',
+                expectedSize: bytes.byteLength,
+            }))!
+            const uploaded = await media.upload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+                source: streamOf(bytes),
+            })
+            expect(uploaded.kind).toBe('uploaded')
+            if (uploaded.kind !== 'uploaded') return
+
+            // The object already holds the stripped bytes: no EXIF or GPS
+            // segment waits in storage between the upload and its finalization.
+            const stored = await storedOriginal(store, uploaded.reservation.representation)
+            expect(jpegHasExifSegment(stored)).toBe(false)
+            expect(stored.byteLength).toBeLessThan(bytes.byteLength)
+            expect(uploaded.reservation.representation.byteSize).toBe(stored.byteLength)
+
+            const result = await media.finalizeUpload({
+                projectId,
+                subjectId,
+                intentId: reservation.intent.id,
+            })
+            expect(result.kind).toBe('ready')
+            if (result.kind !== 'ready') return
+            // Finalization records the stripped bytes, not the upload it received.
+            expect(result.reservation.representation.byteSize).toBe(stored.byteLength)
+            expect(result.reservation.representation.sha256).toBe(
+                createHash('sha256').update(stored).digest('hex')
+            )
+        })
+    })
+
     it('applies orientation before recording dimensions and deriving previews', async () => {
         await withFixture(async ({ media, store, projectId, subjectId }) => {
             const bytes = await jpegWithGps(6)
@@ -1803,10 +1844,31 @@ describe('upload metadata stripping', () => {
     it('fails visibly when a truncated image cannot be stripped', async () => {
         const failures: Array<{ readonly code: string; readonly source: string }> = []
         await withFixture(
-            async ({ media, projectId, subjectId }) => {
+            async ({ media, store, projectId, subjectId }) => {
                 const bytes = await jpegWithGps(1)
                 const truncated = bytes.subarray(0, Math.floor(bytes.byteLength * 0.6))
-                const result = await uploadJpeg(media, projectId, subjectId, truncated)
+                const reservation = (await media.reserveUpload({
+                    projectId,
+                    subjectId,
+                    originalFilename: 'photo.jpg',
+                    contentType: 'image/jpeg',
+                    expectedSize: truncated.byteLength,
+                }))!
+                const uploaded = await media.upload({
+                    projectId,
+                    subjectId,
+                    intentId: reservation.intent.id,
+                    source: streamOf(truncated),
+                })
+                expect(uploaded.kind).toBe('uploaded')
+                // Fail closed before the first write: an image whose metadata
+                // cannot be removed leaves nothing in storage to read.
+                expect(await store.stat(reservation.representation.objectKey)).toBeNull()
+                const result = await media.finalizeUpload({
+                    projectId,
+                    subjectId,
+                    intentId: reservation.intent.id,
+                })
                 expect(result.kind).toBe('failed')
                 if (result.kind === 'failed') {
                     expect(result.reservation.representation.failureCode).toBe(
