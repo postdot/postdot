@@ -752,14 +752,12 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await expect(preview).toBeVisible()
     await expect(preview).toContainText(firstChannelName)
     // P14: a phone reads the preview before the buttons that submit the composition.
+    // The actions bar is pinned to the bottom edge on narrow screens, so its viewport
+    // position no longer expresses reading order; compare the reading order itself.
     const previewAboveActions = await page.evaluate(() => {
-        const previewTop = document
-            .querySelector('[data-composer-preview]')!
-            .getBoundingClientRect().top
-        const actionsTop = document
-            .querySelector('[data-composer-actions]')!
-            .getBoundingClientRect().top
-        return previewTop < actionsTop
+        const preview = document.querySelector('[data-composer-preview]')!
+        const actions = document.querySelector('[data-composer-actions]')!
+        return Boolean(preview.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING)
     })
     expect(previewAboveActions).toBe(true)
     await expect(page.getByRole('button', { name: 'All channels', exact: true })).toHaveAttribute(

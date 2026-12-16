@@ -261,6 +261,12 @@ export function NewPublicationPage({
               : pastSchedule
                 ? m.composer_schedule_past()
                 : null)
+    // The reason line stays silent when the banner already says the same sentence, so one
+    // refusal is never read twice.
+    const actionsReason =
+        actionBlockedReason !== null && actionBlockedReason !== visibleError
+            ? actionBlockedReason
+            : null
     const draftDisabled = authoringBlocked || draftBlockedReason !== null
     const scheduleDisabled = authoringBlocked || actionBlockedReason !== null
 
@@ -1285,11 +1291,11 @@ export function NewPublicationPage({
                                 {/* The committing actions never leave the screen: with no channel
                                     chosen they stay, disabled, beside the reason (QA1A-20). */}
                                 <div className="flex w-full flex-col items-stretch gap-1.5 page-sm:w-auto page-sm:items-end">
-                                    {actionBlockedReason !== null ? (
+                                    {actionsReason !== null ? (
                                         <p
                                             id="new-publication-actions-reason"
                                             className="text-xs text-muted-foreground page-sm:text-end">
-                                            {actionBlockedReason}
+                                            {actionsReason}
                                         </p>
                                     ) : null}
                                     <div className="flex flex-wrap justify-end gap-2">
@@ -1299,7 +1305,7 @@ export function NewPublicationPage({
                                             value="draft"
                                             variant="ghost"
                                             aria-describedby={
-                                                draftBlockedReason !== null
+                                                actionsReason !== null
                                                     ? 'new-publication-actions-reason'
                                                     : mediaPreparationPending
                                                       ? 'new-publication-media-preparation'
@@ -1314,7 +1320,7 @@ export function NewPublicationPage({
                                             type="submit"
                                             value="schedule"
                                             aria-describedby={
-                                                actionBlockedReason !== null
+                                                actionsReason !== null
                                                     ? 'new-publication-actions-reason'
                                                     : mediaPreparationPending
                                                       ? 'new-publication-media-preparation'
