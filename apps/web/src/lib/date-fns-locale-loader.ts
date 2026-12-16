@@ -7,7 +7,8 @@ import { urduLocale } from './date-fns-locale-ur'
 const loaded = new Map<string, Locale>()
 const pending = new Map<string, Promise<Locale>>()
 
-function loadOnce(key: string, load: () => Promise<Locale>): Promise<Locale> {
+/** Exported for tests: the cache and fallback every locale load goes through. */
+export function loadOnce(key: string, load: () => Promise<Locale>): Promise<Locale> {
     const ready = loaded.get(key)
     if (ready !== undefined) return Promise.resolve(ready)
     const running = pending.get(key)

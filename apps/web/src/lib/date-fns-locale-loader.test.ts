@@ -1,11 +1,20 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 
-test('falls back to enUS when the locale chunk fails to load', async () => {
-    // A chunk that loads without its locale export is a failed load. The mock
-    // must land before the loader module is imported anywhere in this file.
-    mock.module('date-fns/locale/ko', () => ({}))
-    const { loadDateFnsLocale } = await import('./date-fns-locale-loader')
-    expect((await loadDateFnsLocale('ko')).code).toBe('en-US')
+import type { Locale } from 'date-fns/locale'
+
+test('falls back to enUS when a locale chunk fails, and retries the next time', async () => {
+    const { loadOnce } = await import('./date-fns-locale-loader')
+    let attempts = 0
+    const failing = async () => {
+        attempts += 1
+        throw new Error('chunk failed')
+    }
+    expect((await loadOnce('test-failing', failing)).code).toBe('en-US')
+    expect((await loadOnce('test-failing', failing)).code).toBe('en-US')
+    expect(attempts).toBe(2)
+    // A chunk that loads without its locale export is a failed load too.
+    const empty = async () => undefined as unknown as Locale
+    expect((await loadOnce('test-empty', empty)).code).toBe('en-US')
 })
 
 test('loads the active date-fns locale and falls back to enUS', async () => {
