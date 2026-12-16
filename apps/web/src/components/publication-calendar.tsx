@@ -749,9 +749,12 @@ function EventCalendarToolbar({
     return (
         // C3: the toolbar keeps its place under the application header while the page scrolls.
         <div className="sticky top-14 z-20 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 bg-surface-background px-1 py-2">
-            {/* One date control: the arrows belong to Today, not beside it (pattern 8). */}
+            {/* One date control: the arrows belong to Today, not beside it (pattern 8).
+                On coarse pointers the buttons expand only their hit area (Batch B);
+                overflow must not clip it, and inline expansion is off so flush
+                neighbor targets never overlap. */}
             <div
-                className="flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border bg-surface-raised [&>button]:rounded-none"
+                className="flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border bg-surface-raised [&>button]:rounded-none pointer-coarse:overflow-visible [&>button]:pointer-coarse:after:inset-x-0"
                 role="group">
                 <IconButton
                     label={settings.i18n.labels.previous}

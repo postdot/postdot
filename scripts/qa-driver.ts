@@ -2,7 +2,9 @@
  * Human-like QA driver. Holds one Chromium page and exposes only what a person
  * has: a screen (screenshots), a mouse (coordinates) and a keyboard.
  *
- * Start:   bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId]
+ * Start:   bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId] [touch]
+ *          `touch` enables Playwright hasTouch, so the page sees a coarse
+ *          primary pointer (pointer-coarse rules apply) instead of a fine one.
  * Control: curl -s localhost:<port>/<command>?...
  *   /goto?url=...          type a URL in the address bar
  *   /click?x=..&y=..       left click at viewport coordinates
@@ -26,8 +28,18 @@ import { join } from 'node:path'
 
 import { chromium } from '@playwright/test'
 
-const [, , mode, portArg, outDir, w = '1440', h = '900', locale = 'fr-FR', timezoneId = 'UTC'] =
-    process.argv
+const [
+    ,
+    ,
+    mode,
+    portArg,
+    outDir,
+    w = '1440',
+    h = '900',
+    locale = 'fr-FR',
+    timezoneId = 'UTC',
+    touch,
+] = process.argv
 if (mode !== 'serve' || !portArg || !outDir) {
     console.error(
         'usage: bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId]'
@@ -43,6 +55,7 @@ const context = await browser.newContext({
     locale,
     timezoneId,
     colorScheme: 'dark',
+    hasTouch: touch === 'touch',
 })
 let page = await context.newPage()
 context.on('page', p => {
