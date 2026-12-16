@@ -1,5 +1,8 @@
 import type { Project } from '@postdot/client'
 
+import { formatLocaleNumber } from '../../lib/dates'
+import type { MobileLocale } from '../../lib/i18n'
+
 /** Host part of a server address, for pills and rows that never wrap. */
 export function serverHostLabel(serverUrl: string): string {
     return serverUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
@@ -13,8 +16,8 @@ export function currentProject(
     return projects.find(project => project.id === projectId) ?? null
 }
 
-/** Pending approvals badge text; undefined hides the badge. */
-export function approvalBadgeText(count: number): string | undefined {
+/** Pending approvals badge text, in the locale numerals; undefined hides it. */
+export function approvalBadgeText(count: number, locale: MobileLocale = 'en'): string | undefined {
     if (count <= 0) return undefined
-    return count > 99 ? '99+' : String(count)
+    return count > 99 ? `${formatLocaleNumber(locale, 99)}+` : formatLocaleNumber(locale, count)
 }
