@@ -564,7 +564,10 @@ test('keeps failed publication feedback on its originating navigation entry', as
     await createChannel(page, `Feedback test ${suffix}`)
     await page.getByRole('link', { name: 'New post', exact: true }).click()
     await page.getByRole('button', { name: 'Save as draft', exact: true }).click()
-    const message = page.getByText('Add content or at least one media attachment.', { exact: true })
+    // The banner, not the empty composer's standing reason for the disabled actions.
+    const message = page
+        .getByRole('alert')
+        .getByText('Add content or at least one media attachment.', { exact: true })
     await expect(message).toBeVisible()
     await page.getByRole('link', { name: 'Channels', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Channels', exact: true })).toBeVisible()
