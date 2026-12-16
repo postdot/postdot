@@ -27,7 +27,9 @@ export function encodeBase64Url(bytes: Uint8Array): string {
 }
 
 export function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> {
-    if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('invalid base64url')
+    if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) {
+        throw new Error('invalid base64url')
+    }
     const padded = text.replaceAll('-', '+').replaceAll('_', '/')
     const withPadding = padded + '='.repeat((4 - (padded.length % 4)) % 4)
     const binary = atob(withPadding)
@@ -68,6 +70,22 @@ async function deriveMessageKey(
     return crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
 }
 
+/** Plaintext sizes notifications are padded up to, so length leaks little. */
+export const pushPlaintextBuckets = [256, 512, 1024, 2048, 4096] as const
+
+/**
+ * Pads a JSON plaintext string with trailing spaces (valid JSON whitespace)
+ * up to the smallest bucket that fits its UTF-8 byte length. Readers parse
+ * the JSON and ignore the padding. Throws when even the largest bucket is
+ * too small; the adapter truncates title and body long before that.
+ */
+export function padPushPlaintext(json: string): string {
+    const byteLength = new TextEncoder().encode(json).byteLength
+    const bucket = pushPlaintextBuckets.find(size => size >= byteLength)
+    if (bucket === undefined) throw new Error('push plaintext exceeds the largest bucket')
+    return json.padEnd(bucket, ' ')
+}
+
 /** Encrypts one notification plaintext to a device P-256 public key (SPKI, base64url). */
 export async function encryptPushNotification(
     devicePublicKeyBase64Url: string,
@@ -91,7 +109,7 @@ export async function encryptPushNotification(
     const ciphertext = await crypto.subtle.encrypt(
         { name: 'AES-GCM', iv: iv },
         key,
-        new TextEncoder().encode(JSON.stringify(plaintext))
+        new TextEncoder().encode(padPushPlaintext(JSON.stringify(plaintext)))
     )
     return [
         'v1',

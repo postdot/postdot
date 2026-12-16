@@ -1,7 +1,7 @@
 import type { InstallationPushIdentity } from '@postdot/db'
 
 import { decodeBase64Url, encryptPushNotification, encodeBase64Url } from '../push-crypto'
-import type { PersonalChannelAdapter, PersonalChannelHttp } from './adapter'
+import type { PersonalChannelAdapter, PersonalChannelHttp, PushDeviceTarget } from './adapter'
 
 /**
  * Mobile app channel (ADR-115). Encrypts each alert to every registered
@@ -14,18 +14,72 @@ import type { PersonalChannelAdapter, PersonalChannelHttp } from './adapter'
 
 export const mobileChannelId = 'mobile'
 
+const maxTitleCharacters = 120
+const maxBodyCharacters = 400
+const maxCiphertextBytes = 3 * 1024
+
+function truncateCharacters(text: string, maximum: number): string {
+    const characters = Array.from(text)
+    return characters.length <= maximum ? text : characters.slice(0, maximum).join('')
+}
+
+/**
+ * Stable per-event collapse id (`kind:publicationId`) so FCM/APNs replace
+ * a still-pending copy of the same alert instead of stacking duplicates,
+ * while different events never collapse into each other.
+ */
+export function mobileCollapseId(message: {
+    readonly kind?: string
+    readonly url: string
+}): string {
+    const kind = (message.kind ?? 'unknown').replaceAll(/[^A-Za-z0-9_-]/g, '-')
+    let pathname = message.url
+    try {
+        pathname = new URL(message.url).pathname
+    } catch {
+        // Keep the raw value; the pattern below simply will not match.
+    }
+    const publication = /\/publications\/([^/]+)/.exec(pathname)
+    if (publication === null) return kind.slice(0, 64)
+    const publicationId = decodeURIComponent(publication[1]!).replaceAll(/[^A-Za-z0-9_-]/g, '-')
+    return `${kind}:${publicationId}`.slice(0, 64)
+}
+
+export type RotateInstallationIdentityFn = (
+    registerWithRelay: (input: {
+        readonly identity: InstallationPushIdentity
+        readonly signRotationProof: (message: string) => Promise<string>
+    }) => Promise<boolean>
+) => Promise<InstallationPushIdentity>
+
+export interface MobileChannelAdapter extends PersonalChannelAdapter {
+    /**
+     * Rotates the installation signing key at the relay: the candidate key
+     * registers with a proof signed by the old key, and the store persists
+     * the candidate only after the relay accepts. Returns false when no
+     * rotation function is configured or the relay refuses.
+     */
+    rotateInstallation(http: PersonalChannelHttp): Promise<boolean>
+}
+
 export function createMobileChannelAdapter(input: {
     readonly relayUrl: string
     readonly getIdentity: () => Promise<InstallationPushIdentity>
-}): PersonalChannelAdapter {
+    readonly rotateInstallationIdentity?: RotateInstallationIdentityFn
+}): MobileChannelAdapter {
     const relayBase = input.relayUrl.replace(/\/+$/, '')
     const relayOrigin = new URL(relayBase).origin
     let registeredKey: string | null = null
 
-    async function signHeaders(
+    async function signRequest(
         identity: InstallationPushIdentity,
         body: string
-    ): Promise<Record<string, string>> {
+    ): Promise<{
+        readonly headers: Record<string, string>
+        readonly timestamp: string
+        readonly nonce: string
+        readonly bodyHash: string
+    }> {
         const timestamp = String(Math.floor(Date.now() / 1000))
         const nonce = crypto.randomUUID()
         const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
@@ -45,11 +99,23 @@ export function createMobileChannelAdapter(input: {
             new TextEncoder().encode(`${timestamp}.${nonce}.${bodyHash}`)
         )
         return {
-            'x-postdot-installation': identity.installationId,
-            'x-postdot-timestamp': timestamp,
-            'x-postdot-nonce': nonce,
-            'x-postdot-signature': encodeBase64Url(new Uint8Array(signature)),
+            headers: {
+                'x-postdot-installation': identity.installationId,
+                'x-postdot-timestamp': timestamp,
+                'x-postdot-nonce': nonce,
+                'x-postdot-signature': encodeBase64Url(new Uint8Array(signature)),
+            },
+            timestamp,
+            nonce,
+            bodyHash,
         }
+    }
+
+    async function signHeaders(
+        identity: InstallationPushIdentity,
+        body: string
+    ): Promise<Record<string, string>> {
+        return (await signRequest(identity, body)).headers
     }
 
     async function ensureRegistered(
@@ -76,7 +142,7 @@ export function createMobileChannelAdapter(input: {
         return 'unavailable'
     }
 
-    return {
+    const adapter: PersonalChannelAdapter = {
         id: mobileChannelId,
         secretRequired: false,
         testHint:
@@ -120,34 +186,71 @@ export function createMobileChannelAdapter(input: {
                 }
             }
 
-            let sent = 0
-            let retryable = 0
-            let firstExternalId: string | undefined
-            for (const device of devices) {
-                let ciphertext: string
-                try {
-                    ciphertext = await encryptPushNotification(device.publicKey, {
-                        title: message.title,
-                        body: message.body,
-                        url: message.url,
-                        severity: message.severity,
-                        kind: message.kind ?? 'unknown',
-                    })
-                } catch {
-                    continue
-                }
+            const collapseId = mobileCollapseId(message)
+            const plaintext = {
+                title: truncateCharacters(message.title, maxTitleCharacters),
+                body: truncateCharacters(message.body, maxBodyCharacters),
+                url: message.url,
+                severity: message.severity,
+                kind: message.kind ?? 'unknown',
+            }
+            const pushToDevice = async (
+                device: PushDeviceTarget,
+                ciphertext: string
+            ): Promise<{
+                readonly status: number | null
+                readonly body: string
+                readonly message: string | null
+            }> => {
                 const body = JSON.stringify({
                     platform: device.platform,
                     token: device.deviceToken,
                     ciphertext,
                     urgency: message.severity === 'success' ? 'normal' : 'high',
+                    collapseId,
                 })
-                const result = await http.postJson({
+                return http.postJson({
                     url: `${relayBase}/v1/push`,
                     origin: relayOrigin,
                     headers: await signHeaders(identity, body),
                     body,
                 })
+            }
+
+            let sent = 0
+            let retryable = 0
+            let permanentDetail: string | null = null
+            let firstExternalId: string | undefined
+            for (const device of devices) {
+                let ciphertext: string
+                try {
+                    ciphertext = await encryptPushNotification(device.publicKey, plaintext)
+                } catch {
+                    continue
+                }
+                if (new TextEncoder().encode(ciphertext).byteLength > maxCiphertextBytes) {
+                    continue
+                }
+                let result = await pushToDevice(device, ciphertext)
+                if (result.status === 401) {
+                    // The relay no longer knows this installation (pruned
+                    // after 90 idle days, or its state was reset). Forget
+                    // the memoized registration, register again and retry
+                    // this device once. A 409 here keeps the conflict
+                    // outcome below instead of looping.
+                    registeredKey = null
+                    const again = await ensureRegistered(identity, http)
+                    if (again === 'registered') {
+                        result = await pushToDevice(device, ciphertext)
+                    } else if (again === 'conflict') {
+                        permanentDetail ??=
+                            'The push relay holds a different key for this installation'
+                        continue
+                    } else {
+                        retryable += 1
+                        continue
+                    }
+                }
                 if (result.status !== null && result.status >= 200 && result.status <= 299) {
                     sent += 1
                     await touchPushDevice?.(device.deviceId)
@@ -173,20 +276,12 @@ export function createMobileChannelAdapter(input: {
                     retryable += 1
                     continue
                 }
-                // 400/401/403/409 from the relay will not succeed on retry.
-                // A device that already accepted makes this a publish.
-                if (sent > 0) {
-                    return firstExternalId === undefined
-                        ? { type: 'published' }
-                        : { type: 'published', externalId: firstExternalId }
-                }
-                return {
-                    type: 'permanent_failure',
-                    effectOccurred: false,
-                    errorMessage:
-                        result.message ??
-                        `The push relay refused the alert with status ${result.status}`,
-                }
+                // One bad device must never stop delivery to the rest: a
+                // permanent refusal (400/401/403/409) is recorded for this
+                // device and the loop moves on.
+                permanentDetail ??=
+                    result.message ??
+                    `The push relay refused the alert with status ${result.status}`
             }
             if (sent > 0) {
                 return firstExternalId === undefined
@@ -203,8 +298,42 @@ export function createMobileChannelAdapter(input: {
             return {
                 type: 'permanent_failure',
                 effectOccurred: false,
-                errorMessage: 'No registered mobile device could receive the alert',
+                errorMessage:
+                    permanentDetail ?? 'No registered mobile device could receive the alert',
             }
+        },
+    }
+
+    return {
+        ...adapter,
+        async rotateInstallation(http: PersonalChannelHttp): Promise<boolean> {
+            if (input.rotateInstallationIdentity === undefined) return false
+            let accepted = false
+            await input.rotateInstallationIdentity(
+                async ({ identity: candidate, signRotationProof }) => {
+                    const body = JSON.stringify({
+                        installationId: candidate.installationId,
+                        publicKey: candidate.publicKey,
+                    })
+                    const signed = await signRequest(candidate, body)
+                    const proof = await signRotationProof(
+                        `${signed.timestamp}.${signed.nonce}.${signed.bodyHash}.rotate`
+                    )
+                    const result = await http.postJson({
+                        url: `${relayBase}/v1/installations`,
+                        origin: relayOrigin,
+                        headers: { ...signed.headers, 'x-postdot-rotation-proof': proof },
+                        body,
+                    })
+                    accepted =
+                        result.status !== null && result.status >= 200 && result.status <= 299
+                    if (accepted) {
+                        registeredKey = `${candidate.installationId}:${candidate.publicKey}`
+                    }
+                    return accepted
+                }
+            )
+            return accepted
         },
     }
 }

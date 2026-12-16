@@ -146,6 +146,83 @@ describe('push device store', () => {
         }
     })
 
+    it('caps devices per user at ten, dropping the least recently seen', async () => {
+        const { database } = await createFixture()
+        try {
+            let tick = 1_800_000_000_000
+            const timed = createPushDeviceStore(database, {
+                cipher: createNotificationDestinationSecretCipher({
+                    keyId: 'push-test-v1',
+                    key: new Uint8Array(32).fill(9),
+                }),
+                createId: (() => {
+                    let n = 100
+                    return () => `timed-${++n}`
+                })(),
+                now: () => tick,
+            })
+            for (let index = 1; index <= 11; index++) {
+                tick += 1000
+                await timed.registerDevice('owner', {
+                    platform: 'android',
+                    deviceToken: `token-${index}`,
+                    publicKey: publicKeyA,
+                })
+            }
+            const devices = await timed.listDevices('owner')
+            expect(devices).toHaveLength(10)
+            expect(devices.map(device => device.deviceToken)).not.toContain('token-1')
+            expect(devices.map(device => device.deviceToken)).toContain('token-11')
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('rotates the installation key only when the registrar accepts', async () => {
+        const { database, store } = await createFixture()
+        try {
+            const before = await store.getOrCreateInstallationIdentity()
+            const seen: { publicKey: string; proofValid: boolean }[] = []
+            const decode = (text: string) =>
+                Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), c =>
+                    c.charCodeAt(0)
+                )
+            const rotated = await store.rotateInstallationIdentity(
+                async ({ identity, signRotationProof }) => {
+                    const proof = await signRotationProof('rotation-check')
+                    const oldKey = await crypto.subtle.importKey(
+                        'raw',
+                        decode(before.publicKey),
+                        { name: 'Ed25519' },
+                        false,
+                        ['verify']
+                    )
+                    const valid = await crypto.subtle.verify(
+                        'Ed25519',
+                        oldKey,
+                        decode(proof),
+                        new TextEncoder().encode('rotation-check')
+                    )
+                    seen.push({ publicKey: identity.publicKey, proofValid: valid })
+                    return valid
+                }
+            )
+            expect(rotated.installationId).toBe(before.installationId)
+            expect(rotated.publicKey).not.toBe(before.publicKey)
+            expect(seen).toEqual([{ publicKey: rotated.publicKey, proofValid: true }])
+            const storedNow = await store.getInstallationIdentity()
+            expect(storedNow?.publicKey).toBe(rotated.publicKey)
+
+            // A refused rotation leaves the stored key untouched.
+            await expect(store.rotateInstallationIdentity(async () => false)).rejects.toThrow(
+                'refused the rotated push key'
+            )
+            expect((await store.getInstallationIdentity())?.publicKey).toBe(rotated.publicKey)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('rejects invalid registration input', async () => {
         const { database, store } = await createFixture()
         try {

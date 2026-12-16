@@ -50,6 +50,9 @@ export interface PushDeviceStoreOptions {
 }
 
 export const mobilePushChannelId = 'mobile'
+
+/** Registered devices kept per user; the least recently seen are dropped. */
+export const maxPushDevicesPerUser = 10
 const identityRowId = 'installation'
 const identityPurpose = ['installation-push-key', '1'] as const
 
@@ -84,6 +87,18 @@ function toDevice(row: DeviceRow): PushDevice {
         updatedAt: row.updatedAt,
         lastSeenAt: row.lastSeenAt,
     }
+}
+
+function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> {
+    if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) {
+        throw new Error('invalid base64url')
+    }
+    const padded = text.replaceAll('-', '+').replaceAll('_', '/')
+    const withPadding = padded + '='.repeat((4 - (padded.length % 4)) % 4)
+    const binary = atob(withPadding)
+    const bytes = new Uint8Array(binary.length)
+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
+    return bytes
 }
 
 function encodeBase64Url(bytes: Uint8Array): string {
@@ -172,6 +187,23 @@ export function createPushDeviceStore(
          values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
          on conflict(id) do nothing`
     )
+    const updateIdentityStatement = sql.statement<
+        void,
+        [
+            publicKey: string,
+            version: number,
+            keyId: string,
+            ciphertext: Uint8Array,
+            nonce: Uint8Array,
+            ts: number,
+            id: string,
+        ]
+    >(
+        `update installation_push_identity
+         set public_key = ?1, encryption_version = ?2, encryption_key_id = ?3,
+             private_key_ciphertext = ?4, private_key_nonce = ?5, updated_at = ?6
+         where id = ?7`
+    )
 
     function requireCipher(): SecretCipher {
         if (cipher === undefined) {
@@ -235,6 +267,20 @@ export function createPushDeviceStore(
                 }
             }
             await insertMobileConfigStatement.run(createId(), userId, timestamp)
+            // Cap registrations per user: drop least recently seen devices
+            // beyond the cap so an abandoned phone cannot accumulate rows.
+            const owned = await listByUserStatement.all(userId)
+            if (owned.length > maxPushDevicesPerUser) {
+                const byStaleness = [...owned].sort(
+                    (a, b) =>
+                        a.updatedAt - b.updatedAt ||
+                        a.createdAt - b.createdAt ||
+                        (a.id < b.id ? -1 : 1)
+                )
+                for (const stale of byStaleness.slice(0, owned.length - maxPushDevicesPerUser)) {
+                    await deleteDeviceStatement.run(stale.id)
+                }
+            }
             return device
         }
     )
@@ -361,6 +407,77 @@ export function createPushDeviceStore(
                 throw new DomainInvariantError('invalid_input', 'Push identity could not be read')
             }
             return winner
+        },
+        /**
+         * Rotates the installation signing key. The registrar receives the
+         * candidate identity plus a proof signer holding the OLD private
+         * key; it must register the candidate with the relay (which
+         * verifies the proof against the stored old public key) and return
+         * true. Only then is the candidate persisted, so the server never
+         * strands itself with a key the relay rejects.
+         */
+        async rotateInstallationIdentity(
+            registerWithRelay: (input: {
+                readonly identity: InstallationPushIdentity
+                readonly signRotationProof: (message: string) => Promise<string>
+            }) => Promise<boolean>
+        ): Promise<InstallationPushIdentity> {
+            const current = await this.getOrCreateInstallationIdentity()
+            const keyPair = (await crypto.subtle.generateKey('Ed25519', true, [
+                'sign',
+                'verify',
+            ])) as CryptoKeyPair
+            const candidate: InstallationPushIdentity = {
+                installationId: current.installationId,
+                publicKey: encodeBase64Url(
+                    new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey))
+                ),
+                privateKey: encodeBase64Url(
+                    new Uint8Array(await crypto.subtle.exportKey('pkcs8', keyPair.privateKey))
+                ),
+            }
+            const oldPrivateKey = await crypto.subtle.importKey(
+                'pkcs8',
+                decodeBase64Url(current.privateKey),
+                { name: 'Ed25519' },
+                false,
+                ['sign']
+            )
+            const signRotationProof = async (message: string): Promise<string> =>
+                encodeBase64Url(
+                    new Uint8Array(
+                        await crypto.subtle.sign(
+                            'Ed25519',
+                            oldPrivateKey,
+                            new TextEncoder().encode(message)
+                        )
+                    )
+                )
+            const accepted = await registerWithRelay({ identity: candidate, signRotationProof })
+            if (!accepted) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'The push relay refused the rotated push key'
+                )
+            }
+            const timestamp = requireTimestamp(now(), 'now')
+            const envelope = await requireCipher().encrypt(
+                { recordId: identityRowId, purpose: [...identityPurpose] },
+                JSON.stringify({
+                    installationId: candidate.installationId,
+                    privateKey: candidate.privateKey,
+                })
+            )
+            await updateIdentityStatement.run(
+                candidate.publicKey,
+                envelope.version,
+                envelope.keyId,
+                envelope.ciphertext,
+                envelope.nonce,
+                timestamp,
+                identityRowId
+            )
+            return candidate
         },
         async getInstallationIdentity(): Promise<InstallationPushIdentity | null> {
             return readIdentity()

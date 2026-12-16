@@ -446,6 +446,7 @@ export {
 } from './personal-notification-store'
 export {
     createPushDeviceStore,
+    maxPushDevicesPerUser,
     mobilePushChannelId,
     type InstallationPushIdentity,
     type PushDevice,

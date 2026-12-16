@@ -4,6 +4,7 @@ import {
     decodeBase64Url,
     encryptPushNotification,
     encodeBase64Url,
+    padPushPlaintext,
     type PushNotificationPlaintext,
 } from './push-crypto'
 
@@ -65,7 +66,31 @@ async function makeDeviceKeyPair(): Promise<{
     return { publicKey: encodeBase64Url(publicBytes), privateKey: pair.privateKey, publicBytes }
 }
 
+// cspell:ignore CAQYI ervf Usvnxf Dibv Lelio mgtg
+const sharedVectorKeys = {
+    publicKey:
+        'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEabQ_ervf5TJnIHpEKasWAW7GK1OK1Aue5HHSv-1HGUsvnxfDibv41ebXRNUg02vOXuLelioNPqNc_qmwGdAVQg',
+    privateKeyJwk:
+        '{"crv":"P-256","d":"3YQiDqi-YQuBBuNpwucSLyn8bhj5JiXnBF9xynLtMFc","ext":true,"key_ops":["deriveBits"],"kty":"EC","x":"abQ_ervf5TJnIHpEKasWAW7GK1OK1Aue5HHSv-1HGUs","y":"L58Xw4m7-NXm10TVINNrzl7i3pYqDT6jXP6psBnQFUI"}',
+}
+const sharedVectorEnvelope =
+    'v1.MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvmzm4XByLeZOhfu0RgDjl5iB5o8MTRSnZSzkH5v4Sxi1DMpCdYeYhkKfi0iu3gGUfJ6cyVJF998pU4F6qwYggA.LFbzPVtUj7mgtgKj.0syNZ6fhUS-SSYez3wLAxBRL9Rp62JTjCStLFk3EV0zOaZpkHWPGb_UPW12piGIw-ZJYMPAymUmEitx4H7d3AG3LIK7SMPmIPUcEdG3TeuiEoihi7jOb_BinkK8Cp8DpkqW3nUMYrdF2T7CjWRcUZCwWLBfAZVnbD_vPSOOfdUABxwCWJi1-NgeJXkkEWHi3RLeA1MOeNv3sGoDafrzzGPoaOAw6wPmjVuReYDM-yYcxCvDuZZrye1S_SjFEcwr5me5o3m1__XKqMYmVPX9-wCFWqp3Uqdt9wHBedsPEM_ofPo94ZmljSWBSzrM3k4u6SDa33Sv8JkMXX_Ol8JW5sKcFbbrVKKEQQ9YZ2GGvPWE'
+
 describe('push notification encryption', () => {
+    it('pads plaintext payloads to fixed buckets and rejects impossible base64url lengths', () => {
+        const encoder = new TextEncoder()
+        for (const [json, bucket] of [
+            ['{}', 256],
+            ['x'.repeat(300), 512],
+            ['x'.repeat(2000), 2048],
+        ] as const) {
+            const padded = padPushPlaintext(json)
+            expect(encoder.encode(padded).byteLength).toBe(bucket)
+            expect(padded.startsWith(json)).toBe(true)
+        }
+        expect(() => padPushPlaintext('x'.repeat(5000))).toThrow('largest bucket')
+        expect(() => decodeBase64Url('abcde')).toThrow('invalid base64url')
+    })
     it('round-trips title, body, link, severity and kind', async () => {
         const device = await makeDeviceKeyPair()
         const plaintext: PushNotificationPlaintext = {
@@ -104,5 +129,33 @@ describe('push notification encryption', () => {
         await expect(
             decryptPushNotification(other.privateKey, other.publicBytes, envelope)
         ).rejects.toThrow()
+    })
+
+    it('decrypts the fixed mobile vector (padded plaintext)', async () => {
+        const privateKey = await crypto.subtle.importKey(
+            'jwk',
+            JSON.parse(sharedVectorKeys.privateKeyJwk) as {
+                readonly kty: 'EC'
+                readonly crv: 'P-256'
+                readonly x: string
+                readonly y: string
+                readonly d: string
+            },
+            { name: 'ECDH', namedCurve: 'P-256' },
+            false,
+            ['deriveBits']
+        )
+        const decrypted = await decryptPushNotification(
+            privateKey,
+            decodeBase64Url(sharedVectorKeys.publicKey),
+            sharedVectorEnvelope
+        )
+        expect(decrypted).toEqual({
+            title: 'Publication failed',
+            body: 'Release notes could not be delivered.',
+            url: 'https://example.test/dashboard/projects/project-1/publications/publication-1',
+            severity: 'error',
+            kind: 'publication_failed',
+        })
     })
 })

@@ -165,6 +165,7 @@ describe('mobile channel adapter', () => {
         for (const [index, push] of pushes.entries()) {
             const parsed = JSON.parse(push.body) as Record<string, unknown>
             expect(parsed.token).toBe(`token-${index + 1}`)
+            expect(parsed.collapseId).toBe('publication_failed:pub1')
             expect(String(parsed.ciphertext)).not.toContain('Publication failed')
             const deviceId = `device-${index + 1}`
             const keys = fixture.deviceKeys.get(deviceId)!
@@ -223,6 +224,106 @@ describe('mobile channel adapter', () => {
         const outcome = await fixture.adapter.send(sendInput(fixture))
         expect(outcome.type).toBe('permanent_failure')
         expect(fixture.calls).toHaveLength(0)
+    })
+
+    it('re-registers and retries once after a 401 from the relay', async () => {
+        const fixture = await createFixture(['android'])
+        let pushes = 0
+        fixture.pushResponder = () => {
+            pushes += 1
+            return pushes === 1
+                ? { status: 401, body: JSON.stringify({ error: 'unauthorized' }) }
+                : { status: 200, body: JSON.stringify({ ok: true }) }
+        }
+        const outcome = await fixture.adapter.send(sendInput(fixture))
+        expect(outcome.type).toBe('published')
+        expect(pushes).toBe(2)
+        // Registration ran at the start and again after the 401 cleared it.
+        expect(fixture.calls.filter(call => call.url.endsWith('/v1/installations'))).toHaveLength(2)
+    })
+
+    it('keeps delivering to other devices when one device is refused', async () => {
+        const fixture = await createFixture(['android', 'ios'])
+        fixture.pushResponder = body =>
+            body.token === 'token-1'
+                ? { status: 400, body: JSON.stringify({ error: 'provider_rejected' }) }
+                : { status: 200, body: JSON.stringify({ ok: true }) }
+        const outcome = await fixture.adapter.send(sendInput(fixture))
+        expect(outcome.type).toBe('published')
+        expect(fixture.calls.filter(call => call.url.endsWith('/v1/push'))).toHaveLength(2)
+        expect(fixture.invalidated).toEqual([])
+        expect(fixture.touched).toEqual(['device-2'])
+    })
+
+    it('truncates long titles and bodies before encrypting', async () => {
+        const fixture = await createFixture(['android'])
+        const outcome = await fixture.adapter.send({
+            ...sendInput(fixture),
+            message: {
+                ...message,
+                title: 't'.repeat(300),
+                body: 'b'.repeat(900),
+            },
+        })
+        expect(outcome.type).toBe('published')
+        const push = fixture.calls.find(call => call.url.endsWith('/v1/push'))!
+        const parsed = JSON.parse(push.body) as Record<string, unknown>
+        const keys = fixture.deviceKeys.get('device-1')!
+        const decrypted = await decryptForDevice(
+            keys.privateKey,
+            keys.publicBytes,
+            String(parsed.ciphertext)
+        )
+        expect(decrypted.title).toHaveLength(120)
+        expect(decrypted.body).toHaveLength(400)
+    })
+
+    it('rotates the installation key with an old-key proof at the relay', async () => {
+        const calls: { url: string; body: string; headers: Record<string, string> }[] = []
+        const http: PersonalChannelHttp = {
+            postText: async () => {
+                throw new Error('unused')
+            },
+            postJson: async input => {
+                calls.push({ url: input.url, body: input.body, headers: { ...input.headers } })
+                return { status: 200, body: '{}', message: null }
+            },
+        }
+        const rotate = createMobileChannelAdapter({
+            relayUrl: 'https://relay.example.test',
+            getIdentity: async () => {
+                throw new Error('rotation does not read the current identity')
+            },
+            rotateInstallationIdentity: async register => {
+                const pair = (await crypto.subtle.generateKey('Ed25519', true, [
+                    'sign',
+                    'verify',
+                ])) as CryptoKeyPair
+                const candidate = {
+                    installationId: '11111111-2222-4333-8444-555555555555',
+                    publicKey: encodeBase64Url(
+                        new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))
+                    ),
+                    privateKey: encodeBase64Url(
+                        new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey))
+                    ),
+                }
+                const accepted = await register({
+                    identity: candidate,
+                    signRotationProof: async message => `proof-for:${message}`,
+                })
+                if (!accepted) throw new Error('registrar refused')
+                return candidate
+            },
+        })
+        expect(await rotate.rotateInstallation(http)).toBe(true)
+        expect(calls).toHaveLength(1)
+        expect(calls[0]!.url).toBe('https://relay.example.test/v1/installations')
+        const proof = calls[0]!.headers['x-postdot-rotation-proof']!
+        expect(proof.startsWith('proof-for:')).toBe(true)
+        expect(proof.endsWith('.rotate')).toBe(true)
+        const body = JSON.parse(calls[0]!.body) as { publicKey: string }
+        expect(body.publicKey.length).toBeGreaterThan(40)
     })
 
     it('fails permanently when the relay holds a different installation key', async () => {

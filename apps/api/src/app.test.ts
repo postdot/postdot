@@ -2804,6 +2804,7 @@ describe('Postdot API', () => {
         const { app, database } = await createFixture({
             personalNotifications: true,
             mobilePush: true,
+            allowAdditionalSignups: true,
         })
         try {
             const cookie = await signUp(app)
@@ -2877,6 +2878,56 @@ describe('Postdot API', () => {
                 { method: 'DELETE' }
             )
             expect(removedAgain.status).toBe(404)
+
+            // Another account cannot list or delete someone else's device,
+            // and a project-restricted API key is refused at the route.
+            const reRegistered = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'ios',
+                    deviceToken: 'token-2',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-b',
+                }),
+            })
+            expect(reRegistered.status).toBe(201)
+            const second = (await reRegistered.json()) as { id: string }
+            const otherCookie = await signUp(app, 'second@postdot.local')
+            const foreignDelete = await jsonRequest(
+                app,
+                `/api/user/push-devices/${second.id}`,
+                otherCookie,
+                { method: 'DELETE' }
+            )
+            expect(foreignDelete.status).toBe(404)
+            const foreignList = await jsonRequest(app, '/api/user/push-devices', otherCookie)
+            expect(((await foreignList.json()) as { devices: unknown[] }).devices).toHaveLength(0)
+
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Push scope' }),
+            })
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Scoped push key',
+                    projectIds: [project.id],
+                    actionAccess: ['notifications:read', 'notifications:write'],
+                }),
+            })
+            expect(keyResponse.status).toBe(201)
+            const { token } = (await keyResponse.json()) as { token: string }
+            const restrictedList = await bearerRequest(app, '/api/user/push-devices', token)
+            expect(restrictedList.status).toBe(403)
+            const restrictedPost = await bearerRequest(app, '/api/user/push-devices', token, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'android',
+                    deviceToken: 'token-3',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-c',
+                }),
+            })
+            expect(restrictedPost.status).toBe(403)
         } finally {
             await closeTestDatabase(database)
         }

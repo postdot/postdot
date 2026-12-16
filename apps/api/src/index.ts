@@ -554,6 +554,8 @@ async function startServerWithRuntimeLock(
             createMobileChannelAdapter({
                 relayUrl: config.push.relayUrl,
                 getIdentity: () => pushDeviceStore.getOrCreateInstallationIdentity(),
+                rotateInstallationIdentity: registrar =>
+                    pushDeviceStore.rotateInstallationIdentity(registrar),
             }),
         ],
     ])
