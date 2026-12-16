@@ -4,11 +4,11 @@ import {
     inLanguageForPathname,
     isLocalizablePathname,
     isRtlLocale,
+    languageSwitchNavigation,
     localizePath,
     localeDir,
     localeFromPathname,
     parseLocale,
-    scrollRestorationKey,
     translatedLocales,
 } from './i18n'
 
@@ -152,36 +152,25 @@ describe('localizePath', () => {
     })
 })
 
-describe('scrollRestorationKey', () => {
-    it('shares one reading position across the languages of a page', () => {
-        // Issue #412: the router keys the saved position by the history entry or
-        // the href, so a switch to `/fr/docs/installation` restored nothing and
-        // started the page at the top.
+describe('languageSwitchNavigation', () => {
+    it('keeps the reading position when the reader picks another language', () => {
+        // Issue #412: the router resets the scroll to the top of every committed
+        // navigation, so a switch that takes the default jumped to the top of the
+        // localized page instead of leaving the reader where they were.
         for (const locale of translatedLocales) {
-            expect(scrollRestorationKey(localizePath('/docs/installation', locale))).toBe(
-                scrollRestorationKey('/docs/installation')
-            )
-            expect(scrollRestorationKey(localizePath('/', locale))).toBe(scrollRestorationKey('/'))
+            expect(languageSwitchNavigation('/docs/installation', locale)).toEqual({
+                href: localizePath('/docs/installation', locale),
+                resetScroll: false,
+            })
         }
     })
 
-    it('keeps different pages, queries and fragments apart', () => {
-        expect(scrollRestorationKey('/docs/installation')).not.toBe(
-            scrollRestorationKey('/docs/configuration')
-        )
-        expect(scrollRestorationKey('/docs/installation?tab=2')).not.toBe(
-            scrollRestorationKey('/docs/installation')
-        )
-        expect(scrollRestorationKey('/docs/installation#prerequisites')).toBe(
-            scrollRestorationKey('/docs/installation#prerequisites')
-        )
-    })
-
-    it('reads the same key back after back and forward between locales', () => {
-        const english = scrollRestorationKey('/docs/installation')
-        const french = scrollRestorationKey('/fr/docs/installation')
-        expect(french).toBe(english)
-        expect(scrollRestorationKey('/docs/installation')).toBe(english)
+    it('carries the query and the fragment to the localized page', () => {
+        expect(languageSwitchNavigation('/docs/installation?tab=2#prerequisites', 'de')).toEqual({
+            href: '/de/docs/installation?tab=2#prerequisites',
+            resetScroll: false,
+        })
+        expect(languageSwitchNavigation('/', 'fr')).toEqual({ href: '/fr', resetScroll: false })
     })
 })
 

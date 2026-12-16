@@ -8,6 +8,7 @@ import {
     type DocsLanguage,
     i18n,
     languageNames,
+    languageSwitchNavigation,
     localizePath,
     localeFromPathname,
     rememberLocale,
@@ -508,7 +509,7 @@ export function LanguageMenu({
         event.preventDefault()
         rememberLocale(language)
         setOpen(false)
-        void router.navigate({ href: localizePath(href, language) })
+        void router.navigate(languageSwitchNavigation(href, language))
     }
 
     return (
