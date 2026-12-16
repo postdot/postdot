@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "تعذّر تحديث الوسوم",
     "project_tags_error_duplicate": "يوجد وسم بهذا الاسم بالفعل، بما في ذلك بين الوسوم المؤرشفة.",
     "project_tags_error_network": "تعذّر الوصول إلى Postdot. تحقق من اتصالك وحاول مرة أخرى.",
+    "project_tags_archive_done": "أُرشف الوسم.",
+    "project_tags_restore_done": "استُعيد الوسم.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} منشور",
+                "countPlural=other": "{count} منشورات"
+            }
+        }
+    ],
     "common_add": "إضافة",
     "common_upload": "رفع",
     "common_loading": "جارٍ التحميل…",
@@ -3160,6 +3172,11 @@
     "theme_option_light": "فاتح",
     "theme_option_dark": "داكن",
     "auth_invalid_credentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+    "auth_email_required": "أدخل بريدك الإلكتروني.",
+    "auth_email_invalid": "أدخل بريدًا مثل name@example.com.",
+    "auth_password_required": "أدخل كلمة المرور.",
+    "auth_password_too_short": "استخدم 8 أحرف على الأقل.",
+    "auth_name_required": "أدخل اسمك.",
     "channel_new_ellipsis": "قناة جديدة…",
     "publication_new_recovery_restored": "استُعيدت مسودتك.",
     "publication_new_schedule_moved": "نُقل الوقت إلى أقرب وقت متاح لأن الوقت المحفوظ مضى.",
@@ -3615,6 +3632,10 @@
     "passkeys_remove_description": "لن تتمكن من تسجيل الدخول بهذا المفتاح بعد الآن. تبقى كلمة مرورك ومفاتيح المرور الأخرى تعمل، ويمكنك إضافة مفتاح جديد في أي وقت.",
     "passkeys_sign_in": "تسجيل الدخول بمفتاح مرور",
     "passkeys_sign_in_failed": "مفتاح المرور هذا غير مسجّل في هذا التثبيت.",
+    "passkeys_sign_in_cancelled_message": "أُغلق طلب مفتاح المرور أو انتهت مهلته. حاول مرة أخرى أو سجّل الدخول بكلمة المرور.",
+    "passkeys_sign_in_unavailable_message": "لا يوجد مفتاح مرور متاح على هذا الجهاز. سجّل الدخول بكلمة المرور ثم أضف مفتاح مرور بعد الدخول.",
+    "passkeys_sign_in_not_registered_message": "مفتاح المرور هذا غير مسجّل في هذا التثبيت. سجّل الدخول بكلمة المرور.",
+    "passkeys_sign_in_failed_message": "توقّف تسجيل الدخول بمفتاح المرور. حاول مرة أخرى أو استخدم كلمة المرور.",
     "sso_sign_in_with": "تسجيل الدخول عبر {provider}",
     "sso_sign_in_failed": "لم يكتمل تسجيل الدخول عبر {provider}. إذا لم يكن لديك حساب Postdot بعد، فاطلب دعوة من المسؤول.",
     "sso_title": "الدخول الموحّد",

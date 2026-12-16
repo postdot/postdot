@@ -18,7 +18,14 @@ export function AuthShell({ children }: AuthShellProps) {
         <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
             <main className="flex min-h-svh flex-col px-6 py-8 sm:px-10 lg:min-h-0 lg:px-16 lg:py-12">
                 <BrandLockup />
-                <div className="flex flex-1 items-center justify-center py-12">
+                {/*
+                 * The card starts where the centred column put it and grows
+                 * downward: a refusal under the primary button steps over the
+                 * other ways in instead of re-centring the card and moving the
+                 * field, eye toggle and button the pointer just used
+                 * (ADR-103 §1, §6).
+                 */}
+                <div className="flex flex-1 flex-col items-center pt-[17svh] pb-12">
                     <div className="w-full max-w-sm">{children}</div>
                 </div>
             </main>

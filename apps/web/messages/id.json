@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Tag tidak dapat dimuat ulang",
     "project_tags_error_duplicate": "Tag dengan nama ini sudah ada, termasuk di tag yang diarsipkan.",
     "project_tags_error_network": "Postdot tidak dapat dihubungi. Periksa koneksi lalu coba lagi.",
+    "project_tags_archive_done": "Tag diarsipkan.",
+    "project_tags_restore_done": "Tag dipulihkan.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} postingan",
+                "countPlural=other": "{count} postingan"
+            }
+        }
+    ],
     "common_add": "Tambah",
     "common_upload": "Unggah",
     "common_loading": "Memuat…",
@@ -3160,6 +3172,11 @@
     "theme_option_light": "Terang",
     "theme_option_dark": "Gelap",
     "auth_invalid_credentials": "Email atau kata sandi salah.",
+    "auth_email_required": "Masukkan alamat email Anda.",
+    "auth_email_invalid": "Masukkan alamat seperti nama@contoh.com.",
+    "auth_password_required": "Masukkan kata sandi Anda.",
+    "auth_password_too_short": "Gunakan minimal 8 karakter.",
+    "auth_name_required": "Masukkan nama Anda.",
     "channel_new_ellipsis": "Kanal baru…",
     "publication_new_recovery_restored": "Draf Anda dipulihkan.",
     "publication_new_schedule_moved": "Waktu dipindahkan ke waktu tersedia berikutnya karena waktu tersimpan sudah lewat.",
@@ -3615,6 +3632,10 @@
     "passkeys_remove_description": "Anda tidak lagi bisa masuk dengan passkey ini. Kata sandi dan passkey lain tetap berfungsi, dan Anda bisa menambah passkey baru kapan saja.",
     "passkeys_sign_in": "Masuk dengan passkey",
     "passkeys_sign_in_failed": "Passkey ini tidak terdaftar di instalasi ini.",
+    "passkeys_sign_in_cancelled_message": "Jendela passkey ditutup atau kehabisan waktu. Coba lagi atau masuk dengan kata sandi Anda.",
+    "passkeys_sign_in_unavailable_message": "Perangkat ini tidak memiliki passkey yang bisa dipakai. Masuk dengan kata sandi Anda, lalu tambahkan passkey setelah masuk.",
+    "passkeys_sign_in_not_registered_message": "Passkey ini tidak terdaftar di instalasi ini. Masuk dengan kata sandi Anda.",
+    "passkeys_sign_in_failed_message": "Proses masuk dengan passkey terhenti. Coba lagi atau masuk dengan kata sandi Anda.",
     "sso_sign_in_with": "Masuk dengan {provider}",
     "sso_sign_in_failed": "Masuk dengan {provider} tidak selesai. Jika belum punya akun Postdot, minta undangan ke admin.",
     "sso_title": "Masuk tunggal",

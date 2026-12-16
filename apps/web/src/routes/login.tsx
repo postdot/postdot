@@ -8,7 +8,7 @@ import { AuthForm, type AuthFormValues, type AuthMode } from '@/components/auth-
 import { AuthShell } from '@/components/auth-shell'
 import { api, ApiError, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
-import { isPasskeyPromptDismissed, passkeysSupported } from '@/lib/passkeys'
+import { passkeySignInFailureMessage, passkeysSupported } from '@/lib/passkeys'
 import * as m from '@/paraglide/messages.js'
 
 // Loaded only after a password is accepted, to keep the sign-in page within its script budget.
@@ -125,14 +125,7 @@ function LoginPage() {
             await api.signInWithPasskey()
             await continueAfterAuthentication()
         } catch (caughtError) {
-            setError({
-                credentials: false,
-                message: isPasskeyPromptDismissed(caughtError)
-                    ? m.passkeys_prompt_dismissed()
-                    : caughtError instanceof ApiError && caughtError.status === 401
-                      ? m.passkeys_sign_in_failed()
-                      : formatApiError(caughtError),
-            })
+            setError({ credentials: false, message: passkeySignInFailureMessage(caughtError) })
         } finally {
             setPending(false)
         }

@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Impossibile aggiornare i tag",
     "project_tags_error_duplicate": "Esiste già un tag con questo nome, anche tra quelli archiviati.",
     "project_tags_error_network": "Impossibile raggiungere Postdot. Controlla la connessione e riprova.",
+    "project_tags_archive_done": "Tag archiviato.",
+    "project_tags_restore_done": "Tag ripristinato.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post",
+                "countPlural=other": "{count} post"
+            }
+        }
+    ],
     "common_add": "Aggiungi",
     "common_upload": "Carica",
     "common_loading": "Caricamento…",
@@ -3160,6 +3172,11 @@
     "theme_option_light": "Chiaro",
     "theme_option_dark": "Scuro",
     "auth_invalid_credentials": "Email o password non corretta.",
+    "auth_email_required": "Inserisci il tuo indirizzo email.",
+    "auth_email_invalid": "Inserisci un indirizzo come nome@esempio.com.",
+    "auth_password_required": "Inserisci la tua password.",
+    "auth_password_too_short": "Usa almeno 8 caratteri.",
+    "auth_name_required": "Inserisci il tuo nome.",
     "channel_new_ellipsis": "Nuovo canale…",
     "publication_new_recovery_restored": "La tua bozza è stata ripristinata.",
     "publication_new_schedule_moved": "Abbiamo spostato l’ora alla prossima ora disponibile, perché quella salvata è già passata.",
@@ -3615,6 +3632,10 @@
     "passkeys_remove_description": "Non potrai più accedere con questa passkey. La tua password e le altre passkey continuano a funzionare e puoi aggiungere una nuova passkey in qualsiasi momento.",
     "passkeys_sign_in": "Accedi con una passkey",
     "passkeys_sign_in_failed": "Questa passkey non è registrata su questa installazione.",
+    "passkeys_sign_in_cancelled_message": "La richiesta della passkey è stata chiusa o è scaduta. Riprova oppure accedi con la tua password.",
+    "passkeys_sign_in_unavailable_message": "Questo dispositivo non ha una passkey utilizzabile. Accedi con la tua password o aggiungine una una volta entrato.",
+    "passkeys_sign_in_not_registered_message": "Questa passkey non è registrata su questa installazione. Accedi con la tua password.",
+    "passkeys_sign_in_failed_message": "L’accesso con passkey si è interrotto. Riprova oppure accedi con la tua password.",
     "sso_sign_in_with": "Accedi con {provider}",
     "sso_sign_in_failed": "L’accesso con {provider} non è stato completato. Se non hai ancora un account Postdot, chiedi un invito a un amministratore.",
     "sso_title": "Single sign-on",

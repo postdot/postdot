@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "ٹیگز تازہ نہیں ہو سکے",
     "project_tags_error_duplicate": "اس نام کا ٹیگ پہلے سے موجود ہے، ارشیو شدہ ٹیگز میں بھی۔",
     "project_tags_error_network": "Postdot تک رسائی نہیں ہو سکی۔ اپنا کنکشن جانچ کر دوبارہ کوشش کریں۔",
+    "project_tags_archive_done": "ٹیگ ارشیو ہو گیا۔",
+    "project_tags_restore_done": "ٹیگ بحال ہو گیا۔",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} پوسٹ",
+                "countPlural=other": "{count} پوسٹیں"
+            }
+        }
+    ],
     "common_add": "شامل کریں",
     "common_upload": "اپ لوڈ",
     "common_loading": "لوڈ ہو رہا ہے…",
@@ -3160,6 +3172,11 @@
     "theme_option_light": "روشن",
     "theme_option_dark": "گہرا",
     "auth_invalid_credentials": "ای میل یا پاس ورڈ غلط ہے۔",
+    "auth_email_required": "اپنا ای میل پتہ درج کریں۔",
+    "auth_email_invalid": "name@example.com جیسا پتہ درج کریں۔",
+    "auth_password_required": "اپنا پاس ورڈ درج کریں۔",
+    "auth_password_too_short": "کم از کم 8 حروف استعمال کریں۔",
+    "auth_name_required": "اپنا نام درج کریں۔",
     "channel_new_ellipsis": "نیا چینل…",
     "publication_new_recovery_restored": "آپ کا مسودہ بحال ہو گیا۔",
     "publication_new_schedule_moved": "محفوظ وقت گزر جانے کی وجہ سے ہم نے وقت اگلے دستیاب وقت پر کر دیا ہے۔",
@@ -3615,6 +3632,10 @@
     "passkeys_remove_description": "آپ اس پاس کی سے سائن اِن نہیں کر سکیں گے۔ آپ کا پاس ورڈ اور دیگر پاس کیز کام کرتی رہیں گی، اور آپ کسی بھی وقت نئی پاس کی شامل کر سکتے ہیں۔",
     "passkeys_sign_in": "پاس کی سے سائن اِن کریں",
     "passkeys_sign_in_failed": "یہ پاس کی اس تنصیب پر درج نہیں۔",
+    "passkeys_sign_in_cancelled_message": "پاس کی ونڈو بند ہو گئی یا وقت ختم ہو گیا۔ دوبارہ کوشش کریں یا پاس ورڈ سے سائن اِن کریں۔",
+    "passkeys_sign_in_unavailable_message": "اس آلے پر کوئی پاس کی دستیاب نہیں۔ پاس ورڈ سے سائن اِن کریں اور سائن اِن کے بعد پاس کی شامل کریں۔",
+    "passkeys_sign_in_not_registered_message": "یہ پاس کی اس تنصیب پر درج نہیں۔ پاس ورڈ سے سائن اِن کریں۔",
+    "passkeys_sign_in_failed_message": "پاس کی سے سائن اِن درمیان میں رک گیا۔ دوبارہ کوشش کریں یا پاس ورڈ استعمال کریں۔",
     "sso_sign_in_with": "{provider} سے سائن اِن کریں",
     "sso_sign_in_failed": "{provider} سے سائن اِن مکمل نہیں ہوا۔ اگر آپ کا Postdot اکاؤنٹ نہیں تو منتظم سے دعوت مانگیں۔",
     "sso_title": "واحد سائن اِن",

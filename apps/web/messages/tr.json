@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Etiketler yenilenemedi",
     "project_tags_error_duplicate": "Bu adda bir etiket zaten var, arşivlenmiş etiketler dahil.",
     "project_tags_error_network": "Postdot’a ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "project_tags_archive_done": "Etiket arşivlendi.",
+    "project_tags_restore_done": "Etiket geri yüklendi.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} gönderi",
+                "countPlural=other": "{count} gönderi"
+            }
+        }
+    ],
     "common_add": "Ekle",
     "common_upload": "Yükle",
     "common_loading": "Yükleniyor…",
@@ -3160,6 +3172,11 @@
     "theme_option_light": "Açık",
     "theme_option_dark": "Koyu",
     "auth_invalid_credentials": "E-posta veya şifre yanlış.",
+    "auth_email_required": "E-posta adresinizi girin.",
+    "auth_email_invalid": "ad@ornek.com gibi bir adres girin.",
+    "auth_password_required": "Parolanızı girin.",
+    "auth_password_too_short": "En az 8 karakter kullanın.",
+    "auth_name_required": "Adınızı girin.",
     "channel_new_ellipsis": "Yeni kanal…",
     "publication_new_recovery_restored": "Taslağınız geri yüklendi.",
     "publication_new_schedule_moved": "Kayıtlı saat geçtiği için zamanı bir sonraki uygun saate taşıdık.",
@@ -3615,6 +3632,10 @@
     "passkeys_remove_description": "Bu geçiş anahtarıyla artık oturum açamazsınız. Şifreniz ve diğer anahtarlar çalışır, istediğiniz zaman yeni anahtar ekleyebilirsiniz.",
     "passkeys_sign_in": "Geçiş anahtarıyla oturum aç",
     "passkeys_sign_in_failed": "Bu geçiş anahtarı bu kurulumda kayıtlı değil.",
+    "passkeys_sign_in_cancelled_message": "Geçiş anahtarı istemi kapatıldı veya zaman aşımına uğradı. Tekrar deneyin ya da parolanızla giriş yapın.",
+    "passkeys_sign_in_unavailable_message": "Bu cihazda kullanılabilir bir geçiş anahtarı yok. Parolanızla giriş yapın, ardından bir geçiş anahtarı ekleyin.",
+    "passkeys_sign_in_not_registered_message": "Bu geçiş anahtarı bu kurulumda kayıtlı değil. Parolanızla giriş yapın.",
+    "passkeys_sign_in_failed_message": "Geçiş anahtarıyla giriş yarıda kaldı. Tekrar deneyin ya da parolanızı kullanın.",
     "sso_sign_in_with": "{provider} ile oturum aç",
     "sso_sign_in_failed": "{provider} ile oturum açma tamamlanmadı. Henüz Postdot hesabınız yoksa bir yöneticiden davet isteyin.",
     "sso_title": "Tek oturum açma",

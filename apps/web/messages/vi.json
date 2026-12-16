@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Không làm mới được thẻ",
     "project_tags_error_duplicate": "Đã có thẻ trùng tên này, kể cả trong thẻ đã lưu trữ.",
     "project_tags_error_network": "Không kết nối được tới Postdot. Kiểm tra kết nối và thử lại.",
+    "project_tags_archive_done": "Đã lưu trữ thẻ.",
+    "project_tags_restore_done": "Đã khôi phục thẻ.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} bài đăng",
+                "countPlural=other": "{count} bài đăng"
+            }
+        }
+    ],
     "common_add": "Thêm",
     "common_upload": "Tải lên",
     "common_loading": "Đang tải…",
@@ -3160,6 +3172,11 @@
     "theme_option_light": "Sáng",
     "theme_option_dark": "Tối",
     "auth_invalid_credentials": "Email hoặc mật khẩu không đúng.",
+    "auth_email_required": "Nhập địa chỉ email của bạn.",
+    "auth_email_invalid": "Nhập địa chỉ như ten@vidu.com.",
+    "auth_password_required": "Nhập mật khẩu của bạn.",
+    "auth_password_too_short": "Dùng ít nhất 8 ký tự.",
+    "auth_name_required": "Nhập tên của bạn.",
     "channel_new_ellipsis": "Kênh mới…",
     "publication_new_recovery_restored": "Đã khôi phục bản nháp của bạn.",
     "publication_new_schedule_moved": "Chúng tôi dời sang thời điểm trống gần nhất vì giờ đã lưu đã qua.",
@@ -3615,6 +3632,10 @@
     "passkeys_remove_description": "Bạn sẽ không đăng nhập được bằng khóa truy cập này nữa. Mật khẩu và các khóa truy cập khác vẫn dùng được, và bạn có thể thêm khóa mới bất cứ lúc nào.",
     "passkeys_sign_in": "Đăng nhập bằng khóa truy cập",
     "passkeys_sign_in_failed": "Khóa truy cập này chưa được đăng ký trên bản cài này.",
+    "passkeys_sign_in_cancelled_message": "Cửa sổ khóa truy cập đã đóng hoặc hết thời gian. Thử lại hoặc đăng nhập bằng mật khẩu.",
+    "passkeys_sign_in_unavailable_message": "Thiết bị này không có khóa truy cập khả dụng. Đăng nhập bằng mật khẩu rồi thêm khóa truy cập sau khi đăng nhập.",
+    "passkeys_sign_in_not_registered_message": "Khóa truy cập này chưa được đăng ký trên bản cài này. Đăng nhập bằng mật khẩu.",
+    "passkeys_sign_in_failed_message": "Đăng nhập bằng khóa truy cập bị gián đoạn. Thử lại hoặc dùng mật khẩu.",
     "sso_sign_in_with": "Đăng nhập bằng {provider}",
     "sso_sign_in_failed": "Đăng nhập bằng {provider} chưa hoàn tất. Nếu bạn chưa có tài khoản Postdot, hãy xin lời mời từ quản trị viên.",
     "sso_title": "Đăng nhập một lần",

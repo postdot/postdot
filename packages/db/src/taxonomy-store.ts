@@ -34,7 +34,28 @@ interface TaxonomyTagRow {
     readonly archivedAt: number | null
     readonly createdAt: number
     readonly updatedAt: number
+    readonly postCount: number
 }
+
+/**
+ * Posts carrying the tag, counted once per post even when several channel
+ * versions do, and never counting a post in the trash. Written against the
+ * `tags` alias, so every statement that reads tags can state the count it
+ * already has instead of the caller asking again per tag.
+ */
+const tagPostCountSql = `(
+        select count(distinct carrying_posts.id)
+        from publication_tags as carrying_assignments
+        inner join publications as carrying_publications
+            on carrying_publications.project_id = carrying_assignments.project_id
+           and carrying_publications.id = carrying_assignments.publication_id
+        inner join posts as carrying_posts
+            on carrying_posts.project_id = carrying_publications.project_id
+           and carrying_posts.id = carrying_publications.post_id
+        where carrying_assignments.project_id = tags.project_id
+          and carrying_assignments.tag_id = tags.id
+          and carrying_posts.deleted_at is null
+    )`
 
 interface TaxonomyStoreOptions {
     readonly now?: () => number
@@ -121,6 +142,7 @@ function toProjectTag(row: TaxonomyTagRow): ProjectTag {
         archivedAt: row.archivedAt,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
+        postCount: row.postCount,
     }
 }
 
@@ -261,51 +283,67 @@ export function createTaxonomyStore(database: DatabaseHandle, options: TaxonomyS
     `)
 
     const loadTagStatement = sql.statement<TaxonomyTagRow, [projectId: string, tagId: string]>(`
-        select id,
-               project_id as projectId,
-               name,
-               normalized_name as normalizedName,
-               state,
-               archived_at as archivedAt,
-               created_at as createdAt,
-               updated_at as updatedAt
-        from project_tags
-        where project_id = ?1
-          and id = ?2
+        select tags.id,
+               tags.project_id as projectId,
+               tags.name,
+               tags.normalized_name as normalizedName,
+               tags.state,
+               tags.archived_at as archivedAt,
+               tags.created_at as createdAt,
+               tags.updated_at as updatedAt,
+               ${tagPostCountSql} as postCount
+        from project_tags as tags
+        where tags.project_id = ?1
+          and tags.id = ?2
     `)
     const loadTagByNormalizedNameStatement = sql.statement<
         TaxonomyTagRow,
         [projectId: string, normalizedName: string]
     >(`
-        select id,
-               project_id as projectId,
-               name,
-               normalized_name as normalizedName,
-               state,
-               archived_at as archivedAt,
-               created_at as createdAt,
-               updated_at as updatedAt
-        from project_tags
-        where project_id = ?1
-          and normalized_name = ?2
+        select tags.id,
+               tags.project_id as projectId,
+               tags.name,
+               tags.normalized_name as normalizedName,
+               tags.state,
+               tags.archived_at as archivedAt,
+               tags.created_at as createdAt,
+               tags.updated_at as updatedAt,
+               ${tagPostCountSql} as postCount
+        from project_tags as tags
+        where tags.project_id = ?1
+          and tags.normalized_name = ?2
         limit 1
     `)
+    // One statement for the whole list: the count joins the posts of every tag at
+    // once, so the read does not grow by one statement per tag on screen.
     const listProjectTagsStatement = sql.statement<
         TaxonomyTagRow,
         [projectId: string, includeArchived: number]
     >(`
-        select id,
-               project_id as projectId,
-               name,
-               normalized_name as normalizedName,
-               state,
-               archived_at as archivedAt,
-               created_at as createdAt,
-               updated_at as updatedAt
-        from project_tags
-        where project_id = ?1
-          and (?2 = 1 or state = 'active')
-        order by normalized_name, id
+        select tags.id,
+               tags.project_id as projectId,
+               tags.name,
+               tags.normalized_name as normalizedName,
+               tags.state,
+               tags.archived_at as archivedAt,
+               tags.created_at as createdAt,
+               tags.updated_at as updatedAt,
+               count(distinct carrying_posts.id) as postCount
+        from project_tags as tags
+        left join publication_tags as carrying_assignments
+            on carrying_assignments.project_id = tags.project_id
+           and carrying_assignments.tag_id = tags.id
+        left join publications as carrying_publications
+            on carrying_publications.project_id = carrying_assignments.project_id
+           and carrying_publications.id = carrying_assignments.publication_id
+        left join posts as carrying_posts
+            on carrying_posts.project_id = carrying_publications.project_id
+           and carrying_posts.id = carrying_publications.post_id
+           and carrying_posts.deleted_at is null
+        where tags.project_id = ?1
+          and (?2 = 1 or tags.state = 'active')
+        group by tags.id
+        order by tags.normalized_name, tags.id
     `)
     const insertTagStatement = sql.statement<
         void,
@@ -379,7 +417,8 @@ export function createTaxonomyStore(database: DatabaseHandle, options: TaxonomyS
                tags.state,
                tags.archived_at as archivedAt,
                tags.created_at as createdAt,
-               tags.updated_at as updatedAt
+               tags.updated_at as updatedAt,
+               ${tagPostCountSql} as postCount
         from publication_tags as assignments
         inner join project_tags as tags
             on tags.project_id = assignments.project_id

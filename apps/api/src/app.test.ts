@@ -2207,6 +2207,21 @@ describe('Postdot API', () => {
                 tags: [expect.objectContaining({ id: tag.tag.id })],
             })
 
+            // The tag list carries the count, so a manager sees the impact of archiving
+            // a tag before the choice is taken.
+            const tagListResponse = await jsonRequest(
+                app,
+                `/api/projects/${firstProject.project.id}/tags`,
+                cookie
+            )
+            expect(tagListResponse.status).toBe(200)
+            const tagList = (await tagListResponse.json()) as {
+                tags: Array<{ id: string; postCount: number }>
+            }
+            expect(tagList.tags).toEqual(
+                expect.arrayContaining([expect.objectContaining({ id: tag.tag.id, postCount: 1 })])
+            )
+
             const reviewTagResponse = await jsonRequest(
                 app,
                 `/api/projects/${firstProject.project.id}/tags`,
