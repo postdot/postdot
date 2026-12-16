@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "Teman bersama",
     "tiktok_privacy_follower_label": "Pengikut",
     "tiktok_privacy_self_label": "Hanya Anda",
-    "tiktok_brand_toggles_conflict": "Aktifkan konten bermerek atau konten organik bermerek, tidak keduanya."
+    "tiktok_brand_toggles_conflict": "Aktifkan konten bermerek atau konten organik bermerek, tidak keduanya.",
+    "composer_character_count_channel": "{count} / {limit} karakter · {channel}",
+    "composer_content_refused_message": "Salah satu kanal tidak menerima teks ini. Pendekkan lalu coba lagi.",
+    "composer_content_too_long_message": "{channel} menerima {limit} karakter. Pendekkan teksnya atau versi kanal itu.",
+    "composer_title_too_long_message": "{channel} menerima judul hingga {limit} karakter. Pendekkan judulnya.",
+    "composer_schedule_past": "Waktu itu sudah lewat. Pilih waktu yang lebih lambat.",
+    "composer_manual_schedule_label": "Kapan memublikasikan manual",
+    "composer_manual_schedule_hint": "Postdot mengingatkan pada waktu ini ({timezone}), lalu Anda memublikasikannya sendiri."
 }

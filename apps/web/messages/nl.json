@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "Wederzijdse vrienden",
     "tiktok_privacy_follower_label": "Volgers",
     "tiktok_privacy_self_label": "Alleen jij",
-    "tiktok_brand_toggles_conflict": "Schakel merkcontent of organische merkcontent in, niet beide."
+    "tiktok_brand_toggles_conflict": "Schakel merkcontent of organische merkcontent in, niet beide.",
+    "composer_character_count_channel": "{count} / {limit} tekens · {channel}",
+    "composer_content_refused_message": "Een kanaal accepteerde deze tekst niet. Maak hem korter en probeer het opnieuw.",
+    "composer_content_too_long_message": "{channel} staat {limit} tekens toe. Maak de tekst of de versie van dat kanaal korter.",
+    "composer_title_too_long_message": "{channel} staat een titel van maximaal {limit} tekens toe. Maak de titel korter.",
+    "composer_schedule_past": "Dat tijdstip is verstreken. Kies een later tijdstip.",
+    "composer_manual_schedule_label": "Wanneer je zelf publiceert",
+    "composer_manual_schedule_hint": "Postdot herinnert je op dit tijdstip ({timezone}) en je publiceert het zelf."
 }

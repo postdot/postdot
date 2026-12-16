@@ -5052,5 +5052,12 @@
     "tiktok_privacy_mutual_label": "Wzajemni znajomi",
     "tiktok_privacy_follower_label": "Obserwujący",
     "tiktok_privacy_self_label": "Tylko Ty",
-    "tiktok_brand_toggles_conflict": "Włącz treść komercyjną albo organiczną treść komercyjną, nie obie."
+    "tiktok_brand_toggles_conflict": "Włącz treść komercyjną albo organiczną treść komercyjną, nie obie.",
+    "composer_character_count_channel": "{count} / {limit} znaków · {channel}",
+    "composer_content_refused_message": "Kanał nie przyjął tej treści. Skróć ją i spróbuj ponownie.",
+    "composer_content_too_long_message": "{channel} pozwala na {limit} znaków. Skróć treść lub wersję tego kanału.",
+    "composer_title_too_long_message": "{channel} pozwala na tytuł do {limit} znaków. Skróć tytuł.",
+    "composer_schedule_past": "Ten czas już minął. Wybierz późniejszą godzinę.",
+    "composer_manual_schedule_label": "Kiedy publikować ręcznie",
+    "composer_manual_schedule_hint": "Postdot przypomina o tej godzinie ({timezone}), a Ty publikujesz sam."
 }

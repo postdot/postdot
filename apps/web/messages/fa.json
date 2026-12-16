@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "دوستان متقابل",
     "tiktok_privacy_follower_label": "دنبال‌کنندگان",
     "tiktok_privacy_self_label": "فقط شما",
-    "tiktok_brand_toggles_conflict": "محتوای برندشده یا محتوای ارگانیک برندشده را روشن کنید، نه هر دو."
+    "tiktok_brand_toggles_conflict": "محتوای برندشده یا محتوای ارگانیک برندشده را روشن کنید، نه هر دو.",
+    "composer_character_count_channel": "{count} / {limit} نویسه · {channel}",
+    "composer_content_refused_message": "یکی از کانال‌ها این متن را نپذیرفت. آن را کوتاه کنید و دوباره تلاش کنید.",
+    "composer_content_too_long_message": "{channel} تا {limit} نویسه را می‌پذیرد. متن را کوتاه کنید یا نسخهٔ همین کانال را.",
+    "composer_title_too_long_message": "{channel} عنوانی تا {limit} نویسه می‌پذیرد. عنوان را کوتاه کنید.",
+    "composer_schedule_past": "آن زمان گذشته است. زمان دیرتری انتخاب کنید.",
+    "composer_manual_schedule_label": "زمان انتشار دستی",
+    "composer_manual_schedule_hint": "Postdot در این زمان در {timezone} یادآوری می‌کند و خودتان منتشر می‌کنید."
 }

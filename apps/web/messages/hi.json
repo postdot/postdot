@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "आपसी मित्र",
     "tiktok_privacy_follower_label": "फ़ॉलोअर",
     "tiktok_privacy_self_label": "केवल आप",
-    "tiktok_brand_toggles_conflict": "ब्रांडेड सामग्री या ब्रांडेड ऑर्गेनिक सामग्री में से एक चालू करें, दोनों नहीं।"
+    "tiktok_brand_toggles_conflict": "ब्रांडेड सामग्री या ब्रांडेड ऑर्गेनिक सामग्री में से एक चालू करें, दोनों नहीं।",
+    "composer_character_count_channel": "{count} / {limit} वर्ण · {channel}",
+    "composer_content_refused_message": "किसी चैनल ने यह टेक्स्ट स्वीकार नहीं किया। इसे छोटा करके फिर कोशिश करें।",
+    "composer_content_too_long_message": "{channel} में {limit} वर्ण तक स्वीकार होते हैं। टेक्स्ट छोटा करें या उस चैनल का संस्करण छोटा करें।",
+    "composer_title_too_long_message": "{channel} में {limit} वर्ण तक का शीर्षक स्वीकार होता है। शीर्षक छोटा करें।",
+    "composer_schedule_past": "यह समय बीत चुका है। बाद का समय चुनें।",
+    "composer_manual_schedule_label": "हाथ से कब प्रकाशित करें",
+    "composer_manual_schedule_hint": "Postdot इस समय {timezone} में याद दिलाता है और आप खुद प्रकाशित करते हैं।"
 }

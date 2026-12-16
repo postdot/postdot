@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "相互フォロワー",
     "tiktok_privacy_follower_label": "フォロワー",
     "tiktok_privacy_self_label": "自分のみ",
-    "tiktok_brand_toggles_conflict": "ブランドコンテンツかブランドのオーガニックコンテンツのどちらか一方だけをオンにしてください。"
+    "tiktok_brand_toggles_conflict": "ブランドコンテンツかブランドのオーガニックコンテンツのどちらか一方だけをオンにしてください。",
+    "composer_character_count_channel": "{count} / {limit}文字 · {channel}",
+    "composer_content_refused_message": "いずれかのチャンネルがこのテキストを受け付けませんでした。短くしてからもう一度お試しください。",
+    "composer_content_too_long_message": "{channel}は{limit}文字までです。テキストを短くするか、このチャンネル用の文面を短くしてください。",
+    "composer_title_too_long_message": "{channel}のタイトルは{limit}文字までです。タイトルを短くしてください。",
+    "composer_schedule_past": "その時刻は過ぎています。あとの時刻を選んでください。",
+    "composer_manual_schedule_label": "手動で公開する時刻",
+    "composer_manual_schedule_hint": "{timezone}のこの時刻にPostdotが通知し、ご自身で公開します。"
 }

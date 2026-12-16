@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "Amici reciproci",
     "tiktok_privacy_follower_label": "Follower",
     "tiktok_privacy_self_label": "Solo tu",
-    "tiktok_brand_toggles_conflict": "Attiva il contenuto di marca o il contenuto di marca organico, non entrambi."
+    "tiktok_brand_toggles_conflict": "Attiva il contenuto di marca o il contenuto di marca organico, non entrambi.",
+    "composer_character_count_channel": "{count} / {limit} caratteri · {channel}",
+    "composer_content_refused_message": "Un canale non ha accettato questo testo. Accorcialo e riprova.",
+    "composer_content_too_long_message": "{channel} accetta {limit} caratteri. Accorcia il testo o la versione di quel canale.",
+    "composer_title_too_long_message": "{channel} accetta un titolo fino a {limit} caratteri. Accorcia il titolo.",
+    "composer_schedule_past": "Quell’orario è passato. Scegli un orario successivo.",
+    "composer_manual_schedule_label": "Quando pubblicare a mano",
+    "composer_manual_schedule_hint": "Postdot ti avvisa a quest’ora ({timezone}) e lo pubblichi tu."
 }

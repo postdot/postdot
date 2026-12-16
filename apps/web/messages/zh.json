@@ -4878,5 +4878,12 @@
     "tiktok_privacy_mutual_label": "互关好友",
     "tiktok_privacy_follower_label": "关注者",
     "tiktok_privacy_self_label": "仅你",
-    "tiktok_brand_toggles_conflict": "品牌内容和品牌自然内容只能开启其一。"
+    "tiktok_brand_toggles_conflict": "品牌内容和品牌自然内容只能开启其一。",
+    "composer_character_count_channel": "{count} / {limit} 个字符 · {channel}",
+    "composer_content_refused_message": "有渠道没有接受这段文字。请缩短后再试一次。",
+    "composer_content_too_long_message": "{channel}最多允许 {limit} 个字符。请缩短文字，或缩短该渠道的专属版本。",
+    "composer_title_too_long_message": "{channel}的标题最多 {limit} 个字符。请缩短标题。",
+    "composer_schedule_past": "这个时间已经过去了。请选择更晚的时间。",
+    "composer_manual_schedule_label": "手动发布的时间",
+    "composer_manual_schedule_hint": "Postdot 会在{timezone}的该时间提醒你，由你自行发布。"
 }

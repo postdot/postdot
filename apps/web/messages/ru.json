@@ -5052,5 +5052,12 @@
     "tiktok_privacy_mutual_label": "Взаимные друзья",
     "tiktok_privacy_follower_label": "Подписчики",
     "tiktok_privacy_self_label": "Только вы",
-    "tiktok_brand_toggles_conflict": "Включите брендированный контент или брендированный органический контент, но не оба."
+    "tiktok_brand_toggles_conflict": "Включите брендированный контент или брендированный органический контент, но не оба.",
+    "composer_character_count_channel": "{count} / {limit} символов · {channel}",
+    "composer_content_refused_message": "Один из каналов не принял этот текст. Сократите его и попробуйте снова.",
+    "composer_content_too_long_message": "{channel} допускает {limit} символов. Сократите текст или версию для этого канала.",
+    "composer_title_too_long_message": "{channel} допускает заголовок до {limit} символов. Сократите заголовок.",
+    "composer_schedule_past": "Это время уже прошло. Выберите более позднее время.",
+    "composer_manual_schedule_label": "Когда опубликовать вручную",
+    "composer_manual_schedule_hint": "Postdot напомнит в это время ({timezone}), а опубликуете вы сами."
 }

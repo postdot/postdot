@@ -44,6 +44,15 @@ export function createPublicationTarget(
 }
 
 /**
+ * A wall time in the project zone that has already passed cannot become a future publication
+ * (ADR-103 §6). Unparsable and empty values are left to the picker's own message.
+ */
+export function isPastSchedule(value: string, timeZone: string, now = Date.now()) {
+    const parsed = parseDateTimeLocal(value, timeZone)
+    return typeof parsed === 'number' && parsed < now
+}
+
+/**
  * Recovery restores a saved slot verbatim, so a draft written yesterday can carry a time that
  * has passed (ADR-103 §6). Move each past slot independently: keep its clock time and step
  * whole days forward until the result is ahead and unambiguous, so customized per-channel
