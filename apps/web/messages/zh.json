@@ -4954,5 +4954,16 @@
     "calendar_strip_earlier": "较早的日期",
     "calendar_strip_later": "较晚的日期",
     "calendar_jump_previous_year_label": "上一年",
-    "calendar_jump_next_year_label": "下一年"
+    "calendar_jump_next_year_label": "下一年",
+    "api_error_details_summary": "服务器返回的详情",
+    "api_error_unavailable": "Postdot 内部出现错误。请稍后再试，管理员可在诊断中找到它。",
+    "api_error_unexpected": "Postdot 无法完成此操作。请重试。如果持续失败，请联系管理员。",
+    "notifications_more_channels_one": "另有 1 个",
+    "notifications_more_channels_other": "另有 {count} 个",
+    "personal_notifications_not_set_up_notice": "尚未设置：{channels}。请在下方各自的设置行中设置。",
+    "personal_notifications_saved": "已保存。",
+    "personal_notifications_test_failed": "测试消息未送达服务器。请检查地址、主题和访问令牌。",
+    "personal_notifications_test_next_step": "如果一分钟后仍未收到，请检查上面的值并再次发送测试。",
+    "personal_notifications_test_proven": "测试消息已发送到 {where}。",
+    "personal_notifications_test_unsaved": "保存后即可保留此设置。"
 }

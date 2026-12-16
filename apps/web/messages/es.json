@@ -4954,5 +4954,16 @@
     "calendar_strip_earlier": "Días anteriores",
     "calendar_strip_later": "Días posteriores",
     "calendar_jump_previous_year_label": "Año anterior",
-    "calendar_jump_next_year_label": "Año siguiente"
+    "calendar_jump_next_year_label": "Año siguiente",
+    "api_error_details_summary": "Detalles del servidor",
+    "api_error_unavailable": "Postdot tuvo un error de su lado. Inténtalo más tarde. Tu administrador puede verlo en Diagnóstico.",
+    "api_error_unexpected": "Postdot no pudo completar esta acción. Inténtalo de nuevo. Si sigue fallando, consulta a tu administrador.",
+    "notifications_more_channels_one": "1 más",
+    "notifications_more_channels_other": "{count} más",
+    "personal_notifications_not_set_up_notice": "Aún sin configurar: {channels}. Configure cada uno en su fila de abajo.",
+    "personal_notifications_saved": "Guardado.",
+    "personal_notifications_test_failed": "El mensaje de prueba no llegó al servidor. Revise la dirección, el tema y el token de acceso.",
+    "personal_notifications_test_next_step": "Si no llega nada en un minuto, revise los valores de arriba y envíe otra prueba.",
+    "personal_notifications_test_proven": "Mensaje de prueba enviado a {where}.",
+    "personal_notifications_test_unsaved": "Guarde para conservar esta configuración."
 }

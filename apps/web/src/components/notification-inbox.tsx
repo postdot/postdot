@@ -37,9 +37,9 @@ import {
 } from '@/lib/api'
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { localizeDigits } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import {
-    notificationChannelSummary,
     notificationContent,
     notificationWebhookPausedCopy,
     notificationOutcomeCopy,
@@ -76,6 +76,23 @@ export function closePanelOnEscape(event: { readonly key: string }, onClose: () 
 }
 
 export const MENTIONS_FALLBACK_INTERVAL_MS = 30_000
+
+/**
+ * The channel clause of a row's sentence (QA2B-11). Two names at most, then the rest counted,
+ * with the locale's own plural for that count instead of one fixed phrase. The count is read in
+ * the locale's digits, and the names join with the locale's conjunction.
+ */
+export function notificationChannelNames(names: readonly string[], locale: Locale) {
+    const shown = names.slice(0, 2)
+    const rest = names.length - shown.length
+    if (rest === 1)
+        shown.push(localizeDigits(m.notifications_more_channels_one({}, { locale }), locale))
+    else if (rest > 1)
+        shown.push(
+            localizeDigits(m.notifications_more_channels_other({ count: rest }, { locale }), locale)
+        )
+    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(shown)
+}
 
 /**
  * Mentions refresh by realtime first. Polling is only a gentle fallback
@@ -688,7 +705,7 @@ function NotificationItem({
                                 <span className="min-w-0 break-words">
                                     {notificationOutcomeCopy(
                                         notification,
-                                        notificationChannelSummary(
+                                        notificationChannelNames(
                                             channels.map(channel => channel.name),
                                             locale
                                         ),

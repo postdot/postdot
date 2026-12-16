@@ -1,10 +1,17 @@
-import { expect, test } from 'bun:test'
+import { beforeAll, expect, test } from 'bun:test'
+
+import { loadLocale } from '@/lib/i18n-store'
 
 import {
     closePanelOnEscape,
     mentionsRefetchInterval,
     MENTIONS_FALLBACK_INTERVAL_MS,
+    notificationChannelNames,
 } from './notification-inbox'
+
+beforeAll(async () => {
+    await loadLocale('fr')
+})
 
 test('Escape closes the notifications panel', () => {
     let closed = 0
@@ -38,4 +45,23 @@ test('mentions fall back gently only while disconnected and visible', () => {
         MENTIONS_FALLBACK_INTERVAL_MS
     )
     expect(MENTIONS_FALLBACK_INTERVAL_MS).toBeGreaterThanOrEqual(30_000)
+})
+
+// QA2B-11: the channel clause ended with one fixed phrase, so French read "et 1 autres" and
+// English dangled "and 1 more". Two names at most, then the rest counted in the locale's plural.
+test('counts the channels a row cannot show in the locale plural', () => {
+    expect(notificationChannelNames(['Alpha', 'Beta', 'Gamma'], 'en')).toBe(
+        'Alpha, Beta, and 1 more'
+    )
+    expect(notificationChannelNames(['Alpha', 'Beta', 'Gamma', 'Delta'], 'en')).toBe(
+        'Alpha, Beta, and 2 more'
+    )
+    expect(notificationChannelNames(['Alpha', 'Beta', 'Gamma'], 'fr')).toBe(
+        'Alpha, Beta et 1 autre'
+    )
+})
+
+test('names two channels or fewer without counting anything', () => {
+    expect(notificationChannelNames(['Alpha'], 'en')).toBe('Alpha')
+    expect(notificationChannelNames(['Alpha', 'Beta'], 'en')).toBe('Alpha and Beta')
 })

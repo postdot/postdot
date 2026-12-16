@@ -4954,5 +4954,16 @@
     "calendar_strip_earlier": "前の日",
     "calendar_strip_later": "次の日",
     "calendar_jump_previous_year_label": "前の年",
-    "calendar_jump_next_year_label": "次の年"
+    "calendar_jump_next_year_label": "次の年",
+    "api_error_details_summary": "サーバーからの詳細",
+    "api_error_unavailable": "Postdot側でエラーが発生しました。後でもう一度お試しください。管理者は診断で確認できます。",
+    "api_error_unexpected": "この操作を完了できませんでした。もう一度お試しください。解決しない場合は管理者に連絡してください。",
+    "notifications_more_channels_one": "他1件",
+    "notifications_more_channels_other": "他{count}件",
+    "personal_notifications_not_set_up_notice": "未設定: {channels}。下の各項目の行で設定してください。",
+    "personal_notifications_saved": "保存しました。",
+    "personal_notifications_test_failed": "テストメッセージがサーバーに届きませんでした。アドレス、トピック、アクセストークンを確認してください。",
+    "personal_notifications_test_next_step": "1分たっても届かない場合は、上の値を確認して、もう一度テストを送信してください。",
+    "personal_notifications_test_proven": "テストメッセージを {where} に送信しました。",
+    "personal_notifications_test_unsaved": "保存するとこの設定が残ります。"
 }

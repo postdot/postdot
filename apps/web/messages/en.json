@@ -4954,5 +4954,16 @@
     "calendar_strip_earlier": "Earlier days",
     "calendar_strip_later": "Later days",
     "calendar_jump_previous_year_label": "Previous year",
-    "calendar_jump_next_year_label": "Next year"
+    "calendar_jump_next_year_label": "Next year",
+    "api_error_details_summary": "Details from the server",
+    "api_error_unavailable": "Postdot hit an error on its side. Try again later. Your administrator can find it in Diagnostics.",
+    "api_error_unexpected": "Postdot could not complete this action. Try again. If it keeps failing, ask your administrator.",
+    "notifications_more_channels_one": "1 more",
+    "notifications_more_channels_other": "{count} more",
+    "personal_notifications_not_set_up_notice": "Not set up yet: {channels}. Set each one up in its row below.",
+    "personal_notifications_saved": "Saved.",
+    "personal_notifications_test_failed": "The test message did not reach the server. Check the address, topic and access token.",
+    "personal_notifications_test_next_step": "If nothing arrives in a minute, check the values above and send another test.",
+    "personal_notifications_test_proven": "Test message sent to {where}.",
+    "personal_notifications_test_unsaved": "Save to keep this setup."
 }
