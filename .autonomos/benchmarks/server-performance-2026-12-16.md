@@ -72,6 +72,13 @@ after run is ≤ 82 ms. Search typing INP was already low before (the keypress
 paints the input), but wall time to settle was 2.1–3.4 s before versus
 131–372 ms after, because queued re-renders no longer block the main thread.
 
+Post-merge check (2026-12-16, after merging #471's queue tab partition,
+selection bar, and row marks into the windowed agenda; one run,
+1,087 loaded rows, load average ~2–11): select
+19.7 ms INP, deselect 28.2 ms, Tab Scheduled 50.8 ms, Tab All 52.7 ms,
+search typing 39.9 ms, no long tasks on any gesture. The gains hold with
+#471's behaviour inside the windowed list.
+
 ## PostgreSQL planner statistics cannot be forgotten
 
 Round 2 measured that PostgreSQL without planner statistics collapses on

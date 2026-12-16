@@ -4954,5 +4954,6 @@
     "calendar_strip_earlier": "较早的日期",
     "calendar_strip_later": "较晚的日期",
     "calendar_jump_previous_year_label": "上一年",
-    "calendar_jump_next_year_label": "下一年"
+    "calendar_jump_next_year_label": "下一年",
+    "publication_outcome_external_url_invalid": "请输入指向帖子的完整链接，以 https:// 开头。"
 }

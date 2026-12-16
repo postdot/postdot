@@ -876,7 +876,9 @@ function ChannelMarks({
                 withName ? 'page-sm:w-52 page-sm:shrink-0' : 'page-sm:w-[8.75rem] page-sm:shrink-0'
             )}
             data-queue-channels>
-            <div className="flex min-w-0 items-center gap-1.5">
+            {/* The state dot hangs 8 px past its mark, so the marks keep a gap that a dot
+                cannot cross: four channels read as four marks, never as a smudge (QA2A-22). */}
+            <div className="flex min-w-0 items-center gap-3.5">
                 {shown.map(publication => {
                     const due = duePublicationIds.has(publication.id)
                     // The mark names the state and its time; the attention colour marks the

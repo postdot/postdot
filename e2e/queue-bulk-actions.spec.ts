@@ -192,9 +192,15 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     await view.getByRole('button', { name: 'Per post', exact: true }).click()
     await page.reload()
     await expect(groups).toHaveCount(2)
+    // QA1A-25: the tab lists the rows counted in it. The post above carries a draft channel
+    // beside a scheduled one, so it leads with Scheduled and Drafts holds no row of its own.
     await page.getByRole('tab', { name: /^Drafts/ }).click()
-    await expect(groups).toHaveCount(1)
-    await expect(selectionToggles).toHaveCount(1)
+    await expect(groups).toHaveCount(0)
+    await expect(page.locator('[data-publication-empty-state="true"]')).toBeVisible()
+    await expect(selectionToggles).toHaveCount(0)
+    await page.getByRole('tab', { name: /^Scheduled/ }).click()
+    await expect(groups).toHaveCount(2)
+    await expect(selectionToggles).toHaveCount(2)
     await page.getByRole('tab', { name: /^All / }).click()
     await expect(groups).toHaveCount(2)
     await page.setViewportSize({ width: 390, height: 844 })
