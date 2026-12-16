@@ -40,6 +40,7 @@ await page.addInitScript(() => {
     windowWithTasks.__longTasks = []
     new PerformanceObserver(list => {
         for (const entry of list.getEntries()) windowWithTasks.__longTasks.push(entry.duration)
+        // cspell:disable-next-line
     }).observe({ entryTypes: ['longtask'] })
 })
 

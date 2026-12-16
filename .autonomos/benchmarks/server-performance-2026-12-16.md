@@ -74,7 +74,7 @@ store result.
    even with statistics: `queue.sort.created_asc`, `scheduled_asc` and
    `scheduled_desc` took ~14 s per call (median of 3), calendar month
    traversal 5.2 s, channel-filtered page 1.7 s. The plan inlines
-   `matching_publications` into a per-row EXISTS subplan.
+   `matching_publications` into a per-row EXISTS probe.
 3. **Analytics history never finished on PostgreSQL without statistics**:
    the purged-publication join was probed once per fact row (36k × scan of
    the project's publication facts). One call was still running after
@@ -96,7 +96,7 @@ a maintained installation analyzes its tables; they are recorded here
 because the same queries are one stale-stats moment away from them. The
 fixes below make the worst of these shapes plan-independent (materialized
 sets computed once), but dump-and-restore without analyze remains a known
-footgun worth an operator note, not a code change.
+trap worth an operator note, not a code change.
 
 ## Fixes
 
@@ -115,7 +115,7 @@ All in `packages/db`, behaviour-preserving, both engines:
   the IN form drives from the 101 ids (0.4 ms).
 - **`matching_publications` is materialized** in the page and counts
   statements, so PostgreSQL computes the tag-matching set once instead of
-  re-evaluating it inside a per-row EXISTS subplan. With no tags selected
+  re-evaluating it inside a per-row EXISTS probe. With no tags selected
   the materialized set is never scanned on PostgreSQL (EXPLAIN: "CTE
   matching_publications Scan never executed"), and SQLite timing was
   unchanged (30.0 vs 30.8 ms for the counts statement).
