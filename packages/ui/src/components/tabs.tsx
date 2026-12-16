@@ -22,8 +22,10 @@ const tabsListVariants = cva(
         variants: {
             variant: {
                 default: 'bg-muted',
-                // Page tabs: they switch what the page shows and sit on one hairline.
-                line: 'h-auto! w-full flex-wrap justify-start gap-x-6 gap-y-1 border-b border-border bg-transparent p-0',
+                // Page tabs: they switch what the page shows and sit on one hairline. They keep
+                // one row and pan sideways when the labels do not fit, so the active tab never
+                // leaves its own underline behind on a second line (QA1B-2).
+                line: 'h-auto! w-full flex-nowrap justify-start gap-x-4 overflow-x-auto border-b border-border bg-transparent p-0 pb-px [scrollbar-width:none] page-sm:gap-x-6 [&::-webkit-scrollbar]:hidden',
             },
         },
         defaultVariants: {
