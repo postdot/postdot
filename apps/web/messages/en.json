@@ -4958,6 +4958,8 @@
     "calendar_jump_previous_year_label": "Previous year",
     "calendar_jump_next_year_label": "Next year",
     "publication_outcome_external_url_invalid": "Enter the full link to the post, starting with https://.",
+    "checklist_step_done": "done",
+    "checklist_step_not_done": "not done",
     "api_error_details_summary": "Details from the server",
     "api_error_unavailable": "Postdot hit an error on its side. Try again later. Your administrator can find it in Diagnostics.",
     "api_error_unexpected_message": "Postdot could not complete this action. Try again. If it keeps failing, ask your administrator.",

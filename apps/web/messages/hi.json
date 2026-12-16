@@ -4958,6 +4958,8 @@
     "calendar_jump_previous_year_label": "पिछला वर्ष",
     "calendar_jump_next_year_label": "अगला वर्ष",
     "publication_outcome_external_url_invalid": "पोस्ट का पूरा लिंक दर्ज करें, जो https:// से शुरू हो।",
+    "checklist_step_done": "पूर्ण",
+    "checklist_step_not_done": "अपूर्ण",
     "api_error_details_summary": "सर्वर से विवरण",
     "api_error_unavailable": "Postdot की अपनी ओर त्रुटि हुई। बाद में फिर कोशिश करें। व्यवस्थापक इसे निदान में पा सकता है।",
     "api_error_unexpected_message": "Postdot यह क्रिया पूरी नहीं कर सका। फिर कोशिश करें। बार-बार विफल होने पर व्यवस्थापक से संपर्क करें।",

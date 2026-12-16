@@ -4958,6 +4958,8 @@
     "calendar_jump_previous_year_label": "Năm trước",
     "calendar_jump_next_year_label": "Năm sau",
     "publication_outcome_external_url_invalid": "Nhập liên kết đầy đủ đến bài đăng, bắt đầu bằng https://.",
+    "checklist_step_done": "đã xong",
+    "checklist_step_not_done": "chưa xong",
     "api_error_details_summary": "Chi tiết từ máy chủ",
     "api_error_unavailable": "Postdot gặp lỗi ở phía mình. Thử lại sau. Quản trị viên có thể tìm thấy lỗi trong Chẩn đoán.",
     "api_error_unexpected_message": "Postdot không thể hoàn tất thao tác này. Hãy thử lại. Nếu vẫn lỗi, hãy liên hệ quản trị viên.",

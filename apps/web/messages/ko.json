@@ -4958,6 +4958,8 @@
     "calendar_jump_previous_year_label": "이전 연도",
     "calendar_jump_next_year_label": "다음 연도",
     "publication_outcome_external_url_invalid": "게시물로 이어지는 전체 링크를 입력하세요. https:// 로 시작해야 합니다.",
+    "checklist_step_done": "완료",
+    "checklist_step_not_done": "미완료",
     "api_error_details_summary": "서버 응답 세부 정보",
     "api_error_unavailable": "Postdot 내부에서 오류가 발생했습니다. 나중에 다시 시도하세요. 관리자는 진단에서 확인할 수 있습니다.",
     "api_error_unexpected_message": "이 작업을 완료하지 못했습니다. 다시 시도하세요. 계속 실패하면 관리자에게 문의하세요.",

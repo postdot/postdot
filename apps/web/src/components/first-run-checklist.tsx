@@ -19,6 +19,7 @@ import {
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import {
@@ -488,7 +489,13 @@ function ChecklistList({
                                     className="size-4 shrink-0 text-muted-foreground"
                                 />
                             ) : (
-                                <span aria-hidden="true" className="size-4 shrink-0" />
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-4 shrink-0 rounded-full border',
+                                        isNext ? 'border-foreground/60' : 'border-border'
+                                    )}
+                                />
                             )}
                             <span
                                 className={
@@ -497,6 +504,9 @@ function ChecklistList({
                                         : 'text-sm text-muted-foreground'
                                 }>
                                 {labels[id]}
+                            </span>
+                            <span className="sr-only">
+                                ({done ? m.checklist_step_done() : m.checklist_step_not_done()})
                             </span>
                             {action !== null ? (
                                 <span className="ms-auto shrink-0">{action}</span>
@@ -747,6 +757,7 @@ export function FirstRunChecklistLauncher({
                                         strokeDashoffset={circumference * (1 - doneCount / total)}
                                     />
                                 </svg>
+                                <ListIcon aria-hidden="true" className="relative size-3.5" />
                             </span>
                         </Button>
                     }
