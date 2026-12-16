@@ -65,9 +65,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}개 게시물",
                 "countPlural=other": "{c}개 게시물"
@@ -111,9 +109,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개",
                 "countPlural=other": "게시물 {c}개"
@@ -127,9 +123,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "예약 {c}개",
                 "countPlural=other": "예약 {c}개"
@@ -143,9 +137,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "채널 {c}개",
                 "countPlural=other": "채널 {c}개"
@@ -159,9 +151,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "연결 {c}개",
                 "countPlural=other": "연결 {c}개"
@@ -175,9 +165,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "토큰 {c}개",
                 "countPlural=other": "토큰 {c}개"
@@ -191,9 +179,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "API 키 {c}개",
                 "countPlural=other": "API 키 {c}개"
@@ -207,9 +193,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}개 선택됨",
                 "countPlural=other": "{c}개 선택됨"
@@ -224,9 +208,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "읽지 않음 {c}개",
                 "countPlural=other": "읽지 않음 {c}개"
@@ -240,9 +222,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "규칙 변경 {c}건",
                 "countPlural=other": "규칙 변경 {c}건"
@@ -256,9 +236,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "작업 중인 초안 영향 {c}건",
                 "countPlural=other": "작업 중인 초안 영향 {c}건"
@@ -272,9 +250,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "영향받는 채널 버전 {c}개",
                 "countPlural=other": "영향받는 채널 버전 {c}개"
@@ -556,9 +532,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "선택 {c}개",
                 "countPlural=other": "선택 {c}개"
@@ -593,9 +567,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개 가져오기",
                 "countPlural=other": "게시물 {c}개 가져오기"
@@ -611,9 +583,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개 가져옴",
                 "countPlural=other": "게시물 {c}개 가져옴"
@@ -627,9 +597,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "행 {c}개 실패",
                 "countPlural=other": "행 {c}개 실패"
@@ -686,9 +654,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "선택 {c}개",
                 "countPlural=other": "선택 {c}개"
@@ -702,9 +668,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "선택 {c}개",
                 "countPlural=other": "선택 {c}개"
@@ -723,9 +687,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개 일정 변경",
                 "countPlural=other": "게시물 {c}개 일정 변경"
@@ -744,9 +706,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개 취소",
                 "countPlural=other": "게시물 {c}개 취소"
@@ -850,9 +810,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "채널 {c}개",
                 "countPlural=other": "채널 {c}개"
@@ -1216,9 +1174,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "파일 {c}개를 복구했습니다.",
                 "countPlural=other": "파일 {c}개를 복구했습니다."
@@ -1232,9 +1188,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "파일 {c}개를 다시 선택해야 합니다.",
                 "countPlural=other": "파일 {c}개를 다시 선택해야 합니다."
@@ -1295,9 +1249,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "사용 중인 게시물 {c}개",
                 "countPlural=other": "사용 중인 게시물 {c}개"
@@ -1311,9 +1263,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "기록에 있는 게시물 {c}개",
                 "countPlural=other": "기록에 있는 게시물 {c}개"
@@ -1327,9 +1277,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "프로젝트 기록 {c}건",
                 "countPlural=other": "프로젝트 기록 {c}건"
@@ -1357,9 +1305,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}개 선택됨",
                 "countPlural=other": "{c}개 선택됨"
@@ -1374,9 +1320,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "이 파일을 삭제할까요?",
                 "countPlural=other": "파일 {c}개를 삭제할까요?"
@@ -1386,14 +1330,8 @@
     "media_bulk_delete_preview_label": "선택한 미디어",
     "media_bulk_delete_description": [
         {
-            "declarations": [
-                "input count",
-                "input duration",
-                "local countPlural = count: plural"
-            ],
-            "selectors": [
-                "countPlural"
-            ],
+            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "휴지통에서 {duration} 후 영구 삭제됩니다.",
                 "countPlural=other": "휴지통에서 {duration} 후 영구 삭제됩니다."
@@ -1407,9 +1345,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "복원할 수 없이 영구 삭제됩니다.",
                 "countPlural=other": "파일 {c}개가 복원할 수 없이 영구 삭제됩니다."
@@ -1423,9 +1359,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "이 파일을 어디에서 쓰는지 확인하는 중…",
                 "countPlural=other": "파일 {c}개를 어디에서 쓰는지 확인하는 중…"
@@ -1439,9 +1373,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "파일 하나의 사용처를 확인하지 못했습니다.",
                 "countPlural=other": "파일 {c}개의 사용처를 확인하지 못했습니다."
@@ -1455,9 +1387,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "선택한 파일 하나가 아직 사용 중입니다.",
                 "countPlural=other": "선택한 파일 {c}개가 아직 사용 중입니다."
@@ -1471,9 +1401,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "파일 하나가 더 차단되었습니다.",
                 "countPlural=other": "파일 {c}개가 더 차단되었습니다."
@@ -1489,9 +1417,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "파일 하나를 삭제하지 못했습니다. 사용처가 바뀌었을 수 있습니다.",
                 "countPlural=other": "파일 {c}개를 삭제하지 못했습니다. 사용처가 바뀌었을 수 있습니다."
@@ -1549,9 +1475,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "파일을 휴지통으로 옮겼습니다.",
                 "countPlural=other": "파일 {c}개를 휴지통으로 옮겼습니다."
@@ -1565,9 +1489,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}초",
                 "countPlural=other": "{c}초"
@@ -1581,9 +1503,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}분",
                 "countPlural=other": "{c}분"
@@ -1597,9 +1517,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}시간",
                 "countPlural=other": "{c}시간"
@@ -1613,9 +1531,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}일",
                 "countPlural=other": "{c}일"
@@ -1711,9 +1627,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "업로드 실패 {c}건",
                 "countPlural=other": "업로드 실패 {c}건"
@@ -1759,9 +1673,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "읽지 않음 {c}개",
                 "countPlural=other": "읽지 않음 {c}개"
@@ -1797,9 +1709,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "프로젝트 1개",
                 "countPlural=other": "프로젝트 {c}개"
@@ -1814,9 +1724,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "프로젝트 1개: {projects}",
                 "countPlural=other": "프로젝트 {c}개: {projects}"
@@ -1830,9 +1738,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "프로젝트 1개",
                 "countPlural=other": "프로젝트 {c}개"
@@ -1847,9 +1753,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "작업 1개",
                 "countPlural=other": "작업 {c}개"
@@ -2081,9 +1985,7 @@
                 "local countPlural = count: plural",
                 "local t = total: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "대기 중인 초대 {t}건이 이 그룹을 지정하고 있습니다. 해당 멤버는 그룹 없이 워크스페이스에 참여합니다.",
                 "countPlural=other": "대기 중인 초대 {t}건이 이 그룹을 지정하고 있습니다. 해당 멤버는 그룹 없이 워크스페이스에 참여합니다."
@@ -2252,9 +2154,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개",
                 "countPlural=other": "게시물 {c}개"
@@ -2270,9 +2170,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1개 더",
                 "countPlural=other": "{c}개 더"
@@ -2298,9 +2196,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}일",
                 "countPlural=other": "{c}일"
@@ -2359,9 +2255,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "채널 {c}개",
                 "countPlural=other": "채널 {c}개"
@@ -2380,9 +2274,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "예약",
                 "countPlural=other": "채널 {c}개 예약"
@@ -2638,9 +2530,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "항목을 {c}개 이상 선택하세요.",
                 "countPlural=other": "항목을 {c}개 이상 선택하세요."
@@ -2654,9 +2544,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "항목을 {c}개 이하로 선택하세요.",
                 "countPlural=other": "항목을 {c}개 이하로 선택하세요."
@@ -2811,9 +2699,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물이 변경되었습니다. 채널 {c}개가 아직 이전 버전을 사용합니다.",
                 "countPlural=other": "게시물이 변경되었습니다. 채널 {c}개가 아직 이전 버전을 사용합니다."
@@ -2827,9 +2713,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "채널 {c}개 업데이트",
                 "countPlural=other": "채널 {c}개 업데이트"
@@ -2854,9 +2738,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "미디어 파일 {c}개",
                 "countPlural=other": "미디어 파일 {c}개"
@@ -2886,9 +2768,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "예약된 채널을 취소할까요?",
                 "countPlural=other": "예약된 채널 {c}개를 취소할까요?"
@@ -2897,13 +2777,8 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": [
-                "countPlural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시되지 않습니다. 게시물과 기록은 남고 초안은 영향을 받지 않습니다.",
                 "countPlural=other": "게시되지 않습니다. 게시물과 기록은 남고 초안은 영향을 받지 않습니다."
@@ -2917,9 +2792,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "채널 {c}개 취소",
                 "countPlural=other": "채널 {c}개 취소"
@@ -2934,9 +2807,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "채널 {c}개를 취소했습니다.",
                 "countPlural=other": "채널 {c}개를 취소했습니다."
@@ -3476,13 +3347,8 @@
     "thread_split_clean_post_text": "표시 제거",
     "pending_quote_title": [
         {
-            "declarations": [
-                "input count",
-                "local countPlural = count: plural"
-            ],
-            "selectors": [
-                "countPlural"
-            ],
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "보류 중인 인용",
                 "countPlural=other": "보류 중인 인용"
@@ -3644,9 +3510,7 @@
                 "countPlural=one": "예약된 게시물 {t}개가 취소됩니다.",
                 "countPlural=other": "예약된 게시물 {t}개가 취소됩니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_scheduled_pending": [
@@ -3661,9 +3525,7 @@
                 "countPlural=one": "예약된 게시물 {t}개는 아래 확인란을 선택할 때까지 예약 상태로 유지됩니다.",
                 "countPlural=other": "예약된 게시물 {t}개는 아래 확인란을 선택할 때까지 예약 상태로 유지됩니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_removed": [
@@ -3678,9 +3540,7 @@
                 "countPlural=one": "채널 {t}개가 연결 해제됩니다. 워크스페이스에서는 계속 사용할 수 있습니다.",
                 "countPlural=other": "채널 {t}개가 연결 해제됩니다. 워크스페이스에서는 계속 사용할 수 있습니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
@@ -3695,9 +3555,7 @@
                 "countPlural=one": "채널 {t}개가 모든 프로젝트에서 영구 삭제됩니다.",
                 "countPlural=other": "채널 {t}개가 모든 프로젝트에서 영구 삭제됩니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_stopped": [
@@ -3712,9 +3570,7 @@
                 "countPlural=one": "채널 {t}개가 이 프로젝트에서 게시를 중지합니다.",
                 "countPlural=other": "채널 {t}개가 이 프로젝트에서 게시를 중지합니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
@@ -3729,9 +3585,7 @@
                 "countPlural=one": "채널 {t}개가 모든 프로젝트에서 게시를 중지합니다.",
                 "countPlural=other": "채널 {t}개가 모든 프로젝트에서 게시를 중지합니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_deleted": [
@@ -3746,9 +3600,7 @@
                 "countPlural=one": "미디어 파일 {t}개와 모든 로컬 게시물이 영구 삭제됩니다. 게시된 게시물은 온라인에 남습니다.",
                 "countPlural=other": "미디어 파일 {t}개와 모든 로컬 게시물이 영구 삭제됩니다. 게시된 게시물은 온라인에 남습니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_retained": [
@@ -3763,9 +3615,7 @@
                 "countPlural=one": "미디어 파일 {t}개와 모든 게시물이 복원을 위해 보관됩니다.",
                 "countPlural=other": "미디어 파일 {t}개와 모든 게시물이 복원을 위해 보관됩니다."
             },
-            "selectors": [
-                "countPlural"
-            ]
+            "selectors": ["countPlural"]
         }
     ],
     "lifecycle_posts_retained": "모든 게시물과 미디어는 복원을 위해 보관됩니다.",
@@ -3834,9 +3684,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1개 더",
                 "countPlural=other": "{c}개 더"
@@ -4146,9 +3994,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "점검 {c}개 실패.",
                 "countPlural=other": "점검 {c}개 실패."
@@ -4162,9 +4008,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "점검 {c}개 확인 필요.",
                 "countPlural=other": "점검 {c}개 확인 필요."
@@ -4223,9 +4067,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}개 채널이 변경되었습니다",
                 "countPlural=other": "{c}개 채널이 변경되었습니다"
@@ -4468,9 +4310,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "모델 {c}개",
                 "countPlural=other": "모델 {c}개"
@@ -4488,9 +4328,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "대화 {c}개가 이 제공자를 사용합니다. 기록은 유지되며 계속하려면 다른 모델을 선택해야 합니다. 저장된 API 키는 삭제됩니다.",
                 "countPlural=other": "대화 {c}개가 이 제공자를 사용합니다. 기록은 유지되며 계속하려면 다른 모델을 선택해야 합니다. 저장된 API 키는 삭제됩니다."
@@ -4505,9 +4343,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "대화 {c}개가 이 제공자를 사용합니다. 계속하려면 다른 모델을 선택해야 합니다. 이 제공자를 다시 켜면 복구됩니다.",
                 "countPlural=other": "대화 {c}개가 이 제공자를 사용합니다. 계속하려면 다른 모델을 선택해야 합니다. 이 제공자를 다시 켜면 복구됩니다."
@@ -4621,9 +4457,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "환경설정 {c}개를 한 번에 삭제합니다. 되돌릴 수 없습니다.",
                 "countPlural=other": "환경설정 {c}개를 한 번에 삭제합니다. 되돌릴 수 없습니다."
@@ -4654,9 +4488,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "이 설치에 저장된 환경설정 {c}개",
                 "countPlural=other": "이 설치에 저장된 환경설정 {c}개"
@@ -4672,9 +4504,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "모든 멤버의 저장된 환경설정 {c}개를 한 번에 삭제합니다. 되돌릴 수 없습니다.",
                 "countPlural=other": "모든 멤버의 저장된 환경설정 {c}개를 한 번에 삭제합니다. 되돌릴 수 없습니다."
@@ -4689,9 +4519,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "저장된 어시스턴트 환경설정 {c}개",
                 "countPlural=other": "저장된 어시스턴트 환경설정 {c}개"
@@ -4707,9 +4535,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "저장된 환경설정 {c}개를 삭제합니다. 내용은 표시되지 않습니다.",
                 "countPlural=other": "저장된 환경설정 {c}개를 삭제합니다. 내용은 표시되지 않습니다."
@@ -4756,9 +4582,7 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": [
-                "daysPlural"
-            ],
+            "selectors": ["daysPlural"],
             "match": {
                 "daysPlural=one": "휴지통에 {d}일 동안 보관된 후 영구 삭제됩니다. 그때까지 복원할 수 있습니다.",
                 "daysPlural=other": "휴지통에 {d}일 동안 보관된 후 영구 삭제됩니다. 그때까지 복원할 수 있습니다."
@@ -4773,9 +4597,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "예약된 이 채널이 취소됩니다:",
                 "countPlural=other": "예약된 채널 {c}개가 취소됩니다:"
@@ -4789,9 +4611,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "이 채널에 게시됨:",
                 "countPlural=other": "채널 {c}개에 게시됨:"
@@ -4817,9 +4637,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{c}개 채널에 게시되었으며 해당 플랫폼에 그대로 남습니다.",
                 "countPlural=other": "{c}개 채널에 게시되었으며 해당 플랫폼에 그대로 남습니다."
@@ -4836,9 +4654,7 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": [
-                "daysPlural"
-            ],
+            "selectors": ["daysPlural"],
             "match": {
                 "daysPlural=one": "삭제된 게시물은 {d}일 동안 여기에 보관된 후 영구 삭제됩니다.",
                 "daysPlural=other": "삭제된 게시물은 {d}일 동안 여기에 보관된 후 영구 삭제됩니다."
@@ -4852,9 +4668,7 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": [
-                "daysPlural"
-            ],
+            "selectors": ["daysPlural"],
             "match": {
                 "daysPlural=one": "삭제된 게시물은 {d}일 동안 여기에 보관됩니다. 복원하면 이전 상태로 돌아옵니다. 취소된 채널은 취소 상태로 유지됩니다.",
                 "daysPlural=other": "삭제된 게시물은 {d}일 동안 여기에 보관됩니다. 복원하면 이전 상태로 돌아옵니다. 취소된 채널은 취소 상태로 유지됩니다."
@@ -5359,9 +5173,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "프로젝트 1개",
                 "countPlural=other": "프로젝트 {c}개"
@@ -5389,9 +5201,7 @@
                 "local m = max: number numberingSystem=latn",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{m}개 프로젝트 중 1개 선택",
                 "countPlural=other": "{m}개 프로젝트 중 {c}개 선택"
@@ -5518,9 +5328,7 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [
-                "countPlural"
-            ],
+            "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "게시물 {c}개 선택됨",
                 "countPlural=other": "게시물 {c}개 선택됨"
