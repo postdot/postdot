@@ -431,10 +431,11 @@ function ExistingPostEditor({
         void navigate({
             to: '/dashboard/projects/$projectId/posts/$postId',
             params: { projectId: project.id, postId: data.post.id },
-            search: previous => ({
-                ...previous,
-                publicationId: id === 'shared' ? undefined : id,
-            }),
+            search: {
+                ...(!configuredEditor ? { editor: 'legacy' as const } : {}),
+                ...(backToCalendar ? { ...backToCalendar, from: 'calendar' as const } : {}),
+                ...(id === 'shared' ? {} : { publicationId: id }),
+            },
             replace: true,
         })
     }
