@@ -551,6 +551,13 @@ function FormChannelForm({
     }
     return (
         <div className="mt-3 space-y-3">
+            {descriptor.fields.length === 0 ? (
+                // Channels without fields (mobile app) are managed by the
+                // device itself: nothing to save or remove here.
+                <p className="text-sm text-muted-foreground">
+                    {descriptor.summary(channel.configuration)}
+                </p>
+            ) : null}
             <form id={formId} noValidate onSubmit={save} className="space-y-3">
                 {descriptor.fields.map(field => (
                     <Field key={field.key}>
@@ -580,9 +587,11 @@ function FormChannelForm({
             </form>
             <TestOutcomeLine outcome={outcome} />
             <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" form={formId} size="sm" disabled={pending !== null}>
-                    {pending === 'save' ? m.common_loading() : m.common_save()}
-                </Button>
+                {descriptor.fields.length > 0 ? (
+                    <Button type="submit" form={formId} size="sm" disabled={pending !== null}>
+                        {pending === 'save' ? m.common_loading() : m.common_save()}
+                    </Button>
+                ) : null}
                 <Button
                     type="button"
                     variant="ghost"
@@ -599,7 +608,7 @@ function FormChannelForm({
                     onClick={() => void test()}>
                     {pending === 'test' ? m.common_loading() : m.personal_notifications_send_test()}
                 </Button>
-                {channel.configured ? (
+                {channel.configured && descriptor.fields.length > 0 ? (
                     <Button
                         type="button"
                         variant="ghost"

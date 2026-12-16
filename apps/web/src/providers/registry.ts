@@ -17,6 +17,7 @@ import { matrixProvider } from './matrix/definition'
 import { mediumProvider } from './medium/definition'
 import { micropubProvider } from './micropub/definition'
 import { misskeyProvider } from './misskey/definition'
+import { mobilePersonalChannel } from './mobile/personal-channel'
 import { nostrProvider } from './nostr/definition'
 import { ntfyPersonalChannel, type PersonalChannelDescriptor } from './ntfy/personal-channel'
 import { pinterestProvider } from './pinterest/definition'
@@ -146,4 +147,5 @@ export const personalChannelDescriptors: ReadonlyMap<string, PersonalChannelDesc
     [emailPersonalChannel.id, emailPersonalChannel],
     [ntfyPersonalChannel.id, ntfyPersonalChannel],
     [telegramPersonalChannel.id, telegramPersonalChannel],
+    [mobilePersonalChannel.id, mobilePersonalChannel],
 ])

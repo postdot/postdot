@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference, PublicationEditorState } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/message-number'
 import { sourceContentDifferences } from '@/lib/post-source-review'
 import { diffWords } from '@/lib/word-diff'
 import * as m from '@/paraglide/messages.js'
@@ -60,7 +61,9 @@ export function SourceComparisonContent({
             {compareWith && (content.media.length > 0 || compareWith.media.length > 0) ? (
                 <p className="text-xs text-muted-foreground">
                     <span className={differences?.media ? changedClass : undefined}>
-                        {m.source_review_media({ count: content.media.length })}
+                        {m.source_review_media({
+                            count: formatMessageNumber(content.media.length),
+                        })}
                     </span>
                 </p>
             ) : null}
