@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { createServer } from 'node:net'
+import { createServer, type Socket } from 'node:net'
 
 import { hexToBytes } from '@noble/hashes/utils.js'
 import type { PrivateDestinationRule } from '@postdot/custom-http'
@@ -227,6 +227,38 @@ async function startCountingServer(): Promise<{
         port: address.port,
         connections: () => count,
         stop: () => new Promise<void>(resolve => server.close(() => resolve())),
+    }
+}
+
+/**
+ * A raw TCP listener that accepts and holds connections without ever
+ * speaking, so a client socket stays in CONNECTING until its own timeout
+ * closes it.
+ */
+async function startHangingServer(): Promise<{
+    readonly port: number
+    readonly connections: () => number
+    readonly stop: () => Promise<void>
+}> {
+    let count = 0
+    const held: Socket[] = []
+    const server = createServer(socket => {
+        count += 1
+        held.push(socket)
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (address === null || typeof address === 'string') {
+        throw new Error('Expected a TCP listener address')
+    }
+    return {
+        port: address.port,
+        connections: () => count,
+        stop: () =>
+            new Promise<void>(resolve => {
+                for (const socket of held) socket.destroy()
+                server.close(() => resolve())
+            }),
     }
 }
 
@@ -959,6 +991,34 @@ describe('Nostr relay destination rule', () => {
 
         expect(outcome).toMatchObject({ kind: 'published', duplicate: false })
         expect(relay.received).toHaveLength(1)
+    })
+
+    it('times out quietly when closing a socket still connecting', async () => {
+        const hanging = await startHangingServer()
+        try {
+            const relay = `ws://127.0.0.1:${hanging.port}`
+            const outcome = await publishNostrEventToRelay(
+                relay,
+                createNostrTextNoteEvent({
+                    privateKey: PRIVATE_KEY_HEX,
+                    text: 'Never answered',
+                    createdAt: CREATED_AT,
+                }),
+                {
+                    timeoutMs: 150,
+                    maxMessageBytes: 16_384,
+                    privateDestinations: [loopbackRelayRule(relay)],
+                }
+            )
+
+            // The handshake never completed, so the timeout closes a
+            // CONNECTING socket: that close must not surface as an
+            // unhandled socket error after the outcome is decided.
+            expect(outcome).toEqual({ kind: 'timeout', relay })
+            expect(hanging.connections()).toBe(1)
+        } finally {
+            await hanging.stop()
+        }
     })
 
     it('publishes to a private LAN relay a matching operator rule admits', async () => {

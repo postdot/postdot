@@ -75,7 +75,17 @@ function byteLength(text: string): number {
     return new TextEncoder().encode(text).byteLength
 }
 
+function ignoreSocketError(): void {
+    // A close initiated here can still surface a late handshake error on a
+    // connecting socket. The outcome is already decided, so the error is
+    // absorbed on purpose rather than thrown as unhandled.
+}
+
 function closeQuietly(socket: WebSocket): void {
+    // The terminal handlers are removed before this runs, so park a no-op
+    // error listener first: closing a socket that is still connecting
+    // emits an error, and an EventEmitter without a listener throws it.
+    socket.addEventListener('error', ignoreSocketError)
     try {
         // Already-closed sockets throw in some runtimes; nothing to recover.
         socket.close()
