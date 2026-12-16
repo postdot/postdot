@@ -14,6 +14,15 @@ export const defaultMaxArchiveBytes = 200 * 1024 * 1024
 export const browserContextOptions = Object.freeze({ acceptDownloads: false })
 const archiveHeaderBytes = 28
 const defaultIdleMs = 5 * 60_000
+/**
+ * A profile Chromium instance is recycled (saved, closed, reopened on
+ * next use) once it has been open this long, even while commands keep
+ * arriving. Long-lived renderers accumulate heap and cache without
+ * bound on real pages; recycling caps that growth window (issue #394).
+ * Leased or stream-watched profiles are protected and recycle after
+ * they go idle instead.
+ */
+export const defaultMaxProfileAgeMs = 60 * 60_000
 const defaultCheckpointIntervalMs = 60_000
 const defaultMaxSlots = 4
 const defaultMaxSlotsPerUser = 2
@@ -101,6 +110,14 @@ export function buildChromiumArgs(directory, slot, { allowUnsandboxed = false } 
         '--disable-infobars',
         '--disable-quic',
         '--disable-background-networking',
+        // Bound the on-disk caches: cached pages count toward the
+        // container memory limit, and an unbounded cache grows for as
+        // long as the profile lives (issue #394 measurements).
+        '--disk-cache-size=104857600',
+        '--media-cache-size=33554432',
+        // Docker's default 64MiB /dev/shm crashes renderers under
+        // memory pressure; fall back to /tmp-backed storage instead.
+        '--disable-dev-shm-usage',
         '--proxy-server=http://127.0.0.1:3128',
         '--proxy-bypass-list=<-loopback>',
         '--remote-debugging-port=0',
@@ -475,6 +492,15 @@ export const maxOpenedTabsPerCommand = 3
 export const maxLivePages = 8
 
 /**
+ * Undrained site-opened records kept per profile at most. Commands drain
+ * the list, but a panel-only session never sends commands, so without a
+ * bound every popup ever opened stays retained (issue #394). Dropping
+ * the oldest loses only stale tab records the API would not report
+ * after the first drained batch anyway.
+ */
+export const maxTrackedOpenedTabs = 64
+
+/**
  * @param {any} context Playwright browser context (or a test fake with the same shape).
  * @param {{maxLivePages?: number, onCurrentChange?: (page: any, previous: any, reason: string) => void, onPopupBlocked?: (page: any) => void, presentation?: () => any, shouldAutoActivate?: (page: any) => boolean}} [options]
  */
@@ -488,8 +514,12 @@ export async function createPageTracker(context, options = {}) {
     // and navigates after the page event fires.
     const openedTabs = []
     // Every tracked page with its site opener when known. Entries survive
-    // close so a closed popup still reports as site-opened afterwards.
-    const entries = new Map()
+    // close so a closed popup still reports as site-opened while the
+    // caller holds the page, but a WeakMap lets closed pages be
+    // collected once nobody references them: a strong Map retained
+    // every page ever opened for the life of the profile (issue #394,
+    // measured ~15KB of Node heap per closed popup, unbounded).
+    const entries = new WeakMap()
     const currentListeners = new Set()
     const blockedListeners = new Set()
     const maxLive = options.maxLivePages ?? maxLivePages
@@ -575,6 +605,9 @@ export async function createPageTracker(context, options = {}) {
         }
         if (opened) {
             openedTabs.push({ page, url: pageUrl(page) })
+            if (openedTabs.length > maxTrackedOpenedTabs) {
+                openedTabs.splice(0, openedTabs.length - maxTrackedOpenedTabs)
+            }
             lastOpenedAt = Date.now()
             openedEventCount++
         }
@@ -1048,6 +1081,7 @@ export async function openProfile(
             drainOpenedTabs: () => tracker.drainOpenedTabs(),
             slot,
             takenUntil: 0,
+            openedAt: Date.now(),
             lastUsed: Date.now(),
             lastSaved: Date.now(),
             dirty: false,
@@ -1086,6 +1120,8 @@ export async function openProfile(
                         try {
                             const session = await browser.newBrowserCDPSession()
                             await session.send('Browser.close').catch(() => {})
+                            const detached = session.detach?.()
+                            detached?.catch?.(() => {})
                         } catch {
                             // Browser disconnected before CDP close completed.
                         }
@@ -1111,6 +1147,10 @@ export async function openProfile(
                         profile.lastSaved = Date.now()
                         profile.dirty = false
                     }
+                    try {
+                        const detached = browserCdp?.detach?.()
+                        detached?.catch?.(() => {})
+                    } catch {}
                 } finally {
                     await rm(directory, { recursive: true, force: true }).catch(() => {})
                 }
@@ -1143,7 +1183,21 @@ export function createProfiles(options = {}) {
     const actionTimeoutMs = options.actionTimeoutMs ?? defaultActionTimeoutMs
     const timeoutSaveMs = options.timeoutSaveMs ?? defaultTimeoutSaveMs
     const profilesDir = options.profilesDir ?? '/profiles'
+    const maxAgeMs = options.maxAgeMs ?? defaultMaxProfileAgeMs
     const isProtected = options.isProtected ?? (() => false)
+    const protectionChecks = []
+
+    function protectedNow(id) {
+        try {
+            if (isProtected(id)) return true
+        } catch {}
+        for (const check of protectionChecks) {
+            try {
+                if (check(id) === true) return true
+            } catch {}
+        }
+        return false
+    }
 
     const active = new Map()
     const operations = new Map()
@@ -1189,7 +1243,9 @@ export function createProfiles(options = {}) {
         for (const [id, profile] of active) {
             if (operations.has(id)) continue
             const dead = !profile.isAlive()
-            if (dead || (!isProtected(id) && now() - profile.lastUsed >= idleMs)) {
+            const openedAt = profile.openedAt ?? 0
+            const aged = openedAt > 0 && now() - openedAt >= maxAgeMs
+            if (dead || (!protectedNow(id) && (aged || now() - profile.lastUsed >= idleMs))) {
                 void enqueue(id, () => close(id, { save: !dead })).catch(() => {
                     logError('browser.profile.save_failed', { session: sessionRef(id) })
                 })
@@ -1215,6 +1271,9 @@ export function createProfiles(options = {}) {
     let stopping = false
     return {
         sweepNow: sweepOnce,
+        addProtectionCheck(check) {
+            if (typeof check === 'function') protectionChecks.push(check)
+        },
         run(id, key, action, runOptions = {}) {
             if (stopping) throw new Error('Browser worker is stopping')
             const { ownerId, signal, deadlineMs, mutates = false, checkpoint = false } = runOptions
@@ -1318,6 +1377,7 @@ export function createProfiles(options = {}) {
                             })
                             profile = opened
                             if (profile.lastSaved === undefined) profile.lastSaved = now()
+                            if (profile.openedAt === undefined) profile.openedAt = now()
                             if (profile.dirty === undefined) profile.dirty = false
                         } catch (error) {
                             allocated.delete(slot)
