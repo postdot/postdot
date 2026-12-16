@@ -93,6 +93,7 @@
     "date_time_picker_time_zone": "Часовой пояс: {timeZone}",
     "date_time_picker_time": "Время",
     "date_time_picker_placeholder": "Выберите дату",
+    "date_time_zone_label": "время: {city}",
     "common_never_expires": "Без срока действия",
     "common_expires_on": "Истекает {date}",
     "common_created_on": "Создано {date}",

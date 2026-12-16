@@ -91,6 +91,7 @@
     "date_time_picker_time_zone": "タイムゾーン：{timeZone}",
     "date_time_picker_time": "時刻",
     "date_time_picker_placeholder": "日付を選択",
+    "date_time_zone_label": "{city}時間",
     "common_never_expires": "期限なし",
     "common_expires_on": "{date}に期限切れ",
     "common_created_on": "{date}に作成",

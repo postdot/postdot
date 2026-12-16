@@ -91,6 +91,7 @@
     "date_time_picker_time_zone": "منطقه زمانی: {timeZone}",
     "date_time_picker_time": "زمان",
     "date_time_picker_placeholder": "یک تاریخ انتخاب کنید",
+    "date_time_zone_label": "به وقت {city}",
     "common_never_expires": "هرگز منقضی نمی‌شود",
     "common_expires_on": "انقضا {date}",
     "common_created_on": "ایجاد {date}",
