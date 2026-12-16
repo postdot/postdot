@@ -321,8 +321,13 @@ export function createPublicationReadStore(
           and id = ?2
           and publication_id = ?3
     `)
+    // Page reads run in two phases: these statements select only the page's
+    // publication ids under the same filters, cursor and order as before, then
+    // publicationPageDetailStatement loads the detail rows for those ids alone.
+    // The detail joins and the per-row tag aggregate stay out of the phase that
+    // scans and sorts the whole project.
     const listPublicationSummaryPageStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -342,7 +347,9 @@ export function createPublicationReadStore(
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
         ),
-        matching_publications as (
+        -- Materialized: as a plain CTE PostgreSQL re-evaluates the matching set
+        -- for every publication row the EXISTS probe visits.
+        matching_publications as materialized (
             select assignments.publication_id as publicationId
             from publication_tags as assignments
             inner join selected_tag_ids
@@ -351,32 +358,7 @@ export function createPublicationReadStore(
             group by assignments.publication_id
             having count(distinct assignments.tag_id) = (select count(*) from selected_tag_ids)
         )
-        select ${publicationColumns},
-               posts.title as postTitle,
-               posts.source_content as sourceContentJson,
-               posts.updated_at as postUpdatedAt,
-               channels.name as channelName,
-               channel_profiles.profile_id as channelProfileId,
-               working_drafts.revision as draftRevision,
-               working_drafts.review_state as draftReviewState,
-               working_drafts.source_revision as draftSourceRevision,
-               working_drafts.content_json as draftContentJson,
-               working_drafts.updated_at as draftUpdatedAt,
-               target_revisions.source_revision as targetSourceRevision,
-               target_revisions.content_json as targetContentJson,
-               coalesce((
-                   select ${jsonGroupArrayTextSql(sql.dialect, 'ordered_tags.tagId')}
-                   from (
-                       select assignments.tag_id as tagId
-                       from publication_tags as assignments
-                       inner join project_tags as tags
-                           on tags.project_id = assignments.project_id
-                          and tags.id = assignments.tag_id
-                       where assignments.project_id = publications.project_id
-                         and assignments.publication_id = publications.id
-                       order by tags.normalized_name, tags.id
-                   ) as ordered_tags
-               ), '[]') as tagIdsJson
+        select publications.id
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -391,10 +373,6 @@ export function createPublicationReadStore(
         inner join publication_working_drafts as working_drafts
             on working_drafts.project_id = publications.project_id
            and working_drafts.publication_id = publications.id
-        left join publication_target_revisions as target_revisions
-            on target_revisions.project_id = publications.project_id
-           and target_revisions.id = publications.target_revision_id
-           and target_revisions.publication_id = publications.id
         where publications.project_id = ?1
           and posts.deleted_at is null
           and (
@@ -454,7 +432,7 @@ export function createPublicationReadStore(
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
         ),
-        matching_publications as (
+        matching_publications as materialized (
             select assignments.publication_id as publicationId
             from publication_tags as assignments
             inner join selected_tag_ids
@@ -464,7 +442,7 @@ export function createPublicationReadStore(
             having count(distinct assignments.tag_id) = (select count(*) from selected_tag_ids)
         )
     `
-    const publicationSummaryCommonSelect = `
+    const publicationDetailSelect = `
         select ${publicationColumns},
                posts.title as postTitle,
                posts.source_content as sourceContentJson,
@@ -492,7 +470,7 @@ export function createPublicationReadStore(
                    ) as ordered_tags
                ), '[]') as tagIdsJson
     `
-    const publicationSummaryCommonJoins = `
+    const publicationDetailJoins = `
         from publications
         inner join posts
             on posts.project_id = publications.project_id
@@ -512,6 +490,28 @@ export function createPublicationReadStore(
            and target_revisions.id = publications.target_revision_id
            and target_revisions.publication_id = publications.id
     `
+    // Phase-one page fragments: ids only, under the same visibility joins as the
+    // detail read (posts not trashed, channel and profile present, draft exists)
+    // so both phases select the same publications in the same order.
+    const publicationSummaryCommonSelect = `
+        select publications.id
+    `
+    const publicationSummaryCommonJoins = `
+        from publications
+        inner join posts
+            on posts.project_id = publications.project_id
+           and posts.id = publications.post_id
+        inner join project_channel_contexts as channels
+            on channels.project_id = publications.project_id
+           and channels.id = publications.channel_id
+        inner join project_channel_profile_contexts as channel_profiles
+            on channel_profiles.project_id = channels.project_id
+           and channel_profiles.channel_id = channels.id
+           and channel_profiles.id = channels.profile_version_id
+        inner join publication_working_drafts as working_drafts
+            on working_drafts.project_id = publications.project_id
+           and working_drafts.publication_id = publications.id
+    `
     const publicationSummaryCommonFilter = `
         where publications.project_id = ?1
           and posts.deleted_at is null
@@ -528,19 +528,19 @@ export function createPublicationReadStore(
         PublicationSummaryRow & { readonly replaced: number },
         [projectId: string, postId: string]
     >(`
-        ${publicationSummaryCommonSelect},
+        ${publicationDetailSelect},
                case when exists (
                    select 1 from publication_moves
                    where project_id = publications.project_id
                      and source_publication_id = publications.id
                ) then 1 else 0 end as replaced
-        ${publicationSummaryCommonJoins}
+        ${publicationDetailJoins}
         where publications.project_id = ?1 and publications.post_id = ?2
           and posts.deleted_at is null
         order by publications.created_at, publications.id
     `)
     const listPublicationSummaryUpdatedDescStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -576,7 +576,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryUpdatedAscStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -612,7 +612,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryCreatedDescStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -644,7 +644,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryCreatedAscStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -676,7 +676,7 @@ export function createPublicationReadStore(
         limit ?8
     `)
     const listPublicationSummaryScheduledAscStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -739,7 +739,7 @@ export function createPublicationReadStore(
         limit ?10
     `)
     const listPublicationSummaryScheduledDescStatement = sql.statement<
-        PublicationSummaryRow,
+        { readonly id: string },
         [
             projectId: string,
             tagIdsJson: string,
@@ -801,6 +801,21 @@ export function createPublicationReadStore(
                  publications.id
         limit ?10
     `)
+    // Phase two: detail rows for the ids phase one selected, in no particular
+    // order; the caller restores phase-one order from the id list.
+    const publicationPageDetailStatement = sql.statement<
+        PublicationSummaryRow,
+        [projectId: string, publicationIdsJson: string]
+    >(`
+        ${publicationDetailSelect}
+        ${publicationDetailJoins}
+        where publications.project_id = ?1
+          and posts.deleted_at is null
+          and publications.id in (
+              select page_ids.value
+              from ${jsonEachTextFromSql(sql.dialect, '?2', 'page_ids')}
+          )
+    `)
     const listPublicationSummaryCountsStatement = sql.statement<
         PublicationSummaryCountsRow,
         [
@@ -816,7 +831,7 @@ export function createPublicationReadStore(
             select selected_tag.value as tagId
             from ${jsonEachTextFromSql(sql.dialect, '?2', 'selected_tag')}
         ),
-        matching_publications as (
+        matching_publications as materialized (
             select assignments.publication_id as publicationId
             from publication_tags as assignments
             inner join selected_tag_ids
@@ -835,9 +850,9 @@ export function createPublicationReadStore(
             inner join posts
                 on posts.project_id = publications.project_id
                and posts.id = publications.post_id
-            inner join project_channel_contexts as channels
-                on channels.project_id = publications.project_id
-               and channels.id = publications.channel_id
+            -- No channel join: publications.channel_id references the attachment
+            -- and the attachment references the channel, so the context join
+            -- matched exactly one row per publication under the foreign keys.
             inner join publication_working_drafts as working_drafts
                 on working_drafts.project_id = publications.project_id
                and working_drafts.publication_id = publications.id
@@ -996,10 +1011,10 @@ export function createPublicationReadStore(
             const tagIdsJson = JSON.stringify(normalizedFilter.tagIds)
             const channelId = pageOptions.channelId ?? null
             const postId = pageOptions.postId ?? null
-            let rows: PublicationSummaryRow[]
+            let pageIdRows: { readonly id: string }[]
             if (sort === 'queue') {
                 const queueCursor = cursor?.sort === 'queue' ? cursor : null
-                rows = await listPublicationSummaryPageStatement.all(
+                pageIdRows = await listPublicationSummaryPageStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     queueCursor?.scheduledAt === null ? 1 : queueCursor === null ? null : 0,
@@ -1015,7 +1030,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'updated_desc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryUpdatedDescStatement.all(
+                pageIdRows = await listPublicationSummaryUpdatedDescStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -1029,7 +1044,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'updated_asc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryUpdatedAscStatement.all(
+                pageIdRows = await listPublicationSummaryUpdatedAscStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -1043,7 +1058,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'created_desc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryCreatedDescStatement.all(
+                pageIdRows = await listPublicationSummaryCreatedDescStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -1057,7 +1072,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'created_asc') {
                 const sortedCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryCreatedAscStatement.all(
+                pageIdRows = await listPublicationSummaryCreatedAscStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     sortedCursor?.primary ?? null,
@@ -1071,7 +1086,7 @@ export function createPublicationReadStore(
                 )
             } else if (sort === 'scheduled_asc') {
                 const scheduledCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryScheduledAscStatement.all(
+                pageIdRows = await listPublicationSummaryScheduledAscStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     scheduledCursor === null ? null : scheduledCursor.bucket,
@@ -1087,7 +1102,7 @@ export function createPublicationReadStore(
                 )
             } else {
                 const scheduledCursor = cursor?.sort === sort ? cursor : null
-                rows = await listPublicationSummaryScheduledDescStatement.all(
+                pageIdRows = await listPublicationSummaryScheduledDescStatement.all(
                     normalizedProjectId,
                     tagIdsJson,
                     scheduledCursor === null ? null : scheduledCursor.bucket,
@@ -1102,6 +1117,23 @@ export function createPublicationReadStore(
                     postId
                 )
             }
+            // Phase two (see the phase-one statements above): detail rows for
+            // the selected ids, restored to phase-one order. Both phases join
+            // the same visibility relations, so the sets match by construction.
+            const pageIds = pageIdRows.map(row => row.id)
+            const detailRowsById = new Map(
+                (pageIds.length === 0
+                    ? []
+                    : await publicationPageDetailStatement.all(
+                          normalizedProjectId,
+                          JSON.stringify(pageIds)
+                      )
+                ).map(row => [row.id, row] as const)
+            )
+            const rows: PublicationSummaryRow[] = pageIds.flatMap(id => {
+                const row = detailRowsById.get(id)
+                return row === undefined ? [] : [row]
+            })
             const countsRow = await listPublicationSummaryCountsStatement.get(
                 normalizedProjectId,
                 tagIdsJson,

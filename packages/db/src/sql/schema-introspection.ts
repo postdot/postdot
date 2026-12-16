@@ -252,9 +252,15 @@ async function describePostgres(database: DatabaseHandle): Promise<SchemaDescrip
             indexes[index.name] = {
                 unique: index.unique === 1,
                 partial: index.partial === 1,
-                columns: splitTopLevel(list).map(part =>
-                    /^"?\w+"?$/.test(part.trim()) ? part.trim().replaceAll('"', '') : '<expression>'
-                ),
+                columns: splitTopLevel(list).map(part => {
+                    // pg_get_indexdef renders ordering suffixes (`"updated_at" DESC`) that
+                    // SQLite's pragma does not report; strip them so both engines agree.
+                    const column = part
+                        .trim()
+                        .replace(/\s+(asc|desc)( nulls (first|last))?$/i, '')
+                        .replace(/\s+nulls (first|last)$/i, '')
+                    return /^"?\w+"?$/.test(column) ? column.replaceAll('"', '') : '<expression>'
+                }),
             }
         }
         tables[table.name] = {
