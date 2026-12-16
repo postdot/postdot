@@ -237,6 +237,7 @@ tests), the plural `keychain-access-groups` entitlement and the
 build-type `aps-environment` are implemented and unit-tested where
 possible, but the extension target still needs its manual Xcode step
 and a device proof once Apple credentials exist.
+
 - Token takeover between accounts stays as designed: a token belongs to
   the app install, so signing in on the same install moves it to the new
   account and the previous account loses that device.
