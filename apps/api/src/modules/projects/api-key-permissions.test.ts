@@ -363,6 +363,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/user/push-devices', 'notifications:read'],
         ['POST', '/api/user/push-devices', 'notifications:write'],
         ['DELETE', '/api/user/push-devices/device-1', 'notifications:write'],
+        ['POST', '/api/instance/push-identity/rotate', 'instance:admin'],
         ['GET', '/api/settings/assistant/memories', 'instance:admin'],
         ['DELETE', '/api/settings/assistant/memories', 'instance:admin'],
     ] as const)('maps %s %s to %s', (method, path, expected) => {

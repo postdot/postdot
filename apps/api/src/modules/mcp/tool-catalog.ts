@@ -394,7 +394,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         destructive: true,
         confirm: true,
         guidance:
-            'Instance administrators only. Rotates the installation push signing key at the relay; the old key stops working and the new key is proven with an old-key signature.',
+            'Installation administrators only. Rotates the installation push signing key at the relay; the old key stops working and the new key is proven with an old-key signature.',
     },
     { operationId: 'getTranscriptionSettings' },
     {

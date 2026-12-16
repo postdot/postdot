@@ -238,7 +238,7 @@ export function registerPersonalNotificationCommands(program: Command) {
 
     notifications
         .command('rotate-push-key')
-        .description('Rotate the installation push signing key (instance administrators).')
+        .description('Rotate the installation push signing key (installation administrators).')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(

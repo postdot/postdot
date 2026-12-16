@@ -932,7 +932,7 @@ const pushRotationRefusedResponse = {
 const pushRotationForbiddenResponse = {
     error: {
         code: 'forbidden',
-        message: 'Only instance administrators can rotate the push installation key',
+        message: 'Only installation administrators can rotate the push installation key',
     },
 } as const
 
