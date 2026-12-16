@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidencePath } from './support/evidence'
 import { authenticateAsAdmin } from './support/session'
 
@@ -286,7 +287,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     const channelDialog = page.getByRole('dialog', { name: en.channel_create_title, exact: true })
     await expect(channelDialog).toBeVisible()
     await expect(channelDialog).toContainText(
-        en.channel_create_in_project.replace('{project}', projectName)
+        renderCatalogMessage(en.channel_create_in_project, 'en', { project: projectName })
     )
     await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
     const nameInput = channelDialog.getByLabel(en.channel_name, { exact: true })
@@ -592,7 +593,7 @@ test('workspace channels ask for the project in a dialog and carry it into creat
     })
     await expect(channelDialog).toBeVisible()
     await expect(channelDialog).toContainText(
-        en.channel_create_in_project.replace('{project}', projectName)
+        renderCatalogMessage(en.channel_create_in_project, 'en', { project: projectName })
     )
     await channelDialog.getByRole('radio', { name: en.channel_manual_profile }).click()
     await channelDialog.getByLabel(en.channel_name, { exact: true }).fill(channelName)

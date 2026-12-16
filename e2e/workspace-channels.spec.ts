@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 for (const [locale, messages] of [
     ['en', en],
     ['fr', fr],
@@ -97,7 +98,9 @@ for (const [locale, messages] of [
         await expect(row).toContainText(messages.publisher_setup_required)
         await expect(
             row.getByRole('link', {
-                name: messages.channel_setup_platform.replace('{platform}', 'Bluesky'),
+                name: renderCatalogMessage(messages.channel_setup_platform, locale, {
+                    platform: 'Bluesky',
+                }),
                 exact: true,
             })
         ).toHaveAttribute('href', /settings\/provider-applications/)
@@ -106,7 +109,9 @@ for (const [locale, messages] of [
         const workspaceMenu = async () => {
             await row
                 .getByRole('button', {
-                    name: messages.channel_manage.replace('{channel}', channel.name),
+                    name: renderCatalogMessage(messages.channel_manage, locale, {
+                        channel: channel.name,
+                    }),
                 })
                 .click()
             // The menu opens a frame after the click; read it once it is there, so the
@@ -134,7 +139,9 @@ for (const [locale, messages] of [
         await expect(row).toContainText(messages.publisher_setup_required)
         await expect(
             row.getByRole('link', {
-                name: messages.channel_setup_platform.replace('{platform}', 'Bluesky'),
+                name: renderCatalogMessage(messages.channel_setup_platform, locale, {
+                    platform: 'Bluesky',
+                }),
                 exact: true,
             })
         ).toBeVisible()
@@ -151,14 +158,18 @@ for (const [locale, messages] of [
         // The item is wired, not only listed: it opens the channel's content rules.
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page
             .getByRole('menuitem', { name: messages.channel_edit_profile, exact: true })
             .click()
         const contentRules = page.getByRole('dialog', {
-            name: messages.profile_editor_title.replace('{channel}', channel.name),
+            name: renderCatalogMessage(messages.profile_editor_title, locale, {
+                channel: channel.name,
+            }),
             exact: true,
         })
         await expect(contentRules).toBeVisible()
@@ -166,7 +177,9 @@ for (const [locale, messages] of [
         await expect(contentRules).toHaveCount(0)
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page
@@ -185,7 +198,9 @@ for (const [locale, messages] of [
         // that already owns the channel's other decisions.
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page
@@ -211,12 +226,16 @@ for (const [locale, messages] of [
             .click()
         await expect(transfer).toHaveCount(0)
         await expect(row).toContainText(
-            messages.channel_share_manager_project.replace('{project}', `Target ${suffix}`)
+            renderCatalogMessage(messages.channel_share_manager_project, locale, {
+                project: `Target ${suffix}`,
+            })
         )
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page.getByRole('menuitem', { name: messages.cadence_action, exact: true }).click()
@@ -245,7 +264,9 @@ for (const [locale, messages] of [
         try {
             await row
                 .getByRole('button', {
-                    name: messages.channel_manage.replace('{channel}', channel.name),
+                    name: renderCatalogMessage(messages.channel_manage, locale, {
+                        channel: channel.name,
+                    }),
                 })
                 .click()
             await page
@@ -272,7 +293,9 @@ for (const [locale, messages] of [
         await expect(row).toBeVisible()
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page
@@ -290,7 +313,9 @@ for (const [locale, messages] of [
         // The contextual project dialog exposes the same explicit transfer.
         await page
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page.getByRole('menuitem', { name: messages.channel_share_action }).click()
@@ -301,7 +326,9 @@ for (const [locale, messages] of [
         // The same split, from the project scope: management has its own dialog.
         await page
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page
@@ -318,12 +345,16 @@ for (const [locale, messages] of [
         await expect(projectTransfer).toHaveCount(0)
         await page
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page.getByRole('menuitem', { name: messages.channel_share_action }).click()
         await expect(sharing).toContainText(
-            messages.channel_share_manager_project.replace('{project}', `Source ${suffix}`)
+            renderCatalogMessage(messages.channel_share_manager_project, locale, {
+                project: `Source ${suffix}`,
+            })
         )
         await sharing
             .getByRole('button', { name: messages.channel_share_done, exact: true })
@@ -334,7 +365,9 @@ for (const [locale, messages] of [
             .click()
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page
@@ -344,7 +377,9 @@ for (const [locale, messages] of [
         for (const name of [`Source ${suffix}`, `Target ${suffix}`, `Third ${suffix}`]) {
             await retirement
                 .getByRole('button', {
-                    name: messages.channel_share_withdraw.replace('{project}', name),
+                    name: renderCatalogMessage(messages.channel_share_withdraw, locale, {
+                        project: name,
+                    }),
                     exact: true,
                 })
                 .click()
@@ -359,7 +394,9 @@ for (const [locale, messages] of [
             }
             await expect(
                 retirement.getByRole('button', {
-                    name: messages.channel_share_withdraw.replace('{project}', name),
+                    name: renderCatalogMessage(messages.channel_share_withdraw, locale, {
+                        project: name,
+                    }),
                     exact: true,
                 })
             ).toHaveCount(0)
@@ -376,7 +413,9 @@ for (const [locale, messages] of [
         ).toBeVisible()
         await page
             .getByRole('button', {
-                name: messages.workspace_channels_show_archived.replace('{count}', '1'),
+                name: renderCatalogMessage(messages.workspace_channels_show_archived, locale, {
+                    count: 1,
+                }),
             })
             .click()
         await expect(row).toContainText(messages.channel_archived)
@@ -388,7 +427,9 @@ for (const [locale, messages] of [
         )
         await row
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page

@@ -37,10 +37,10 @@ import {
 } from '@/lib/api'
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import {
+    notificationChannelSummary,
     notificationContent,
     notificationWebhookPausedCopy,
     notificationOutcomeCopy,
@@ -77,22 +77,6 @@ export function closePanelOnEscape(event: { readonly key: string }, onClose: () 
 }
 
 export const MENTIONS_FALLBACK_INTERVAL_MS = 30_000
-
-/**
- * The channel clause of a row's sentence (QA2B-11). Two names at most, then the rest counted,
- * with the locale's own plural for that count instead of one fixed phrase. The count is read in
- * the locale's digits, and the names join with the locale's conjunction.
- */
-export function notificationChannelNames(names: readonly string[], locale: Locale) {
-    const shown = names.slice(0, 2)
-    const rest = names.length - shown.length
-    if (rest === 1) shown.push(m.notifications_more_channels_one({}, { locale }))
-    else if (rest > 1)
-        shown.push(
-            m.notifications_more_channels_other({ count: formatNumber(rest, locale) }, { locale })
-        )
-    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(shown)
-}
 
 /**
  * Mentions refresh by realtime first. Polling is only a gentle fallback
@@ -405,7 +389,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             {panel === 'inbox' && unreadCount > 0 ? (
                                 <Badge variant="secondary">
                                     {m.notifications_unread({
-                                        count: formatMessageNumber(unreadCount),
+                                        count: unreadCount,
                                     })}
                                 </Badge>
                             ) : null}
@@ -707,7 +691,7 @@ function NotificationItem({
                                 <span className="min-w-0 break-words">
                                     {notificationOutcomeCopy(
                                         notification,
-                                        notificationChannelNames(
+                                        notificationChannelSummary(
                                             channels.map(channel => channel.name),
                                             locale
                                         ),

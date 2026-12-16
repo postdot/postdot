@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 
 test('configures a personal notification channel and turns on its alerts', async ({
@@ -26,7 +27,10 @@ test('configures a personal notification channel and turns on its alerts', async
     ).toBeVisible()
 
     const alertName = (event: string, channel: string) =>
-        en.personal_notifications_alert_by.replace('{event}', event).replace('{channel}', channel)
+        renderCatalogMessage(en.personal_notifications_alert_by, 'en', {
+            event: event,
+            channel: channel,
+        })
     const dueByNtfy = page.getByRole('switch', {
         name: alertName(
             en.personal_notifications_event_manual_due,

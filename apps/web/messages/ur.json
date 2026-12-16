@@ -60,11 +60,15 @@
     "project_tags_restore_done": "ٹیگ بحال ہو گیا۔",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پوسٹ",
-                "countPlural=other": "{count} پوسٹیں"
+                "countPlural=one": "{c} پوسٹ",
+                "countPlural=other": "{c} پوسٹیں"
             }
         }
     ],
@@ -100,112 +104,156 @@
     "common_profile_version": "{profile} کے قواعد نسخہ {version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} اشاعت",
-                "countPlural=other": "{count} اشاعتیں"
+                "countPlural=one": "{c} اشاعت",
+                "countPlural=other": "{c} اشاعتیں"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} شیڈول شدہ",
-                "countPlural=other": "{count} شیڈول شدہ"
+                "countPlural=one": "{c} شیڈول شدہ",
+                "countPlural=other": "{c} شیڈول شدہ"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل",
-                "countPlural=other": "{count} چینلز"
+                "countPlural=one": "{c} چینل",
+                "countPlural=other": "{c} چینلز"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منسلک",
-                "countPlural=other": "{count} منسلک"
+                "countPlural=one": "{c} منسلک",
+                "countPlural=other": "{c} منسلک"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ٹوکن",
-                "countPlural=other": "{count} ٹوکنز"
+                "countPlural=one": "{c} ٹوکن",
+                "countPlural=other": "{c} ٹوکنز"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} API کلید",
-                "countPlural=other": "{count} API کلیدیں"
+                "countPlural=one": "{c} API کلید",
+                "countPlural=other": "{c} API کلیدیں"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منتخب",
-                "countPlural=other": "{count} منتخب"
+                "countPlural=one": "{c} منتخب",
+                "countPlural=other": "{c} منتخب"
             }
         }
     ],
     "media_none_selected": "کوئی میڈیا منتخب نہیں",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} غیر پڑھی",
-                "countPlural=other": "{count} غیر پڑھی"
+                "countPlural=one": "{c} غیر پڑھی",
+                "countPlural=other": "{c} غیر پڑھی"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} قاعدے کی تبدیلی",
-                "countPlural=other": "{count} قواعد کی تبدیلیاں"
+                "countPlural=one": "{c} قاعدے کی تبدیلی",
+                "countPlural=other": "{c} قواعد کی تبدیلیاں"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فعال مسودے پر اثر",
-                "countPlural=other": "{count} فعال مسودوں پر اثرات"
+                "countPlural=one": "{c} فعال مسودے پر اثر",
+                "countPlural=other": "{c} فعال مسودوں پر اثرات"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل نسخہ متاثر",
-                "countPlural=other": "{count} چینل نسخے متاثر"
+                "countPlural=one": "{c} چینل نسخہ متاثر",
+                "countPlural=other": "{c} چینل نسخے متاثر"
             }
         }
     ],
@@ -479,11 +527,15 @@
     "calendar_selection_actions": "کیلنڈر اشاعتی اعمال",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منتخب",
-                "countPlural=other": "{count} منتخب"
+                "countPlural=one": "{c} منتخب",
+                "countPlural=other": "{c} منتخب"
             }
         }
     ],
@@ -510,11 +562,15 @@
     "csv_import_draft": "مسودہ",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پوسٹ درآمد کریں",
-                "countPlural=other": "{count} پوسٹیں درآمد کریں"
+                "countPlural=one": "{c} پوسٹ درآمد کریں",
+                "countPlural=other": "{c} پوسٹیں درآمد کریں"
             }
         }
     ],
@@ -522,21 +578,29 @@
     "csv_import_checking": "فائل کی جانچ…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پوسٹ درآمد ہوئی",
-                "countPlural=other": "{count} پوسٹیں درآمد ہوئیں"
+                "countPlural=one": "{c} پوسٹ درآمد ہوئی",
+                "countPlural=other": "{c} پوسٹیں درآمد ہوئیں"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} قطار ناکام",
-                "countPlural=other": "{count} قطاریں ناکام"
+                "countPlural=one": "{c} قطار ناکام",
+                "countPlural=other": "{c} قطاریں ناکام"
             }
         }
     ],
@@ -585,21 +649,29 @@
     "queue_bulk_selection_actions": "انتخاب کے اعمال",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منتخب",
-                "countPlural=other": "{count} منتخب"
+                "countPlural=one": "{c} منتخب",
+                "countPlural=other": "{c} منتخب"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منتخب",
-                "countPlural=other": "{count} منتخب"
+                "countPlural=one": "{c} منتخب",
+                "countPlural=other": "{c} منتخب"
             }
         }
     ],
@@ -610,11 +682,15 @@
     "queue_reschedule": "دوبارہ شیڈول کریں",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} اشاعت دوبارہ شیڈول کریں",
-                "countPlural=other": "{count} اشاعتیں دوبارہ شیڈول کریں"
+                "countPlural=one": "{c} اشاعت دوبارہ شیڈول کریں",
+                "countPlural=other": "{c} اشاعتیں دوبارہ شیڈول کریں"
             }
         }
     ],
@@ -625,11 +701,15 @@
     "queue_cancel": "اشاعتیں منسوخ کریں",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} اشاعت منسوخ کریں",
-                "countPlural=other": "{count} اشاعتیں منسوخ کریں"
+                "countPlural=one": "{c} اشاعت منسوخ کریں",
+                "countPlural=other": "{c} اشاعتیں منسوخ کریں"
             }
         }
     ],
@@ -725,11 +805,15 @@
     "channels_title": "چینلز",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل",
-                "countPlural=other": "{count} چینلز"
+                "countPlural=one": "{c} چینل",
+                "countPlural=other": "{c} چینلز"
             }
         }
     ],
@@ -1085,21 +1169,29 @@
     "media_recovery_title": "منقطع درآمد بحال ہو گئی",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فائل بحال ہو گئی۔",
-                "countPlural=other": "{count} فائلیں بحال ہو گئیں۔"
+                "countPlural=one": "{c} فائل بحال ہو گئی۔",
+                "countPlural=other": "{c} فائلیں بحال ہو گئیں۔"
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فائل دوبارہ منتخب کرنی ہوگی۔",
-                "countPlural=other": "{count} فائلیں دوبارہ منتخب کرنی ہوں گی۔"
+                "countPlural=one": "{c} فائل دوبارہ منتخب کرنی ہوگی۔",
+                "countPlural=other": "{c} فائلیں دوبارہ منتخب کرنی ہوں گی۔"
             }
         }
     ],
@@ -1152,31 +1244,43 @@
     "media_usage_source": "پوسٹ میں مستعمل",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فعال اشاعت",
-                "countPlural=other": "{count} فعال اشاعتیں"
+                "countPlural=one": "{c} فعال اشاعت",
+                "countPlural=other": "{c} فعال اشاعتیں"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "تاریخ میں {count} اشاعت",
-                "countPlural=other": "تاریخ میں {count} اشاعتیں"
+                "countPlural=one": "تاریخ میں {c} اشاعت",
+                "countPlural=other": "تاریخ میں {c} اشاعتیں"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "منصوبے کی تاریخ میں {count} اندراج",
-                "countPlural=other": "منصوبے کی تاریخ میں {count} اندراجات"
+                "countPlural=one": "منصوبے کی تاریخ میں {c} اندراج",
+                "countPlural=other": "منصوبے کی تاریخ میں {c} اندراجات"
             }
         }
     ],
@@ -1196,22 +1300,30 @@
     "media_bulk_deselect_asset": "{filename} کا انتخاب ہٹائیں",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منتخب",
-                "countPlural=other": "{count} منتخب"
+                "countPlural=one": "{c} منتخب",
+                "countPlural=other": "{c} منتخب"
             }
         }
     ],
     "media_bulk_select_visible": "سب منتخب کریں",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "یہ فائل حذف کریں؟",
-                "countPlural=other": "{count} فائلیں حذف کریں؟"
+                "countPlural=other": "{c} فائلیں حذف کریں؟"
             }
         }
     ],
@@ -1228,51 +1340,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "بحالی کے کسی امکان کے بغیر مستقل حذف۔",
-                "countPlural=other": "{count} فائلیں بحالی کے کسی امکان کے بغیر مستقل حذف۔"
+                "countPlural=other": "{c} فائلیں بحالی کے کسی امکان کے بغیر مستقل حذف۔"
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "اس فائل کے استعمال کی جانچ…",
-                "countPlural=other": "ان {count} فائلوں کے استعمال کی جانچ…"
+                "countPlural=other": "ان {c} فائلوں کے استعمال کی جانچ…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ایک فائل کا استعمال نہیں جانچا جا سکا۔",
-                "countPlural=other": "{count} فائلوں کا استعمال نہیں جانچا جا سکا۔"
+                "countPlural=other": "{c} فائلوں کا استعمال نہیں جانچا جا سکا۔"
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "منتخب ایک فائل ابھی مستعمل ہے۔",
-                "countPlural=other": "منتخب {count} فائلیں ابھی مستعمل ہیں۔"
+                "countPlural=other": "منتخب {c} فائلیں ابھی مستعمل ہیں۔"
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ایک اور فائل مسدود ہے۔",
-                "countPlural=other": "{count} اور فائلیں مسدود ہیں۔"
+                "countPlural=other": "{c} اور فائلیں مسدود ہیں۔"
             }
         }
     ],
@@ -1280,11 +1412,15 @@
     "media_bulk_delete_pending": "حذف ہو رہی ہے…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ایک فائل حذف نہیں ہو سکی۔ اس کا استعمال بدل گیا ہوگا۔",
-                "countPlural=other": "{count} فائلیں حذف نہیں ہو سکیں۔ ان کا استعمال بدل گیا ہوگا۔"
+                "countPlural=other": "{c} فائلیں حذف نہیں ہو سکیں۔ ان کا استعمال بدل گیا ہوگا۔"
             }
         }
     ],
@@ -1334,51 +1470,71 @@
     "media_trash_delete_success": "فائل ردی کی ٹوکری میں منتقل ہو گئی۔",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "فائل ردی کی ٹوکری میں منتقل ہو گئی۔",
-                "countPlural=other": "{count} فائلیں ردی کی ٹوکری میں منتقل ہو گئیں۔"
+                "countPlural=other": "{c} فائلیں ردی کی ٹوکری میں منتقل ہو گئیں۔"
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} سیکنڈ",
-                "countPlural=other": "{count} سیکنڈ"
+                "countPlural=one": "{c} سیکنڈ",
+                "countPlural=other": "{c} سیکنڈ"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} منٹ",
-                "countPlural=other": "{count} منٹ"
+                "countPlural=one": "{c} منٹ",
+                "countPlural=other": "{c} منٹ"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} گھنٹہ",
-                "countPlural=other": "{count} گھنٹے"
+                "countPlural=one": "{c} گھنٹہ",
+                "countPlural=other": "{c} گھنٹے"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} دن",
-                "countPlural=other": "{count} دن"
+                "countPlural=one": "{c} دن",
+                "countPlural=other": "{c} دن"
             }
         }
     ],
@@ -1466,11 +1622,15 @@
     "media_bytes": "{size} بائٹ",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ناکام اپ لوڈ",
-                "countPlural=other": "{count} ناکام اپ لوڈز"
+                "countPlural=one": "{c} ناکام اپ لوڈ",
+                "countPlural=other": "{c} ناکام اپ لوڈز"
             }
         }
     ],
@@ -1508,11 +1668,15 @@
     "notifications_back": "اطلاعات پر واپس",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} غیر پڑھی",
-                "countPlural=other": "{count} غیر پڑھی"
+                "countPlural=one": "{c} غیر پڑھی",
+                "countPlural=other": "{c} غیر پڑھی"
             }
         }
     ],
@@ -1540,42 +1704,59 @@
     "api_keys_projects_search": "منصوبے تلاش کریں…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 منصوبہ",
-                "countPlural=other": "{count} منصوبے"
+                "countPlural=other": "{c} منصوبے"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 منصوبہ: {projects}",
-                "countPlural=other": "{count} منصوبے: {projects}"
+                "countPlural=other": "{c} منصوبے: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 منصوبہ",
-                "countPlural=other": "{count} منصوبے"
+                "countPlural=other": "{c} منصوبے"
             }
         }
     ],
     "api_keys_capability_all_chip": "تمام اعمال",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 عمل",
-                "countPlural=other": "{count} اعمال"
+                "countPlural=other": "{c} اعمال"
             }
         }
     ],
@@ -1798,10 +1979,15 @@
     "access_workspace_group_delete_label": "{name} حذف کریں",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} زیر التواء دعوت اس گروہ کا نام لیتی ہے۔ یہ بغیر گروہ کام کی جگہ میں شامل ہوگی۔",
-                "countPlural=other": "{total} زیر التواء دعوتیں اس گروہ کا نام لیتی ہیں۔ یہ بغیر گروہ کام کی جگہ میں شامل ہوں گی۔"
+                "countPlural=one": "{t} زیر التواء دعوت اس گروہ کا نام لیتی ہے۔ یہ بغیر گروہ کام کی جگہ میں شامل ہوگی۔",
+                "countPlural=other": "{t} زیر التواء دعوتیں اس گروہ کا نام لیتی ہیں۔ یہ بغیر گروہ کام کی جگہ میں شامل ہوں گی۔"
             },
             "selectors": ["countPlural"]
         }
@@ -1963,17 +2149,34 @@
     "calendar_event": "اشاعت",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} اشاعت",
-                "countPlural=other": "{count} اشاعتیں"
+                "countPlural=one": "{c} اشاعت",
+                "countPlural=other": "{c} اشاعتیں"
             }
         }
     ],
     "calendar_go_to_date": "تاریخ پر جائیں",
     "calendar_loading": "لوڈ ہو رہا ہے",
-    "calendar_more": "+{count} مزید",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 مزید",
+                "countPlural=other": "+{c} مزید"
+            }
+        }
+    ],
     "calendar_next": "اگلا دور",
     "calendar_no_events": "کوئی اشاعت نہیں",
     "calendar_previous": "پچھلا دور",
@@ -1988,11 +2191,15 @@
     "calendar_view_day": "دن",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} دن",
-                "countPlural=other": "{count} دن"
+                "countPlural=one": "{c} دن",
+                "countPlural=other": "{c} دن"
             }
         }
     ],
@@ -2043,11 +2250,15 @@
     "publication_new_preview_empty": "نتیجہ یہاں دیکھنے کے لیے کچھ لکھیں یا میڈیا شامل کریں۔",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل",
-                "countPlural=other": "{count} چینلز"
+                "countPlural=one": "{c} چینل",
+                "countPlural=other": "{c} چینلز"
             }
         }
     ],
@@ -2058,11 +2269,15 @@
     "publication_new_schedule_manual": "شیڈول کریں",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "شیڈول کریں",
-                "countPlural=other": "{count} چینلز پر شیڈول کریں"
+                "countPlural=other": "{c} چینلز پر شیڈول کریں"
             }
         }
     ],
@@ -2310,21 +2525,29 @@
     "editor_validation_diagnostics": "تصدیق کی تفصیلات",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "کم از کم {count} شے منتخب کریں۔",
-                "countPlural=other": "کم از کم {count} شے منتخب کریں۔"
+                "countPlural=one": "کم از کم {c} شے منتخب کریں۔",
+                "countPlural=other": "کم از کم {c} شے منتخب کریں۔"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "زیادہ سے زیادہ {count} شے منتخب کریں۔",
-                "countPlural=other": "زیادہ سے زیادہ {count} شے منتخب کریں۔"
+                "countPlural=one": "زیادہ سے زیادہ {c} شے منتخب کریں۔",
+                "countPlural=other": "زیادہ سے زیادہ {c} شے منتخب کریں۔"
             }
         }
     ],
@@ -2471,21 +2694,29 @@
     "source_review_action": "جائزہ لیں اور تازہ کریں",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "پوسٹ بدل گئی۔ {count} چینل اب بھی پچھلا نسخہ استعمال کرتا ہے۔",
-                "countPlural=other": "پوسٹ بدل گئی۔ {count} چینلز اب بھی پچھلا نسخہ استعمال کرتے ہیں۔"
+                "countPlural=one": "پوسٹ بدل گئی۔ {c} چینل اب بھی پچھلا نسخہ استعمال کرتا ہے۔",
+                "countPlural=other": "پوسٹ بدل گئی۔ {c} چینلز اب بھی پچھلا نسخہ استعمال کرتے ہیں۔"
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل تازہ کریں",
-                "countPlural=other": "{count} چینلز تازہ کریں"
+                "countPlural=one": "{c} چینل تازہ کریں",
+                "countPlural=other": "{c} چینلز تازہ کریں"
             }
         }
     ],
@@ -2502,11 +2733,15 @@
     "source_review_source": "پوسٹ",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} میڈیا فائل",
-                "countPlural=other": "{count} میڈیا فائلیں"
+                "countPlural=one": "{c} میڈیا فائل",
+                "countPlural=other": "{c} میڈیا فائلیں"
             }
         }
     ],
@@ -2528,11 +2763,15 @@
     "post_cancel_all": "سب منسوخ کریں",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "شیڈول شدہ چینل منسوخ کریں؟",
-                "countPlural=other": "{count} شیڈول شدہ چینلز منسوخ کریں؟"
+                "countPlural=other": "{c} شیڈول شدہ چینلز منسوخ کریں؟"
             }
         }
     ],
@@ -2548,22 +2787,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل منسوخ کریں",
-                "countPlural=other": "{count} چینلز منسوخ کریں"
+                "countPlural=one": "{c} چینل منسوخ کریں",
+                "countPlural=other": "{c} چینلز منسوخ کریں"
             }
         }
     ],
     "post_cancel_all_keep": "شیڈول رکھیں",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل منسوخ ہو گیا۔",
-                "countPlural=other": "{count} چینلز منسوخ ہو گئے۔"
+                "countPlural=one": "{c} چینل منسوخ ہو گیا۔",
+                "countPlural=other": "{c} چینلز منسوخ ہو گئے۔"
             }
         }
     ],
@@ -2989,7 +3236,7 @@
     "channel_transfer_saved": "چینل کا انتظام منتقل ہو گیا",
     "publication_move_action": "چینل بدلیں…",
     "publication_move_title": "چینل بدلیں",
-    "publication_move_description": "یہ اشاعت منسوخ کرتا ہے اور پوسٹ اور اس کا وقت برقرار رکھتا ہے۔ جو متن نہ سمائے وہ مسودے میں رک جاتا ہے۔",
+    "publication_move_description": "یہ اشاعت اسی وقت نئے چینل میں منتقل کرتا ہے۔ جو متن نہ سمائے وہ درست کرنے تک بے وقت رہتا ہے۔",
     "publication_move_channel": "نیا چینل",
     "publication_move_choose": "دوسرا چینل منتخب کریں",
     "publication_move_mode": "کیسے شائع کریں",
@@ -3253,80 +3500,120 @@
     "lifecycle_no_scheduled": "کوئی شیڈول شدہ اشاعت منسوخ نہیں ہو گی۔",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} شیڈول شدہ اشاعت منسوخ ہو جائے گی۔",
-                "countPlural=other": "{total} شیڈول شدہ اشاعتیں منسوخ ہو جائیں گی۔"
+                "countPlural=one": "{t} شیڈول شدہ اشاعت منسوخ ہو جائے گی۔",
+                "countPlural=other": "{t} شیڈول شدہ اشاعتیں منسوخ ہو جائیں گی۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} شیڈول شدہ اشاعت شیڈول رہے گی جب تک آپ نیچے خانہ نہ بھریں۔",
-                "countPlural=other": "{total} شیڈول شدہ اشاعتیں شیڈول رہیں گی جب تک آپ نیچے خانہ نہ بھریں۔"
+                "countPlural=one": "{t} شیڈول شدہ اشاعت شیڈول رہے گی جب تک آپ نیچے خانہ نہ بھریں۔",
+                "countPlural=other": "{t} شیڈول شدہ اشاعتیں شیڈول رہیں گی جب تک آپ نیچے خانہ نہ بھریں۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} چینل کا ربط ختم ہو جائے گا۔ یہ کام کی جگہ میں دستیاب رہے گا۔",
-                "countPlural=other": "{total} چینلز کا ربط ختم ہو جائے گا۔ یہ کام کی جگہ میں دستیاب رہیں گے۔"
+                "countPlural=one": "{t} چینل کا ربط ختم ہو جائے گا۔ یہ کام کی جگہ میں دستیاب رہے گا۔",
+                "countPlural=other": "{t} چینلز کا ربط ختم ہو جائے گا۔ یہ کام کی جگہ میں دستیاب رہیں گے۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} چینل تمام منصوبوں سے مستقل حذف ہو جائے گا۔",
-                "countPlural=other": "{total} چینلز تمام منصوبوں سے مستقل حذف ہو جائیں گے۔"
+                "countPlural=one": "{t} چینل تمام منصوبوں سے مستقل حذف ہو جائے گا۔",
+                "countPlural=other": "{t} چینلز تمام منصوبوں سے مستقل حذف ہو جائیں گے۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} چینل اس منصوبے میں اشاعت بند کر دے گا۔",
-                "countPlural=other": "{total} چینلز اس منصوبے میں اشاعت بند کر دیں گے۔"
+                "countPlural=one": "{t} چینل اس منصوبے میں اشاعت بند کر دے گا۔",
+                "countPlural=other": "{t} چینلز اس منصوبے میں اشاعت بند کر دیں گے۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} چینل تمام منصوبوں میں اشاعت بند کر دے گا۔",
-                "countPlural=other": "{total} چینلز تمام منصوبوں میں اشاعت بند کر دیں گے۔"
+                "countPlural=one": "{t} چینل تمام منصوبوں میں اشاعت بند کر دے گا۔",
+                "countPlural=other": "{t} چینلز تمام منصوبوں میں اشاعت بند کر دیں گے۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} میڈیا فائل اور تمام مقامی پوسٹیں مستقل حذف ہو جائیں گی۔ شائع شدہ پوسٹیں آن لائن رہیں گی۔",
-                "countPlural=other": "{total} میڈیا فائلیں اور تمام مقامی پوسٹیں مستقل حذف ہو جائیں گی۔ شائع شدہ پوسٹیں آن لائن رہیں گی۔"
+                "countPlural=one": "{t} میڈیا فائل اور تمام مقامی پوسٹیں مستقل حذف ہو جائیں گی۔ شائع شدہ پوسٹیں آن لائن رہیں گی۔",
+                "countPlural=other": "{t} میڈیا فائلیں اور تمام مقامی پوسٹیں مستقل حذف ہو جائیں گی۔ شائع شدہ پوسٹیں آن لائن رہیں گی۔"
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} میڈیا فائل اور تمام پوسٹیں بحالی کے لیے رکھی جائیں گی۔",
-                "countPlural=other": "{total} میڈیا فائلیں اور تمام پوسٹیں بحالی کے لیے رکھی جائیں گی۔"
+                "countPlural=one": "{t} میڈیا فائل اور تمام پوسٹیں بحالی کے لیے رکھی جائیں گی۔",
+                "countPlural=other": "{t} میڈیا فائلیں اور تمام پوسٹیں بحالی کے لیے رکھی جائیں گی۔"
             },
             "selectors": ["countPlural"]
         }
@@ -3390,7 +3677,20 @@
     "notifications_ambiguous_on": "{channels}: غیر مصدقہ",
     "notifications_confirmed_published_on": "{channels}: شائع شدہ مصدقہ",
     "notifications_confirmed_failed_on": "{channels}: ناکامی مصدقہ",
-    "notifications_more_channels": "{count} مزید",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 مزید",
+                "countPlural=other": "{c} مزید"
+            }
+        }
+    ],
     "notifications_today": "آج",
     "notifications_yesterday": "گزشتہ کل",
     "notifications_earlier": "اس سے پہلے",
@@ -3689,21 +3989,29 @@
     "diagnostics_checks_summary_ok": "سب کچھ کام کر رہا ہے۔",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} جانچ ناکام۔",
-                "countPlural=other": "{count} جانچیں ناکام۔"
+                "countPlural=one": "{c} جانچ ناکام۔",
+                "countPlural=other": "{c} جانچیں ناکام۔"
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} جانچ کو توجہ درکار ہے۔",
-                "countPlural=other": "{count} جانچوں کو توجہ درکار ہے۔"
+                "countPlural=one": "{c} جانچ کو توجہ درکار ہے۔",
+                "countPlural=other": "{c} جانچوں کو توجہ درکار ہے۔"
             }
         }
     ],
@@ -3754,11 +4062,15 @@
     "editor_see_their_version": "ان کا نسخہ دیکھیں",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} چینل تبدیل ہوا",
-                "countPlural=other": "{count} چینل تبدیل ہوئے"
+                "countPlural=one": "{c} چینل تبدیل ہوا",
+                "countPlural=other": "{c} چینل تبدیل ہوئے"
             }
         }
     ],
@@ -3993,11 +4305,15 @@
     "assistant_connection_api_key_stored": "API کلید محفوظ ہے",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ماڈل",
-                "countPlural=other": "{count} ماڈلز"
+                "countPlural=one": "{c} ماڈل",
+                "countPlural=other": "{c} ماڈلز"
             }
         }
     ],
@@ -4007,22 +4323,30 @@
     "assistant_connection_remove_confirm_unused": "یہ فراہم کنندہ کنکشن اور اس کی محفوظ API کلید ہٹا دیتا ہے۔",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} گفتگو یہ فراہم کنندہ استعمال کرتی ہے۔ یہ اپنی تاریخ رکھے گی اور دوسرا ماڈل چننے کو کہے گی۔ محفوظ API کلید حذف ہو جائے گی۔",
-                "countPlural=other": "{count} گفتگو یہ فراہم کنندہ استعمال کرتی ہیں۔ یہ اپنی تاریخ رکھیں گی اور دوسرا ماڈل چننے کو کہیں گی۔ محفوظ API کلید حذف ہو جائے گی۔"
+                "countPlural=one": "{c} گفتگو یہ فراہم کنندہ استعمال کرتی ہے۔ یہ اپنی تاریخ رکھے گی اور دوسرا ماڈل چننے کو کہے گی۔ محفوظ API کلید حذف ہو جائے گی۔",
+                "countPlural=other": "{c} گفتگو یہ فراہم کنندہ استعمال کرتی ہیں۔ یہ اپنی تاریخ رکھیں گی اور دوسرا ماڈل چننے کو کہیں گی۔ محفوظ API کلید حذف ہو جائے گی۔"
             }
         }
     ],
     "assistant_connection_disable_title": "{name} غیر فعال کریں؟",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} گفتگو یہ فراہم کنندہ استعمال کرتی ہے۔ یہ دوسرا ماڈل چننے کو کہے گی۔ بحالی کے لیے اسے دوبارہ فعال کریں۔",
-                "countPlural=other": "{count} گفتگو یہ فراہم کنندہ استعمال کرتی ہیں۔ یہ دوسرا ماڈل چننے کو کہیں گی۔ بحالی کے لیے اسے دوبارہ فعال کریں۔"
+                "countPlural=one": "{c} گفتگو یہ فراہم کنندہ استعمال کرتی ہے۔ یہ دوسرا ماڈل چننے کو کہے گی۔ بحالی کے لیے اسے دوبارہ فعال کریں۔",
+                "countPlural=other": "{c} گفتگو یہ فراہم کنندہ استعمال کرتی ہیں۔ یہ دوسرا ماڈل چننے کو کہیں گی۔ بحالی کے لیے اسے دوبارہ فعال کریں۔"
             }
         }
     ],
@@ -4128,11 +4452,15 @@
     "memory_delete_all_title": "آپ کی تمام ترجیحات حذف کریں؟",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "یہ ایک ساتھ {count} ترجیح حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔",
-                "countPlural=other": "یہ ایک ساتھ {count} ترجیحات حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔"
+                "countPlural=one": "یہ ایک ساتھ {c} ترجیح حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔",
+                "countPlural=other": "یہ ایک ساتھ {c} ترجیحات حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔"
             }
         }
     ],
@@ -4155,11 +4483,15 @@
     "settings_limits_out_of_range": "یہ قدریں اجازت شدہ حد سے باہر ہیں۔",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "اس تنصیب پر {count} محفوظ ترجیح",
-                "countPlural=other": "اس تنصیب پر {count} محفوظ ترجیحات"
+                "countPlural=one": "اس تنصیب پر {c} محفوظ ترجیح",
+                "countPlural=other": "اس تنصیب پر {c} محفوظ ترجیحات"
             }
         }
     ],
@@ -4167,22 +4499,30 @@
     "memory_settings_delete_all_title": "ہر رکن کی یادداشت حذف کریں؟",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "یہ ایک ساتھ ہر رکن کی {count} محفوظ ترجیح حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔",
-                "countPlural=other": "یہ ایک ساتھ ہر رکن کی {count} محفوظ ترجیحات حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔"
+                "countPlural=one": "یہ ایک ساتھ ہر رکن کی {c} محفوظ ترجیح حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔",
+                "countPlural=other": "یہ ایک ساتھ ہر رکن کی {c} محفوظ ترجیحات حذف کر دیتا ہے۔ اسے واپس نہیں کیا جا سکتا۔"
             }
         }
     ],
     "memory_settings_save_failed": "یادداشت کی ترتیبات محفوظ نہیں ہو سکیں۔",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} محفوظ معاون ترجیح",
-                "countPlural=other": "{count} محفوظ معاون ترجیحات"
+                "countPlural=one": "{c} محفوظ معاون ترجیح",
+                "countPlural=other": "{c} محفوظ معاون ترجیحات"
             }
         }
     ],
@@ -4190,11 +4530,15 @@
     "memory_member_delete_title": "{name} کی معاون یادداشت حذف کریں؟",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "یہ {count} محفوظ ترجیح حذف کر دیتا ہے۔ آپ اس کا متن کبھی نہیں دیکھتے۔",
-                "countPlural=other": "یہ {count} محفوظ ترجیحات حذف کر دیتا ہے۔ آپ ان کا متن کبھی نہیں دیکھتے۔"
+                "countPlural=one": "یہ {c} محفوظ ترجیح حذف کر دیتا ہے۔ آپ اس کا متن کبھی نہیں دیکھتے۔",
+                "countPlural=other": "یہ {c} محفوظ ترجیحات حذف کر دیتا ہے۔ آپ ان کا متن کبھی نہیں دیکھتے۔"
             }
         }
     ],
@@ -4233,32 +4577,44 @@
     "post_delete_title": "یہ پوسٹ ردی میں ڈالیں؟",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "یہ {days} دن ردی میں رہتی ہے، پھر مستقل حذف ہو جاتی ہے۔ تب تک آپ اسے بحال کر سکتے ہیں۔",
-                "daysPlural=other": "یہ {days} دن ردی میں رہتی ہے، پھر مستقل حذف ہو جاتی ہے۔ تب تک آپ اسے بحال کر سکتے ہیں۔"
+                "daysPlural=one": "یہ {d} دن ردی میں رہتی ہے، پھر مستقل حذف ہو جاتی ہے۔ تب تک آپ اسے بحال کر سکتے ہیں۔",
+                "daysPlural=other": "یہ {d} دن ردی میں رہتی ہے، پھر مستقل حذف ہو جاتی ہے۔ تب تک آپ اسے بحال کر سکتے ہیں۔"
             }
         }
     ],
     "post_delete_description_default": "یہ کچھ عرصہ ردی میں رہتی ہے، پھر مستقل حذف ہو جاتی ہے۔ تب تک آپ اسے بحال کر سکتے ہیں۔",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "یہ شیڈول شدہ چینل منسوخ ہو جاتا ہے:",
-                "countPlural=other": "یہ {count} شیڈول شدہ چینلز منسوخ ہو جاتے ہیں:"
+                "countPlural=other": "یہ {c} شیڈول شدہ چینلز منسوخ ہو جاتے ہیں:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "اس چینل پر شائع شدہ:",
-                "countPlural=other": "ان {count} چینلز پر شائع شدہ:"
+                "countPlural=other": "ان {c} چینلز پر شائع شدہ:"
             }
         }
     ],
@@ -4276,11 +4632,15 @@
     "post_purge_description": "پوسٹ، اس کے چینلز اور ان کی تاریخ حذف ہو جاتی ہے۔ اسے واپس نہیں کیا جا سکتا۔ ترسیل کی گنتی تجزیات میں رہتی ہے۔",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "یہ {count} چینل پر شائع ہوئی: وہ پلیٹ فارم پر رہتی ہے۔",
-                "countPlural=other": "یہ {count} چینلز پر شائع ہوئی: وہ پلیٹ فارمز پر رہتی ہے۔"
+                "countPlural=one": "یہ {c} چینل پر شائع ہوئی: وہ پلیٹ فارم پر رہتی ہے۔",
+                "countPlural=other": "یہ {c} چینلز پر شائع ہوئی: وہ پلیٹ فارمز پر رہتی ہے۔"
             }
         }
     ],
@@ -4289,21 +4649,29 @@
     "post_trash_empty_title": "ردی خالی ہے",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "حذف شدہ پوسٹیں مستقل حذف ہونے سے پہلے {days} دن یہاں رہتی ہیں۔",
-                "daysPlural=other": "حذف شدہ پوسٹیں مستقل حذف ہونے سے پہلے {days} دن یہاں رہتی ہیں۔"
+                "daysPlural=one": "حذف شدہ پوسٹیں مستقل حذف ہونے سے پہلے {d} دن یہاں رہتی ہیں۔",
+                "daysPlural=other": "حذف شدہ پوسٹیں مستقل حذف ہونے سے پہلے {d} دن یہاں رہتی ہیں۔"
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "حذف شدہ پوسٹیں {days} دن یہاں رہتی ہیں۔ کسی کو بحال کرنے سے وہ ویسی ہی واپس آ جاتی ہے۔ منسوخ چینل منسوخ ہی رہتے ہیں۔",
-                "daysPlural=other": "حذف شدہ پوسٹیں {days} دن یہاں رہتی ہیں۔ کسی کو بحال کرنے سے وہ ویسی ہی واپس آ جاتی ہے۔ منسوخ چینل منسوخ ہی رہتے ہیں۔"
+                "daysPlural=one": "حذف شدہ پوسٹیں {d} دن یہاں رہتی ہیں۔ کسی کو بحال کرنے سے وہ ویسی ہی واپس آ جاتی ہے۔ منسوخ چینل منسوخ ہی رہتے ہیں۔",
+                "daysPlural=other": "حذف شدہ پوسٹیں {d} دن یہاں رہتی ہیں۔ کسی کو بحال کرنے سے وہ ویسی ہی واپس آ جاتی ہے۔ منسوخ چینل منسوخ ہی رہتے ہیں۔"
             }
         }
     ],
@@ -4800,11 +5168,15 @@
     "shared_scope_info": "یہ گفتگو کون پڑھ سکتا ہے",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 منصوبہ",
-                "countPlural=other": "{count} منصوبے"
+                "countPlural=other": "{c} منصوبے"
             }
         }
     ],
@@ -4822,11 +5194,17 @@
     "shared_restore": "گفتگو بحال کریں",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{max} میں سے 1 منصوبہ منتخب",
-                "countPlural=other": "{max} میں سے {count} منصوبے منتخب"
+                "countPlural=one": "{m} میں سے 1 منصوبہ منتخب",
+                "countPlural=other": "{m} میں سے {c} منصوبے منتخب"
             }
         }
     ],
@@ -4945,11 +5323,15 @@
     "tiktok_brand_toggles_conflict": "برانڈ شدہ مواد یا برانڈ شدہ قدرتی مواد، دونوں نہیں، ایک فعال کریں۔",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پوسٹ منتخب",
-                "countPlural=other": "{count} پوسٹ منتخب"
+                "countPlural=one": "{c} پوسٹ منتخب",
+                "countPlural=other": "{c} پوسٹ منتخب"
             }
         }
     ],
@@ -4972,8 +5354,6 @@
     "api_error_details_summary": "سرور سے تفصیل",
     "api_error_unavailable": "Postdot کی طرف کوئی خرابی آئی۔ بعد میں کوشش کریں۔ منتظم اسے تشخیص میں دیکھ سکتا ہے۔",
     "api_error_unexpected_message": "Postdot یہ عمل مکمل نہیں کر سکا۔ دوبارہ کوشش کریں۔ اگر پھر بھی ناکام ہو تو منتظم سے رابطہ کریں۔",
-    "notifications_more_channels_one": "1 مزید",
-    "notifications_more_channels_other": "{count} مزید",
     "personal_notifications_not_set_up_notice": "ابھی سیٹ نہیں: {channels}۔ نیچے ہر ایک کو اس کی قطار میں سیٹ کریں۔",
     "personal_notifications_saved": "محفوظ ہو گیا۔",
     "personal_notifications_test_failed": "ٹیسٹ پیغام سرور تک نہیں پہنچا۔ پتہ، موضوع اور رسائی ٹوکن چیک کریں۔",

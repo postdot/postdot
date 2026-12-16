@@ -31,7 +31,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { PublicationStatus, formatSchedule } from '@/components/dashboard-publication-parts'
 import { ChannelAvatar } from '@/components/identity-visuals'
@@ -99,9 +99,15 @@ export function PublicationCalendarPreview({
 }) {
     useLanguage()
     const leading = group[0] ?? null
-    const [selectedId, setSelectedId] = useState<string | null>(leading?.id ?? null)
-    // A new entry opens on its leading channel.
-    useEffect(() => setSelectedId(leading?.id ?? null), [leading?.id])
+    // The reader's own channel choice outlives a background refresh of the entry. Keying the
+    // selection off the leading channel alone changed the editor query key whenever a refresh
+    // re-sorted the entry, which dropped already-drawn content back to the loading state; the
+    // pick now falls back to the lead only when it leaves the entry (QA2 Batch E follow-up).
+    const [pickedId, setPickedId] = useState<string | null>(null)
+    const selectedId =
+        pickedId !== null && group.some(item => item.id === pickedId)
+            ? pickedId
+            : (leading?.id ?? null)
     const publication = group.find(item => item.id === selectedId) ?? leading
     const publicationId = publication?.id ?? null
     const editorQuery = useQuery({
@@ -220,7 +226,7 @@ export function PublicationCalendarPreview({
                                             <button
                                                 type="button"
                                                 aria-pressed={selected}
-                                                onClick={() => setSelectedId(item.id)}
+                                                onClick={() => setPickedId(item.id)}
                                                 className={cn(
                                                     'flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
                                                     selected
@@ -252,14 +258,19 @@ export function PublicationCalendarPreview({
                                 />
                             ) : null}
                             <section aria-label={m.calendar_preview_content()}>
-                                {editorQuery.isPending ? (
-                                    <SkeletonRegion label={m.calendar_loading()}>
-                                        <Skeleton className="h-40 rounded-lg bg-surface-raised" />
-                                    </SkeletonRegion>
-                                ) : editorQuery.isError || editor === undefined ? (
-                                    <p className="rounded-md bg-state-attention/10 p-3 text-sm text-muted-foreground">
-                                        {m.calendar_preview_load_error()}
-                                    </p>
+                                {/* Drawn content is never replaced by a loading state: the
+                                    skeleton is only for a read that has nothing to show yet,
+                                    and a refetch keeps what is already on screen. */}
+                                {editor === undefined ? (
+                                    editorQuery.isError ? (
+                                        <p className="rounded-md bg-state-attention/10 p-3 text-sm text-muted-foreground">
+                                            {m.calendar_preview_load_error()}
+                                        </p>
+                                    ) : (
+                                        <SkeletonRegion label={m.calendar_loading()}>
+                                            <Skeleton className="h-40 rounded-lg bg-surface-raised" />
+                                        </SkeletonRegion>
+                                    )
                                 ) : (
                                     <QuickViewPreview editor={editor} />
                                 )}

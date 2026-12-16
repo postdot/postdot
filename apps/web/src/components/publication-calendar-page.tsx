@@ -19,7 +19,6 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { api } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData } from '@/lib/project-resources'
@@ -362,7 +361,7 @@ export function PublicationCalendarPage({
                                 onToggleAll={toggleAllVisiblePublications}
                                 selectedCount={selectedCount}
                                 selectionSummary={m.calendar_selected_publications({
-                                    count: formatMessageNumber(selectedCount),
+                                    count: selectedCount,
                                 })}
                                 toggleAllLabel={m.calendar_select_all_visible()}
                             />

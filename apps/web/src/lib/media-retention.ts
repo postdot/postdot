@@ -20,7 +20,7 @@ export function formatMediaRetentionDuration(durationMs: number): string {
         remainingSeconds %= unit.seconds
     }
 
-    return parts.join(' ') || m.media_retention_seconds({ count: formatMessageNumber(0) })
+    return parts.join(' ') || m.media_retention_seconds({ count: 0 })
 }
 
 export function formatMediaDeletionDeadline(timestamp: number, locale: string): string {

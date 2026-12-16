@@ -43,7 +43,7 @@ export function MediaFailedUploadsNotice({
                     className="size-4 shrink-0 text-state-failed"
                 />
                 <h2 id={headingId} className="text-sm font-medium text-foreground">
-                    {m.media_failed_uploads_title({ count: formatMessageNumber(assets.length) })}
+                    {m.media_failed_uploads_title({ count: assets.length })}
                 </h2>
             </div>
 

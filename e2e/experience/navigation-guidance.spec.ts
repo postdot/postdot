@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import en from '../../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from '../support/accessibility'
+import { renderCatalogMessage } from '../support/catalog'
 
 test.use({ timezoneId: 'UTC' })
 
@@ -105,7 +106,9 @@ for (const [locale, copy] of [
         await page.locator('#publication-default-schedule').click()
         const picker = page.getByRole('dialog', { name: copy.date_time_picker_date, exact: true })
         await expect(picker.locator('[data-schedule-time-zone]')).toHaveText(
-            copy.date_time_picker_time_zone.replace('{timeZone}', 'Pacific/Auckland')
+            renderCatalogMessage(copy.date_time_picker_time_zone, locale, {
+                timeZone: 'Pacific/Auckland',
+            })
         )
         expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(
             'UTC'
@@ -131,7 +134,9 @@ for (const [locale, copy] of [
         await page.goto(`/dashboard/projects/${project.id}/channels`)
         await page
             .getByRole('button', {
-                name: copy.channel_manage.replace('{channel}', 'Community bulletin'),
+                name: renderCatalogMessage(copy.channel_manage, locale, {
+                    channel: 'Community bulletin',
+                }),
                 exact: true,
             })
             .click()
