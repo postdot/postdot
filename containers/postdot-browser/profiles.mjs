@@ -646,7 +646,17 @@ export async function createPageTracker(context, options = {}) {
                     if (record.page === page) {
                         record.url = pageUrl(page) || record.url
                         record.title = ''
-                        record.siteOpened = isSiteOpened(page)
+                        // The opener link resolves on a microtask that
+                        // may land after this close: keep the promise
+                        // (it releases the page as soon as it settles)
+                        // and let the drain decide site-opened there.
+                        record.openerAbsent = typeof page.opener !== 'function'
+                        record.openerPromise = Promise.resolve()
+                            .then(() =>
+                                typeof page.opener === 'function' ? page.opener() : null
+                            )
+                            .then(opener => opener ?? null)
+                            .catch(() => null)
                         record.page = null
                     }
                 }
@@ -796,7 +806,10 @@ export async function createPageTracker(context, options = {}) {
                 if (drained.length >= maxOpenedTabsPerCommand) break
                 // Closed-popup snapshot: address only, no page object.
                 if (entry.page === null) {
-                    if (!entry.siteOpened) continue
+                    if (!entry.openerAbsent) {
+                        const opener = await entry.openerPromise?.catch(() => null)
+                        if (opener === null || opener === undefined) continue
+                    }
                     const url = entry.url
                     if (!url || url === 'about:blank') continue
                     if (seenUrls.has(url)) continue
