@@ -1,8 +1,8 @@
 import type { ChannelListItem } from '@/lib/api'
-import { providerRegistry } from '@/providers/registry'
+import { providerMetaForExecution } from '@/providers/meta'
 export function getNativePlatform(execution: ChannelListItem['execution'] | undefined) {
-    return providerRegistry.forExecution(execution)?.id ?? 'custom'
+    return providerMetaForExecution(execution)?.id ?? 'custom'
 }
 export function getNativeEditorProfile(execution: ChannelListItem['execution'] | undefined) {
-    return providerRegistry.forExecution(execution)?.editor ?? 'plain'
+    return providerMetaForExecution(execution)?.editor ?? 'plain'
 }

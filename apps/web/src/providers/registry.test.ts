@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import type { ProviderDefinition } from './contract'
+import { providerMeta, providerMetaTable } from './meta'
 import { createProviderRegistry, installedProviders, providerRegistry } from './registry'
 
 const synthetic: ProviderDefinition = {
@@ -100,6 +101,22 @@ test('four installed modules author native quotes and name the quoted author', (
     expect(
         field.supports({ execution: { kind: 'built_in', contractId: 'x', revision: 'post-v2' } })
     ).toBe(false)
+})
+
+test('the lightweight meta table matches every installed provider identity', () => {
+    expect(providerMetaTable.map(meta => meta.id)).toEqual(
+        installedProviders.map(provider => provider.id)
+    )
+    for (const provider of installedProviders) {
+        const meta = providerMeta(provider.id)
+        expect(meta).toBeDefined()
+        expect(meta!.name).toBe(provider.name)
+        expect(meta!.suggestedName).toBe(provider.suggestedName)
+        expect(meta!.editor).toBe(provider.editor)
+        expect(meta!.profileLabel()).toBe(provider.profileLabel())
+    }
+    expect(providerMeta('uninstalled')).toBeUndefined()
+    expect(providerMeta(undefined)).toBeUndefined()
 })
 
 test('registers analytics and comment capabilities for the supported destinations', () => {

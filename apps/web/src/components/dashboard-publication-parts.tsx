@@ -39,7 +39,7 @@ import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { providerRegistry } from '@/providers/registry'
+import { providerMeta } from '@/providers/meta'
 
 import { ChannelAvatar } from './identity-visuals'
 import { CopyButton } from './secret-box'
@@ -505,7 +505,7 @@ export function publicationStatusTone(state: PublicationState): StatusTone {
 }
 
 export function channelProfileLabel(profileId: string) {
-    const provider = providerRegistry.get(profileId)
+    const provider = providerMeta(profileId)
     if (provider) return provider.profileLabel()
     if (profileId === 'manual-message') return m.channel_manual_profile()
     if (profileId === 'custom') return m.channel_custom_profile()

@@ -92,6 +92,13 @@ Apply the configuration:
 sudo caddy reload --config /etc/caddy/Caddyfile
 ```
 
+Postdot's origin serves Brotli and gzip variants for Studio assets and picks
+one from the client's `Accept-Encoding`. Caddy's `encode` directive leaves
+responses that already carry a `Content-Encoding` untouched, so the variants
+pass through as served. Keep `encode` for any other response your proxy
+compresses, or remove it; do not stack a second compression pass on Studio
+assets.
+
 ## Nginx
 
 Nginx requires explicit configuration for forwarded headers, request body size,

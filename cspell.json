@@ -410,6 +410,7 @@
         "tmpfs",
         "TOTP",
         "travelled",
+        "TTFB",
         "tsgolint",
         "typbasetype",
         "typebox",

@@ -1,5 +1,5 @@
 import { getTargetEditorFields, readTargetField } from '@/lib/target-editor'
-import { providerRegistry } from '@/providers/registry'
+import { providerMeta } from '@/providers/meta'
 
 export interface DraftPreviewInput {
     readonly platform: string
@@ -34,7 +34,7 @@ export function getDraftPreviewModel({
     return {
         body,
         hasText: body.trim() !== '',
-        showTitle: providerRegistry.get(platform)?.editor === 'article',
+        showTitle: providerMeta(platform)?.editor === 'article',
         title,
     }
 }
