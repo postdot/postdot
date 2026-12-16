@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "Gegenseitige Freunde",
     "tiktok_privacy_follower_label": "Follower",
     "tiktok_privacy_self_label": "Nur Sie",
-    "tiktok_brand_toggles_conflict": "Aktivieren Sie Markeninhalt oder organischen Markeninhalt, nicht beides."
+    "tiktok_brand_toggles_conflict": "Aktivieren Sie Markeninhalt oder organischen Markeninhalt, nicht beides.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Beitrag ausgewählt",
+                "countPlural=other": "{count} Beiträge ausgewählt"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Geplante Zeit",
+    "csv_import_template_help": "Die Spalten der Vorlage sind Titel, Text, Kanäle und Geplante Zeit. Eine Zeile ohne Zeit wird zum Entwurf."
 }

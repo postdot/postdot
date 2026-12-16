@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "باہمی دوست",
     "tiktok_privacy_follower_label": "فالوورز",
     "tiktok_privacy_self_label": "صرف آپ",
-    "tiktok_brand_toggles_conflict": "برانڈ شدہ مواد یا برانڈ شدہ قدرتی مواد، دونوں نہیں، ایک فعال کریں۔"
+    "tiktok_brand_toggles_conflict": "برانڈ شدہ مواد یا برانڈ شدہ قدرتی مواد، دونوں نہیں، ایک فعال کریں۔",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} پوسٹ منتخب",
+                "countPlural=other": "{count} پوسٹ منتخب"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "شیڈول کا وقت",
+    "csv_import_template_help": "ٹیمپلیٹ کے کالم ہیں عنوان، متن، چینلز اور شیڈول کا وقت۔ بغیر وقت والی سطر ڈرافٹ بن جاتی ہے۔"
 }

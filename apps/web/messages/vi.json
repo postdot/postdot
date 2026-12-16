@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "Bạn bè hai chiều",
     "tiktok_privacy_follower_label": "Người theo dõi",
     "tiktok_privacy_self_label": "Chỉ bạn",
-    "tiktok_brand_toggles_conflict": "Bật nội dung gắn nhãn thương hiệu hoặc nội dung thương hiệu tự nhiên, không bật cả hai."
+    "tiktok_brand_toggles_conflict": "Bật nội dung gắn nhãn thương hiệu hoặc nội dung thương hiệu tự nhiên, không bật cả hai.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã chọn {count} bài đăng",
+                "countPlural=other": "Đã chọn {count} bài đăng"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Thời gian đã lên lịch",
+    "csv_import_template_help": "Các cột của mẫu là Tiêu đề, Nội dung, Kênh và Thời gian đã lên lịch. Dòng không có thời gian sẽ thành bản nháp."
 }

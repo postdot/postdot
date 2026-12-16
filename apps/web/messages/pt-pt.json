@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "Amigos mútuos",
     "tiktok_privacy_follower_label": "Seguidores",
     "tiktok_privacy_self_label": "Apenas eu",
-    "tiktok_brand_toggles_conflict": "Ative o conteúdo de marca ou o conteúdo orgânico de marca, não ambos."
+    "tiktok_brand_toggles_conflict": "Ative o conteúdo de marca ou o conteúdo orgânico de marca, não ambos.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} publicação selecionada",
+                "countPlural=other": "{count} publicações selecionadas"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Data agendada",
+    "csv_import_template_help": "As colunas do modelo são Título, Texto, Canais e Data agendada. Uma linha sem data torna-se um rascunho."
 }

@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "आपसी मित्र",
     "tiktok_privacy_follower_label": "फ़ॉलोअर",
     "tiktok_privacy_self_label": "केवल आप",
-    "tiktok_brand_toggles_conflict": "ब्रांडेड सामग्री या ब्रांडेड ऑर्गेनिक सामग्री में से एक चालू करें, दोनों नहीं।"
+    "tiktok_brand_toggles_conflict": "ब्रांडेड सामग्री या ब्रांडेड ऑर्गेनिक सामग्री में से एक चालू करें, दोनों नहीं।",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} पोस्ट चुना गया",
+                "countPlural=other": "{count} पोस्ट चुने गए"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "शेड्यूल का समय",
+    "csv_import_template_help": "टेम्पलेट के कॉलम हैं शीर्षक, टेक्स्ट, चैनल और शेड्यूल का समय। बिना समय वाली पंक्ति ड्राफ़्ट बन जाती है।"
 }

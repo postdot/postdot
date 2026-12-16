@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "Abonnés mutuels",
     "tiktok_privacy_follower_label": "Abonnés",
     "tiktok_privacy_self_label": "Vous seul",
-    "tiktok_brand_toggles_conflict": "Activez le contenu de marque ou le contenu de marque organique, mais pas les deux."
+    "tiktok_brand_toggles_conflict": "Activez le contenu de marque ou le contenu de marque organique, mais pas les deux.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post sélectionné",
+                "countPlural=other": "{count} posts sélectionnés"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Date prévue",
+    "csv_import_template_help": "Les colonnes du modèle sont Titre, Texte, Canaux et Date prévue. Une ligne sans date devient un brouillon."
 }

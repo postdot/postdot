@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "เพื่อนที่ติดตามกันทั้งสองทาง",
     "tiktok_privacy_follower_label": "ผู้ติดตาม",
     "tiktok_privacy_self_label": "เฉพาะคุณ",
-    "tiktok_brand_toggles_conflict": "เปิดเนื้อหาที่เป็นแบรนด์หรือเนื้อหาอินทรีย์ที่เป็นแบรนด์ อย่างใดอย่างหนึ่งเท่านั้น"
+    "tiktok_brand_toggles_conflict": "เปิดเนื้อหาที่เป็นแบรนด์หรือเนื้อหาอินทรีย์ที่เป็นแบรนด์ อย่างใดอย่างหนึ่งเท่านั้น",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "เลือก {count} โพสต์",
+                "countPlural=other": "เลือก {count} โพสต์"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "เวลาที่ตั้งไว้",
+    "csv_import_template_help": "คอลัมน์ของแม่แบบคือ หัวข้อ ข้อความ ช่องทาง และเวลาที่ตั้งไว้ แถวที่ไม่มีเวลาจะกลายเป็นฉบับร่าง"
 }

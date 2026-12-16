@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "서로 팔로우한 친구",
     "tiktok_privacy_follower_label": "팔로워",
     "tiktok_privacy_self_label": "나만",
-    "tiktok_brand_toggles_conflict": "브랜드 콘텐츠와 브랜드 자체 콘텐츠 중 하나만 켜세요."
+    "tiktok_brand_toggles_conflict": "브랜드 콘텐츠와 브랜드 자체 콘텐츠 중 하나만 켜세요.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "게시물 {count}개 선택됨",
+                "countPlural=other": "게시물 {count}개 선택됨"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "예약 시간",
+    "csv_import_template_help": "템플릿의 열은 제목, 본문, 채널, 예약 시간입니다. 시간이 없는 행은 초안이 됩니다."
 }

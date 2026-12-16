@@ -4878,5 +4878,17 @@
     "tiktok_privacy_mutual_label": "Wederzijdse vrienden",
     "tiktok_privacy_follower_label": "Volgers",
     "tiktok_privacy_self_label": "Alleen jij",
-    "tiktok_brand_toggles_conflict": "Schakel merkcontent of organische merkcontent in, niet beide."
+    "tiktok_brand_toggles_conflict": "Schakel merkcontent of organische merkcontent in, niet beide.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} bericht geselecteerd",
+                "countPlural=other": "{count} berichten geselecteerd"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Geplande tijd",
+    "csv_import_template_help": "De kolommen van de sjabloon zijn Titel, Tekst, Kanalen en Geplande tijd. Een rij zonder tijd wordt een concept."
 }
