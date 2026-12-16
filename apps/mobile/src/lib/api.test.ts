@@ -7,6 +7,8 @@ import {
     AuthenticationError,
     CadenceConflictError,
     cancelPublication,
+    channelImageSource,
+    channelImageUrl,
     checkServer,
     classifyConnectionError,
     createMobileClient,
@@ -1088,5 +1090,34 @@ describe('a hung server cannot keep a screen spinning', () => {
             60_000
         )
         await expect(response.json()).rejects.toThrow('unexpected end of json')
+    })
+})
+
+describe('channelImageUrl and channelImageSource', () => {
+    it('reads the identity image the API returns with a channel', () => {
+        expect(channelImageUrl({ id: 'c1', imageUrl: '/api/identity-images/abc' })).toBe(
+            '/api/identity-images/abc'
+        )
+        expect(channelImageUrl({ id: 'c1', imageUrl: null })).toBeNull()
+        expect(channelImageUrl({ id: 'c1' })).toBeNull()
+        expect(channelImageUrl(null)).toBeNull()
+    })
+
+    it('resolves a server-relative image against the installation with session headers', () => {
+        expect(
+            channelImageSource('/api/identity-images/abc', 'https://example.com', {
+                kind: 'apiKey',
+                token: 'secret',
+            })
+        ).toEqual({
+            uri: 'https://example.com/api/identity-images/abc',
+            headers: { authorization: 'Bearer secret' },
+        })
+        expect(
+            channelImageSource('https://cdn.example.com/a.png', 'https://example.com', {
+                kind: 'cookie',
+                cookie: 'postdot.session=xyz',
+            }).uri
+        ).toBe('https://cdn.example.com/a.png')
     })
 })

@@ -974,6 +974,34 @@ export function mediaThumbnailSource(
 }
 
 /**
+ * Authenticated image source for one channel identity image. The API gives
+ * a server-relative identity-image path, so it resolves against the
+ * installation origin and carries the same session headers a thumbnail
+ * request sends. An absolute URL is used as it stands.
+ */
+export function channelImageSource(
+    imageUrl: string,
+    serverUrl: string,
+    credentials: MobileCredentials
+): MediaThumbnailSource {
+    const uri = /^https?:\/\//i.test(imageUrl)
+        ? imageUrl
+        : `${serverUrl}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`
+    return { uri, headers: { ...authHeaders(credentials) } }
+}
+
+/**
+ * The channel identity image the API returns with every channel read. The
+ * client channel type does not declare the field, so it is read narrowly
+ * here, in one place, and stays null for a channel with no image.
+ */
+export function channelImageUrl(channel: unknown): string | null {
+    if (typeof channel !== 'object' || channel === null) return null
+    const value = (channel as { readonly imageUrl?: unknown }).imageUrl
+    return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+/**
  * Compose intent, mapped to the write the label promises: `now` is a true
  * immediate publish (automatic delivery at once), `later` is a manual
  * scheduled publication, and `draft` carries no schedule.

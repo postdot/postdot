@@ -1,10 +1,21 @@
-/** Two-letter monogram for a channel name: initials of the first two words. */
+/**
+ * One or two uppercase initials for a channel display name, without a
+ * leading `@`: the first letters of the first two name segments, where a
+ * segment ends at whitespace or a `.`, `_` or `-` separator. A handle such
+ * as `@northwind.builds` reads `NB`, never a clipped `@N`, and a one-word
+ * name keeps its single initial.
+ */
 export function channelMonogram(name: string): string {
-    const words = name
+    const segments = name
         .trim()
-        .split(/\s+/)
-        .filter(word => word.length > 0)
-    if (words.length === 0) return '?'
-    if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase()
-    return `${words[0]!.charAt(0)}${words[1]!.charAt(0)}`.toUpperCase()
+        .replace(/^@/, '')
+        .split(/[\s._-]+/)
+        .map(segment => segment.replace(/^@/, ''))
+        .filter(segment => segment.length > 0)
+    if (segments.length === 0) return '?'
+    return segments
+        .slice(0, 2)
+        .map(segment => segment.charAt(0))
+        .join('')
+        .toUpperCase()
 }

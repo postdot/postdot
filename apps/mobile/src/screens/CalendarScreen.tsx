@@ -2,36 +2,50 @@ import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/reac
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, Text, View } from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
-import { SolarIcon, type IconName } from '../components/Icon'
-import { ActionButton } from '../components/primitives/ActionButton'
-import { SegmentedControl } from '../components/primitives/SegmentedControl'
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
+import { SolarIcon } from '../components/Icon'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { PublicationCard } from '../components/queue/PublicationCard'
-import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
-import { isAuthenticationError, isTimeoutError, listAllPublications } from '../lib/api'
+import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
+import { ErrorBanner, LoadingRow, Screen } from '../components/ui'
+import {
+    isAuthenticationError,
+    isTimeoutError,
+    channelImageUrl,
+    listAllPublications,
+    listChannels,
+} from '../lib/api'
 import {
     buildWeekStrip,
-    dotCountsForCells,
+    dayMarksForCells,
     parseDayKey,
     shiftDayKey,
     shiftMonthKey,
+    todayKeyInTimeZone,
+    type DayMark,
 } from '../lib/calendar'
-import { getZonedDateTimeParts, parseDateTimeLocal } from '../lib/date-time'
+import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatMonth, weekdayLabels } from '../lib/dates'
 import { queryKeys } from '../lib/query-cache'
 import { buildMonthGrid, groupByDay, type MonthCell, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { fontFor, type MobileTheme } from '../lib/theme'
+import { fontFor, RADIUS_SM, type MobileTheme } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
 type CalendarViewMode = 'week' | 'month'
 
-type AgendaRow =
-    | { readonly kind: 'publication'; readonly key: string; readonly item: QueuePublication }
-    | { readonly kind: 'unscheduledHeader'; readonly key: string }
+type AgendaRow = {
+    readonly kind: 'publication'
+    readonly key: string
+    readonly item: QueuePublication
+}
+
+const DAY_SQUARE = 32
+const MONTH_DAY_SQUARE = 30
+const STEP_BUTTON = 36
 
 function selectionTick() {
     if (process.env.EXPO_OS !== 'web') {
@@ -39,105 +53,271 @@ function selectionTick() {
     }
 }
 
-function ChevronButton({
-    icon,
-    label,
-    onPress,
+/**
+ * One date stepper: the arrows and `Today` share a single bordered control,
+ * so the header carries one date control and one view control instead of a
+ * row of loose icon buttons (DESIGN.md, "a lone icon button among text
+ * buttons"). Arrows are 36 px, the crisp control corner is 4 px.
+ */
+function DateStepper({
+    previousLabel,
+    nextLabel,
+    todayLabel,
+    showToday,
+    onPrevious,
+    onNext,
+    onToday,
+    rtl,
 }: {
-    readonly icon: IconName
-    readonly label: string
-    readonly onPress: () => void
+    readonly previousLabel: string
+    readonly nextLabel: string
+    readonly todayLabel: string
+    readonly showToday: boolean
+    readonly onPrevious: () => void
+    readonly onNext: () => void
+    readonly onToday: () => void
+    readonly rtl: boolean
 }) {
     const { theme } = useApp()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            onPress={() => {
-                selectionTick()
-                onPress()
-            }}
-            style={({ pressed }) => ({
-                width: 44,
-                height: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 999,
-                backgroundColor: theme.raised,
-                borderWidth: 1,
-                borderColor: theme.border,
-                opacity: pressed ? 0.75 : 1,
-            })}>
-            <SolarIcon name={icon} color={theme.foreground} size={20} />
-        </Pressable>
-    )
-}
 
-function DayDots({ count, color }: { readonly count: number; readonly color: string }) {
+    function segmentScale(pressed: boolean): number {
+        return pressed ? 0.7 : 1
+    }
+
     return (
         <View
             style={{
-                height: 6,
                 flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 3,
+                alignItems: 'stretch',
+                borderRadius: RADIUS_SM,
+                borderWidth: 1,
+                borderColor: theme.border,
+                overflow: 'hidden',
             }}>
-            {Array.from({ length: count }, (_, index) => (
-                <View
-                    key={index}
-                    style={{ width: 5, height: 5, borderRadius: 999, backgroundColor: color }}
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={previousLabel}
+                onPress={() => {
+                    selectionTick()
+                    onPrevious()
+                }}
+                style={({ pressed }) => ({
+                    width: STEP_BUTTON,
+                    height: STEP_BUTTON,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: segmentScale(pressed),
+                })}>
+                <SolarIcon
+                    name={rtl ? 'chevronRight' : 'chevronLeft'}
+                    color={theme.ink}
+                    size={18}
                 />
-            ))}
+            </Pressable>
+            {showToday ? (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={todayLabel}
+                    onPress={() => {
+                        selectionTick()
+                        onToday()
+                    }}
+                    style={({ pressed }) => ({
+                        minHeight: STEP_BUTTON,
+                        justifyContent: 'center',
+                        paddingHorizontal: 10,
+                        borderStartWidth: 1,
+                        borderEndWidth: 1,
+                        borderColor: theme.border,
+                        opacity: segmentScale(pressed),
+                    })}>
+                    <Text style={{ color: theme.ink, fontFamily: fontFor(500), fontSize: 12 }}>
+                        {todayLabel}
+                    </Text>
+                </Pressable>
+            ) : null}
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={nextLabel}
+                onPress={() => {
+                    selectionTick()
+                    onNext()
+                }}
+                style={({ pressed }) => ({
+                    width: STEP_BUTTON,
+                    height: STEP_BUTTON,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: segmentScale(pressed),
+                })}>
+                <SolarIcon
+                    name={rtl ? 'chevronLeft' : 'chevronRight'}
+                    color={theme.ink}
+                    size={18}
+                />
+            </Pressable>
         </View>
     )
 }
 
-function DayNumber({
+/** `Week | Month`: something that switches how the same days are read. */
+function ViewModeToggle({
+    value,
+    onChange,
+    label,
+    weekLabel,
+    monthLabel,
+}: {
+    readonly value: CalendarViewMode
+    readonly onChange: (value: CalendarViewMode) => void
+    readonly label: string
+    readonly weekLabel: string
+    readonly monthLabel: string
+}) {
+    const { theme } = useApp()
+    const options: readonly { readonly value: CalendarViewMode; readonly label: string }[] = [
+        { value: 'week', label: weekLabel },
+        { value: 'month', label: monthLabel },
+    ]
+    return (
+        <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={label}
+            style={{
+                flexDirection: 'row',
+                borderRadius: RADIUS_SM,
+                borderWidth: 1,
+                borderColor: theme.border,
+                overflow: 'hidden',
+            }}>
+            {options.map(option => {
+                const selected = option.value === value
+                return (
+                    <Pressable
+                        key={option.value}
+                        accessibilityRole="radio"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ selected }}
+                        onPress={() => {
+                            if (selected) return
+                            selectionTick()
+                            onChange(option.value)
+                        }}
+                        style={{
+                            minHeight: 32,
+                            justifyContent: 'center',
+                            paddingHorizontal: 10,
+                            backgroundColor: selected ? theme.selected : 'transparent',
+                        }}>
+                        <Text
+                            numberOfLines={1}
+                            style={{
+                                color: selected ? theme.ink : theme.muted,
+                                fontFamily: fontFor(selected ? 600 : 500),
+                                fontSize: 12,
+                            }}>
+                            {option.label}
+                        </Text>
+                    </Pressable>
+                )
+            })}
+        </View>
+    )
+}
+
+/**
+ * One day in the strip: the weekday over a crisp square, with a 12 × 2 rule
+ * under it when work is planned. The rule turns red for a day holding a
+ * failed publication, takes the accent when the day is selected, and stays
+ * muted otherwise. No dots, no growing cell, no ring of chrome.
+ */
+function DayCell({
     cell,
     theme,
     selected,
     isToday,
+    mark,
+    weekday,
+    accessibilityLabel,
+    onPress,
+    width,
+    square,
 }: {
     readonly cell: MonthCell
     readonly theme: MobileTheme
     readonly selected: boolean
     readonly isToday: boolean
+    readonly mark: DayMark | null
+    readonly weekday: string | null
+    readonly accessibilityLabel: string
+    readonly onPress: () => void
+    readonly width: number | `${number}%`
+    readonly square: number
 }) {
+    const markColor = mark === 'failed' ? theme.danger : selected ? theme.accent : theme.muted
     return (
-        <View
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityState={{ selected }}
+            onPress={onPress}
             style={{
-                width: 36,
-                height: 36,
-                borderRadius: 999,
+                width,
                 alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: selected ? theme.action : 'transparent',
-                borderWidth: isToday && !selected ? 1.5 : 0,
-                borderColor: theme.link,
+                gap: 3,
+                paddingVertical: 6,
+                opacity: cell.inMonth ? 1 : 0.45,
             }}>
-            <Text
+            {weekday !== null ? (
+                <Text
+                    numberOfLines={1}
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(500),
+                        fontSize: 11,
+                    }}>
+                    {weekday}
+                </Text>
+            ) : null}
+            <View
                 style={{
-                    color: selected ? theme.actionForeground : theme.foreground,
-                    fontFamily: fontFor(selected || isToday ? 600 : 400),
-                    fontSize: 15,
-                    fontVariant: ['tabular-nums'],
+                    width: square,
+                    height: square,
+                    borderRadius: RADIUS_SM,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: selected ? theme.action : 'transparent',
                 }}>
-                {cell.day}
-            </Text>
-        </View>
+                <Text
+                    style={{
+                        color: selected ? theme.actionInk : isToday ? theme.accent : theme.ink,
+                        fontFamily: fontFor(selected || isToday ? 600 : 400),
+                        fontSize: 14,
+                        fontVariant: ['tabular-nums'],
+                    }}>
+                    {cell.day}
+                </Text>
+            </View>
+            <View
+                style={{
+                    width: 12,
+                    height: 2,
+                    borderRadius: 1,
+                    backgroundColor: mark === null ? 'transparent' : markColor,
+                }}
+            />
+        </Pressable>
     )
 }
 
 export function CalendarScreen() {
-    const { t, client, projectId, theme, locale, rtl, projectTimeZone, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, locale, rtl, projectTimeZone, expireSession } =
+        useApp()
     const router = useRouter()
-    const todayCivil = useMemo(
-        () => getZonedDateTimeParts(Date.now(), projectTimeZone),
-        [projectTimeZone]
-    )
-    const pad = (part: number) => String(part).padStart(2, '0')
-    const todayKey = `${todayCivil.year}-${pad(todayCivil.month)}-${pad(todayCivil.day)}`
+    // Computed per render, not memoized per zone: a calendar left open
+    // across project-zone midnight must move its today highlight.
+    const todayKey = todayKeyInTimeZone(Date.now(), projectTimeZone)
+    const todayCivil = useMemo(() => parseDayKey(todayKey), [todayKey])
     const [viewMode, setViewMode] = useState<CalendarViewMode>('week')
     const [anchorKey, setAnchorKey] = useState<string | null>(null)
     const selectedKey = anchorKey ?? todayKey
@@ -145,7 +325,11 @@ export function CalendarScreen() {
 
     const selectedParts = useMemo(() => parseDayKey(selectedKey), [selectedKey])
     const viewCivil = useMemo(() => {
-        if (selectedParts === null) return { year: todayCivil.year, month: todayCivil.month - 1 }
+        if (selectedParts === null)
+            return {
+                year: todayCivil?.year ?? 2026,
+                month: (todayCivil?.month ?? 12) - 1,
+            }
         return { year: selectedParts.year, month: selectedParts.month - 1 }
     }, [selectedParts, todayCivil])
     const monthCells = useMemo(
@@ -185,6 +369,34 @@ export function CalendarScreen() {
         projectId === null ? null : queryKeys.calendar(projectId, monthRange.from, monthRange.to),
         loadMonth
     )
+    // Summaries carry no channel image: the agenda rows take the channel's
+    // real profile picture from the shared channels list.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(
+        () =>
+            new Map(
+                (channelList.data ?? []).map(channel => [
+                    channel.id,
+                    channelAvatarSource({
+                        channelId: channel.id,
+                        imageUrl: channelImageUrl(channel),
+                        serverUrl: connection?.serverUrl ?? null,
+                        credentials: connection?.credentials ?? null,
+                    }),
+                ])
+            ),
+        [channelList.data, connection]
+    )
     const { refresh, revalidate } = calendar
     const items = calendar.data ?? null
     const selectedItem =
@@ -203,17 +415,7 @@ export function CalendarScreen() {
                 : groupByDay(items, projectTimeZone),
         [items, projectTimeZone]
     )
-    const dots = useMemo(() => dotCountsForCells(visibleCells, byDay), [visibleCells, byDay])
-    const unscheduled = useMemo(
-        () =>
-            (items ?? []).filter(
-                item =>
-                    item.scheduledAt === null &&
-                    item.state !== 'published' &&
-                    item.state !== 'cancelled'
-            ),
-        [items]
-    )
+    const marks = useMemo(() => dayMarksForCells(visibleCells, byDay), [visibleCells, byDay])
     const selectedItems = byDay.get(selectedKey) ?? []
     const selectedDate = useMemo(() => {
         const parsed = parseDateTimeLocal(`${selectedKey}T12:00`, projectTimeZone)
@@ -223,18 +425,10 @@ export function CalendarScreen() {
     const labels = useMemo(() => weekdayLabels(locale, projectTimeZone), [locale, projectTimeZone])
     const isViewingToday = selectedKey === todayKey
 
-    const rows = useMemo<readonly AgendaRow[]>(() => {
-        const agenda: AgendaRow[] = selectedItems.map(item => ({
-            kind: 'publication',
-            key: item.id,
-            item,
-        }))
-        if (unscheduled.length > 0) {
-            agenda.push({ kind: 'unscheduledHeader', key: 'unscheduled-header' })
-            for (const item of unscheduled) agenda.push({ kind: 'publication', key: item.id, item })
-        }
-        return agenda
-    }, [selectedItems, unscheduled])
+    const rows = useMemo<readonly AgendaRow[]>(
+        () => selectedItems.map(item => ({ kind: 'publication', key: item.id, item })),
+        [selectedItems]
+    )
 
     const openPublication = useCallback((item: QueuePublication) => {
         setSelected(item)
@@ -254,6 +448,10 @@ export function CalendarScreen() {
         })
     }
 
+    function composeForDay(key: string) {
+        router.push({ pathname: '/compose', params: { date: key } })
+    }
+
     function dayAccessibilityLabel(cell: MonthCell, count: number): string {
         const parts = [
             formatDay(locale, cell.timestamp, projectTimeZone),
@@ -264,321 +462,226 @@ export function CalendarScreen() {
     }
 
     const renderRow = useCallback(
-        ({ item: row }: LegendListRenderItemProps<AgendaRow>) => {
-            if (row.kind === 'unscheduledHeader') {
-                return (
-                    <Text
-                        accessibilityRole="header"
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(600),
-                            fontSize: 15,
-                            paddingTop: 8,
-                            paddingBottom: 2,
-                        }}>
-                        {t('calendar_unscheduled')}
-                    </Text>
-                )
-            }
-            return <PublicationCard item={row.item} onPress={openPublication} />
-        },
-        [theme.foreground, t, openPublication]
+        ({ item: row }: LegendListRenderItemProps<AgendaRow>) => (
+            <PublicationCard
+                item={row.item}
+                onPress={openPublication}
+                channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+            />
+        ),
+        [openPublication, avatarByChannelId]
     )
 
-    const renderEmpty = useCallback(() => {
-        if (items === null || rows.length > 0) return null
-        return (
-            <View
-                style={{
-                    alignItems: 'center',
-                    paddingVertical: 40,
-                    paddingHorizontal: 24,
-                    gap: 12,
-                }}>
-                <SolarIcon name="calendarCheck" color={theme.mutedForeground} size={32} />
+    const renderHeader = useCallback(
+        () => (
+            <View>
                 <Text
                     accessibilityRole="header"
                     style={{
-                        color: theme.foreground,
+                        backgroundColor: theme.background,
+                        color: theme.muted,
                         fontFamily: fontFor(600),
-                        fontSize: 17,
-                        textAlign: 'center',
+                        fontSize: 12,
+                        paddingHorizontal: 16,
+                        paddingTop: 16,
+                        paddingBottom: 8,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.border,
                     }}>
-                    {t('calendar_empty_day')}
+                    {formatDay(locale, selectedDate, projectTimeZone)}
                 </Text>
-                <ActionButton
-                    label={t('queue_empty_cta')}
-                    icon="pen"
-                    onPress={() => router.navigate('/(tabs)/compose')}
-                />
-            </View>
-        )
-    }, [items, rows.length, theme.mutedForeground, theme.foreground, t, router])
-
-    const renderHeader = useCallback(() => {
-        const previousLabel =
-            viewMode === 'week' ? t('calendar_week_previous') : t('calendar_month_previous')
-        const nextLabel = viewMode === 'week' ? t('calendar_week_next') : t('calendar_month_next')
-        return (
-            <View style={{ gap: 14, paddingBottom: 16 }}>
-                <TitleRow title={t('calendar_title')} />
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <ChevronButton
-                        icon={rtl ? 'chevronRight' : 'chevronLeft'}
-                        label={previousLabel}
-                        onPress={() => step(-1)}
-                    />
-                    <Text
-                        accessibilityRole="header"
-                        style={{
-                            flex: 1,
-                            textAlign: 'center',
-                            color: theme.foreground,
-                            fontFamily: fontFor(600),
-                            fontSize: 17,
-                        }}>
-                        {formatMonth(locale, viewCivil.year, viewCivil.month)}
-                    </Text>
-                    <ChevronButton
-                        icon={rtl ? 'chevronLeft' : 'chevronRight'}
-                        label={nextLabel}
-                        onPress={() => step(1)}
-                    />
-                </View>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        minHeight: 48,
-                        gap: 12,
-                    }}>
-                    <View style={{ width: 208 }}>
-                        <SegmentedControl
-                            label={t('calendar_view_label')}
-                            options={[
-                                { value: 'week', label: t('calendar_view_week') },
-                                { value: 'month', label: t('calendar_view_month') },
-                            ]}
-                            value={viewMode}
-                            onChange={setViewMode}
+                {calendar.isLoading ? (
+                    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+                        <LoadingRow label={t('common_loading')} />
+                    </View>
+                ) : null}
+                {error !== null ? (
+                    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+                        <ErrorBanner
+                            message={
+                                error === 'timeout'
+                                    ? t('request_timeout')
+                                    : t('calendar_load_failed')
+                            }
+                            onRetry={() => void refresh()}
                         />
                     </View>
-                    {isViewingToday ? (
-                        <View />
-                    ) : (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t('calendar_today')}
-                            onPress={() => {
-                                selectionTick()
-                                setAnchorKey(null)
-                            }}
-                            style={({ pressed }) => ({
-                                minHeight: 44,
-                                justifyContent: 'center',
-                                paddingHorizontal: 16,
-                                borderRadius: 999,
-                                borderWidth: 1,
-                                borderColor: theme.border,
-                                backgroundColor: theme.raised,
-                                opacity: pressed ? 0.75 : 1,
-                            })}>
-                            <Text
-                                style={{
-                                    color: theme.foreground,
-                                    fontFamily: fontFor(600),
-                                    fontSize: 14,
-                                }}>
-                                {t('calendar_today')}
-                            </Text>
-                        </Pressable>
-                    )}
-                </View>
+                ) : null}
+            </View>
+        ),
+        [
+            theme.background,
+            theme.muted,
+            theme.border,
+            locale,
+            selectedDate,
+            projectTimeZone,
+            calendar.isLoading,
+            error,
+            t,
+            refresh,
+        ]
+    )
 
+    const renderEmpty = useCallback(() => {
+        if (items === null || selectedItems.length > 0) return null
+        return (
+            <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 2 }}>
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(),
+                        fontSize: 14,
+                    }}>
+                    {t('calendar_no_posts')}
+                </Text>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('calendar_schedule_post')}: ${formatDay(locale, selectedDate, projectTimeZone)}`}
+                    onPress={() => {
+                        selectionTick()
+                        composeForDay(selectedKey)
+                    }}
+                    style={({ pressed }) => ({
+                        alignSelf: 'flex-start',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        minHeight: 44,
+                        justifyContent: 'center',
+                        opacity: pressed ? 0.7 : 1,
+                    })}>
+                    <SolarIcon name="plus" color={theme.accent} size={16} />
+                    <Text
+                        style={{
+                            color: theme.accent,
+                            fontFamily: fontFor(600),
+                            fontSize: 15,
+                        }}>
+                        {t('calendar_schedule_post')}
+                    </Text>
+                </Pressable>
+            </View>
+        )
+    }, [items, selectedItems.length, theme, t, locale, selectedDate, projectTimeZone, selectedKey])
+
+    const previousLabel =
+        viewMode === 'week' ? t('calendar_week_previous') : t('calendar_month_previous')
+    const nextLabel = viewMode === 'week' ? t('calendar_week_next') : t('calendar_month_next')
+
+    return (
+        <Screen>
+            <View style={{ flex: 1 }}>
+                {/* One surface for the month, its steps and the days below:
+                    the strip is attached to the header, not floating in a
+                    rounded card of its own. */}
                 <View
                     style={{
-                        backgroundColor: theme.raised,
-                        borderWidth: 1,
-                        borderColor: theme.border,
-                        borderRadius: 16,
-                        borderCurve: 'continuous',
-                        padding: 8,
-                        gap: 2,
+                        backgroundColor: theme.surface,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.border,
                     }}>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 6,
+                            paddingHorizontal: 16,
+                            paddingTop: 12,
+                            paddingBottom: 8,
+                        }}>
+                        <Text
+                            accessibilityRole="header"
+                            numberOfLines={1}
+                            style={{
+                                flex: 1,
+                                minWidth: 0,
+                                color: theme.ink,
+                                fontFamily: fontFor(600),
+                                fontSize: 16,
+                            }}>
+                            {formatMonth(locale, viewCivil.year, viewCivil.month)}
+                        </Text>
+                        <DateStepper
+                            previousLabel={previousLabel}
+                            nextLabel={nextLabel}
+                            todayLabel={t('calendar_today')}
+                            showToday={!isViewingToday}
+                            rtl={rtl}
+                            onPrevious={() => step(-1)}
+                            onNext={() => step(1)}
+                            onToday={() => setAnchorKey(null)}
+                        />
+                        <ViewModeToggle
+                            value={viewMode}
+                            onChange={setViewMode}
+                            label={t('calendar_view_label')}
+                            weekLabel={t('calendar_view_week')}
+                            monthLabel={t('calendar_view_month')}
+                        />
+                    </View>
+
                     {viewMode === 'month' ? (
-                        <View style={{ flexDirection: 'row' }}>
+                        <View style={{ flexDirection: 'row', paddingHorizontal: 4 }}>
                             {labels.map(label => (
                                 <Text
                                     key={label}
+                                    numberOfLines={1}
                                     style={{
-                                        flex: 1,
+                                        width: '14.2857%',
                                         textAlign: 'center',
-                                        color: theme.mutedForeground,
+                                        color: theme.muted,
                                         fontFamily: fontFor(500),
-                                        fontSize: 12,
-                                        paddingVertical: 4,
+                                        fontSize: 11,
+                                        paddingBottom: 2,
                                     }}>
                                     {label}
                                 </Text>
                             ))}
                         </View>
                     ) : null}
+
                     <View
-                        style={
-                            viewMode === 'week'
-                                ? { flexDirection: 'row' }
-                                : { flexDirection: 'row', flexWrap: 'wrap' }
-                        }>
+                        style={{
+                            flexDirection: 'row',
+                            flexWrap: viewMode === 'month' ? 'wrap' : 'nowrap',
+                            paddingHorizontal: 4,
+                            paddingBottom: 4,
+                        }}>
                         {visibleCells.map((cell, index) => {
                             const isSelected = cell.key === selectedKey
-                            const isToday = cell.key === todayKey
-                            const count = dots.get(cell.key) ?? 0
                             const trueCount = byDay.get(cell.key)?.length ?? 0
-                            if (viewMode === 'week') {
-                                return (
-                                    <Pressable
-                                        key={cell.key}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={dayAccessibilityLabel(cell, trueCount)}
-                                        accessibilityState={{ selected: isSelected }}
-                                        onPress={() => pickDay(cell.key)}
-                                        style={{
-                                            flex: 1,
-                                            alignItems: 'center',
-                                            gap: 4,
-                                            paddingVertical: 6,
-                                            minHeight: 60,
-                                        }}>
-                                        <Text
-                                            style={{
-                                                color: isSelected
-                                                    ? theme.foreground
-                                                    : theme.mutedForeground,
-                                                fontFamily: fontFor(isSelected ? 600 : 500),
-                                                fontSize: 11,
-                                            }}>
-                                            {labels[index] ?? ''}
-                                        </Text>
-                                        <DayNumber
-                                            cell={cell}
-                                            theme={theme}
-                                            selected={isSelected}
-                                            isToday={isToday}
-                                        />
-                                        <DayDots count={count} color={theme.link} />
-                                    </Pressable>
-                                )
-                            }
                             return (
-                                <Pressable
-                                    key={cell.key}
-                                    accessibilityRole="button"
+                                <DayCell
+                                    key={`${cell.key}-${index}`}
+                                    cell={cell}
+                                    theme={theme}
+                                    selected={isSelected}
+                                    isToday={cell.key === todayKey}
+                                    mark={marks.get(cell.key) ?? null}
+                                    weekday={viewMode === 'week' ? (labels[index] ?? null) : null}
                                     accessibilityLabel={dayAccessibilityLabel(cell, trueCount)}
-                                    accessibilityState={{ selected: isSelected }}
                                     onPress={() => pickDay(cell.key)}
-                                    style={{
-                                        width: '14.2857%',
-                                        alignItems: 'center',
-                                        gap: 2,
-                                        paddingVertical: 4,
-                                        minHeight: 48,
-                                        opacity: cell.inMonth ? 1 : 0.4,
-                                    }}>
-                                    <DayNumber
-                                        cell={cell}
-                                        theme={theme}
-                                        selected={isSelected}
-                                        isToday={isToday}
-                                    />
-                                    <DayDots count={count} color={theme.link} />
-                                </Pressable>
+                                    width="14.2857%"
+                                    square={viewMode === 'week' ? DAY_SQUARE : MONTH_DAY_SQUARE}
+                                />
                             )
                         })}
                     </View>
                 </View>
 
-                {calendar.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
-                {error ? (
-                    <ErrorBanner
-                        message={
-                            error === 'timeout' ? t('request_timeout') : t('calendar_load_failed')
-                        }
-                        onRetry={() => void refresh()}
-                    />
-                ) : null}
-
-                <View style={{ gap: 6 }}>
-                    <Text
-                        accessibilityRole="header"
-                        style={{
-                            color: theme.foreground,
-                            fontFamily: fontFor(600),
-                            fontSize: 15,
-                        }}>
-                        {formatDay(locale, selectedDate, projectTimeZone)}
-                    </Text>
-                    {selectedItems.length === 0 && unscheduled.length > 0 && items !== null ? (
-                        <Text
-                            style={{
-                                color: theme.mutedForeground,
-                                fontFamily: fontFor(),
-                                fontSize: 14,
-                            }}>
-                            {t('calendar_empty_day')}
-                        </Text>
-                    ) : null}
-                </View>
-            </View>
-        )
-    }, [
-        viewMode,
-        t,
-        theme,
-        viewCivil,
-        locale,
-        rtl,
-        labels,
-        visibleCells,
-        dots,
-        selectedKey,
-        todayKey,
-        isViewingToday,
-        calendar.isLoading,
-        error,
-        refresh,
-        selectedDate,
-        projectTimeZone,
-        selectedItems.length,
-        unscheduled.length,
-        items,
-        byDay,
-    ])
-
-    return (
-        <Screen>
-            <View style={{ flex: 1 }}>
                 <LegendList
                     data={rows}
                     keyExtractor={(row: AgendaRow) => row.key}
                     getItemType={(row: AgendaRow) =>
-                        row.kind === 'unscheduledHeader'
-                            ? 'header'
-                            : hasCardThumbnail(row.item)
-                              ? 'media'
-                              : 'text'
+                        hasCardThumbnail(row.item) ? 'media' : 'text'
                     }
                     recycleItems
-                    estimatedItemSize={132}
+                    estimatedItemSize={68}
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
                     ListEmptyComponent={renderEmpty}
-                    ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-                    contentContainerStyle={{
-                        paddingHorizontal: 16,
-                        paddingTop: 16,
-                        paddingBottom: 24,
-                    }}
+                    contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
                     refreshControl={
                         <RefreshControl
                             refreshing={calendar.isRefreshing}
@@ -588,6 +691,9 @@ export function CalendarScreen() {
                     }
                 />
             </View>
+
+            <ComposerFab date={selectedKey} />
+
             {selectedItem !== null ? (
                 <PublicationSheet
                     key={selectedItem.id}

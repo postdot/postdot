@@ -2,22 +2,28 @@ import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/reac
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { hasCardThumbnail } from '../components/queue/publication-card'
 import { PublicationCard } from '../components/queue/PublicationCard'
+import { ComposerFab, FAB_CLEARANCE } from '../components/tabs/ComposerFab'
 import { ErrorBanner, LoadingRow, Screen, TitleRow } from '../components/ui'
 import {
     isAuthenticationError,
     isTimeoutError,
+    channelImageUrl,
+    listChannels,
     listPublicationsPage,
     type PublicationsPage,
 } from '../lib/api'
+import { parseDateTimeLocal } from '../lib/date-time'
+import { formatDay } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
-import { groupQueue, mergePage, type QueuePublication } from '../lib/queue'
+import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
 import {
     flattenQueue,
     queueFilterCounts,
@@ -33,8 +39,7 @@ import { PublicationSheet } from './PublicationSheet'
 
 const sectionTitles: Record<QueueSectionId, MessageKey> = {
     attention: 'queue_attention',
-    upcoming: 'queue_upcoming',
-    drafts: 'state_draft',
+    drafts: 'queue_no_date',
     published: 'queue_published',
 }
 
@@ -46,7 +51,16 @@ const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
 
 const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'drafts', 'attention']
 
-function FilterChip({
+function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
+    return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
+}
+
+/**
+ * One underline tab: the label, its plain count, and a 2 px rule under the
+ * active one. Counts stay muted numbers rather than filled badges, so the
+ * tab bar reads as one line of text instead of four capsules.
+ */
+function FilterTab({
     label,
     count,
     selected,
@@ -60,7 +74,7 @@ function FilterChip({
     const { theme } = useApp()
     return (
         <Pressable
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel={count > 0 ? `${label} ${count}` : label}
             accessibilityState={{ selected }}
             onPress={() => {
@@ -72,18 +86,14 @@ function FilterChip({
             style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: 5,
                 minHeight: 44,
-                paddingHorizontal: 12,
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: selected ? theme.action : theme.border,
-                backgroundColor: selected ? theme.action : theme.raised,
-                opacity: pressed ? 0.82 : 1,
+                paddingHorizontal: 14,
+                opacity: pressed ? 0.7 : 1,
             })}>
             <Text
                 style={{
-                    color: selected ? theme.actionForeground : theme.foreground,
+                    color: selected ? theme.ink : theme.muted,
                     fontFamily: fontFor(selected ? 600 : 500),
                     fontSize: 14,
                 }}>
@@ -92,7 +102,7 @@ function FilterChip({
             {count > 0 ? (
                 <Text
                     style={{
-                        color: selected ? theme.actionForeground : theme.mutedForeground,
+                        color: theme.muted,
                         fontFamily: fontFor(500),
                         fontSize: 13,
                         fontVariant: ['tabular-nums'],
@@ -100,12 +110,23 @@ function FilterChip({
                     {count}
                 </Text>
             ) : null}
+            <View
+                style={{
+                    position: 'absolute',
+                    start: 14,
+                    end: 14,
+                    bottom: 0,
+                    height: 2,
+                    backgroundColor: selected ? theme.ink : 'transparent',
+                }}
+            />
         </Pressable>
     )
 }
 
 export function QueueScreen() {
-    const { t, client, projectId, theme, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, locale, projectTimeZone, expireSession } =
+        useApp()
     const router = useRouter()
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
@@ -123,6 +144,34 @@ export function QueueScreen() {
         projectId === null ? null : queryKeys.publications(projectId),
         loadPage
     )
+    // Publication summaries carry no channel image, so the rows take the
+    // channel's real profile picture from the channels list, shared with
+    // the composer cache. A failed read only costs the initials fallback.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(() => {
+        const map = new Map(
+            (channelList.data ?? []).map(channel => [
+                channel.id,
+                channelAvatarSource({
+                    channelId: channel.id,
+                    imageUrl: channelImageUrl(channel),
+                    serverUrl: connection?.serverUrl ?? null,
+                    credentials: connection?.credentials ?? null,
+                }),
+            ])
+        )
+        return map
+    }, [channelList.data, connection])
     const { refresh, revalidate, mutate } = queue
     const page = queue.data ?? null
     const items = page === null ? null : page.publications
@@ -185,7 +234,7 @@ export function QueueScreen() {
         }
     }, [client, projectId, queue.data, mutate, expireSession])
 
-    const groups = items === null ? null : groupQueue(items)
+    const groups = items === null ? null : groupQueue(items, Date.now(), projectTimeZone)
     const counts = useMemo(
         () =>
             groups === null
@@ -205,25 +254,61 @@ export function QueueScreen() {
     }, [])
 
     const renderRow = useCallback(
-        ({ item: row, index }: LegendListRenderItemProps<QueueRow>) => {
+        ({ item: row }: LegendListRenderItemProps<QueueRow>) => {
             if (row.kind === 'header') {
+                const nowDay = dayKey(Date.now(), projectTimeZone)
+                const tomorrow = tomorrowDayKey(Date.now(), projectTimeZone)
+                const parsed =
+                    row.section === 'day'
+                        ? parseDateTimeLocal(`${row.dayKey}T12:00`, projectTimeZone)
+                        : null
+                const heading =
+                    row.section === 'day'
+                        ? row.dayKey === nowDay
+                            ? t('calendar_today')
+                            : row.dayKey === tomorrow
+                              ? t('queue_tomorrow')
+                              : typeof parsed === 'number'
+                                ? formatDay(locale, parsed, projectTimeZone)
+                                : row.dayKey
+                        : t(sectionTitles[row.section])
                 return (
                     <Text
+                        key={row.key}
                         accessibilityRole="header"
                         style={{
-                            color: theme.foreground,
+                            backgroundColor: theme.background,
+                            color: theme.muted,
                             fontFamily: fontFor(600),
-                            fontSize: 15,
-                            marginTop: index > 0 ? 10 : 0,
-                            paddingBottom: 2,
+                            fontSize: 12,
+                            paddingHorizontal: 16,
+                            paddingTop: 16,
+                            paddingBottom: 8,
+                            borderBottomWidth: StyleSheet.hairlineWidth,
+                            borderBottomColor: theme.border,
                         }}>
-                        {t(sectionTitles[row.section])}
+                        {heading}
                     </Text>
                 )
             }
-            return <PublicationCard item={row.item} onPress={openPublication} />
+            return (
+                <PublicationCard
+                    item={row.item}
+                    onPress={openPublication}
+                    channelImageSource={avatarByChannelId.get(row.item.channelId) ?? null}
+                />
+            )
         },
-        [theme.foreground, t, openPublication]
+        [
+            theme.background,
+            theme.muted,
+            theme.border,
+            t,
+            openPublication,
+            avatarByChannelId,
+            projectTimeZone,
+            locale,
+        ]
     )
 
     const renderEmpty = useCallback(() => {
@@ -236,11 +321,11 @@ export function QueueScreen() {
                         paddingHorizontal: 24,
                         gap: 12,
                     }}>
-                    <SolarIcon name="layers" color={theme.mutedForeground} size={32} />
+                    <SolarIcon name="inbox" color={theme.muted} size={32} />
                     <Text
                         accessibilityRole="header"
                         style={{
-                            color: theme.foreground,
+                            color: theme.ink,
                             fontFamily: fontFor(600),
                             fontSize: 17,
                             textAlign: 'center',
@@ -249,7 +334,7 @@ export function QueueScreen() {
                     </Text>
                     <Text
                         style={{
-                            color: theme.mutedForeground,
+                            color: theme.muted,
                             fontFamily: fontFor(),
                             fontSize: 14,
                             textAlign: 'center',
@@ -259,7 +344,7 @@ export function QueueScreen() {
                     <ActionButton
                         label={t('queue_empty_cta')}
                         icon="pen"
-                        onPress={() => router.navigate('/(tabs)/compose')}
+                        onPress={() => router.push('/compose')}
                     />
                 </View>
             )
@@ -273,11 +358,11 @@ export function QueueScreen() {
                         paddingHorizontal: 24,
                         gap: 12,
                     }}>
-                    <SolarIcon name="layers" color={theme.mutedForeground} size={32} />
+                    <SolarIcon name="inbox" color={theme.muted} size={32} />
                     <Text
                         accessibilityRole="header"
                         style={{
-                            color: theme.foreground,
+                            color: theme.ink,
                             fontFamily: fontFor(600),
                             fontSize: 17,
                             textAlign: 'center',
@@ -286,7 +371,7 @@ export function QueueScreen() {
                     </Text>
                     <Text
                         style={{
-                            color: theme.mutedForeground,
+                            color: theme.muted,
                             fontFamily: fontFor(),
                             fontSize: 14,
                             textAlign: 'center',
@@ -305,60 +390,70 @@ export function QueueScreen() {
     }, [isEmptyAll, isFilterEmpty, theme, t, router])
 
     const renderFooter = useCallback(() => {
-        if (nextCursor === null) return null
+        if (nextCursor === null && loadMoreFailed === null) return null
         return (
-            <View style={{ paddingTop: 16 }}>
-                <ActionButton
-                    label={loadingMore ? t('common_loading') : t('common_load_more')}
-                    variant="secondary"
-                    loading={loadingMore}
-                    disabled={loadingMore}
-                    onPress={() => void loadMore()}
-                />
+            <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+                {loadMoreFailed !== null ? (
+                    <ErrorBanner
+                        message={
+                            loadMoreFailed === 'timeout'
+                                ? t('request_timeout')
+                                : t('queue_load_failed')
+                        }
+                        onRetry={() => void loadMore()}
+                    />
+                ) : null}
+                {nextCursor !== null ? (
+                    <ActionButton
+                        label={loadingMore ? t('common_loading') : t('common_load_more')}
+                        variant="secondary"
+                        loading={loadingMore}
+                        disabled={loadingMore}
+                        onPress={() => void loadMore()}
+                    />
+                ) : null}
             </View>
         )
-    }, [nextCursor, loadingMore, t, loadMore])
+    }, [nextCursor, loadMoreFailed, loadingMore, t, loadMore])
 
     return (
         <Screen>
             <View style={{ flex: 1 }}>
-                <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
                     <TitleRow title={t('queue_title')} />
+                </View>
+                <View
+                    style={{
+                        backgroundColor: theme.surface,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.border,
+                    }}>
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
+                        contentContainerStyle={{ paddingHorizontal: 2 }}>
                         {filterOrder.map(value => (
-                            <FilterChip
+                            <FilterTab
                                 key={value}
-                                label={
-                                    value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
-                                }
+                                label={filterLabel(value, t)}
                                 count={counts[value]}
                                 selected={filter === value}
                                 onPress={() => setFilter(value)}
                             />
                         ))}
                     </ScrollView>
-                    {error !== null && items !== null ? (
+                </View>
+
+                {error !== null && items !== null ? (
+                    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
                         <ErrorBanner
                             message={
                                 error === 'timeout' ? t('request_timeout') : t('queue_load_failed')
                             }
                             onRetry={() => void refresh()}
                         />
-                    ) : null}
-                    {loadMoreFailed !== null ? (
-                        <ErrorBanner
-                            message={
-                                loadMoreFailed === 'timeout'
-                                    ? t('request_timeout')
-                                    : t('queue_load_failed')
-                            }
-                            onRetry={() => void loadMore()}
-                        />
-                    ) : null}
-                </View>
+                    </View>
+                ) : null}
 
                 {items === null ? (
                     <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>
@@ -383,16 +478,11 @@ export function QueueScreen() {
                         keyExtractor={(row: QueueRow) => row.key}
                         getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}
                         recycleItems
-                        estimatedItemSize={132}
+                        estimatedItemSize={68}
                         renderItem={renderRow}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}
-                        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-                        contentContainerStyle={{
-                            paddingHorizontal: 16,
-                            paddingTop: 16,
-                            paddingBottom: 24,
-                        }}
+                        contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
                         refreshControl={
                             <RefreshControl
                                 refreshing={queue.isRefreshing}
@@ -403,6 +493,8 @@ export function QueueScreen() {
                     />
                 )}
             </View>
+
+            <ComposerFab />
 
             {selectedItem !== null ? (
                 <PublicationSheet

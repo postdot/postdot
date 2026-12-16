@@ -4,17 +4,21 @@ import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
+import { PostdotLogo } from '../brand/PostdotLogo'
 import { SolarIcon } from '../Icon'
 import { ProjectOptions } from '../pickers'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { currentProject } from './tabs-logic'
 
+const HIT = 44
+
 /**
- * Clean native top bar for the tab shell: a project switcher pill on
- * the left that opens the switcher sheet, and a settings button on
- * the right into the root stack (so the tab bar hides there). Owns
- * the top safe-area inset for every tab screen below it.
+ * The shell header: the mark, then the project in its own words, as one
+ * flat row on the page surface. No container, no capsule — the mark and the
+ * name are the identity, and the chevron only appears when another project
+ * exists to switch to. The settings control opens the root stack, where the
+ * tab bar hides.
  */
 export function TopBar() {
     const router = useRouter()
@@ -22,9 +26,26 @@ export function TopBar() {
     const insets = useSafeAreaInsets()
     const [switcherOpen, setSwitcherOpen] = useState(false)
     const current = currentProject(projects, projectId)
-    // With one project there is nothing to switch to: the pill is a
-    // static label, no chevron and no dead-end sheet.
     const canSwitch = projects.length > 1
+    const projectLabel = current?.name ?? t('project_label')
+    const accessibilityLabel = `${t('project_label')}: ${projectLabel}`
+
+    const identity = (
+        <>
+            <PostdotLogo size={22} color={theme.ink} />
+            <Text
+                numberOfLines={1}
+                style={{
+                    flexShrink: 1,
+                    color: theme.ink,
+                    fontFamily: fontFor(600),
+                    fontSize: 17,
+                }}>
+                {projectLabel}
+            </Text>
+            {canSwitch ? <SolarIcon name="chevronDown" color={theme.muted} size={16} /> : null}
+        </>
+    )
 
     return (
         <>
@@ -39,80 +60,42 @@ export function TopBar() {
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: 12,
-                        minHeight: 60,
-                        paddingHorizontal: 16,
+                        gap: 8,
+                        minHeight: 52,
+                        paddingHorizontal: 12,
                     }}>
-                    {canSwitch ? (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`${t('project_label')}: ${current?.name ?? ''}`}
-                            accessibilityState={{ expanded: switcherOpen }}
-                            onPress={() => setSwitcherOpen(true)}
-                            style={({ pressed }) => ({
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 8,
-                                minHeight: 48,
-                                maxWidth: '70%',
-                                paddingHorizontal: 16,
-                                borderRadius: 999,
-                                borderCurve: 'continuous',
-                                backgroundColor: pressed ? theme.selected : theme.recessed,
-                            })}>
-                            <SolarIcon name="layers" color={theme.foreground} size={18} />
-                            <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: theme.foreground,
-                                    fontFamily: fontFor(600),
-                                    fontSize: 16,
-                                }}>
-                                {current?.name ?? t('project_label')}
-                            </Text>
-                            <SolarIcon name="chevronDown" color={theme.mutedForeground} size={16} />
-                        </Pressable>
-                    ) : (
-                        <View
-                            accessibilityLabel={`${t('project_label')}: ${current?.name ?? ''}`}
-                            style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: 8,
-                                minHeight: 48,
-                                maxWidth: '70%',
-                                paddingHorizontal: 16,
-                                borderRadius: 999,
-                                borderCurve: 'continuous',
-                                backgroundColor: theme.recessed,
-                            }}>
-                            <SolarIcon name="layers" color={theme.foreground} size={18} />
-                            <Text
-                                numberOfLines={1}
-                                style={{
-                                    color: theme.foreground,
-                                    fontFamily: fontFor(600),
-                                    fontSize: 16,
-                                }}>
-                                {current?.name ?? t('project_label')}
-                            </Text>
-                        </View>
-                    )}
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={accessibilityLabel}
+                        accessibilityState={{ expanded: switcherOpen }}
+                        onPress={() => setSwitcherOpen(true)}
+                        style={({ pressed }) => ({
+                            flexShrink: 1,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 10,
+                            minHeight: HIT,
+                            paddingHorizontal: 4,
+                            borderRadius: RADIUS_SM,
+                            opacity: pressed ? 0.6 : 1,
+                        })}>
+                        {identity}
+                    </Pressable>
                     <View style={{ flex: 1 }} />
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={t('settings_title')}
                         onPress={() => router.push('/settings')}
-                        hitSlop={6}
+                        hitSlop={4}
                         style={({ pressed }) => ({
-                            width: 48,
-                            height: 48,
+                            width: HIT,
+                            height: HIT,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            borderRadius: 999,
+                            borderRadius: RADIUS_SM,
                             opacity: pressed ? 0.6 : 1,
                         })}>
-                        <SolarIcon name="settings" color={theme.foreground} size={22} />
+                        <SolarIcon name="settings" color={theme.ink} size={22} />
                     </Pressable>
                 </View>
             </View>

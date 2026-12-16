@@ -1,22 +1,27 @@
-import { Image } from 'expo-image'
+import { Image, type ImageSource } from 'expo-image'
 import { useEffect, useState, type ReactElement } from 'react'
 import { Text, View } from 'react-native'
 
-import { fontFor } from '../../lib/theme'
+import { useApp } from '../../lib/state'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { channelMonogram } from './channel-monogram'
 import { providerBrandMark } from './provider-brand-marks'
 import { ProviderLogo } from './ProviderLogo'
 
+/** Provider badge corner: one step tighter than the avatar it sits on. */
+const BADGE_RADIUS = 3
+
 /**
- * A channel identity: its remote image when one loads, otherwise a monogram
- * fallback. Images use expo-image with memory and disk caching so avatars
- * survive restarts without a network round trip. When `profileId` names a
- * built-in provider and `showBadge` is set, a crisp corner badge carries the
- * real provider mark over the image or monogram.
+ * A channel identity: its real profile image whenever the caller has one,
+ * otherwise one or two initials from the display name on a muted tinted
+ * surface. When `profileId` names a built-in provider and `showBadge` is
+ * set, the bottom-end corner carries the provider mark inside a 1.5 px
+ * surface ring, so the badge reads as one cut-out of the image under it.
  */
 export function ChannelAvatar({
     name,
     imageUrl,
+    imageSource,
     profileId,
     size = 40,
     showBadge = false,
@@ -25,29 +30,38 @@ export function ChannelAvatar({
 }: {
     readonly name: string
     readonly imageUrl?: string | null
+    readonly imageSource?: ImageSource | null
     readonly profileId?: string
     readonly size?: number
     readonly showBadge?: boolean
     readonly backgroundColor?: string
     readonly foregroundColor?: string
 }): ReactElement {
+    const { theme } = useApp()
     const [imageFailed, setImageFailed] = useState(false)
+    const sourceKey = imageSource !== undefined && imageSource !== null ? imageSource : imageUrl
     useEffect(() => {
         setImageFailed(false)
-    }, [imageUrl])
-    const showImage = imageUrl !== undefined && imageUrl !== null && imageUrl !== '' && !imageFailed
+    }, [sourceKey])
+    const remoteSource: ImageSource | undefined =
+        imageSource !== undefined && imageSource !== null
+            ? imageSource
+            : imageUrl !== undefined && imageUrl !== null && imageUrl !== ''
+              ? { uri: imageUrl }
+              : undefined
+    const showImage = remoteSource !== undefined && !imageFailed
     const badgeSize = Math.max(12, Math.round(size * 0.45))
     const showBadgeMark =
         showBadge && profileId !== undefined && providerBrandMark(profileId) !== null
     return (
         <View
             accessibilityLabel={name}
-            style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+            style={{ width: size, height: size, borderRadius: RADIUS_SM }}>
             <View
                 style={{
                     width: size,
                     height: size,
-                    borderRadius: size * 0.28,
+                    borderRadius: RADIUS_SM,
                     backgroundColor,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -55,7 +69,7 @@ export function ChannelAvatar({
                 }}>
                 {showImage ? (
                     <Image
-                        source={{ uri: imageUrl }}
+                        source={remoteSource}
                         cachePolicy="memory-disk"
                         contentFit="cover"
                         style={{ width: size, height: size }}
@@ -67,7 +81,7 @@ export function ChannelAvatar({
                         style={{
                             color: foregroundColor,
                             fontFamily: fontFor(600),
-                            fontSize: size * 0.36,
+                            fontSize: size * (channelMonogram(name).length > 1 ? 0.34 : 0.4),
                         }}>
                         {channelMonogram(name)}
                     </Text>
@@ -77,12 +91,14 @@ export function ChannelAvatar({
                 <View
                     style={{
                         position: 'absolute',
-                        right: -badgeSize * 0.18,
+                        end: -badgeSize * 0.18,
                         bottom: -badgeSize * 0.18,
                         width: badgeSize,
                         height: badgeSize,
-                        borderRadius: badgeSize * 0.3,
-                        backgroundColor: '#ffffff',
+                        borderRadius: BADGE_RADIUS,
+                        borderWidth: 1.5,
+                        borderColor: theme.surface,
+                        backgroundColor: theme.surface,
                         alignItems: 'center',
                         justifyContent: 'center',
                     }}>

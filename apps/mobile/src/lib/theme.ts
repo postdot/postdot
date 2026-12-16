@@ -1,67 +1,90 @@
-// Design tokens mirror DESIGN.md and packages/ui/src/styles/globals.css.
-// Buttons, fields and panels use 3 px corners. Primary actions stay neutral;
-// blue is only for links and selection. Attention is a warm orange.
+// Design tokens mirror DESIGN.md and packages/ui/src/styles/globals.css
+// (Studio): the same roles and the same values, one per line. Ink on
+// paper in light mode, paper on ink in dark mode. Primary action fills
+// stay neutral; blue is only for links and selection, and attention is a
+// warm orange. State colours stay whatever the contract wording below
+// gives them, never a decorative tint.
 export interface MobileTheme {
+    /** Page surface. */
     readonly background: string
-    readonly raised: string
-    readonly foreground: string
-    readonly mutedForeground: string
-    readonly border: string
-    readonly sidebar: string
+    /** Raised container: rows, sheets, grouped settings. */
+    readonly surface: string
+    /** Inset fill: fields, tracks, unselected chips. */
     readonly recessed: string
+    /** Selected neutral control fill. */
     readonly selected: string
+    /** Hairline edge between two adjacent surfaces. */
+    readonly border: string
+    /** Foreground text. */
+    readonly ink: string
+    /** Secondary text: metadata, section labels, inactive tabs. */
+    readonly muted: string
+    /** Neutral primary action fill. */
     readonly action: string
-    readonly actionForeground: string
-    readonly link: string
-    readonly destructive: string
+    /** Text and glyphs drawn on `action`. */
+    readonly actionInk: string
+    /** Links, selection rings, the selected day. */
+    readonly accent: string
+    /** Failed work and validation errors. */
+    readonly danger: string
+    /** Work waiting on a person. */
     readonly attention: string
+    /** Work in flight. */
     readonly queued: string
+    /** Delivered work. */
     readonly published: string
-    readonly failed: string
+    /** Unscheduled work. */
     readonly draft: string
 }
 
 export const lightTheme: MobileTheme = {
     background: '#f4f4f4',
-    raised: '#ffffff',
-    foreground: '#1c1c1c',
-    mutedForeground: '#6b6b6b',
-    border: '#e2e2e2',
-    sidebar: '#eaeaea',
+    surface: '#ffffff',
     recessed: '#ededed',
     selected: '#e4e4e4',
+    border: '#e2e2e2',
+    ink: '#1c1c1c',
+    muted: '#666666',
     action: '#1c1c1c',
-    actionForeground: '#ffffff',
-    link: '#2457d6',
-    destructive: '#c62828',
+    actionInk: '#ffffff',
+    accent: '#2457d6',
+    danger: '#c62828',
     attention: '#b35c12',
     queued: '#2e6b7a',
     published: '#1e7d46',
-    failed: '#c62828',
     draft: '#6d6d64',
 }
 
 export const darkTheme: MobileTheme = {
     background: '#171717',
-    raised: '#202020',
-    foreground: '#f4f4f4',
-    mutedForeground: '#aaaaaa',
-    border: '#2e2e2e',
-    sidebar: '#101010',
+    surface: '#202020',
     recessed: '#252525',
     selected: '#323232',
+    border: '#2e2e2e',
+    ink: '#f4f4f4',
+    muted: '#aaaaaa',
     action: '#f4f4f4',
-    actionForeground: '#171717',
-    link: '#94b5ff',
-    destructive: '#f2857f',
+    actionInk: '#1c1c1c',
+    accent: '#94b5ff',
+    danger: '#f2857f',
     attention: '#f0b26b',
     queued: '#8fd0dd',
     published: '#7fd6a4',
-    failed: '#f2857f',
     draft: '#b8b8ae',
 }
 
-export const radius = 3
+/**
+ * Three steps, no exceptions. `RADIUS_SM` is the working radius for
+ * anything that groups content inside a surface: avatars, thumbnails,
+ * inputs, chips, segmented controls, icon buttons, counter badges and the
+ * selected calendar day. `RADIUS_MD` is reserved for a primary action fill
+ * and for a grouped settings container. `RADIUS_SHEET` belongs to the top
+ * corners of the bottom sheet and nowhere else. Nothing in the app is a
+ * capsule: a 999 px pill reads as generic mobile chrome, not as Postdot.
+ */
+export const RADIUS_SM = 4
+export const RADIUS_MD = 6
+export const RADIUS_SHEET = 12
 
 /** Weights the app uses; each ships as a static instance (see App.tsx). */
 export type FontWeight = 400 | 500 | 600 | 700

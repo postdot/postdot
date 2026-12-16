@@ -74,7 +74,7 @@ describe('groupQueue', () => {
         })
         const groups = groupQueue([future, due], now)
         expect(groups.attention.map(item => item.id)).toEqual(['due'])
-        expect(groups.upcoming.map(item => item.id)).toEqual(['future'])
+        expect(groups.days.flatMap(day => day.items).map(item => item.id)).toEqual(['future'])
     })
     it('flags review-required drafts and keeps plain drafts separate', () => {
         const groups = groupQueue(
@@ -87,6 +87,28 @@ describe('groupQueue', () => {
         expect(groups.drafts.map(item => item.id)).toEqual(['draft'])
         expect(groups.attention.map(item => item.id)).toEqual(['review'])
     })
+    it('groups upcoming work by day in the zone and files undated work last', () => {
+        const todayMorning = Date.UTC(2026, 11, 10, 9)
+        const tomorrowMorning = Date.UTC(2026, 11, 11, 9)
+        const groups = groupQueue(
+            [
+                publication({ id: 'later', scheduledAt: Date.UTC(2026, 11, 13, 9) }),
+                publication({ id: 'undated', scheduledAt: null }),
+                publication({ id: 'tomorrow', scheduledAt: tomorrowMorning }),
+                publication({ id: 'today', scheduledAt: todayMorning }),
+                publication({ id: 'draft', state: 'draft' }),
+            ],
+            now,
+            'UTC'
+        )
+        expect(groups.days.map(day => day.dayKey)).toEqual([
+            '2026-12-10',
+            '2026-12-11',
+            '2026-12-13',
+        ])
+        expect(groups.days[0]?.items.map(item => item.id)).toEqual(['today'])
+        expect(groups.drafts.map(item => item.id)).toEqual(['undated', 'draft'])
+    })
     it('sorts published newest first and drops cancelled work', () => {
         const groups = groupQueue(
             [
@@ -97,7 +119,7 @@ describe('groupQueue', () => {
             now
         )
         expect(groups.published.map(item => item.id)).toEqual(['new', 'old'])
-        expect(groups.upcoming).toHaveLength(0)
+        expect(groups.days).toHaveLength(0)
     })
 })
 

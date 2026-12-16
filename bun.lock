@@ -792,6 +792,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@expo/cli@54.0.28": "patches/@expo%2Fcli@54.0.28.patch",
+  },
   "overrides": {
     "cross-spawn": "^7.1.0",
     "glob": "^14.0.9",

@@ -1,4 +1,4 @@
-import { deviceTimeZone, isValidTimeZone, parseDateTimeLocal } from './date-time'
+import { dayKeyInTimeZone, deviceTimeZone, isValidTimeZone, parseDateTimeLocal } from './date-time'
 import type { MonthCell } from './queue'
 
 /**
@@ -21,6 +21,11 @@ function pad(part: number): string {
 
 export function dayKeyFromParts(parts: DayParts): string {
     return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`
+}
+
+/** Today's day key for an instant in a zone: the calendar's selected day. */
+export function todayKeyInTimeZone(now: number, timeZone?: string): string {
+    return dayKeyInTimeZone(now, resolveTimeZone(timeZone))
 }
 
 /** Parse a `YYYY-MM-DD` day key, or null when the parts are not a real day. */
@@ -117,25 +122,28 @@ export function shiftMonthKey(key: string, months: number): string {
     return dayKeyFromParts({ year, month, day: Math.min(parts.day, lastDay) })
 }
 
-/** The activity dot count for one day, capped so a busy day stays compact. */
-export function dayDotCount(count: number, maxDots = 3): number {
-    if (!Number.isFinite(count) || count <= 0) return 0
-    return Math.min(Math.floor(count), maxDots)
-}
+/**
+ * What a day's 12 × 2 rule says: `busy` for a day holding work, `failed`
+ * when at least one of its publications failed or has an uncertain outcome.
+ * A failed publication outranks the others, because a day is worth opening
+ * for it before anything else.
+ */
+export type DayMark = 'busy' | 'failed'
 
 /**
- * Dot counts keyed by day key for the visible cells, from the same day
- * groups the agenda renders. Days without scheduled work are absent.
+ * Marks keyed by day key for the visible cells, from the same day groups the
+ * agenda renders. Days without work are absent, so the caller draws no rule.
  */
-export function dotCountsForCells<T>(
+export function dayMarksForCells<T extends { readonly state: string }>(
     cells: readonly MonthCell[],
-    byDay: ReadonlyMap<string, readonly T[]>,
-    maxDots = 3
-): ReadonlyMap<string, number> {
-    const counts = new Map<string, number>()
+    byDay: ReadonlyMap<string, readonly T[]>
+): ReadonlyMap<string, DayMark> {
+    const marks = new Map<string, DayMark>()
     for (const cell of cells) {
-        const dots = dayDotCount(byDay.get(cell.key)?.length ?? 0, maxDots)
-        if (dots > 0) counts.set(cell.key, dots)
+        const items = byDay.get(cell.key)
+        if (items === undefined || items.length === 0) continue
+        const failed = items.some(item => item.state === 'failed' || item.state === 'ambiguous')
+        marks.set(cell.key, failed ? 'failed' : 'busy')
     }
-    return counts
+    return marks
 }

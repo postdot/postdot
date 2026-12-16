@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
-import { fontFor, radius } from '../../lib/theme'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
 
 /**
  * Native text field: recessed fill, hairline border that becomes the
@@ -43,14 +43,13 @@ export function TextField({
 }) {
     const { theme } = useApp()
     const [focused, setFocused] = useState(false)
-    const borderColor =
-        error !== undefined ? theme.destructive : focused ? theme.link : theme.border
+    const borderColor = error !== undefined ? theme.danger : focused ? theme.accent : theme.border
 
     return (
         <View style={{ gap: 8 }}>
             <Text
                 style={{
-                    color: theme.mutedForeground,
+                    color: theme.muted,
                     fontFamily: fontFor(500),
                     fontSize: 13,
                 }}>
@@ -62,7 +61,7 @@ export function TextField({
                 value={value}
                 onChangeText={onChangeText}
                 placeholder={placeholder}
-                placeholderTextColor={theme.mutedForeground}
+                placeholderTextColor={theme.muted}
                 secureTextEntry={secureTextEntry}
                 editable={editable}
                 keyboardType={keyboardType}
@@ -73,10 +72,10 @@ export function TextField({
                 onBlur={() => setFocused(false)}
                 style={{
                     backgroundColor: theme.recessed,
-                    color: theme.foreground,
+                    color: theme.ink,
                     borderWidth: 1,
                     borderColor,
-                    borderRadius: radius,
+                    borderRadius: RADIUS_SM,
                     borderCurve: 'continuous',
                     paddingHorizontal: 16,
                     minHeight: 52,
@@ -89,11 +88,11 @@ export function TextField({
             {error !== undefined ? (
                 <Text
                     accessibilityLiveRegion="polite"
-                    style={{ color: theme.destructive, fontFamily: fontFor(), fontSize: 13 }}>
+                    style={{ color: theme.danger, fontFamily: fontFor(), fontSize: 13 }}>
                     {error}
                 </Text>
             ) : hint !== undefined ? (
-                <Text style={{ color: theme.mutedForeground, fontFamily: fontFor(), fontSize: 13 }}>
+                <Text style={{ color: theme.muted, fontFamily: fontFor(), fontSize: 13 }}>
                     {hint}
                 </Text>
             ) : null}

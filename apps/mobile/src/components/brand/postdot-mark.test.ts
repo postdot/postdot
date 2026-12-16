@@ -25,10 +25,12 @@ describe('PostdotLogo mark', () => {
 })
 
 describe('channelMonogram', () => {
-    it('takes the initials of the first two words', () => {
+    it('takes the initials of the first two name segments, without the @', () => {
         expect(channelMonogram('Northwind Studio')).toBe('NS')
-        expect(channelMonogram('@northwind.builds')).toBe('@N')
-        expect(channelMonogram('Blog')).toBe('BL')
+        expect(channelMonogram('@northwind.builds')).toBe('NB')
+        expect(channelMonogram('@northwind.studio')).toBe('NS')
+        expect(channelMonogram('@northwindstudio')).toBe('N')
+        expect(channelMonogram('Blog')).toBe('B')
     })
 
     it('falls back for blank names', () => {

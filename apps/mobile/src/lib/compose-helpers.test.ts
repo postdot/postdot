@@ -5,7 +5,10 @@ import {
     composePrimaryAction,
     composeSecondaryAction,
     composeSubmitDisabled,
+    formatCharacterCounter,
     formatScheduleSummary,
+    resolvePreselectChannelIds,
+    seedScheduleFromDay,
     tightestChannelLimit,
 } from './compose-helpers'
 import type { BodyTextConstraint } from './text-constraints'
@@ -41,6 +44,13 @@ describe('characterCounterState', () => {
 
     it('stays ok when no selected channel carries a limit', () => {
         expect(characterCounterState(10_000, null)).toBe('ok')
+    })
+})
+
+describe('formatCharacterCounter', () => {
+    it('shows the count against the tightest selected limit', () => {
+        expect(formatCharacterCounter(36, 300)).toBe('36 / 300')
+        expect(formatCharacterCounter(12, null)).toBe('12')
     })
 })
 
@@ -93,5 +103,85 @@ describe('formatScheduleSummary', () => {
         const summary = formatScheduleSummary('en', gap, 'America/New_York', 'America/New_York')
         expect(summary).toContain('March 8, 2026')
         expect(summary).toContain('02:30')
+    })
+})
+
+describe('seedScheduleFromDay', () => {
+    // 2026-12-15 08:00 UTC.
+    const now = Date.UTC(2026, 11, 15, 8, 0)
+
+    it('opens a day still ahead on the ordinary publishing hour', () => {
+        expect(seedScheduleFromDay('2026-12-20', now, 'UTC')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 20,
+            hour: 9,
+            minute: 0,
+        })
+    })
+
+    it('falls back to the next full hour once 09:00 has passed', () => {
+        const late = Date.UTC(2026, 11, 15, 21, 30)
+        expect(seedScheduleFromDay('2026-12-15', late, 'UTC')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 15,
+            hour: 23,
+            minute: 0,
+        })
+    })
+
+    it('keeps the composer default for a key that is not a real day', () => {
+        expect(seedScheduleFromDay('', now, 'UTC')).toBeNull()
+        expect(seedScheduleFromDay('2026-02-30', now, 'UTC')).toBeNull()
+        expect(seedScheduleFromDay('tomorrow', now, 'UTC')).toBeNull()
+    })
+})
+
+describe('resolvePreselectChannelIds', () => {
+    const available = ['ch-a', 'ch-b', 'ch-c']
+
+    it('preselects the channel the composer was opened from', () => {
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: 'ch-b',
+                storedChannelIds: ['ch-a'],
+            })
+        ).toEqual(['ch-b'])
+    })
+
+    it('falls back to the last-used selection that still exists', () => {
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: null,
+                storedChannelIds: ['ch-a', 'ch-gone', 'ch-a', 'ch-c'],
+            })
+        ).toEqual(['ch-a', 'ch-c'])
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: 'ch-gone',
+                storedChannelIds: ['ch-b'],
+            })
+        ).toEqual(['ch-b'])
+    })
+
+    it('preselects nothing without an origin channel or a stored selection', () => {
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: null,
+                storedChannelIds: null,
+            })
+        ).toEqual([])
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: null,
+                storedChannelIds: [],
+            })
+        ).toEqual([])
     })
 })

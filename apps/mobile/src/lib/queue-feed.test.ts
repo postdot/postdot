@@ -6,6 +6,7 @@ import {
     flattenQueue,
     queueFilterCounts,
     queueRowType,
+    scheduledCount,
     type QueueRow,
 } from './queue-feed'
 
@@ -34,47 +35,61 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
 
 const groups: QueueGroups = {
     attention: [publication({ id: 'failed-1', state: 'failed' })],
-    upcoming: [publication({ id: 'soon-1' }), publication({ id: 'soon-2' })],
+    days: [
+        {
+            dayKey: '2026-12-16',
+            items: [publication({ id: 'soon-1' }), publication({ id: 'soon-2' })],
+        },
+        { dayKey: '2026-12-17', items: [publication({ id: 'soon-3' })] },
+    ],
     drafts: [publication({ id: 'draft-1', state: 'draft' })],
     published: [publication({ id: 'pub-1', state: 'published' })],
 }
 
 describe('queueFilterCounts', () => {
-    it('counts every chip from the same groups the list renders', () => {
+    it('counts scheduled work across every day group', () => {
         expect(queueFilterCounts(groups)).toEqual({
-            all: 5,
-            scheduled: 2,
+            all: 6,
+            scheduled: 3,
             drafts: 1,
             attention: 1,
         })
+        expect(scheduledCount(groups)).toBe(3)
     })
 
     it('reports zero for an empty queue', () => {
-        expect(
-            queueFilterCounts({ attention: [], upcoming: [], drafts: [], published: [] })
-        ).toEqual({ all: 0, scheduled: 0, drafts: 0, attention: 0 })
+        expect(queueFilterCounts({ attention: [], days: [], drafts: [], published: [] })).toEqual({
+            all: 0,
+            scheduled: 0,
+            drafts: 0,
+            attention: 0,
+        })
     })
 })
 
 describe('filterGroups', () => {
-    it('keeps only scheduled work for the scheduled chip', () => {
+    it('keeps only day-grouped work for the scheduled chip', () => {
         const filtered = filterGroups(groups, 'scheduled')
-        expect(filtered.upcoming.map(item => item.id)).toEqual(['soon-1', 'soon-2'])
+        expect(filtered.days.flatMap(day => day.items).map(item => item.id)).toEqual([
+            'soon-1',
+            'soon-2',
+            'soon-3',
+        ])
         expect(filtered.attention).toHaveLength(0)
         expect(filtered.drafts).toHaveLength(0)
         expect(filtered.published).toHaveLength(0)
     })
 
-    it('keeps only drafts for the drafts chip', () => {
+    it('keeps only undated work for the drafts chip', () => {
         const filtered = filterGroups(groups, 'drafts')
         expect(filtered.drafts.map(item => item.id)).toEqual(['draft-1'])
-        expect(filtered.upcoming).toHaveLength(0)
+        expect(filtered.days).toHaveLength(0)
     })
 
     it('keeps only attention work for the needs attention chip', () => {
         const filtered = filterGroups(groups, 'attention')
         expect(filtered.attention.map(item => item.id)).toEqual(['failed-1'])
-        expect(filtered.published).toHaveLength(0)
+        expect(filtered.days).toHaveLength(0)
     })
 
     it('returns every section for the all chip', () => {
@@ -83,21 +98,27 @@ describe('filterGroups', () => {
 })
 
 describe('flattenQueue', () => {
-    it('flattens sections into header and item rows in queue order', () => {
+    it('orders attention, then each day heading, then undated and published work', () => {
         const rows = flattenQueue(groups, 'all')
         expect(rows.map(row => row.key)).toEqual([
             'header:attention',
             'publication:failed-1',
-            'header:upcoming',
+            'header:day:2026-12-16',
             'publication:soon-1',
             'publication:soon-2',
+            'header:day:2026-12-17',
+            'publication:soon-3',
             'header:drafts',
             'publication:draft-1',
             'header:published',
             'publication:pub-1',
         ])
-        expect(rows[0]).toEqual({ kind: 'header', key: 'header:attention', section: 'attention' })
-        expect(rows[1]?.kind).toBe('item')
+        expect(rows[2]).toEqual({
+            kind: 'header',
+            key: 'header:day:2026-12-16',
+            section: 'day',
+            dayKey: '2026-12-16',
+        })
     })
 
     it('emits no header for a section the filter hides', () => {
@@ -106,16 +127,21 @@ describe('flattenQueue', () => {
     })
 
     it('emits no rows at all when the filtered view is empty', () => {
-        const empty: QueueGroups = { attention: [], upcoming: [], drafts: [], published: [] }
+        const empty: QueueGroups = { attention: [], days: [], drafts: [], published: [] }
         expect(flattenQueue(empty, 'all')).toEqual([])
-        expect(flattenQueue(groups, 'attention').some(row => row.key === 'header:upcoming')).toBe(
-            false
-        )
+        expect(
+            flattenQueue(groups, 'attention').some(row => row.key.startsWith('header:day'))
+        ).toBe(false)
     })
 })
 
 describe('queueRowType', () => {
-    const header: QueueRow = { kind: 'header', key: 'header:upcoming', section: 'upcoming' }
+    const dayHeader: QueueRow = {
+        kind: 'header',
+        key: 'header:day:2026-12-16',
+        section: 'day',
+        dayKey: '2026-12-16',
+    }
     const plain: QueueRow = {
         kind: 'item',
         key: 'publication:plain',
@@ -129,7 +155,7 @@ describe('queueRowType', () => {
     const hasThumbnail = (item: QueuePublication) => item.mediaAssetIds.length > 0
 
     it('pools headers separately from cards', () => {
-        expect(queueRowType(header, hasThumbnail)).toBe('header')
+        expect(queueRowType(dayHeader, hasThumbnail)).toBe('header')
     })
 
     it('pools media cards separately from plain cards', () => {

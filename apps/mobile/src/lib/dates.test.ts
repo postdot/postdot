@@ -137,23 +137,21 @@ describe('reschedule picker conversion', () => {
         const winter = { year: 2026, month: 1, day: 15, hour: 9, minute: 30 }
         expect(formatCivilDate('en', winter, 'Europe/Paris', 'UTC')).toContain('2026')
         expect(formatCivilTime('en', winter, 'Europe/Paris', 'UTC')).toContain('09:30')
-        expect(formatCivilTime('en', winter, 'Europe/Paris', 'UTC')).toContain('Europe/Paris')
-        expect(formatCivilTime('en', winter, 'Europe/Paris', 'Europe/Berlin')).not.toContain(
-            'Europe/Paris'
-        )
+        expect(formatCivilTime('en', winter, 'Europe/Paris', 'UTC')).toContain('Paris time')
+        expect(formatCivilTime('en', winter, 'Europe/Paris', 'Europe/Berlin')).not.toContain('time')
     })
 })
 
 describe('projectZoneSuffix', () => {
     const winter = Date.UTC(2026, 0, 15, 12)
-    it('labels the project zone when its offset differs from the viewer zone', () => {
-        expect(projectZoneSuffix(winter, 'Europe/Paris', 'UTC')).toBe(' · Europe/Paris')
-        expect(formatScheduledDateTime('en', winter, 'Europe/Paris', 'UTC')).toContain(
-            'Europe/Paris'
-        )
+    it('labels the project zone as city time when its offset differs from the viewer zone', () => {
+        expect(projectZoneSuffix('en', winter, 'Europe/Paris', 'UTC')).toBe(', Paris time')
+        expect(projectZoneSuffix('en', winter, 'America/New_York', 'UTC')).toBe(', New York time')
+        expect(projectZoneSuffix('de', winter, 'Europe/Paris', 'UTC')).toBe(', Zeit in Paris')
+        expect(formatScheduledDateTime('en', winter, 'Europe/Paris', 'UTC')).toContain('Paris time')
     })
     it('stays unlabelled for the same zone and for equal offsets under another name', () => {
-        expect(projectZoneSuffix(winter, 'Europe/Paris', 'Europe/Paris')).toBe('')
-        expect(projectZoneSuffix(winter, 'Europe/Paris', 'Europe/Berlin')).toBe('')
+        expect(projectZoneSuffix('en', winter, 'Europe/Paris', 'Europe/Paris')).toBe('')
+        expect(projectZoneSuffix('en', winter, 'Europe/Paris', 'Europe/Berlin')).toBe('')
     })
 })

@@ -4,17 +4,16 @@ import { Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useApp } from '../../lib/state'
-import { fontFor } from '../../lib/theme'
+import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { approvalBadgeText } from './tabs-logic'
 import { TopBar } from './TopBar'
 import { useApprovalCount } from './use-approval-count'
 
 const tabIcons: Record<string, IconName> = {
-    index: 'layers',
+    index: 'inbox',
     calendar: 'calendar',
-    compose: 'pen',
-    approvals: 'calendarCheck',
+    approvals: 'check',
 }
 
 interface TabRoute {
@@ -47,9 +46,11 @@ interface TabBarProps {
 }
 
 /**
- * Native-feeling bottom bar for platforms without NativeTabs:
- * Solar glyphs, live approvals badge, selection haptic on switch,
- * and the bottom safe-area inset. Tab switches never animate.
+ * Native-feeling bottom bar for platforms without NativeTabs: Solar glyphs,
+ * a live approvals count, a selection haptic on switch, and the bottom
+ * safe-area inset. Three destinations only, because composing is an action
+ * reached from the queue, the calendar or its floating control, not a place
+ * the tab bar keeps a slot for. Tab switches never animate.
  */
 function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
     const { theme } = useApp()
@@ -67,7 +68,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
             {state.routes.map((route, index) => {
                 const focused = state.index === index
                 const options = descriptors[route.key]?.options
-                const color = focused ? theme.foreground : theme.mutedForeground
+                const color = focused ? theme.ink : theme.muted
                 const badge = approvalBadgeText(
                     typeof options?.tabBarBadge === 'number' ? options.tabBarBadge : 0
                 )
@@ -90,7 +91,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                 return (
                     <Pressable
                         key={route.key}
-                        accessibilityRole="button"
+                        accessibilityRole="tab"
                         accessibilityLabel={options?.tabBarAccessibilityLabel ?? label}
                         accessibilityState={{ selected: focused }}
                         onPress={handlePress}
@@ -106,7 +107,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                         })}>
                         <View>
                             <SolarIcon
-                                name={tabIcons[route.name] ?? 'layers'}
+                                name={tabIcons[route.name] ?? 'inbox'}
                                 color={color}
                                 size={24}
                             />
@@ -115,10 +116,10 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                                     style={{
                                         position: 'absolute',
                                         top: -4,
-                                        right: -14,
+                                        end: -14,
                                         minWidth: 18,
                                         height: 18,
-                                        borderRadius: 999,
+                                        borderRadius: RADIUS_SM,
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         paddingHorizontal: 4,
@@ -129,6 +130,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                                             color: theme.background,
                                             fontFamily: fontFor(600),
                                             fontSize: 11,
+                                            fontVariant: ['tabular-nums'],
                                         }}>
                                         {badge}
                                     </Text>
@@ -165,7 +167,6 @@ export function JsTabsLayout() {
             }}>
             <Tabs.Screen name="index" options={{ title: t('nav_queue') }} />
             <Tabs.Screen name="calendar" options={{ title: t('nav_calendar') }} />
-            <Tabs.Screen name="compose" options={{ title: t('nav_compose') }} />
             <Tabs.Screen
                 name="approvals"
                 options={{

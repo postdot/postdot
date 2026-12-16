@@ -7,6 +7,11 @@ import { TopBar } from '../../components/tabs/TopBar'
 import { useApprovalCount } from '../../components/tabs/use-approval-count'
 import { useApp } from '../../lib/state'
 
+/**
+ * iOS keeps the real native tab bar. Three destinations: Queue, Calendar and
+ * Approvals. Composing is an action, reached from the queue, the calendar or
+ * its floating control, so it never takes a slot here.
+ */
 export default function TabsLayout() {
     const { t, theme, connection, projectId } = useApp()
     const approvalCount = useApprovalCount()
@@ -17,7 +22,7 @@ export default function TabsLayout() {
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <TopBar />
-            <NativeTabs tintColor={theme.foreground} backgroundColor={theme.background}>
+            <NativeTabs tintColor={theme.ink} backgroundColor={theme.background}>
                 <NativeTabs.Trigger name="index">
                     <Icon sf="list.bullet" />
                     <Label>{t('nav_queue')}</Label>
@@ -26,12 +31,8 @@ export default function TabsLayout() {
                     <Icon sf="calendar" />
                     <Label>{t('nav_calendar')}</Label>
                 </NativeTabs.Trigger>
-                <NativeTabs.Trigger name="compose">
-                    <Icon sf="square.and.pencil" />
-                    <Label>{t('nav_compose')}</Label>
-                </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="approvals">
-                    <Icon sf="checkmark.circle" />
+                    <Icon sf="checkmark" />
                     <Label>{t('nav_approvals')}</Label>
                     {badge !== undefined ? <Badge>{badge}</Badge> : null}
                 </NativeTabs.Trigger>

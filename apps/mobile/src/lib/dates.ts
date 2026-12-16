@@ -5,7 +5,7 @@ import {
     toDateTimeLocal,
     type DateTimeLocalResult,
 } from './date-time'
-import type { MessageKey, MobileLocale } from './i18n'
+import { translate, type MessageKey, type MobileLocale } from './i18n'
 
 const tags: Record<MobileLocale, string> = {
     en: 'en',
@@ -59,19 +59,27 @@ function zoneOffsetAt(timestamp: number, timeZone: string): string {
     )
 }
 
+/** The place part of an IANA zone name: `Europe/Paris` → `Paris`, `UTC` → `UTC`. */
+function cityFromTimeZone(timeZone: string): string {
+    const last = timeZone.split('/').pop() ?? timeZone
+    return last.replaceAll('_', ' ')
+}
+
 /**
- * ` · Europe/Paris` when the project zone offset at that instant differs
- * from the device zone, else empty. Compared by offset, not by name, so two
- * names for one offset stay unlabelled (mirrors the web PUB-05 rule).
+ * `, Paris time` (localized pattern) when the project zone offset at that
+ * instant differs from the device zone, else empty. Compared by offset, not
+ * by name, so two names for one offset stay unlabelled (mirrors the web
+ * PUB-05 rule).
  */
 export function projectZoneSuffix(
+    locale: MobileLocale,
     timestamp: number,
     projectTimeZone: string,
     viewerTimeZone: string = deviceTimeZone()
 ): string {
     if (projectTimeZone === viewerTimeZone) return ''
     return zoneOffsetAt(timestamp, projectTimeZone) !== zoneOffsetAt(timestamp, viewerTimeZone)
-        ? ` · ${projectTimeZone}`
+        ? `, ${translate(locale, 'zone_time_label').replace('{city}', cityFromTimeZone(projectTimeZone))}`
         : ''
 }
 
@@ -84,8 +92,17 @@ export function formatScheduledDateTime(
 ): string {
     return (
         formatDateTime(locale, timestamp, projectTimeZone) +
-        projectZoneSuffix(timestamp, projectTimeZone, viewerTimeZone)
+        projectZoneSuffix(locale, timestamp, projectTimeZone, viewerTimeZone)
     )
+}
+
+/** The time of day only, for a row whose day heading already carries the date. */
+export function formatTimeOnly(locale: MobileLocale, timestamp: number, timeZone?: string): string {
+    return new Intl.DateTimeFormat(localeTag(locale), {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: timeZone ?? deviceTimeZone(),
+    }).format(new Date(timestamp))
 }
 
 export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: string): string {
@@ -250,7 +267,7 @@ function formattedCivil(
     }).format(new Date(timestamp))
     return {
         dateLabel: base,
-        timeLabel: time + projectZoneSuffix(timestamp, projectTimeZone, viewerTimeZone),
+        timeLabel: time + projectZoneSuffix(locale, timestamp, projectTimeZone, viewerTimeZone),
     }
 }
 

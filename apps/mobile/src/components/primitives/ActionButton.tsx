@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { useApp } from '../../lib/state'
-import { fontFor, radius } from '../../lib/theme'
+import { fontFor, RADIUS_MD } from '../../lib/theme'
 import { SolarIcon, type IconName } from '../Icon'
 import { pressSpring } from './sheet-dismiss'
 
@@ -28,6 +28,8 @@ export function ActionButton({
     disabled = false,
     loading = false,
     icon,
+    iconMirrored = false,
+    fontSize = 16,
     accessibilityLabel,
     style,
     testID,
@@ -38,6 +40,10 @@ export function ActionButton({
     readonly disabled?: boolean
     readonly loading?: boolean
     readonly icon?: IconName
+    /** Flips a directional glyph for a right-to-left interface. */
+    readonly iconMirrored?: boolean
+    /** Label size for compact rows that share space with sibling actions. */
+    readonly fontSize?: number
     readonly accessibilityLabel?: string
     readonly style?: StyleProp<ViewStyle>
     readonly testID?: string
@@ -48,10 +54,10 @@ export function ActionButton({
     const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
 
     const palette = {
-        primary: { background: theme.action, foreground: theme.actionForeground },
-        secondary: { background: theme.raised, foreground: theme.foreground },
-        ghost: { background: 'transparent', foreground: theme.foreground },
-        destructive: { background: theme.destructive, foreground: theme.background },
+        primary: { background: theme.action, foreground: theme.actionInk },
+        secondary: { background: theme.surface, foreground: theme.ink },
+        ghost: { background: 'transparent', foreground: theme.ink },
+        destructive: { background: theme.danger, foreground: theme.background },
     }[variant]
     const busy = disabled || loading
 
@@ -91,7 +97,7 @@ export function ActionButton({
                     gap: 8,
                     minHeight: 52,
                     paddingHorizontal: 20,
-                    borderRadius: radius,
+                    borderRadius: RADIUS_MD,
                     borderCurve: 'continuous',
                     backgroundColor: palette.background,
                     borderWidth: variant === 'secondary' ? 1 : 0,
@@ -104,7 +110,12 @@ export function ActionButton({
             {loading ? (
                 <ActivityIndicator color={palette.foreground} size="small" />
             ) : icon !== undefined ? (
-                <SolarIcon name={icon} color={palette.foreground} size={18} />
+                <SolarIcon
+                    name={icon}
+                    color={palette.foreground}
+                    size={18}
+                    mirrored={iconMirrored}
+                />
             ) : null}
             <Text
                 numberOfLines={1}
@@ -112,7 +123,7 @@ export function ActionButton({
                 style={{
                     color: palette.foreground,
                     fontFamily: fontFor(500),
-                    fontSize: 16,
+                    fontSize,
                 }}>
                 {label}
             </Text>

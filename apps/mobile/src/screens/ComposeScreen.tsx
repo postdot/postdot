@@ -10,12 +10,14 @@ import {
     Platform,
     Pressable,
     ScrollView,
+    StyleSheet,
     Text,
     TextInput,
     View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -25,10 +27,10 @@ import {
     DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
-    MutedText,
     Screen,
 } from '../components/ui'
 import {
+    channelImageUrl,
     createPost,
     getChannelProfile,
     isAuthenticationError,
@@ -44,8 +46,11 @@ import {
 import {
     characterCounterState,
     composePrimaryAction,
+    formatCharacterCounter,
     composeSubmitDisabled,
     formatScheduleSummary,
+    resolvePreselectChannelIds,
+    seedScheduleFromDay,
     tightestChannelLimit,
 } from '../lib/compose-helpers'
 import {
@@ -62,13 +67,14 @@ import {
 } from '../lib/media-attachments'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
+import { tokenStorage } from '../lib/storage'
 import {
     countGraphemes,
     findGraphemeViolation,
     getBodyTextConstraint,
     type BodyTextConstraint,
 } from '../lib/text-constraints'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
 type ScheduleMode = 'now' | 'later'
@@ -93,7 +99,21 @@ function nativeHaptic(run: () => Promise<void>) {
     }
 }
 
-export function ComposeScreen({ onCreated }: { readonly onCreated: () => void }) {
+const LAST_CHANNELS_KEY = 'postdot.compose.lastChannelIds'
+
+export function ComposeScreen({
+    onCreated,
+    onClose,
+    initialDate = null,
+    initialChannelId = null,
+}: {
+    readonly onCreated: () => void
+    readonly onClose: () => void
+    /** `YYYY-MM-DD` sent by Calendar: the day the composer opens on. */
+    readonly initialDate?: string | null
+    /** The channel the composer was opened from, when the caller has one. */
+    readonly initialChannelId?: string | null
+}) {
     const { t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
     const insets = useSafeAreaInsets()
@@ -102,10 +122,20 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     const [title, setTitle] = useState('')
     const [showTitle, setShowTitle] = useState(false)
     const [text, setText] = useState('')
-    const [mode, setMode] = useState<ScheduleMode>('now')
-    const [civil, setCivil] = useState<CivilDateTime>(() =>
-        civilFromTimestamp(Date.now() + 24 * 3_600_000, projectTimeZone)
-    )
+    // Calendar sends a day; the composer opens on it instead of tomorrow.
+    // Seeded once, so a later project switch never rewrites a chosen time.
+    const [initialSchedule] = useState(() => {
+        const seeded =
+            initialDate === null
+                ? null
+                : seedScheduleFromDay(initialDate, Date.now(), projectTimeZone)
+        return {
+            mode: (seeded === null ? 'now' : 'later') as ScheduleMode,
+            civil: seeded ?? civilFromTimestamp(Date.now() + 24 * 3_600_000, projectTimeZone),
+        }
+    })
+    const [mode, setMode] = useState<ScheduleMode>(initialSchedule.mode)
+    const [civil, setCivil] = useState<CivilDateTime>(initialSchedule.civil)
     const [scheduleOpen, setScheduleOpen] = useState(false)
     const [draftCivil, setDraftCivil] = useState(civil)
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
@@ -153,7 +183,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         [client, projectId]
     )
     const catalog = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
+        projectId === null ? null : queryKeys.composeCatalog(projectId),
         loadCatalog
     )
     const channels = catalog.data?.channels ?? null
@@ -165,16 +195,65 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
               ? t('request_timeout')
               : t('compose_load_failed')
 
-    // Seed the selection once per project. A background revalidation must not
-    // undo a choice the person made, including deselecting every channel.
+    // The last-used selection, read once at mount. A corrupt or foreign
+    // value reads as no stored selection.
+    const [storedPreselect, setStoredPreselect] = useState<{
+        readonly projectId: string
+        readonly channelIds: readonly string[]
+    } | null>(null)
+    const [storedLoaded, setStoredLoaded] = useState(false)
+    useEffect(() => {
+        let live = true
+        void (async () => {
+            try {
+                const raw = await tokenStorage.getItem(LAST_CHANNELS_KEY)
+                if (live && raw !== null) {
+                    const parsed = JSON.parse(raw) as {
+                        readonly projectId?: unknown
+                        readonly channelIds?: unknown
+                    }
+                    if (typeof parsed.projectId === 'string' && Array.isArray(parsed.channelIds)) {
+                        setStoredPreselect({
+                            projectId: parsed.projectId,
+                            channelIds: parsed.channelIds.filter(
+                                (id): id is string => typeof id === 'string'
+                            ),
+                        })
+                    }
+                }
+            } catch {
+                // Corrupt storage reads as no preselect.
+            }
+            if (live) setStoredLoaded(true)
+        })()
+        return () => {
+            live = false
+        }
+    }, [])
+
+    // Seed the selection once per project: the origin channel when named,
+    // else the last-used selection for this project, else none. A
+    // background revalidation must not undo a choice the person made,
+    // including deselecting every channel.
     const seededProject = useRef<string | null>(null)
     useEffect(() => {
         const loaded = catalog.data
-        if (loaded === undefined || projectId === null) return
+        if (loaded === undefined || projectId === null || !storedLoaded) return
         if (seededProject.current === projectId) return
         seededProject.current = projectId
-        setSelected(new Set(loaded.channels.map(channel => channel.id)))
-    }, [catalog.data, projectId])
+        setSelected(
+            new Set(
+                resolvePreselectChannelIds({
+                    availableIds: loaded.channels.map(channel => channel.id),
+                    initialChannelId,
+                    storedChannelIds:
+                        storedPreselect?.projectId === projectId
+                            ? storedPreselect.channelIds
+                            : null,
+                })
+            )
+        )
+    }, [catalog.data, projectId, storedLoaded, storedPreselect, initialChannelId])
 
     useEffect(() => {
         if (isAuthenticationError(catalog.error)) void expireSession()
@@ -270,6 +349,14 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
             // A new post changes the queue, the calendar and the approvals
             // list, so the project scope goes stale for every reader.
             invalidateProjectQueries(projectId)
+            // Remember the selection that was actually used; the next
+            // composer in this project opens on it.
+            void tokenStorage
+                .setItem(
+                    LAST_CHANNELS_KEY,
+                    JSON.stringify({ projectId, channelIds: [...selected] })
+                )
+                .catch(() => undefined)
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
             setCadence(null)
             setDone(intent.kind === 'draft' ? 'draft' : 'posted')
@@ -414,14 +501,8 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
     const graphemeCount = countGraphemes(text)
     const tightestLimit = tightestChannelLimit(selected, constraints)
     const counterState = characterCounterState(graphemeCount, tightestLimit)
-    const counterColor =
-        counterState === 'over'
-            ? theme.destructive
-            : counterState === 'warning'
-              ? theme.attention
-              : theme.mutedForeground
-    const counterText =
-        tightestLimit === null ? `${graphemeCount}` : `${graphemeCount}/${tightestLimit}`
+    const counterColor = counterState === 'over' ? theme.danger : theme.muted
+    const counterText = formatCharacterCounter(graphemeCount, tightestLimit)
     const submitDisabled = composeSubmitDisabled({
         busy,
         graphemeCount,
@@ -441,7 +522,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
         height: 44,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
-        borderRadius: 999,
+        borderRadius: RADIUS_SM,
         borderWidth: 1,
         borderColor: theme.border,
         backgroundColor: theme.background,
@@ -455,12 +536,12 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 gap: 8,
                 paddingHorizontal: 12,
                 paddingTop: 10,
-                // The tab bar below owns the bottom safe-area inset, so the
-                // docked toolbar only needs its own breathing room.
-                paddingBottom: 10,
+                // This screen sits on the stack with no tab bar below it, so
+                // the toolbar owns the bottom safe-area inset itself.
+                paddingBottom: 10 + insets.bottom,
                 borderTopWidth: 1,
                 borderTopColor: theme.border,
-                backgroundColor: theme.raised,
+                backgroundColor: theme.surface,
             }}>
             <Pressable
                 accessibilityRole="button"
@@ -473,7 +554,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                     ...toolbarButtonStyle,
                     opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                 })}>
-                <SolarIcon name="gallery" color={theme.foreground} size={20} />
+                <SolarIcon name="gallery" color={theme.ink} size={20} />
             </Pressable>
             <Pressable
                 accessibilityRole="button"
@@ -490,7 +571,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 })}>
                 <SolarIcon
                     name={scheduled ? 'calendarCheck' : 'calendar'}
-                    color={theme.foreground}
+                    color={theme.ink}
                     size={20}
                 />
             </Pressable>
@@ -523,15 +604,54 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
 
     return (
         <Screen>
+            {/* Compose is its own stack route, so it carries its own header
+                and top inset instead of the shell's top bar. */}
+            <View
+                style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    minHeight: 52,
+                    paddingTop: insets.top,
+                    paddingHorizontal: 4,
+                    backgroundColor: theme.background,
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: theme.border,
+                }}>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common_close')}
+                    onPress={onClose}
+                    hitSlop={4}
+                    style={({ pressed }) => ({
+                        width: 44,
+                        height: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: RADIUS_SM,
+                        opacity: pressed ? 0.6 : 1,
+                    })}>
+                    <SolarIcon name="close" color={theme.ink} size={22} />
+                </Pressable>
+                <Text
+                    accessibilityRole="header"
+                    style={{
+                        flex: 1,
+                        color: theme.ink,
+                        fontFamily: fontFor(600),
+                        fontSize: 17,
+                    }}>
+                    {t('nav_compose')}
+                </Text>
+            </View>
             {/* The docked toolbar lives inside the avoiding view, so the
                 scroll area shrinks above the keyboard instead of hiding
                 behind a floating bar. On Android the window resize mode
-                does the shrinking, so no behavior is needed there. The iOS
-                offset accounts for the tab bar below this screen body. */}
+                does the shrinking, so no behavior is needed there. */}
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? insets.bottom + 49 : 0}>
+                keyboardVerticalOffset={0}>
                 <View style={{ flex: 1 }}>
                     <ScrollView
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
@@ -540,7 +660,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                         <View style={{ gap: 8 }}>
                             <Text
                                 style={{
-                                    color: theme.mutedForeground,
+                                    color: theme.muted,
                                     fontFamily: fontFor(500),
                                     fontSize: 13,
                                 }}>
@@ -550,7 +670,12 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                             <ScrollView
                                 horizontal
                                 showsHorizontalScrollIndicator={false}
-                                contentContainerStyle={{ gap: 8, paddingEnd: 4 }}>
+                                style={{ marginHorizontal: -16 }}
+                                contentContainerStyle={{
+                                    gap: 10,
+                                    paddingHorizontal: 16,
+                                    alignItems: 'center',
+                                }}>
                                 {(channels ?? []).map(channel => {
                                     const isSelected = selected.has(channel.id)
                                     return (
@@ -561,48 +686,43 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                             accessibilityState={{ checked: isSelected }}
                                             onPress={() => toggleChannel(channel.id)}
                                             style={({ pressed }) => ({
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 8,
+                                                minWidth: 44,
                                                 minHeight: 44,
-                                                paddingVertical: 6,
-                                                paddingStart: 8,
-                                                paddingEnd: isSelected ? 10 : 14,
-                                                borderRadius: 999,
-                                                borderCurve: 'continuous',
-                                                borderWidth: 1,
-                                                borderColor: isSelected
-                                                    ? theme.action
-                                                    : theme.border,
-                                                backgroundColor: isSelected
-                                                    ? theme.selected
-                                                    : theme.raised,
-                                                opacity: pressed ? 0.8 : 1,
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                opacity: isSelected
+                                                    ? pressed
+                                                        ? 0.85
+                                                        : 1
+                                                    : pressed
+                                                      ? 0.55
+                                                      : 0.4,
                                             })}>
-                                            <ChannelAvatar
-                                                name={channel.name}
-                                                profileId={channel.profileId}
-                                                size={28}
-                                                showBadge
-                                                backgroundColor={theme.recessed}
-                                                foregroundColor={theme.foreground}
-                                            />
-                                            <Text
-                                                numberOfLines={1}
+                                            <View
                                                 style={{
-                                                    color: theme.foreground,
-                                                    fontFamily: fontFor(isSelected ? 600 : 500),
-                                                    fontSize: 14,
+                                                    padding: 2,
+                                                    borderWidth: 2,
+                                                    borderColor: isSelected
+                                                        ? theme.accent
+                                                        : 'transparent',
+                                                    borderRadius: RADIUS_SM + 4,
                                                 }}>
-                                                {channel.name}
-                                            </Text>
-                                            {isSelected ? (
-                                                <SolarIcon
-                                                    name="check"
-                                                    color={theme.foreground}
-                                                    size={15}
+                                                <ChannelAvatar
+                                                    name={channel.name}
+                                                    imageSource={channelAvatarSource({
+                                                        channelId: channel.id,
+                                                        imageUrl: channelImageUrl(channel),
+                                                        serverUrl: connection?.serverUrl ?? null,
+                                                        credentials:
+                                                            connection?.credentials ?? null,
+                                                    })}
+                                                    profileId={channel.profileId}
+                                                    size={40}
+                                                    showBadge
+                                                    backgroundColor={theme.recessed}
+                                                    foregroundColor={theme.ink}
                                                 />
-                                            ) : null}
+                                            </View>
                                         </Pressable>
                                     )
                                 })}
@@ -617,11 +737,11 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                     value={title}
                                     onChangeText={setTitle}
                                     placeholder={t('compose_title_label')}
-                                    placeholderTextColor={theme.mutedForeground}
+                                    placeholderTextColor={theme.muted}
                                     autoCapitalize="sentences"
                                     autoCorrect={false}
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(600),
                                         fontSize: 20,
                                         minHeight: 44,
@@ -635,12 +755,12 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 value={text}
                                 onChangeText={setText}
                                 placeholder={t('compose_placeholder_text')}
-                                placeholderTextColor={theme.mutedForeground}
+                                placeholderTextColor={theme.muted}
                                 multiline
                                 autoCapitalize="sentences"
                                 autoCorrect={false}
                                 style={{
-                                    color: theme.foreground,
+                                    color: theme.ink,
                                     fontFamily: fontFor(),
                                     fontSize: 17,
                                     lineHeight: 24,
@@ -653,10 +773,9 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 style={{
                                     flexDirection: 'row',
                                     alignItems: 'center',
-                                    justifyContent: 'space-between',
+                                    justifyContent: 'flex-end',
                                     gap: 12,
                                 }}>
-                                <MutedText style={{ flex: 1 }}>{t('compose_text_hint')}</MutedText>
                                 {title.length === 0 ? (
                                     <Pressable
                                         accessibilityRole="button"
@@ -676,14 +795,10 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                             paddingHorizontal: 4,
                                             opacity: pressed ? 0.7 : 1,
                                         })}>
-                                        <SolarIcon
-                                            name="pen"
-                                            color={theme.mutedForeground}
-                                            size={15}
-                                        />
+                                        <SolarIcon name="pen" color={theme.muted} size={15} />
                                         <Text
                                             style={{
-                                                color: theme.mutedForeground,
+                                                color: theme.muted,
                                                 fontFamily: fontFor(500),
                                                 fontSize: 13,
                                             }}>
@@ -716,7 +831,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                                 style={{
                                                     width: MEDIA_THUMB_SIZE,
                                                     height: MEDIA_THUMB_SIZE,
-                                                    borderRadius: 12,
+                                                    borderRadius: RADIUS_SM,
                                                     borderCurve: 'continuous',
                                                     borderWidth: 1,
                                                     borderColor: theme.border,
@@ -728,7 +843,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                                 {isVideo ? (
                                                     <SolarIcon
                                                         name="gallery"
-                                                        color={theme.mutedForeground}
+                                                        color={theme.muted}
                                                         size={28}
                                                     />
                                                 ) : (
@@ -747,14 +862,14 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                                     <View
                                                         style={{
                                                             position: 'absolute',
-                                                            left: 6,
+                                                            start: 6,
                                                             bottom: 6,
                                                             flexDirection: 'row',
                                                             alignItems: 'center',
                                                             gap: 4,
                                                             paddingHorizontal: 7,
                                                             paddingVertical: 3,
-                                                            borderRadius: 999,
+                                                            borderRadius: 2,
                                                             backgroundColor: 'rgba(0, 0, 0, 0.65)',
                                                         }}>
                                                         <SolarIcon
@@ -785,10 +900,10 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                                     style={({ pressed }) => ({
                                                         position: 'absolute',
                                                         top: 5,
-                                                        right: 5,
+                                                        end: 5,
                                                         width: 36,
                                                         height: 36,
-                                                        borderRadius: 999,
+                                                        borderRadius: RADIUS_SM,
                                                         backgroundColor: 'rgba(0, 0, 0, 0.55)',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
@@ -816,7 +931,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                             <Text
                                                 accessibilityLiveRegion="polite"
                                                 style={{
-                                                    color: theme.mutedForeground,
+                                                    color: theme.muted,
                                                     fontFamily: fontFor(500),
                                                     fontSize: 13,
                                                     fontVariant: ['tabular-nums'],
@@ -827,7 +942,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                         <View
                                             style={{
                                                 height: 4,
-                                                borderRadius: 999,
+                                                borderRadius: 2,
                                                 backgroundColor: theme.recessed,
                                                 overflow: 'hidden',
                                             }}>
@@ -835,7 +950,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                                 style={{
                                                     width: `${Math.round(uploadFraction * 100)}%`,
                                                     height: 4,
-                                                    borderRadius: 999,
+                                                    borderRadius: 2,
                                                     backgroundColor: theme.action,
                                                 }}
                                             />
@@ -872,7 +987,7 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 <Text
                                     accessibilityLiveRegion="polite"
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(),
                                         fontSize: 14,
                                     }}>
@@ -909,21 +1024,17 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                     gap: 7,
                                     minHeight: 44,
                                     paddingHorizontal: 12,
-                                    borderRadius: 999,
+                                    borderRadius: RADIUS_SM,
                                     borderCurve: 'continuous',
                                     borderWidth: 1,
                                     borderColor: theme.border,
                                     backgroundColor: theme.recessed,
                                     opacity: busy ? 0.45 : pressed ? 0.8 : 1,
                                 })}>
-                                <SolarIcon
-                                    name="calendarCheck"
-                                    color={theme.foreground}
-                                    size={15}
-                                />
+                                <SolarIcon name="calendarCheck" color={theme.ink} size={15} />
                                 <Text
                                     style={{
-                                        color: theme.foreground,
+                                        color: theme.ink,
                                         fontFamily: fontFor(500),
                                         fontSize: 13,
                                         fontVariant: ['tabular-nums'],
@@ -941,12 +1052,12 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                                 style={({ pressed }) => ({
                                     width: 36,
                                     height: 36,
-                                    borderRadius: 999,
+                                    borderRadius: RADIUS_SM,
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     opacity: busy ? 0.45 : pressed ? 0.7 : 1,
                                 })}>
-                                <SolarIcon name="close" color={theme.mutedForeground} size={16} />
+                                <SolarIcon name="close" color={theme.muted} size={16} />
                             </Pressable>
                         </View>
                     ) : null}
@@ -960,7 +1071,6 @@ export function ComposeScreen({ onCreated }: { readonly onCreated: () => void })
                 onClose={() => setScheduleOpen(false)}
                 title={t('schedule_label')}>
                 <DateTimePickerFields civil={draftCivil} onChange={setDraftCivil} disabled={busy} />
-                <MutedText>{t('compose_hint_delivery')}</MutedText>
                 <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
                 <ActionButton
                     label={t('schedule_now')}

@@ -1,10 +1,10 @@
 import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
 import type { PublicationApprovalRequest } from '@postdot/client'
 import * as Haptics from 'expo-haptics'
-import { Image } from 'expo-image'
+import { Image, type ImageSource } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
     approvalCardText,
@@ -15,6 +15,7 @@ import {
     approvalTimePassed,
     hasApprovalThumbnail,
 } from '../components/approvals/approval-card'
+import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
@@ -38,6 +39,8 @@ import {
     isInsufficientApiKeyError,
     isTimeoutError,
     listApprovalRequests,
+    channelImageUrl,
+    listChannels,
     listPublicationsPage,
     MobileApiError,
     rejectRequest,
@@ -54,7 +57,7 @@ import {
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -74,7 +77,7 @@ function successTick() {
 }
 
 export function ApprovalsScreen() {
-    const { t, client, projectId, theme, expireSession } = useApp()
+    const { t, client, projectId, theme, connection, expireSession } = useApp()
     const [inspecting, setInspecting] = useState<QueuePublication | null>(null)
 
     const loadRequests = useCallback(
@@ -107,6 +110,34 @@ export function ApprovalsScreen() {
                 (publicationList.data?.publications ?? []).map(item => [item.id, item] as const)
             ),
         [publicationList.data]
+    )
+    // Summaries carry no channel image: take each channel's real profile
+    // picture from the shared channels list for the row avatars.
+    const loadChannels = useCallback(
+        async (signal: AbortSignal) => {
+            if (client === null || projectId === null) return []
+            return listChannels(client, projectId, signal)
+        },
+        [client, projectId]
+    )
+    const channelList = useCachedQuery(
+        projectId === null ? null : queryKeys.channels(projectId),
+        loadChannels
+    )
+    const avatarByChannelId = useMemo(
+        () =>
+            new Map(
+                (channelList.data ?? []).map(channel => [
+                    channel.id,
+                    channelAvatarSource({
+                        channelId: channel.id,
+                        imageUrl: channelImageUrl(channel),
+                        serverUrl: connection?.serverUrl ?? null,
+                        credentials: connection?.credentials ?? null,
+                    }),
+                ])
+            ),
+        [channelList.data, connection]
     )
     const failure = approvals.error !== null ? approvals.error : publicationList.error
     const error = failure === null ? null : isTimeoutError(failure) ? 'timeout' : 'error'
@@ -169,16 +200,21 @@ export function ApprovalsScreen() {
                 key={row.request.id}
                 request={row.request}
                 publication={row.publication}
+                channelImageSource={
+                    row.publication === undefined
+                        ? null
+                        : (avatarByChannelId.get(row.publication.channelId) ?? null)
+                }
                 onDecided={onDecided}
                 onInspect={openInspector}
             />
         ),
-        [onDecided, openInspector]
+        [onDecided, openInspector, avatarByChannelId]
     )
 
     const renderHeader = useCallback(() => {
         return (
-            <View style={{ gap: 12, paddingBottom: 16 }}>
+            <View style={{ gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
                 <TitleRow title={t('approvals_title')} />
                 {approvals.isLoading && !error ? <LoadingRow label={t('common_loading')} /> : null}
                 {error ? (
@@ -203,11 +239,11 @@ export function ApprovalsScreen() {
                     paddingHorizontal: 24,
                     gap: 12,
                 }}>
-                <SolarIcon name="check" color={theme.mutedForeground} size={32} />
+                <SolarIcon name="check" color={theme.muted} size={32} />
                 <Text
                     accessibilityRole="header"
                     style={{
-                        color: theme.foreground,
+                        color: theme.ink,
                         fontFamily: fontFor(600),
                         fontSize: 17,
                         textAlign: 'center',
@@ -216,7 +252,7 @@ export function ApprovalsScreen() {
                 </Text>
                 <Text
                     style={{
-                        color: theme.mutedForeground,
+                        color: theme.muted,
                         fontFamily: fontFor(),
                         fontSize: 14,
                         textAlign: 'center',
@@ -236,16 +272,11 @@ export function ApprovalsScreen() {
                     getItemType={(row: ApprovalRow) =>
                         hasApprovalThumbnail(row.publication) ? 'media' : 'text'
                     }
-                    estimatedItemSize={210}
+                    estimatedItemSize={196}
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
                     ListEmptyComponent={renderEmpty}
-                    ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-                    contentContainerStyle={{
-                        paddingHorizontal: 16,
-                        paddingTop: 16,
-                        paddingBottom: 24,
-                    }}
+                    contentContainerStyle={{ paddingBottom: 24 }}
                     refreshControl={
                         <RefreshControl
                             refreshing={refreshing}
@@ -270,11 +301,13 @@ export function ApprovalsScreen() {
 function ApprovalCard({
     request,
     publication,
+    channelImageSource: avatarSource,
     onDecided,
     onInspect,
 }: {
     readonly request: PublicationApprovalRequest
     readonly publication: QueuePublication | undefined
+    readonly channelImageSource: ImageSource | null
     readonly onDecided: () => void
     readonly onInspect: (item: QueuePublication) => void
 }) {
@@ -498,12 +531,11 @@ function ApprovalCard({
     return (
         <View
             style={{
-                backgroundColor: theme.raised,
-                borderWidth: 1,
-                borderColor: theme.border,
-                borderRadius: 16,
-                borderCurve: 'continuous',
-                padding: 14,
+                backgroundColor: theme.surface,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: theme.border,
+                paddingHorizontal: 16,
+                paddingVertical: 14,
                 gap: 12,
             }}>
             <Pressable
@@ -523,17 +555,18 @@ function ApprovalCard({
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <ChannelAvatar
                         name={channelName}
+                        imageSource={avatarSource}
                         profileId={publication?.channelProfileId}
                         size={40}
                         showBadge
                         backgroundColor={theme.recessed}
-                        foregroundColor={theme.foreground}
+                        foregroundColor={theme.ink}
                     />
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <Text
                             numberOfLines={1}
                             style={{
-                                color: theme.foreground,
+                                color: theme.ink,
                                 fontFamily: fontFor(600),
                                 fontSize: 15,
                             }}>
@@ -542,7 +575,7 @@ function ApprovalCard({
                         <Text
                             numberOfLines={1}
                             style={{
-                                color: theme.mutedForeground,
+                                color: theme.muted,
                                 fontFamily: fontFor(),
                                 fontSize: 13,
                             }}>
@@ -559,7 +592,7 @@ function ApprovalCard({
                         <Text
                             numberOfLines={2}
                             style={{
-                                color: theme.foreground,
+                                color: theme.ink,
                                 fontFamily: fontFor(600),
                                 fontSize: 16,
                                 lineHeight: 21,
@@ -570,7 +603,7 @@ function ApprovalCard({
                             <Text
                                 numberOfLines={3}
                                 style={{
-                                    color: theme.mutedForeground,
+                                    color: theme.muted,
                                     fontFamily: fontFor(),
                                     fontSize: 14,
                                     lineHeight: 19,
@@ -580,10 +613,10 @@ function ApprovalCard({
                         ) : null}
                         {thumbnail === null && mediaCount > 0 ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                <SolarIcon name="gallery" color={theme.mutedForeground} size={16} />
+                                <SolarIcon name="gallery" color={theme.muted} size={16} />
                                 <Text
                                     style={{
-                                        color: theme.mutedForeground,
+                                        color: theme.muted,
                                         fontFamily: fontFor(),
                                         fontSize: 13,
                                     }}>
@@ -598,9 +631,9 @@ function ApprovalCard({
                             accessible
                             accessibilityLabel={`${t('media_label')} ${mediaCount}`}
                             style={{
-                                width: 84,
-                                height: 84,
-                                borderRadius: 12,
+                                width: 64,
+                                height: 64,
+                                borderRadius: RADIUS_SM,
                                 borderCurve: 'continuous',
                                 overflow: 'hidden',
                                 backgroundColor: theme.recessed,
@@ -613,18 +646,18 @@ function ApprovalCard({
                                     contentFit="cover"
                                     cachePolicy="memory-disk"
                                     onError={() => setImageFailed(true)}
-                                    style={{ width: 84, height: 84 }}
+                                    style={{ width: 64, height: 64 }}
                                 />
                             ) : (
-                                <SolarIcon name="gallery" color={theme.mutedForeground} size={28} />
+                                <SolarIcon name="gallery" color={theme.muted} size={28} />
                             )}
                             {thumbnail.extraCount > 0 ? (
                                 <View
                                     style={{
                                         position: 'absolute',
-                                        right: 6,
+                                        end: 6,
                                         bottom: 6,
-                                        borderRadius: 999,
+                                        borderRadius: 3,
                                         backgroundColor: 'rgba(0, 0, 0, 0.62)',
                                         paddingHorizontal: 7,
                                         paddingVertical: 2,
@@ -648,7 +681,7 @@ function ApprovalCard({
                 <Text
                     accessibilityLiveRegion="polite"
                     style={{
-                        color: theme.foreground,
+                        color: theme.ink,
                         fontFamily: fontFor(),
                         fontSize: 14,
                     }}>
@@ -696,13 +729,14 @@ function ApprovalCard({
                 </View>
             ) : (
                 <>
-                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <ActionButton
                             label={primaryLabel}
                             icon="check"
                             loading={busy}
                             disabled={busy}
-                            style={{ flex: 1.5 }}
+                            fontSize={15}
+                            style={{ flex: 1.55, minHeight: 44, paddingHorizontal: 12 }}
                             onPress={() => {
                                 if (proposedPassed) openNewTime()
                                 else void decide('approve')
@@ -712,23 +746,37 @@ function ApprovalCard({
                             label={t('approval_requests_reject')}
                             variant="secondary"
                             disabled={busy}
-                            style={{ flex: 1 }}
+                            style={{ flex: 0.9, minHeight: 44 }}
                             onPress={openReject}
                         />
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('approval_more_actions')}
+                            accessibilityState={{ disabled: busy, expanded: menuOpen }}
+                            disabled={busy}
+                            hitSlop={6}
+                            onPress={() => setMenuOpen(open => !open)}
+                            style={({ pressed }) => ({
+                                width: 40,
+                                height: 40,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: RADIUS_SM,
+                                borderWidth: 1,
+                                borderColor: theme.border,
+                                backgroundColor: theme.surface,
+                                opacity: busy ? 0.45 : pressed ? 0.8 : 1,
+                            })}>
+                            <SolarIcon name="dots" color={theme.ink} size={20} />
+                        </Pressable>
                     </View>
-                    <ActionButton
-                        label={t('approval_more_actions')}
-                        variant="ghost"
-                        disabled={busy}
-                        accessibilityLabel={t('approval_more_actions')}
-                        onPress={() => setMenuOpen(open => !open)}
-                    />
                     {menuOpen ? (
-                        <>
+                        <View style={{ gap: 10 }}>
                             <ActionButton
                                 label={t('approval_requests_publish_now')}
                                 variant="secondary"
                                 disabled={busy}
+                                style={{ minHeight: 44 }}
                                 onPress={() => void decide('publishNow')}
                             />
                             {proposedPassed ? null : (
@@ -736,10 +784,11 @@ function ApprovalCard({
                                     label={t('approval_change_time')}
                                     variant="secondary"
                                     disabled={busy}
+                                    style={{ minHeight: 44 }}
                                     onPress={openNewTime}
                                 />
                             )}
-                        </>
+                        </View>
                     ) : null}
                 </>
             )}
@@ -761,13 +810,30 @@ function ApprovalCard({
                 {capabilityBlocked ? (
                     <ErrorBanner message={t('approval_missing_capability')} />
                 ) : null}
-                <ActionButton
-                    label={t('approval_requests_reject')}
-                    variant="destructive"
-                    loading={busy}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('approval_requests_reject')}
+                    accessibilityState={{ disabled: busy }}
                     disabled={busy}
                     onPress={() => void submitReject()}
-                />
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        minHeight: 44,
+                        justifyContent: 'center',
+                        opacity: busy ? 0.5 : 1,
+                    }}>
+                    {busy ? <ActivityIndicator color={theme.danger} size="small" /> : null}
+                    <Text
+                        style={{
+                            color: theme.danger,
+                            fontFamily: fontFor(600),
+                            fontSize: 16,
+                        }}>
+                        {t('approval_requests_reject')}
+                    </Text>
+                </Pressable>
                 <ActionButton
                     label={t('common_cancel')}
                     variant="ghost"

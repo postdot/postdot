@@ -4,8 +4,8 @@ import type { QueuePublication } from '../../lib/queue'
 import {
     cardThumbnailSource,
     hasCardThumbnail,
+    publicationAttention,
     publicationCardText,
-    publicationPill,
     publicationThumbnail,
 } from './publication-card'
 
@@ -34,62 +34,69 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
 
 const now = new Date(2026, 11, 10, 12).getTime()
 
-describe('publicationPill', () => {
-    it('flags failures before every other state', () => {
-        expect(publicationPill(publication({ state: 'failed' }), now)).toEqual({
+describe('publicationAttention', () => {
+    it('flags failures before every other state and shows the error', () => {
+        expect(publicationAttention(publication({ state: 'failed' }), now)).toEqual({
             labelKey: 'state_failed',
             tone: 'failed',
+            showsError: true,
         })
-        expect(publicationPill(publication({ state: 'ambiguous' }), now)).toEqual({
+        expect(publicationAttention(publication({ state: 'ambiguous' }), now)).toEqual({
             labelKey: 'state_ambiguous',
             tone: 'failed',
+            showsError: true,
         })
     })
 
     it('flags review-required work as waiting on a person', () => {
         expect(
-            publicationPill(
+            publicationAttention(
                 publication({ state: 'draft', draftReviewState: 'review_required' }),
                 now
             )
-        ).toEqual({ labelKey: 'review_required', tone: 'attention' })
+        ).toEqual({ labelKey: 'review_required', tone: 'attention', showsError: false })
     })
 
-    it('flags a due manual publication', () => {
+    it('flags a due manual publication and not an upcoming one', () => {
         expect(
-            publicationPill(
+            publicationAttention(
                 publication({
                     deliveryMode: 'manual',
                     scheduledAt: now - 3_600_000,
                 }),
                 now
             )
-        ).toEqual({ labelKey: 'queue_manual_due', tone: 'attention' })
+        ).toEqual({ labelKey: 'queue_manual_due', tone: 'attention', showsError: false })
         expect(
-            publicationPill(
+            publicationAttention(
                 publication({
                     deliveryMode: 'manual',
                     scheduledAt: now + 3_600_000,
                 }),
                 now
-            )?.labelKey
-        ).toBe('state_scheduled')
+            )
+        ).toBeNull()
     })
 
-    it('uses the lifecycle word for drafts and scheduled work', () => {
-        expect(publicationPill(publication({ state: 'draft' }), now)).toEqual({
-            labelKey: 'state_draft',
-            tone: 'draft',
-        })
-        expect(publicationPill(publication({ state: 'ready' }), now)?.labelKey).toBe('state_ready')
-        expect(publicationPill(publication({ state: 'publishing' }), now)?.labelKey).toBe(
-            'state_publishing'
-        )
+    it('keeps healthy lifecycle rows free of a status word', () => {
+        for (const state of ['scheduled', 'draft', 'ready', 'publishing', 'published'] as const) {
+            expect(publicationAttention(publication({ state }), now)).toBeNull()
+        }
     })
 
-    it('shows no pill for published or cancelled work', () => {
-        expect(publicationPill(publication({ state: 'published' }), now)).toBeNull()
-        expect(publicationPill(publication({ state: 'cancelled' }), now)).toBeNull()
+    it('never flags a published or cancelled review', () => {
+        expect(
+            publicationAttention(
+                publication({ state: 'published', draftReviewState: 'review_required' }),
+                now
+            )
+        ).toBeNull()
+        expect(
+            publicationAttention(
+                publication({ state: 'cancelled', draftReviewState: 'review_required' }),
+                now
+            )
+        ).toBeNull()
     })
 })
 

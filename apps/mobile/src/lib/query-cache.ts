@@ -233,6 +233,7 @@ export const queryKeys = {
     approvalRequests: (projectId: string) => `${queryKeys.project(projectId)}approval-requests`,
     publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
+    composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
 } as const

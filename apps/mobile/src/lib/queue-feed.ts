@@ -1,18 +1,24 @@
 import type { QueueGroups, QueuePublication } from './queue'
 
 /**
- * Pure feed shaping for the queue screen: the four filter chips, the
- * per-chip counts, and the flat row list a virtualized list renders.
- * Section order and grouping stay owned by `groupQueue`; this module only
- * selects and flattens what that grouping produced.
+ * Pure feed shaping for the queue screen: the four underline tabs, their
+ * counts, and the flat row list a virtualized list renders. Section order
+ * and day grouping stay owned by `groupQueue`; this module only selects
+ * and flattens what that grouping produced.
  */
 
 export type QueueFilter = 'all' | 'scheduled' | 'drafts' | 'attention'
 
-export type QueueSectionId = 'attention' | 'upcoming' | 'drafts' | 'published'
+export type QueueSectionId = 'attention' | 'drafts' | 'published'
 
 export type QueueRow =
     | { readonly kind: 'header'; readonly key: string; readonly section: QueueSectionId }
+    | {
+          readonly kind: 'header'
+          readonly key: string
+          readonly section: 'day'
+          readonly dayKey: string
+      }
     | { readonly kind: 'item'; readonly key: string; readonly item: QueuePublication }
 
 export interface QueueFilterCounts {
@@ -22,52 +28,66 @@ export interface QueueFilterCounts {
     readonly attention: number
 }
 
-const sectionOrder: readonly QueueSectionId[] = ['attention', 'upcoming', 'drafts', 'published']
+export function scheduledCount(groups: QueueGroups): number {
+    return groups.days.reduce((total, day) => total + day.items.length, 0)
+}
 
-/** Live counts for the filter chips, from the same groups the list shows. */
+/** Live counts for the filter tabs, from the same groups the list shows. */
 export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
+    const scheduled = scheduledCount(groups)
     return {
-        all:
-            groups.attention.length +
-            groups.upcoming.length +
-            groups.drafts.length +
-            groups.published.length,
-        scheduled: groups.upcoming.length,
+        all: groups.attention.length + scheduled + groups.drafts.length + groups.published.length,
+        scheduled,
         drafts: groups.drafts.length,
         attention: groups.attention.length,
     }
 }
 
-/** The groups one filter chip shows. `all` keeps every section in queue order. */
+/** The groups one filter tab shows. `all` keeps every section in queue order. */
 export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGroups {
     switch (filter) {
         case 'scheduled':
-            return { attention: [], upcoming: groups.upcoming, drafts: [], published: [] }
+            return { attention: [], days: groups.days, drafts: [], published: [] }
         case 'drafts':
-            return { attention: [], upcoming: [], drafts: groups.drafts, published: [] }
+            return { attention: [], days: [], drafts: groups.drafts, published: [] }
         case 'attention':
-            return { attention: groups.attention, upcoming: [], drafts: [], published: [] }
+            return { attention: groups.attention, days: [], drafts: [], published: [] }
         case 'all':
             return groups
     }
 }
 
 /**
- * Flatten the filtered groups into typed list rows: one header row per
- * non-empty section, then that section's publications. Empty sections
- * never emit a header, so a filtered view reads as one calm list.
+ * Flatten the filtered groups into typed list rows: Needs attention first,
+ * then upcoming work under its day headings, then the undated group and
+ * published work. Empty sections never emit a header, so a filtered view
+ * reads as one calm list.
  */
 export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly QueueRow[] {
     const visible = filterGroups(groups, filter)
     const rows: QueueRow[] = []
-    for (const section of sectionOrder) {
-        const items = visible[section]
-        if (items.length === 0) continue
+    const pushSection = (section: QueueSectionId, items: readonly QueuePublication[]) => {
+        if (items.length === 0) return
         rows.push({ kind: 'header', key: `header:${section}`, section })
         for (const item of items) {
             rows.push({ kind: 'item', key: `publication:${item.id}`, item })
         }
     }
+    pushSection('attention', visible.attention)
+    for (const day of visible.days) {
+        if (day.items.length === 0) continue
+        rows.push({
+            kind: 'header',
+            key: `header:day:${day.dayKey}`,
+            section: 'day',
+            dayKey: day.dayKey,
+        })
+        for (const item of day.items) {
+            rows.push({ kind: 'item', key: `publication:${item.id}`, item })
+        }
+    }
+    pushSection('drafts', visible.drafts)
+    pushSection('published', visible.published)
     return rows
 }
 

@@ -6,6 +6,8 @@ import type {
     PublicationSummary,
 } from '@postdot/client'
 
+import { getZonedDateTimeParts, parseDateTimeLocal } from './date-time'
+
 /**
  * Deterministic showcase mode, enabled only when the build sets
  * `EXPO_PUBLIC_SHOWCASE=1`. It boots an authenticated session against a
@@ -16,6 +18,9 @@ import type {
 export const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === '1'
 
 export const showcaseServerUrl = 'https://showcase.postdot.local'
+
+/** The fixture project's zone: fixture clock times are wall times here. */
+export const showcaseTimeZone = 'Europe/Lisbon'
 export const showcaseUserLabel = 'Showcase'
 
 export interface ShowcaseData {
@@ -27,10 +32,14 @@ export interface ShowcaseData {
 
 /** Milliseconds at `hour`:00 `dayOffset` days after the anchor day. */
 function atHour(anchor: number, dayOffset: number, hour: number, minute = 0): number {
-    const date = new Date(anchor)
-    date.setHours(hour, minute, 0, 0)
-    date.setDate(date.getDate() + dayOffset)
-    return date.getTime()
+    // Fixture times are wall-clock times in the project zone, so a fixture
+    // "today" post lands on the project's today on a device in any zone.
+    const pad = (part: number) => String(part).padStart(2, '0')
+    const civil = getZonedDateTimeParts(anchor, showcaseTimeZone)
+    const day = new Date(Date.UTC(civil.year, civil.month - 1, civil.day + dayOffset))
+    const key = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`
+    const parsed = parseDateTimeLocal(`${key}T${pad(hour)}:${pad(minute)}`, showcaseTimeZone)
+    return typeof parsed === 'number' ? parsed : anchor
 }
 
 function publication(
@@ -67,7 +76,7 @@ export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
     const project: Project = {
         id: 'showcase-project',
         name: 'Northwind Studio',
-        timeZone: 'Europe/Lisbon',
+        timeZone: showcaseTimeZone,
     }
 
     const channels: readonly Channel[] = [
@@ -221,12 +230,38 @@ const showcaseProfileDefinition = {
     fieldBindings: [
         { id: 'body', path: '/body/text', semantic: 'primary_text' },
         { id: 'headline', path: '/headline', semantic: 'headline' },
+        {
+            id: 'media',
+            path: '/media',
+            semantic: 'ordered_media',
+            item: { assetIdPath: '/assetId' },
+        },
     ],
 } as const
+
+/**
+ * The fixture profile for one channel: Bluesky carries the familiar
+ * 300-grapheme body limit, so the composer counter and its over-limit
+ * state behave in showcase exactly as they do against the real API.
+ */
+function showcaseProfileDefinitionFor(profileId: string) {
+    if (profileId !== 'bluesky') return showcaseProfileDefinition
+    return {
+        ...showcaseProfileDefinition,
+        capabilities: {
+            textFields: [{ bindingId: 'body', maxGraphemes: 300 }],
+        },
+    }
+}
 
 /** Editor state for the publication sheet, built from one fixture row. */
 export function showcaseEditorFor(item: PublicationSummary): PublicationEditorState {
     const text = item.sourceExcerpt ?? item.postTitle ?? ''
+    const content = {
+        body: { text },
+        headline: item.postTitle ?? '',
+        media: item.mediaAssetIds.map(assetId => ({ assetId })),
+    }
     return {
         publication: {
             id: item.id,
@@ -250,12 +285,9 @@ export function showcaseEditorFor(item: PublicationSummary): PublicationEditorSt
             name: item.channelName,
             profileId: item.channelProfileId,
         },
-        profile: showcaseProfileDefinition,
-        draft: { content: { body: { text }, headline: item.postTitle ?? '' } },
-        selectedTarget:
-            item.state === 'published'
-                ? { content: { body: { text }, headline: item.postTitle ?? '' } }
-                : null,
+        profile: showcaseProfileDefinitionFor(item.channelProfileId),
+        draft: { content },
+        selectedTarget: item.state === 'published' ? { content } : null,
     }
 }
 
@@ -309,7 +341,12 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
         }
         const channelProfileMatch = /^channels\/([^/]+)\/profile$/.exec(rest)
         if (channelProfileMatch !== null && method === 'GET') {
-            return jsonResponse(200, { active: { profile: showcaseProfileDefinition } })
+            const channel = channels.find(row => row.id === channelProfileMatch[1])
+            return jsonResponse(200, {
+                active: {
+                    profile: showcaseProfileDefinitionFor(channel?.profileId ?? ''),
+                },
+            })
         }
         if (rest === 'publications' && method === 'GET') {
             const from = url.searchParams.get('from')

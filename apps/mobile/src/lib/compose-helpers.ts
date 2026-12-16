@@ -1,4 +1,5 @@
 import {
+    civilFromTimestamp,
     formatCivilDate,
     formatCivilTime,
     formatScheduledDateTime,
@@ -35,6 +36,11 @@ export function tightestChannelLimit(
     return tightest
 }
 
+/** The toolbar counter text: the count alone, or against the tightest limit. */
+export function formatCharacterCounter(count: number, limit: number | null): string {
+    return limit === null ? `${count}` : `${count} / ${limit}`
+}
+
 export type CharacterCounterState = 'ok' | 'warning' | 'over'
 
 /** Counter state against the tightest selected limit. No limit always reads ok. */
@@ -61,6 +67,24 @@ export function composePrimaryAction(scheduled: boolean): ComposeAction {
 /** The quiet companion action: always the opposite of the primary action. */
 export function composeSecondaryAction(scheduled: boolean): ComposeAction {
     return composePrimaryAction(scheduled) === 'publish' ? 'draft' : 'publish'
+}
+
+/**
+ * The channels a fresh composer opens with: the channel the person came
+ * from when one is named and still exists, else the last-used selection
+ * limited to channels that still exist, else none. Never every channel.
+ */
+export function resolvePreselectChannelIds(input: {
+    readonly availableIds: readonly string[]
+    readonly initialChannelId: string | null
+    readonly storedChannelIds: readonly string[] | null
+}): string[] {
+    const available = new Set(input.availableIds)
+    if (input.initialChannelId !== null && available.has(input.initialChannelId)) {
+        return [input.initialChannelId]
+    }
+    if (input.storedChannelIds === null) return []
+    return [...new Set(input.storedChannelIds)].filter(channelId => available.has(channelId))
 }
 
 /**
@@ -97,4 +121,38 @@ export function formatScheduleSummary(
         return formatScheduledDateTime(locale, parsed, projectTimeZone, viewerTimeZone)
     }
     return `${formatCivilDate(locale, civil, projectTimeZone, viewerTimeZone)} ${formatCivilTime(locale, civil, projectTimeZone, viewerTimeZone)}`
+}
+
+/**
+ * The wall-clock time a composer opens on when Calendar sends a day it was
+ * showing. A day still ahead takes 09:00, the ordinary publishing hour; a
+ * day that has already started takes the next full hour, so the prefilled
+ * schedule is never one the server has to refuse. A key that is not a real
+ * day yields null and the composer keeps its own default.
+ */
+export function seedScheduleFromDay(
+    dayKey: string,
+    now: number,
+    timeZone: string
+): CivilDateTime | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey.trim())
+    if (match === null) return null
+    const parts = {
+        year: Number(match[1]),
+        month: Number(match[2]),
+        day: Number(match[3]),
+    }
+    const probe = new Date(Date.UTC(parts.year, parts.month - 1, parts.day))
+    if (
+        probe.getUTCFullYear() !== parts.year ||
+        probe.getUTCMonth() !== parts.month - 1 ||
+        probe.getUTCDate() !== parts.day
+    ) {
+        return null
+    }
+    const morning: CivilDateTime = { ...parts, hour: 9, minute: 0 }
+    const morningTimestamp = timestampFromCivil(morning, timeZone)
+    if (typeof morningTimestamp === 'number' && morningTimestamp > now) return morning
+    const nextHour = Math.ceil((now + 3_600_000) / 3_600_000) * 3_600_000
+    return civilFromTimestamp(nextHour, timeZone)
 }
