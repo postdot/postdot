@@ -38,6 +38,11 @@ export const wheelMaxSlicePx = 200
 export const wheelMaxPendingPx = 400
 export const defaultWheelSendTimeoutMs = 2000
 export const wheelLatencyBudgetMs = 250
+// Frames are dropped (never queued) once the socket carries more than
+// this unsent: a stalled panel otherwise turns the hub into an
+// unbounded sender buffer while the ack timeout keeps Chromium
+// producing frames (issue #394).
+export const defaultMaxSocketBufferedBytes = 8 * 1024 * 1024
 
 const hex64 = /^[a-f0-9]{64}$/
 const identifierPattern = /^[A-Za-z0-9_:-]{1,128}$/
@@ -223,6 +228,8 @@ export function createStreamHub(options = {}) {
     const settleMs = options.settleMs ?? defaultSettleMs
     const wheelSliceMs = options.wheelSliceMs ?? defaultWheelSliceMs
     const wheelSendTimeoutMs = options.wheelSendTimeoutMs ?? defaultWheelSendTimeoutMs
+    const maxSocketBufferedBytes =
+        options.maxSocketBufferedBytes ?? defaultMaxSocketBufferedBytes
     const onTake = options.onTake
 
     const sessions = new Map()
@@ -694,7 +701,8 @@ export function createStreamHub(options = {}) {
     function deliverFrame(session, frame) {
         session.lastFrame = frame
         const socket = session.socket
-        if (!socket || socket.readyState !== 1) return
+        if (!socket || socket.readyState !== 1) return false
+        if ((socket.bufferedAmount ?? 0) > maxSocketBufferedBytes) return false
         sendText(socket, {
             type: 'frame',
             seq: frame.seq,
@@ -703,6 +711,7 @@ export function createStreamHub(options = {}) {
             height: frame.height,
         })
         socket.send(encodeFramePacket(frame.seq, frame.bytes))
+        return true
     }
 
     function scheduleSettle(session) {
@@ -830,7 +839,12 @@ export function createStreamHub(options = {}) {
             session.lastFrame = frame
             return
         }
-        deliverFrame(session, frame)
+        if (!deliverFrame(session, frame)) {
+            // Stalled consumer: ack Chromium right away instead of
+            // holding a pending frame nobody will acknowledge.
+            ackCdpFrame(session, { cdpSessionId: event.sessionId })
+            return
+        }
         const pending = {
             seq: frame.seq,
             cdpSessionId: event.sessionId,
@@ -904,6 +918,26 @@ export function createStreamHub(options = {}) {
         return run
     }
 
+    // Page close handlers close over the whole session object. Removing
+    // them on teardown and on page switch keeps a long-lived page from
+    // retaining every dead session ever attached to it (issue #394:
+    // measured retained heap per attach/detach cycle).
+    function removeCloseHandlers(session, onlyPage = null) {
+        if (!session.closeHandlers?.length) return
+        const remaining = []
+        for (const entry of session.closeHandlers) {
+            if (onlyPage && entry.page !== onlyPage) {
+                remaining.push(entry)
+                continue
+            }
+            try {
+                entry.page.removeListener?.('close', entry.handler)
+            } catch {}
+            session.closeWatchedPages.delete(entry.page)
+        }
+        session.closeHandlers = remaining
+    }
+
     function teardownSession(session) {
         if (session.closed) return
         session.closed = true
@@ -920,6 +954,7 @@ export function createStreamHub(options = {}) {
         session.unsubscribeCurrent = null
         session.unsubscribeBlocked = null
         session.unsubscribeOpened = null
+        removeCloseHandlers(session)
         try {
             session.profile?.pageTracker?.setAutoActivatePolicy?.(null)
         } catch {}
@@ -1008,7 +1043,7 @@ export function createStreamHub(options = {}) {
         }
         if (page && typeof page.once === 'function' && !session.closeWatchedPages.has(page)) {
             session.closeWatchedPages.add(page)
-            page.once('close', () => {
+            const onPageClose = () => {
                 if (session.closed || session.page !== page) return
                 // With a page tracker the current-change subscription moves
                 // the screencast to the fallback page (the opener for a
@@ -1020,7 +1055,9 @@ export function createStreamHub(options = {}) {
                     sendText(socketToClose, { type: 'closed', reason: 'page_closed' })
                     socketToClose.close(1001, 'page closed')
                 }
-            })
+            }
+            page.once('close', onPageClose)
+            session.closeHandlers.push({ page, handler: onPageClose })
         }
     }
 
@@ -1030,24 +1067,35 @@ export function createStreamHub(options = {}) {
     async function bindSessionPage(session, page) {
         session.page = page
         session.cdp = await openCdpSession(page)
-        // Chromium delivers Page.loadEventFired and Page.domContentEventFired
-        // only to sessions that enabled the Page domain; without this the
-        // handlers above never run on a real page.
-        await session.cdp.send('Page.enable')
-        // The root frame id from the frame tree is the authority for
-        // within-document changes; inferring it later from frameNavigated
-        // events (or the page url) misses frames that never re-commit.
         try {
-            const tree = await session.cdp.send('Page.getFrameTree')
-            const rootId = tree?.frameTree?.frame?.id
-            session.mainFrameId = typeof rootId === 'string' ? rootId : null
-        } catch {
-            session.mainFrameId = null
+            // Chromium delivers Page.loadEventFired and Page.domContentEventFired
+            // only to sessions that enabled the Page domain; without this the
+            // handlers above never run on a real page.
+            await session.cdp.send('Page.enable')
+            // The root frame id from the frame tree is the authority for
+            // within-document changes; inferring it later from frameNavigated
+            // events (or the page url) misses frames that never re-commit.
+            try {
+                const tree = await session.cdp.send('Page.getFrameTree')
+                const rootId = tree?.frameTree?.frame?.id
+                session.mainFrameId = typeof rootId === 'string' ? rootId : null
+            } catch {
+                session.mainFrameId = null
+            }
+            await applySessionGeometry(session)
+            await applySessionPresentation(session)
+            attachBoundPageHandlers(session, session.cdp, page)
+            await startScreencast(session)
+        } catch (error) {
+            // A half-open CDP session must not leak when a later bind
+            // step fails (the page vanished mid-switch): detach it
+            // before the fallback bind overwrites session.cdp.
+            const failed = session.cdp
+            session.cdp = null
+            const detached = failed?.detach?.()
+            detached?.catch?.(() => {})
+            throw error
         }
-        await applySessionGeometry(session)
-        await applySessionPresentation(session)
-        attachBoundPageHandlers(session, session.cdp, page)
-        await startScreencast(session)
     }
 
     // Moves the screencast to another live page of the same profile (a
@@ -1077,6 +1125,7 @@ export function createStreamHub(options = {}) {
             if (session.navTimer) clearTimeout(session.navTimer)
             session.navTimer = null
             session.navPending = null
+            removeCloseHandlers(session, session.page)
             if (oldCdp) {
                 oldCdp.send('Page.stopScreencast').catch(() => {})
                 const detached = oldCdp.detach?.()
@@ -1219,6 +1268,7 @@ export function createStreamHub(options = {}) {
             pageSwitchInProgress: false,
             announcedPopups: new WeakSet(),
             closeWatchedPages: new WeakSet(),
+            closeHandlers: [],
             geometryApplied: false,
             unsubscribeCurrent: null,
             unsubscribeBlocked: null,
@@ -1967,6 +2017,10 @@ export function createStreamHub(options = {}) {
         refreshSession,
         get sessionCount() {
             return sessions.size
+        },
+        hasSession(id) {
+            const session = sessions.get(id)
+            return Boolean(session && !session.closed)
         },
     }
 }
