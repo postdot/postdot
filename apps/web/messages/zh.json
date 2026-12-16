@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "跳转到日期",
     "calendar_loading": "加载中",
-    "calendar_more": "还有 {count} 条",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "还有 1 条",
+                "countPlural=other": "还有 {count} 条"
+            }
+        }
+    ],
     "calendar_next": "下一周期",
     "calendar_no_events": "没有发布内容",
     "calendar_previous": "上一周期",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "渠道管理权已移交",
     "publication_move_action": "更改渠道…",
     "publication_move_title": "更改渠道",
-    "publication_move_description": "取消这条发布，保留帖子和时间。放不下的文本会作为草稿等待。",
+    "publication_move_description": "以相同时间将这条发布移动到新频道。放不下的文本将没有时间，直到修改为止。",
     "publication_move_channel": "新渠道",
     "publication_move_choose": "选择其他渠道",
     "publication_move_mode": "发布方式",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "在 {channels} 未确认",
     "notifications_confirmed_published_on": "已确认在 {channels} 发布",
     "notifications_confirmed_failed_on": "已确认在 {channels} 失败",
-    "notifications_more_channels": "另有 {count} 个",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "另有 1 个",
+                "countPlural=other": "另有 {count} 个"
+            }
+        }
+    ],
     "notifications_today": "今天",
     "notifications_yesterday": "昨天",
     "notifications_earlier": "更早",

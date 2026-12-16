@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "Buka tanggal",
     "calendar_loading": "Memuat",
-    "calendar_more": "+{count} lagi",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 lagi",
+                "countPlural=other": "+{count} lagi"
+            }
+        }
+    ],
     "calendar_next": "Periode berikutnya",
     "calendar_no_events": "Tidak ada publikasi",
     "calendar_previous": "Periode sebelumnya",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "Pengelolaan kanal dialihkan",
     "publication_move_action": "Ganti kanal…",
     "publication_move_title": "Ganti kanal",
-    "publication_move_description": "Membatalkan publikasi ini serta mempertahankan postingan dan waktunya. Teks yang tidak muat menunggu sebagai draf.",
+    "publication_move_description": "Memindahkan publikasi ini ke saluran baru pada waktu yang sama. Teks yang tidak muat tetap tanpa waktu sampai Anda memperbaikinya.",
     "publication_move_channel": "Kanal baru",
     "publication_move_choose": "Pilih kanal lain",
     "publication_move_mode": "Cara memublikasikan",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "Belum terkonfirmasi di {channels}",
     "notifications_confirmed_published_on": "Terkonfirmasi dipublikasikan di {channels}",
     "notifications_confirmed_failed_on": "Terkonfirmasi gagal di {channels}",
-    "notifications_more_channels": "{count} lagi",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 lagi",
+                "countPlural=other": "{count} lagi"
+            }
+        }
+    ],
     "notifications_today": "Hari ini",
     "notifications_yesterday": "Kemarin",
     "notifications_earlier": "Lebih lama",

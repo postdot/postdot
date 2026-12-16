@@ -1971,7 +1971,17 @@
     ],
     "calendar_go_to_date": "Zu Datum springen",
     "calendar_loading": "Wird geladen",
-    "calendar_more": "+{count} weitere",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 weitere",
+                "countPlural=many": "+{count} weitere",
+                "countPlural=other": "+{count} weitere"
+            }
+        }
+    ],
     "calendar_next": "Nächster Zeitraum",
     "calendar_no_events": "Keine Veröffentlichungen",
     "calendar_previous": "Vorheriger Zeitraum",
@@ -2987,7 +2997,7 @@
     "channel_transfer_saved": "Kanalverwaltung übertragen",
     "publication_move_action": "Kanal wechseln…",
     "publication_move_title": "Kanal wechseln",
-    "publication_move_description": "Bricht diese Veröffentlichung ab und behält Beitrag und Zeit. Text, der nicht passt, wartet als Entwurf.",
+    "publication_move_description": "Verschiebt diese Veröffentlichung zur gleichen Zeit auf den neuen Kanal. Text, der nicht passt, bleibt ungeplant, bis Sie ihn korrigieren.",
     "publication_move_channel": "Neuer Kanal",
     "publication_move_choose": "Anderen Kanal auswählen",
     "publication_move_mode": "Veröffentlichungsart",
@@ -3388,7 +3398,17 @@
     "notifications_ambiguous_on": "Nicht bestätigt: {channels}",
     "notifications_confirmed_published_on": "Veröffentlichung bestätigt: {channels}",
     "notifications_confirmed_failed_on": "Fehlschlag bestätigt: {channels}",
-    "notifications_more_channels": "{count} weiteren",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 weiterer",
+                "countPlural=many": "{count} weiteren",
+                "countPlural=other": "{count} weiteren"
+            }
+        }
+    ],
     "notifications_today": "Heute",
     "notifications_yesterday": "Gestern",
     "notifications_earlier": "Früher",

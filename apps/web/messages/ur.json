@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "تاریخ پر جائیں",
     "calendar_loading": "لوڈ ہو رہا ہے",
-    "calendar_more": "+{count} مزید",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 مزید",
+                "countPlural=other": "+{count} مزید"
+            }
+        }
+    ],
     "calendar_next": "اگلا دور",
     "calendar_no_events": "کوئی اشاعت نہیں",
     "calendar_previous": "پچھلا دور",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "چینل کا انتظام منتقل ہو گیا",
     "publication_move_action": "چینل بدلیں…",
     "publication_move_title": "چینل بدلیں",
-    "publication_move_description": "یہ اشاعت منسوخ کرتا ہے اور پوسٹ اور اس کا وقت برقرار رکھتا ہے۔ جو متن نہ سمائے وہ مسودے میں رک جاتا ہے۔",
+    "publication_move_description": "یہ اشاعت اسی وقت نئے چینل میں منتقل کرتا ہے۔ جو متن نہ سمائے وہ درست کرنے تک بے وقت رہتا ہے۔",
     "publication_move_channel": "نیا چینل",
     "publication_move_choose": "دوسرا چینل منتخب کریں",
     "publication_move_mode": "کیسے شائع کریں",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "{channels}: غیر مصدقہ",
     "notifications_confirmed_published_on": "{channels}: شائع شدہ مصدقہ",
     "notifications_confirmed_failed_on": "{channels}: ناکامی مصدقہ",
-    "notifications_more_channels": "{count} مزید",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 مزید",
+                "countPlural=other": "{count} مزید"
+            }
+        }
+    ],
     "notifications_today": "آج",
     "notifications_yesterday": "گزشتہ کل",
     "notifications_earlier": "اس سے پہلے",

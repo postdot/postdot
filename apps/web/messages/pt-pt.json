@@ -64,6 +64,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação",
+                "countPlural=many": "{count} publicações",
                 "countPlural=other": "{count} publicações"
             }
         }
@@ -102,6 +103,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação",
+                "countPlural=many": "{count} publicações",
                 "countPlural=other": "{count} publicações"
             }
         }
@@ -112,6 +114,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} agendada",
+                "countPlural=many": "{count} agendadas",
                 "countPlural=other": "{count} agendadas"
             }
         }
@@ -122,6 +125,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} canal",
+                "countPlural=many": "{count} canais",
                 "countPlural=other": "{count} canais"
             }
         }
@@ -132,6 +136,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} ligada",
+                "countPlural=many": "{count} ligadas",
                 "countPlural=other": "{count} ligadas"
             }
         }
@@ -142,6 +147,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} token",
+                "countPlural=many": "{count} tokens",
                 "countPlural=other": "{count} tokens"
             }
         }
@@ -152,6 +158,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} chave de API",
+                "countPlural=many": "{count} chaves de API",
                 "countPlural=other": "{count} chaves de API"
             }
         }
@@ -162,6 +169,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} selecionado",
+                "countPlural=many": "{count} selecionados",
                 "countPlural=other": "{count} selecionados"
             }
         }
@@ -173,6 +181,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} por ler",
+                "countPlural=many": "{count} por ler",
                 "countPlural=other": "{count} por ler"
             }
         }
@@ -183,6 +192,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} alteração de regra",
+                "countPlural=many": "{count} alterações de regra",
                 "countPlural=other": "{count} alterações de regra"
             }
         }
@@ -193,6 +203,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} impacto no rascunho ativo",
+                "countPlural=many": "{count} impactos nos rascunhos ativos",
                 "countPlural=other": "{count} impactos nos rascunhos ativos"
             }
         }
@@ -203,6 +214,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} versão de canal afetada",
+                "countPlural=many": "{count} versões de canal afetadas",
                 "countPlural=other": "{count} versões de canal afetadas"
             }
         }
@@ -481,6 +493,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} selecionada",
+                "countPlural=many": "{count} selecionadas",
                 "countPlural=other": "{count} selecionadas"
             }
         }
@@ -512,6 +525,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Importar {count} publicação",
+                "countPlural=many": "Importar {count} publicações",
                 "countPlural=other": "Importar {count} publicações"
             }
         }
@@ -524,6 +538,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação importada",
+                "countPlural=many": "{count} publicações importadas",
                 "countPlural=other": "{count} publicações importadas"
             }
         }
@@ -534,6 +549,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} linha com erro",
+                "countPlural=many": "{count} linhas com erro",
                 "countPlural=other": "{count} linhas com erro"
             }
         }
@@ -587,6 +603,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} selecionado",
+                "countPlural=many": "{count} selecionados",
                 "countPlural=other": "{count} selecionados"
             }
         }
@@ -597,6 +614,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} selecionada",
+                "countPlural=many": "{count} selecionadas",
                 "countPlural=other": "{count} selecionadas"
             }
         }
@@ -612,6 +630,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Reagendar {count} publicação",
+                "countPlural=many": "Reagendar {count} publicações",
                 "countPlural=other": "Reagendar {count} publicações"
             }
         }
@@ -627,6 +646,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Cancelar {count} publicação",
+                "countPlural=many": "Cancelar {count} publicações",
                 "countPlural=other": "Cancelar {count} publicações"
             }
         }
@@ -727,6 +747,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} canal",
+                "countPlural=many": "{count} canais",
                 "countPlural=other": "{count} canais"
             }
         }
@@ -1087,6 +1108,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} ficheiro foi recuperado.",
+                "countPlural=many": "{count} ficheiros foram recuperados.",
                 "countPlural=other": "{count} ficheiros foram recuperados."
             }
         }
@@ -1097,6 +1119,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} ficheiro tem de ser selecionado novamente.",
+                "countPlural=many": "{count} ficheiros têm de ser selecionados novamente.",
                 "countPlural=other": "{count} ficheiros têm de ser selecionados novamente."
             }
         }
@@ -1154,6 +1177,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação ativa",
+                "countPlural=many": "{count} publicações ativas",
                 "countPlural=other": "{count} publicações ativas"
             }
         }
@@ -1164,6 +1188,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação no histórico",
+                "countPlural=many": "{count} publicações no histórico",
                 "countPlural=other": "{count} publicações no histórico"
             }
         }
@@ -1174,6 +1199,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} entrada no histórico do projeto",
+                "countPlural=many": "{count} entradas no histórico do projeto",
                 "countPlural=other": "{count} entradas no histórico do projeto"
             }
         }
@@ -1198,6 +1224,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} selecionado",
+                "countPlural=many": "{count} selecionados",
                 "countPlural=other": "{count} selecionados"
             }
         }
@@ -1209,6 +1236,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Eliminar este ficheiro?",
+                "countPlural=many": "Eliminar {count} ficheiros?",
                 "countPlural=other": "Eliminar {count} ficheiros?"
             }
         }
@@ -1220,6 +1248,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Fica no lixo durante {duration} e depois é eliminado permanentemente.",
+                "countPlural=many": "Ficam no lixo durante {duration} e depois são eliminados permanentemente.",
                 "countPlural=other": "Ficam no lixo durante {duration} e depois são eliminados permanentemente."
             }
         }
@@ -1230,6 +1259,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Eliminado permanentemente sem opção de reposição.",
+                "countPlural=many": "{count} ficheiros eliminados permanentemente sem opção de reposição.",
                 "countPlural=other": "{count} ficheiros eliminados permanentemente sem opção de reposição."
             }
         }
@@ -1240,6 +1270,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "A verificar onde este ficheiro é usado…",
+                "countPlural=many": "A verificar onde estes {count} ficheiros são usados…",
                 "countPlural=other": "A verificar onde estes {count} ficheiros são usados…"
             }
         }
@@ -1250,6 +1281,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Não foi possível verificar a utilização de um ficheiro.",
+                "countPlural=many": "Não foi possível verificar a utilização de {count} ficheiros.",
                 "countPlural=other": "Não foi possível verificar a utilização de {count} ficheiros."
             }
         }
@@ -1260,6 +1292,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Um ficheiro selecionado ainda está a ser usado.",
+                "countPlural=many": "{count} ficheiros selecionados ainda estão a ser usados.",
                 "countPlural=other": "{count} ficheiros selecionados ainda estão a ser usados."
             }
         }
@@ -1270,6 +1303,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Mais um ficheiro está bloqueado.",
+                "countPlural=many": "Mais {count} ficheiros estão bloqueados.",
                 "countPlural=other": "Mais {count} ficheiros estão bloqueados."
             }
         }
@@ -1282,6 +1316,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Não foi possível eliminar um ficheiro. A utilização pode ter mudado.",
+                "countPlural=many": "Não foi possível eliminar {count} ficheiros. A utilização pode ter mudado.",
                 "countPlural=other": "Não foi possível eliminar {count} ficheiros. A utilização pode ter mudado."
             }
         }
@@ -1336,6 +1371,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Ficheiro movido para o lixo.",
+                "countPlural=many": "{count} ficheiros movidos para o lixo.",
                 "countPlural=other": "{count} ficheiros movidos para o lixo."
             }
         }
@@ -1346,6 +1382,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} segundo",
+                "countPlural=many": "{count} segundos",
                 "countPlural=other": "{count} segundos"
             }
         }
@@ -1356,6 +1393,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} minuto",
+                "countPlural=many": "{count} minutos",
                 "countPlural=other": "{count} minutos"
             }
         }
@@ -1366,6 +1404,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} hora",
+                "countPlural=many": "{count} horas",
                 "countPlural=other": "{count} horas"
             }
         }
@@ -1376,6 +1415,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} dia",
+                "countPlural=many": "{count} dias",
                 "countPlural=other": "{count} dias"
             }
         }
@@ -1468,6 +1508,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} envio falhado",
+                "countPlural=many": "{count} envios falhados",
                 "countPlural=other": "{count} envios falhados"
             }
         }
@@ -1510,6 +1551,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} por ler",
+                "countPlural=many": "{count} por ler",
                 "countPlural=other": "{count} por ler"
             }
         }
@@ -1542,6 +1584,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 projeto",
+                "countPlural=many": "{count} projetos",
                 "countPlural=other": "{count} projetos"
             }
         }
@@ -1552,6 +1595,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 projeto: {projects}",
+                "countPlural=many": "{count} projetos: {projects}",
                 "countPlural=other": "{count} projetos: {projects}"
             }
         }
@@ -1562,6 +1606,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 projeto",
+                "countPlural=many": "{count} projetos",
                 "countPlural=other": "{count} projetos"
             }
         }
@@ -1573,6 +1618,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 ação",
+                "countPlural=many": "{count} ações",
                 "countPlural=other": "{count} ações"
             }
         }
@@ -1799,6 +1845,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} convite pendente nomeia este grupo. Entrará no espaço de trabalho sem grupo.",
+                "countPlural=many": "{total} convites pendentes nomeiam este grupo. Entrarão no espaço de trabalho sem grupo.",
                 "countPlural=other": "{total} convites pendentes nomeiam este grupo. Entrarão no espaço de trabalho sem grupo."
             },
             "selectors": ["countPlural"]
@@ -1965,13 +2012,24 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação",
+                "countPlural=many": "{count} publicações",
                 "countPlural=other": "{count} publicações"
             }
         }
     ],
     "calendar_go_to_date": "Ir para a data",
     "calendar_loading": "A carregar",
-    "calendar_more": "+{count} mais",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 mais",
+                "countPlural=many": "+{count} mais",
+                "countPlural=other": "+{count} mais"
+            }
+        }
+    ],
     "calendar_next": "Período seguinte",
     "calendar_no_events": "Sem publicações",
     "calendar_previous": "Período anterior",
@@ -1990,6 +2048,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} dia",
+                "countPlural=many": "{count} dias",
                 "countPlural=other": "{count} dias"
             }
         }
@@ -2045,6 +2104,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} canal",
+                "countPlural=many": "{count} canais",
                 "countPlural=other": "{count} canais"
             }
         }
@@ -2060,6 +2120,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Agendar",
+                "countPlural=many": "Agendar em {count} canais",
                 "countPlural=other": "Agendar em {count} canais"
             }
         }
@@ -2312,6 +2373,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Selecione pelo menos {count} item.",
+                "countPlural=many": "Selecione pelo menos {count} itens.",
                 "countPlural=other": "Selecione pelo menos {count} itens."
             }
         }
@@ -2322,6 +2384,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Selecione no máximo {count} item.",
+                "countPlural=many": "Selecione no máximo {count} itens.",
                 "countPlural=other": "Selecione no máximo {count} itens."
             }
         }
@@ -2473,6 +2536,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "A publicação foi alterada. {count} canal ainda usa a versão anterior.",
+                "countPlural=many": "A publicação foi alterada. {count} canais ainda usam a versão anterior.",
                 "countPlural=other": "A publicação foi alterada. {count} canais ainda usam a versão anterior."
             }
         }
@@ -2483,6 +2547,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Atualizar {count} canal",
+                "countPlural=many": "Atualizar {count} canais",
                 "countPlural=other": "Atualizar {count} canais"
             }
         }
@@ -2504,6 +2569,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} ficheiro de multimédia",
+                "countPlural=many": "{count} ficheiros de multimédia",
                 "countPlural=other": "{count} ficheiros de multimédia"
             }
         }
@@ -2530,6 +2596,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Cancelar o canal agendado?",
+                "countPlural=many": "Cancelar {count} canais agendados?",
                 "countPlural=other": "Cancelar {count} canais agendados?"
             }
         }
@@ -2540,6 +2607,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Não será publicado. A publicação e o histórico mantêm-se, e os rascunhos não são afetados.",
+                "countPlural=many": "Não serão publicados. A publicação e o histórico mantêm-se, e os rascunhos não são afetados.",
                 "countPlural=other": "Não serão publicados. A publicação e o histórico mantêm-se, e os rascunhos não são afetados."
             }
         }
@@ -2550,6 +2618,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Cancelar {count} canal",
+                "countPlural=many": "Cancelar {count} canais",
                 "countPlural=other": "Cancelar {count} canais"
             }
         }
@@ -2561,6 +2630,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} canal cancelado.",
+                "countPlural=many": "{count} canais cancelados.",
                 "countPlural=other": "{count} canais cancelados."
             }
         }
@@ -2987,7 +3057,7 @@
     "channel_transfer_saved": "Gestão do canal transferida",
     "publication_move_action": "Alterar canal…",
     "publication_move_title": "Alterar canal",
-    "publication_move_description": "Cancela esta versão do canal e mantém a publicação e a hora. O texto que não couber espera como rascunho.",
+    "publication_move_description": "Move esta versão para o novo canal mantendo a mesma hora. O texto que não couber fica sem hora até ser corrigido.",
     "publication_move_channel": "Novo canal",
     "publication_move_choose": "Escolha outro canal",
     "publication_move_mode": "Como publicar",
@@ -3102,6 +3172,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Citação pendente",
+                "countPlural=many": "Citações pendentes",
                 "countPlural=other": "Citações pendentes"
             }
         }
@@ -3254,6 +3325,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} publicação agendada será cancelada.",
+                "countPlural=many": "{total} publicações agendadas serão canceladas.",
                 "countPlural=other": "{total} publicações agendadas serão canceladas."
             },
             "selectors": ["countPlural"]
@@ -3264,6 +3336,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} publicação agendada mantém-se agendada até marcar a caixa abaixo.",
+                "countPlural=many": "{total} publicações agendadas mantêm-se agendadas até marcar a caixa abaixo.",
                 "countPlural=other": "{total} publicações agendadas mantêm-se agendadas até marcar a caixa abaixo."
             },
             "selectors": ["countPlural"]
@@ -3274,6 +3347,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} canal será desassociado. Continua disponível no espaço de trabalho.",
+                "countPlural=many": "{total} canais serão desassociados. Continuam disponíveis no espaço de trabalho.",
                 "countPlural=other": "{total} canais serão desassociados. Continuam disponíveis no espaço de trabalho."
             },
             "selectors": ["countPlural"]
@@ -3284,6 +3358,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} canal será eliminado permanentemente em todos os projetos.",
+                "countPlural=many": "{total} canais serão eliminados permanentemente em todos os projetos.",
                 "countPlural=other": "{total} canais serão eliminados permanentemente em todos os projetos."
             },
             "selectors": ["countPlural"]
@@ -3294,6 +3369,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} canal deixará de publicar neste projeto.",
+                "countPlural=many": "{total} canais deixarão de publicar neste projeto.",
                 "countPlural=other": "{total} canais deixarão de publicar neste projeto."
             },
             "selectors": ["countPlural"]
@@ -3304,6 +3380,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} canal deixará de publicar em todos os projetos.",
+                "countPlural=many": "{total} canais deixarão de publicar em todos os projetos.",
                 "countPlural=other": "{total} canais deixarão de publicar em todos os projetos."
             },
             "selectors": ["countPlural"]
@@ -3314,6 +3391,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} ficheiro de multimédia e todas as publicações locais serão eliminados permanentemente. As já publicadas mantêm-se online.",
+                "countPlural=many": "{total} ficheiros de multimédia e todas as publicações locais serão eliminados permanentemente. As já publicadas mantêm-se online.",
                 "countPlural=other": "{total} ficheiros de multimédia e todas as publicações locais serão eliminados permanentemente. As já publicadas mantêm-se online."
             },
             "selectors": ["countPlural"]
@@ -3324,6 +3402,7 @@
             "declarations": ["input count", "input total", "local countPlural = count: plural"],
             "match": {
                 "countPlural=one": "{total} ficheiro de multimédia e todas as publicações serão mantidos para restauro.",
+                "countPlural=many": "{total} ficheiros de multimédia e todas as publicações serão mantidos para restauro.",
                 "countPlural=other": "{total} ficheiros de multimédia e todas as publicações serão mantidos para restauro."
             },
             "selectors": ["countPlural"]
@@ -3388,7 +3467,17 @@
     "notifications_ambiguous_on": "Não confirmada: {channels}",
     "notifications_confirmed_published_on": "Publicação confirmada: {channels}",
     "notifications_confirmed_failed_on": "Falha confirmada: {channels}",
-    "notifications_more_channels": "mais {count}",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "mais 1",
+                "countPlural=many": "mais {count}",
+                "countPlural=other": "mais {count}"
+            }
+        }
+    ],
     "notifications_today": "Hoje",
     "notifications_yesterday": "Ontem",
     "notifications_earlier": "Anterior",
@@ -3689,6 +3778,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} verificação falhou.",
+                "countPlural=many": "{count} verificações falharam.",
                 "countPlural=other": "{count} verificações falharam."
             }
         }
@@ -3699,6 +3789,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} verificação requer atenção.",
+                "countPlural=many": "{count} verificações requerem atenção.",
                 "countPlural=other": "{count} verificações requerem atenção."
             }
         }
@@ -3754,6 +3845,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} canal alterado",
+                "countPlural=many": "{count} canais alterados",
                 "countPlural=other": "{count} canais alterados"
             }
         }
@@ -3993,6 +4085,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} modelo",
+                "countPlural=many": "{count} modelos",
                 "countPlural=other": "{count} modelos"
             }
         }
@@ -4007,6 +4100,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} conversa utiliza este fornecedor. Mantém o histórico e pede outro modelo antes de continuar. A chave de API será eliminada.",
+                "countPlural=many": "{count} conversas utilizam este fornecedor. Mantêm o histórico e pedem outro modelo antes de continuar. A chave de API será eliminada.",
                 "countPlural=other": "{count} conversas utilizam este fornecedor. Mantêm o histórico e pedem outro modelo antes de continuar. A chave de API será eliminada."
             }
         }
@@ -4018,6 +4112,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} conversa utiliza este fornecedor. Pedirá outro modelo antes de continuar. Volte a ativá-lo para o restaurar.",
+                "countPlural=many": "{count} conversas utilizam este fornecedor. Pedirão outro modelo antes de continuar. Volte a ativá-lo para o restaurar.",
                 "countPlural=other": "{count} conversas utilizam este fornecedor. Pedirão outro modelo antes de continuar. Volte a ativá-lo para o restaurar."
             }
         }
@@ -4128,6 +4223,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Isto elimina {count} preferência de uma vez. Não é possível anular.",
+                "countPlural=many": "Isto elimina {count} preferências de uma vez. Não é possível anular.",
                 "countPlural=other": "Isto elimina {count} preferências de uma vez. Não é possível anular."
             }
         }
@@ -4155,6 +4251,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} preferência guardada nesta instalação",
+                "countPlural=many": "{count} preferências guardadas nesta instalação",
                 "countPlural=other": "{count} preferências guardadas nesta instalação"
             }
         }
@@ -4167,6 +4264,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Isto elimina {count} preferência guardada de cada membro de uma vez. Não é possível anular.",
+                "countPlural=many": "Isto elimina {count} preferências guardadas de cada membro de uma vez. Não é possível anular.",
                 "countPlural=other": "Isto elimina {count} preferências guardadas de cada membro de uma vez. Não é possível anular."
             }
         }
@@ -4178,6 +4276,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} preferência do Assistente guardada",
+                "countPlural=many": "{count} preferências do Assistente guardadas",
                 "countPlural=other": "{count} preferências do Assistente guardadas"
             }
         }
@@ -4190,6 +4289,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Isto elimina {count} preferência guardada. Nunca vê o respetivo texto.",
+                "countPlural=many": "Isto elimina {count} preferências guardadas. Nunca vê o respetivo texto.",
                 "countPlural=other": "Isto elimina {count} preferências guardadas. Nunca vê o respetivo texto."
             }
         }
@@ -4233,6 +4333,7 @@
             "selectors": ["daysPlural"],
             "match": {
                 "daysPlural=one": "Fica no lixo durante {days} dia e depois é eliminada permanentemente. Pode restaurá-la até lá.",
+                "daysPlural=many": "Fica no lixo durante {days} dias e depois é eliminada permanentemente. Pode restaurá-la até lá.",
                 "daysPlural=other": "Fica no lixo durante {days} dias e depois é eliminada permanentemente. Pode restaurá-la até lá."
             }
         }
@@ -4244,6 +4345,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Este canal agendado é cancelado:",
+                "countPlural=many": "Estes {count} canais agendados são cancelados:",
                 "countPlural=other": "Estes {count} canais agendados são cancelados:"
             }
         }
@@ -4254,6 +4356,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Publicada neste canal:",
+                "countPlural=many": "Publicada nestes {count} canais:",
                 "countPlural=other": "Publicada nestes {count} canais:"
             }
         }
@@ -4276,6 +4379,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Foi publicada em {count} canal: mantém-se nessa plataforma.",
+                "countPlural=many": "Foi publicada em {count} canais: mantém-se nessas plataformas.",
                 "countPlural=other": "Foi publicada em {count} canais: mantém-se nessas plataformas."
             }
         }
@@ -4289,6 +4393,7 @@
             "selectors": ["daysPlural"],
             "match": {
                 "daysPlural=one": "As publicações eliminadas ficam aqui durante {days} dia antes de serem eliminadas permanentemente.",
+                "daysPlural=many": "As publicações eliminadas ficam aqui durante {days} dias antes de serem eliminadas permanentemente.",
                 "daysPlural=other": "As publicações eliminadas ficam aqui durante {days} dias antes de serem eliminadas permanentemente."
             }
         }
@@ -4299,6 +4404,7 @@
             "selectors": ["daysPlural"],
             "match": {
                 "daysPlural=one": "As publicações eliminadas ficam aqui durante {days} dia. Restaure uma para a recuperar tal como estava. Os canais cancelados continuam cancelados.",
+                "daysPlural=many": "As publicações eliminadas ficam aqui durante {days} dias. Restaure uma para a recuperar tal como estava. Os canais cancelados continuam cancelados.",
                 "daysPlural=other": "As publicações eliminadas ficam aqui durante {days} dias. Restaure uma para a recuperar tal como estava. Os canais cancelados continuam cancelados."
             }
         }
@@ -4800,6 +4906,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 projeto",
+                "countPlural=many": "{count} projetos",
                 "countPlural=other": "{count} projetos"
             }
         }
@@ -4822,6 +4929,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 de {max} projeto selecionado",
+                "countPlural=many": "{count} de {max} projetos selecionados",
                 "countPlural=other": "{count} de {max} projetos selecionados"
             }
         }
@@ -4945,6 +5053,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "{count} publicação selecionada",
+                "countPlural=many": "{count} publicações selecionadas",
                 "countPlural=other": "{count} publicações selecionadas"
             }
         }

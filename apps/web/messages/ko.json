@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "날짜로 이동",
     "calendar_loading": "불러오는 중",
-    "calendar_more": "{count}개 더",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1개 더",
+                "countPlural=other": "{count}개 더"
+            }
+        }
+    ],
     "calendar_next": "다음 기간",
     "calendar_no_events": "게시물 없음",
     "calendar_previous": "이전 기간",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "채널 관리를 이전했습니다",
     "publication_move_action": "채널 변경…",
     "publication_move_title": "채널 변경",
-    "publication_move_description": "이 발행을 취소하고 게시물과 시간은 유지합니다. 맞지 않는 텍스트는 초안으로 대기합니다.",
+    "publication_move_description": "이 발행을 같은 시간으로 새 채널로 이동합니다. 맞지 않는 텍스트는 수정할 때까지 시간 없이 유지됩니다.",
     "publication_move_channel": "새 채널",
     "publication_move_choose": "다른 채널 선택",
     "publication_move_mode": "게시 방법",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "{channels}에서 확인되지 않음",
     "notifications_confirmed_published_on": "{channels}에 게시 확인됨",
     "notifications_confirmed_failed_on": "{channels}에서 실패 확인됨",
-    "notifications_more_channels": "{count}개 더",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1개 더",
+                "countPlural=other": "{count}개 더"
+            }
+        }
+    ],
     "notifications_today": "오늘",
     "notifications_yesterday": "어제",
     "notifications_earlier": "이전",

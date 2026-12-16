@@ -2067,7 +2067,18 @@
     ],
     "calendar_go_to_date": "Перейти к дате",
     "calendar_loading": "Загрузка",
-    "calendar_more": "ещё {count}",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ещё 1",
+                "countPlural=few": "ещё {count}",
+                "countPlural=many": "ещё {count}",
+                "countPlural=other": "ещё {count}"
+            }
+        }
+    ],
     "calendar_next": "Следующий период",
     "calendar_no_events": "Нет публикаций",
     "calendar_previous": "Предыдущий период",
@@ -3107,7 +3118,7 @@
     "channel_transfer_saved": "Управление каналом передано",
     "publication_move_action": "Сменить канал…",
     "publication_move_title": "Сменить канал",
-    "publication_move_description": "Отменяет эту публикацию и сохраняет пост и его время. Текст, который не помещается, ждёт черновиком.",
+    "publication_move_description": "Переносит эту публикацию на новый канал с сохранением того же времени. Текст, который не помещается, остаётся без времени до исправления.",
     "publication_move_channel": "Новый канал",
     "publication_move_choose": "Выберите другой канал",
     "publication_move_mode": "Как публиковать",
@@ -3526,7 +3537,18 @@
     "notifications_ambiguous_on": "Не подтверждено в {channels}",
     "notifications_confirmed_published_on": "Подтверждено опубликовано в {channels}",
     "notifications_confirmed_failed_on": "Подтверждена ошибка в {channels}",
-    "notifications_more_channels": "ещё {count}",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ещё 1",
+                "countPlural=few": "ещё {count}",
+                "countPlural=many": "ещё {count}",
+                "countPlural=other": "ещё {count}"
+            }
+        }
+    ],
     "notifications_today": "Сегодня",
     "notifications_yesterday": "Вчера",
     "notifications_earlier": "Раньше",

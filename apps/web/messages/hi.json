@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "तारीख़ पर जाएँ",
     "calendar_loading": "लोड हो रहा है",
-    "calendar_more": "{count} और",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 और",
+                "countPlural=other": "{count} और"
+            }
+        }
+    ],
     "calendar_next": "अगली अवधि",
     "calendar_no_events": "कोई पब्लिकेशन नहीं",
     "calendar_previous": "पिछली अवधि",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "चैनल प्रबंधन हस्तांतरित हुआ",
     "publication_move_action": "चैनल बदलें…",
     "publication_move_title": "चैनल बदलें",
-    "publication_move_description": "यह प्रकाशन रद्द करता है और पोस्ट तथा उसका समय रखता है। जो टेक्स्ट नहीं बैठता वह ड्राफ़्ट में रुकता है।",
+    "publication_move_description": "यह प्रकाशन उसी समय नए चैनल पर ले जाता है। जो टेक्स्ट नहीं बैठता, वह ठीक करने तक बिना समय के रहता है।",
     "publication_move_channel": "नया चैनल",
     "publication_move_choose": "दूसरा चैनल चुनें",
     "publication_move_mode": "कैसे प्रकाशित करें",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "{channels} पर अपुष्ट",
     "notifications_confirmed_published_on": "{channels} पर प्रकाशित होने की पुष्टि",
     "notifications_confirmed_failed_on": "{channels} पर विफल होने की पुष्टि",
-    "notifications_more_channels": "{count} और",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 और",
+                "countPlural=other": "{count} और"
+            }
+        }
+    ],
     "notifications_today": "आज",
     "notifications_yesterday": "बीता कल",
     "notifications_earlier": "पहले",

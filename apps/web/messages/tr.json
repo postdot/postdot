@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "Tarihe git",
     "calendar_loading": "Yükleniyor",
-    "calendar_more": "{count} tane daha",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 tane daha",
+                "countPlural=other": "{count} tane daha"
+            }
+        }
+    ],
     "calendar_next": "Sonraki dönem",
     "calendar_no_events": "Yayın yok",
     "calendar_previous": "Önceki dönem",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "Kanal yönetimi aktarıldı",
     "publication_move_action": "Kanalı değiştir…",
     "publication_move_title": "Kanalı değiştir",
-    "publication_move_description": "Bu yayını iptal eder, gönderiyi ve zamanını korur. Sığmayan metin taslak olarak bekler.",
+    "publication_move_description": "Bu yayını aynı saatte yeni kanala taşır. Sığmayan metin, düzeltinceye kadar zamansız kalır.",
     "publication_move_channel": "Yeni kanal",
     "publication_move_choose": "Başka bir kanal seç",
     "publication_move_mode": "Nasıl yayınlanacak",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "{channels} üzerinde doğrulanmadı",
     "notifications_confirmed_published_on": "{channels} üzerinde yayınlandığı onaylandı",
     "notifications_confirmed_failed_on": "{channels} üzerinde başarısız olduğu onaylandı",
-    "notifications_more_channels": "{count} tane daha",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 tane daha",
+                "countPlural=other": "{count} tane daha"
+            }
+        }
+    ],
     "notifications_today": "Bugün",
     "notifications_yesterday": "Dün",
     "notifications_earlier": "Daha önce",

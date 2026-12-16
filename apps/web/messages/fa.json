@@ -689,7 +689,7 @@
     "publication_outcome_external_id_label": "شناسه انتشار نزد سرویس‌دهنده",
     "publication_outcome_external_id_placeholder": "شناسه‌ای که سرویس‌دهنده برگرداند",
     "publication_outcome_external_id_required": "پیش از علامت‌گذاری به‌عنوان منتشرشده، شناسه انتشار نزد سرویس‌دهنده را وارد کنید.",
-    "publication_outcome_external_url_label": "نشانی منتشرشده (اختیاری)",
+    "publication_outcome_external_url_label": "پیوند به پست منتشرشده (اختیاری)",
     "publication_outcome_external_url_placeholder": "https://…",
     "publication_outcome_mark_published": "علامت‌گذاری به‌عنوان منتشرشده",
     "publication_outcome_mark_failed": "علامت‌گذاری به‌عنوان ناموفق",
@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "رفتن به تاریخ",
     "calendar_loading": "در حال بارگذاری",
-    "calendar_more": "+{count} مورد دیگر",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 مورد دیگر",
+                "countPlural=other": "{count} مورد دیگر"
+            }
+        }
+    ],
     "calendar_next": "دوره بعدی",
     "calendar_no_events": "انتشاری نیست",
     "calendar_previous": "دوره پیشین",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "مدیریت کانال منتقل شد",
     "publication_move_action": "تغییر کانال…",
     "publication_move_title": "تغییر کانال",
-    "publication_move_description": "این انتشار را لغو می‌کند و پست و زمانش را نگه می‌دارد. متنی که جا نمی‌شود به‌صورت پیش‌نویس می‌ماند.",
+    "publication_move_description": "این انتشار را با همان زمان به کانال جدید منتقل می‌کند. متنی که نمی‌گنجد تا اصلاحش نکنید بدون زمان می‌ماند.",
     "publication_move_channel": "کانال تازه",
     "publication_move_choose": "کانال دیگری انتخاب کنید",
     "publication_move_mode": "شیوه انتشار",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "تاییدنشده: {channels}",
     "notifications_confirmed_published_on": "تایید انتشار: {channels}",
     "notifications_confirmed_failed_on": "تایید شکست: {channels}",
-    "notifications_more_channels": "{count} مورد دیگر",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 مورد دیگر",
+                "countPlural=other": "{count} مورد دیگر"
+            }
+        }
+    ],
     "notifications_today": "امروز",
     "notifications_yesterday": "دیروز",
     "notifications_earlier": "پیش‌تر",

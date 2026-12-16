@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "Đi tới ngày",
     "calendar_loading": "Đang tải",
-    "calendar_more": "thêm {count}",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "thêm 1",
+                "countPlural=other": "thêm {count}"
+            }
+        }
+    ],
     "calendar_next": "Kỳ tiếp theo",
     "calendar_no_events": "Không có bản đăng",
     "calendar_previous": "Kỳ trước",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "Đã chuyển quyền quản lý kênh",
     "publication_move_action": "Đổi kênh…",
     "publication_move_title": "Đổi kênh",
-    "publication_move_description": "Hủy bản phát hành này và giữ bài đăng cùng thời gian. Văn bản không vừa sẽ chờ dưới dạng bản nháp.",
+    "publication_move_description": "Di chuyển bản phát hành này sang kênh mới vào cùng thời điểm. Văn bản không vừa sẽ không có thời gian cho đến khi bạn sửa.",
     "publication_move_channel": "Kênh mới",
     "publication_move_choose": "Chọn kênh khác",
     "publication_move_mode": "Cách đăng",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "Chưa xác nhận trên {channels}",
     "notifications_confirmed_published_on": "Đã xác nhận đăng trên {channels}",
     "notifications_confirmed_failed_on": "Đã xác nhận thất bại trên {channels}",
-    "notifications_more_channels": "thêm {count}",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "thêm 1",
+                "countPlural=other": "thêm {count}"
+            }
+        }
+    ],
     "notifications_today": "Hôm nay",
     "notifications_yesterday": "Hôm qua",
     "notifications_earlier": "Trước đó",

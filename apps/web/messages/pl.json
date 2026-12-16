@@ -2067,7 +2067,18 @@
     ],
     "calendar_go_to_date": "Przejdź do daty",
     "calendar_loading": "Ładowanie",
-    "calendar_more": "+{count} więcej",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 więcej",
+                "countPlural=few": "+{count} więcej",
+                "countPlural=many": "+{count} więcej",
+                "countPlural=other": "+{count} więcej"
+            }
+        }
+    ],
     "calendar_next": "Następny okres",
     "calendar_no_events": "Brak publikacji",
     "calendar_previous": "Poprzedni okres",
@@ -3107,7 +3118,7 @@
     "channel_transfer_saved": "Przeniesiono zarządzanie kanałem",
     "publication_move_action": "Zmień kanał…",
     "publication_move_title": "Zmień kanał",
-    "publication_move_description": "Anuluje tę publikację i zachowuje post oraz jego czas. Tekst, który się nie mieści, czeka jako wersja robocza.",
+    "publication_move_description": "Przenosi tę publikację na nowy kanał z zachowaniem tego samego czasu. Tekst, który się nie mieści, pozostaje bez godziny do poprawienia.",
     "publication_move_channel": "Nowy kanał",
     "publication_move_choose": "Wybierz inny kanał",
     "publication_move_mode": "Sposób publikowania",
@@ -3526,7 +3537,18 @@
     "notifications_ambiguous_on": "Niepotwierdzono: {channels}",
     "notifications_confirmed_published_on": "Potwierdzono opublikowanie: {channels}",
     "notifications_confirmed_failed_on": "Potwierdzono niepowodzenie: {channels}",
-    "notifications_more_channels": "I {count} więcej",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "I 1 więcej",
+                "countPlural=few": "I {count} więcej",
+                "countPlural=many": "I {count} więcej",
+                "countPlural=other": "I {count} więcej"
+            }
+        }
+    ],
     "notifications_today": "Dzisiaj",
     "notifications_yesterday": "Wczoraj",
     "notifications_earlier": "Wcześniej",

@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "ไปที่วันที่",
     "calendar_loading": "กำลังโหลด",
-    "calendar_more": "อีก {count}",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "อีก 1",
+                "countPlural=other": "อีก {count}"
+            }
+        }
+    ],
     "calendar_next": "ช่วงถัดไป",
     "calendar_no_events": "ไม่มีการเผยแพร่",
     "calendar_previous": "ช่วงก่อนหน้า",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "โอนการจัดการช่องทางแล้ว",
     "publication_move_action": "เปลี่ยนช่องทาง…",
     "publication_move_title": "เปลี่ยนช่องทาง",
-    "publication_move_description": "ยกเลิกการเผยแพร่นี้และเก็บโพสต์กับเวลาไว้ ข้อความที่ไม่พอดีจะรอเป็นฉบับร่าง",
+    "publication_move_description": "ย้ายการเผยแพร่นี้ไปยังช่องใหม่ในเวลาเดียวกัน ข้อความที่ไม่พอดีจะไม่มีเวลาไว้จนกว่าคุณจะแก้ไข",
     "publication_move_channel": "ช่องทางใหม่",
     "publication_move_choose": "เลือกช่องทางอื่น",
     "publication_move_mode": "วิธีเผยแพร่",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "ยังไม่ยืนยันบน {channels}",
     "notifications_confirmed_published_on": "ยืนยันแล้วว่าเผยแพร่บน {channels}",
     "notifications_confirmed_failed_on": "ยืนยันแล้วว่าล้มเหลวบน {channels}",
-    "notifications_more_channels": "อีก {count}",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "อีก 1",
+                "countPlural=other": "อีก {count}"
+            }
+        }
+    ],
     "notifications_today": "วันนี้",
     "notifications_yesterday": "เมื่อวาน",
     "notifications_earlier": "ก่อนหน้านี้",

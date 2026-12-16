@@ -1814,7 +1814,16 @@
     ],
     "calendar_go_to_date": "Ga naar datum",
     "calendar_loading": "Laden",
-    "calendar_more": "+{count} meer",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 meer",
+                "countPlural=other": "+{count} meer"
+            }
+        }
+    ],
     "calendar_next": "Volgende periode",
     "calendar_no_events": "Geen publicaties",
     "calendar_previous": "Vorige periode",
@@ -2785,7 +2794,7 @@
     "channel_transfer_saved": "Kanaalbeheer overgedragen",
     "publication_move_action": "Kanaal wijzigen…",
     "publication_move_title": "Kanaal wijzigen",
-    "publication_move_description": "Annuleert deze publicatie en behoudt het bericht en de tijd. Tekst die niet past, wacht als concept.",
+    "publication_move_description": "Verplaatst deze publicatie naar het nieuwe kanaal met dezelfde tijd. Tekst die niet past, blijft zonder tijd tot je die corrigeert.",
     "publication_move_channel": "Nieuw kanaal",
     "publication_move_choose": "Kies een ander kanaal",
     "publication_move_mode": "Hoe te publiceren",
@@ -3186,7 +3195,16 @@
     "notifications_ambiguous_on": "Niet bevestigd: {channels}",
     "notifications_confirmed_published_on": "Bevestigd gepubliceerd: {channels}",
     "notifications_confirmed_failed_on": "Bevestigd mislukt: {channels}",
-    "notifications_more_channels": "{count} meer",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 meer",
+                "countPlural=other": "{count} meer"
+            }
+        }
+    ],
     "notifications_today": "Vandaag",
     "notifications_yesterday": "Gisteren",
     "notifications_earlier": "Eerder",

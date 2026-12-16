@@ -1971,7 +1971,16 @@
     ],
     "calendar_go_to_date": "日付へ移動",
     "calendar_loading": "読み込み中",
-    "calendar_more": "ほか{count}件",
+    "calendar_more": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ほか1件",
+                "countPlural=other": "ほか{count}件"
+            }
+        }
+    ],
     "calendar_next": "次の期間",
     "calendar_no_events": "投稿はありません",
     "calendar_previous": "前の期間",
@@ -2987,7 +2996,7 @@
     "channel_transfer_saved": "チャンネルの管理を移しました",
     "publication_move_action": "チャンネルを変更…",
     "publication_move_title": "チャンネルを変更",
-    "publication_move_description": "この公開を取り消し、投稿とその時刻は残ります。収まらないテキストは下書きとして待機します。",
+    "publication_move_description": "この公開を同じ時刻で新しいチャンネルに移動します。収まらないテキストは修正するまで時刻なしのままになります。",
     "publication_move_channel": "新しいチャンネル",
     "publication_move_choose": "別のチャンネルを選択",
     "publication_move_mode": "公開方法",
@@ -3388,7 +3397,16 @@
     "notifications_ambiguous_on": "{channels}で未確認",
     "notifications_confirmed_published_on": "{channels}で公開を確認",
     "notifications_confirmed_failed_on": "{channels}で失敗を確認",
-    "notifications_more_channels": "他{count}件",
+    "notifications_more_channels": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "他1件",
+                "countPlural=other": "他{count}件"
+            }
+        }
+    ],
     "notifications_today": "今日",
     "notifications_yesterday": "昨日",
     "notifications_earlier": "それ以前",
