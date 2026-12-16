@@ -356,32 +356,38 @@ export function DashboardSearch({
 
     return (
         <>
-            {/* The hint sits inside the button's own flex row, so it mirrors
-                with the icon and can never overlap it (QA1B-38). Hidden while
-                the palette is open: a focused trigger otherwise keeps its
+            {/* The hint overlays the button's inline-end padding zone: it
+                mirrors with the icon and can never overlap it (QA1B-38),
+                while staying outside the button element so the accessible
+                name remains exactly the search label. Hidden while the
+                palette is open: a focused trigger otherwise keeps its
                 tooltip alive over the palette and the page after (PUB-15). */}
-            <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
-                <TooltipTrigger
-                    render={
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="justify-start gap-2 px-2"
-                            aria-label={m.search_open()}
-                            aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
-                            onClick={() => setOpen(true)}
-                        />
-                    }>
-                    <MagnifierIcon aria-hidden="true" className="size-4 shrink-0" />
-                    <Kbd aria-hidden="true" className="hidden page-sm:inline-flex">
-                        {isMac() ? '⌘ K' : 'Ctrl K'}
-                    </Kbd>
-                </TooltipTrigger>
-                <TooltipContent className="flex items-center gap-2">
-                    {m.search_open()}
-                    <Kbd>{isMac() ? '⌘ K' : 'Ctrl K'}</Kbd>
-                </TooltipContent>
-            </Tooltip>
+            <div className="relative inline-flex items-center">
+                <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
+                    <TooltipTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="justify-start px-2 page-sm:pe-16"
+                                aria-label={m.search_open()}
+                                aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
+                                onClick={() => setOpen(true)}
+                            />
+                        }>
+                        <MagnifierIcon aria-hidden="true" className="size-4 shrink-0" />
+                    </TooltipTrigger>
+                    <TooltipContent className="flex items-center gap-2">
+                        {m.search_open()}
+                        <Kbd>{isMac() ? '⌘ K' : 'Ctrl K'}</Kbd>
+                    </TooltipContent>
+                </Tooltip>
+                <Kbd
+                    aria-hidden="true"
+                    className="pointer-events-none absolute end-2 hidden page-sm:inline-flex">
+                    {isMac() ? '⌘ K' : 'Ctrl K'}
+                </Kbd>
+            </div>
             <CommandDialog
                 open={open}
                 onOpenChange={setOpen}
