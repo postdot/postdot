@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "时区：{timeZone}",
     "date_time_picker_time": "时间",
     "date_time_picker_placeholder": "选择日期",
+    "date_time_zone_label": "{city}时间",
+    "date_time_zone_abbreviation_label": "{zone}时间",
     "common_never_expires": "永不过期",
     "common_expires_on": "{date} 到期",
     "common_created_on": "创建于 {date}",

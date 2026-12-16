@@ -1,15 +1,19 @@
 import { defaultProjectTimeZone, isValidProjectTimeZone } from '@postdot/core'
 
 import * as m from '@/paraglide/messages.js'
-import { getLocale } from '@/paraglide/runtime.js'
+import { baseLocale, getLocale, locales } from '@/paraglide/runtime.js'
 
 import {
-    clockHourStyle,
+    browserTimeZone,
     createDateTimeFormatter,
     formatDate,
     formatDateTime,
+    formatInstant,
+    isZoneAbbreviation,
     normalizeLocaleDigits,
     usesTwelveHourClock,
+    zoneSuffix,
+    type ZoneName,
 } from './format'
 
 export type DateTimeLocalError = 'invalid' | 'nonexistent' | 'ambiguous' | 'past'
@@ -91,6 +95,25 @@ export function getZonedDateTimeParts(timestamp: number, timeZone: string): Zone
     }
 }
 
+type MessageLocale = (typeof locales)[number]
+
+/** A catalog locale, since a caller may pass any Intl tag for the date itself. */
+function catalogLocale(locale: string): MessageLocale {
+    return (locales as readonly string[]).includes(locale) ? (locale as MessageLocale) : baseLocale
+}
+
+/**
+ * The localized words that name a zone after a comma, in the catalog's locale.
+ * A city keeps its preposition and an abbreviation drops it, so the two shapes
+ * are two catalog keys: `date_time_zone_label` and its abbreviation twin.
+ */
+const zoneWords: ZoneName = (place, locale) => {
+    const messageLocale = catalogLocale(locale)
+    return isZoneAbbreviation(place)
+        ? m.date_time_zone_abbreviation_label({ zone: place }, { locale: messageLocale })
+        : m.date_time_zone_label({ city: place }, { locale: messageLocale })
+}
+
 export function formatProjectDateTime(
     timestamp: number | null,
     timeZone: string,
@@ -102,24 +125,7 @@ export function formatProjectDateTime(
     const date = new Date(timestamp)
     if (!Number.isFinite(date.getTime())) return unscheduledLabel
     // One formatter for every surface (ADR-103 §7): the current year goes without saying.
-    return (
-        formatDateTime(timestamp, timeZone, locale) +
-        projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
-    )
-}
-
-const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
-
-function zoneOffsetAt(timestamp: number, timeZone: string): string {
-    let formatter = offsetFormatters.get(timeZone)
-    if (formatter === undefined) {
-        formatter = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
-        offsetFormatters.set(timeZone, formatter)
-    }
-    return (
-        formatter.formatToParts(new Date(timestamp)).find(part => part.type === 'timeZoneName')
-            ?.value ?? timeZone
-    )
+    return formatInstant(timestamp, { locale, timeZone, viewerTimeZone, zoneName: zoneWords })
 }
 
 /**
@@ -127,18 +133,29 @@ function zoneOffsetAt(timestamp: number, timeZone: string): string {
  * instant differs from the viewer's, the wall time alone would silently change meaning
  * with the project zone, so it carries its zone (PUB-05) — compared by offset, not by
  * name, so two names for one offset (Asia/Kolkata and Asia/Calcutta) stay unlabelled.
- * The viewer zone is injectable so tests never depend on the machine timezone they run in.
+ * The words come from the catalog after the locale's own comma, never from a middle dot,
+ * and never twice. The viewer zone is injectable so tests never depend on the machine
+ * timezone they run in.
  */
 export function projectZoneSuffix(
     timeZone: string,
     viewerTimeZone?: string,
     timestamp: number = Date.now()
 ): string {
-    const viewer = viewerTimeZone ?? getBrowserTimeZone()
-    if (timeZone === viewer) return ''
-    return zoneOffsetAt(timestamp, timeZone) !== zoneOffsetAt(timestamp, viewer)
-        ? ` · ${timeZone}`
-        : ''
+    return zoneSuffix(timestamp, timeZone, getLocale(), viewerTimeZone, zoneWords)
+}
+
+/**
+ * An instant that belongs to the reader rather than to the project's schedule, such as
+ * when a media file was added: it prints in the reader's own zone and carries no zone
+ * label, because there is no second zone for it to differ from.
+ */
+export function formatViewerDateTime(
+    timestamp: number,
+    locale: string = getLocale(),
+    viewerTimeZone: string = browserTimeZone()
+): string {
+    return formatInstant(timestamp, { locale, timeZone: viewerTimeZone })
 }
 
 export function formatProjectDate(
@@ -166,7 +183,7 @@ export function dateTimeLocalErrorMessage(
     if (error === 'past') {
         const timeZone = context?.timeZone ?? 'UTC'
         // The message names the zone once in its own tail; the zone-less shape
-        // keeps the two from doubling into "· UTC (UTC)".
+        // keeps the two from doubling into "UTC time (UTC)".
         return m.editor_schedule_past({
             now: formatDateTime(
                 context?.now ?? Date.now(),
@@ -180,7 +197,7 @@ export function dateTimeLocalErrorMessage(
 }
 
 export function getBrowserTimeZone(): string {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    return browserTimeZone()
 }
 
 export function detectDefaultProjectTimeZone(): string {
@@ -314,7 +331,8 @@ export function moveProjectSchedule(
 
 /**
  * A time of day in the project zone ("1:41 PM", "13:41"), optionally with the short weekday
- * ("Thu 13:41"), for lists already grouped by day such as the Queue agenda.
+ * ("Thu 13:41"), for lists already grouped by day such as the Queue agenda. It is the clock
+ * part of the one instant shape, so it never builds its own field set.
  */
 export function formatProjectTime(
     timestamp: number,
@@ -325,14 +343,14 @@ export function formatProjectTime(
         viewerTimeZone,
     }: { readonly weekday?: boolean; readonly viewerTimeZone?: string } = {}
 ): string {
-    return (
-        createDateTimeFormatter(locale, {
-            ...(weekday ? { weekday: 'short' as const } : {}),
-            hour: clockHourStyle(locale),
-            minute: '2-digit',
-            timeZone,
-        }).format(new Date(timestamp)) + projectZoneSuffix(timeZone, viewerTimeZone, timestamp)
-    )
+    return formatInstant(timestamp, {
+        locale,
+        timeZone,
+        parts: 'time',
+        weekday,
+        viewerTimeZone,
+        zoneName: zoneWords,
+    })
 }
 
 /**

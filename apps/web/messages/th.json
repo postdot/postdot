@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "เขตเวลา: {timeZone}",
     "date_time_picker_time": "เวลา",
     "date_time_picker_placeholder": "เลือกวันที่",
+    "date_time_zone_label": "เวลา {city}",
+    "date_time_zone_abbreviation_label": "เวลา {zone}",
     "common_never_expires": "ไม่มีวันหมดอายุ",
     "common_expires_on": "หมดอายุ {date}",
     "common_created_on": "สร้างเมื่อ {date}",

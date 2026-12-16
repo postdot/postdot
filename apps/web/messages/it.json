@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Fuso orario: {timeZone}",
     "date_time_picker_time": "Ora",
     "date_time_picker_placeholder": "Scegli una data",
+    "date_time_zone_label": "ora di {city}",
+    "date_time_zone_abbreviation_label": "ora {zone}",
     "common_never_expires": "Non scade mai",
     "common_expires_on": "Scade il {date}",
     "common_created_on": "Creato il {date}",

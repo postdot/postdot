@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Zona waktu: {timeZone}",
     "date_time_picker_time": "Waktu",
     "date_time_picker_placeholder": "Pilih tanggal",
+    "date_time_zone_label": "waktu {city}",
+    "date_time_zone_abbreviation_label": "waktu {zone}",
     "common_never_expires": "Tidak pernah kedaluwarsa",
     "common_expires_on": "Kedaluwarsa {date}",
     "common_created_on": "Dibuat {date}",

@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "시간대: {timeZone}",
     "date_time_picker_time": "시간",
     "date_time_picker_placeholder": "날짜 선택",
+    "date_time_zone_label": "{city} 시간",
+    "date_time_zone_abbreviation_label": "{zone} 시간",
     "common_never_expires": "만료되지 않음",
     "common_expires_on": "{date}에 만료",
     "common_created_on": "{date}에 만듦",

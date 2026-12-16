@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Tijdzone: {timeZone}",
     "date_time_picker_time": "Tijd",
     "date_time_picker_placeholder": "Kies een datum",
+    "date_time_zone_label": "tijd in {city}",
+    "date_time_zone_abbreviation_label": "{zone}-tijd",
     "common_never_expires": "Verloopt nooit",
     "common_expires_on": "Verloopt {date}",
     "common_created_on": "Aangemaakt op {date}",

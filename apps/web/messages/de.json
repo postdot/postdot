@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Zeitzone: {timeZone}",
     "date_time_picker_time": "Uhrzeit",
     "date_time_picker_placeholder": "Datum auswählen",
+    "date_time_zone_label": "Zeit in {city}",
+    "date_time_zone_abbreviation_label": "Zeit in {zone}",
     "common_never_expires": "Läuft nie ab",
     "common_expires_on": "Läuft am {date} ab",
     "common_created_on": "Erstellt am {date}",

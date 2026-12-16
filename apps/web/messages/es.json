@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Zona horaria: {timeZone}",
     "date_time_picker_time": "Hora",
     "date_time_picker_placeholder": "Elige una fecha",
+    "date_time_zone_label": "hora de {city}",
+    "date_time_zone_abbreviation_label": "hora {zone}",
     "common_never_expires": "Nunca caduca",
     "common_expires_on": "Caduca el {date}",
     "common_created_on": "Creado el {date}",

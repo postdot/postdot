@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Saat dilimi: {timeZone}",
     "date_time_picker_time": "Saat",
     "date_time_picker_placeholder": "Bir tarih seçin",
+    "date_time_zone_label": "{city} saati",
+    "date_time_zone_abbreviation_label": "{zone} saati",
     "common_never_expires": "Süresi dolmaz",
     "common_expires_on": "{date} tarihinde sona erer",
     "common_created_on": "{date} tarihinde oluşturuldu",

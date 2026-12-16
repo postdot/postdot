@@ -2,7 +2,7 @@ import { TZDate } from '@date-fns/tz'
 
 import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '@/lib/date-time'
-import { createDateTimeFormatter } from '@/lib/format'
+import { formatDateRange, formatDayTitle, formatMonthTitle } from '@/lib/format'
 
 interface CalendarTimestampRange {
     readonly from: number
@@ -108,7 +108,11 @@ function calendarBoundary(date: Date, timeZone: string) {
     return timestamp
 }
 
-/** Format the visible calendar period without changing its project civil dates. */
+/**
+ * Format the visible calendar period without changing its project civil dates. A period
+ * title is not an instant: its fields come from the shared formatters in `lib/format`, so a
+ * calendar can never spell a month or a day differently from the queue beside it.
+ */
 export function formatCalendarTitle(
     view: string,
     date: Date,
@@ -116,25 +120,8 @@ export function formatCalendarTitle(
     locale: string,
     timeZone: string
 ) {
-    if (view === 'month') {
-        return createDateTimeFormatter(locale, { month: 'long', year: 'numeric', timeZone }).format(
-            date
-        )
-    }
-    if (view === 'day' || view === 'resource') {
-        return createDateTimeFormatter(locale, {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            timeZone,
-        }).format(date)
-    }
+    if (view === 'month') return formatMonthTitle(date, timeZone, locale)
+    if (view === 'day' || view === 'resource') return formatDayTitle(date, timeZone, locale)
     const lastDay = new Date(Math.max(activeRange.start.getTime(), activeRange.end.getTime() - 1))
-    return createDateTimeFormatter(locale, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone,
-    }).formatRange(activeRange.start, lastDay)
+    return formatDateRange(activeRange.start, lastDay, timeZone, locale)
 }
