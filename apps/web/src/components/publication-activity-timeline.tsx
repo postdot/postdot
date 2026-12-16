@@ -108,7 +108,7 @@ export function publicationActivityEntry(
         const to = readFiniteNumber(metadata.scheduledAt)
         title =
             from !== null && to !== null
-                ? m.publication_activity_rescheduled({
+                ? m.publication_activity_rescheduled_message({
                       from: formatProjectDateTime(from, context.timeZone, context.locale),
                       to: formatProjectDateTime(to, context.timeZone, context.locale),
                   })

@@ -235,7 +235,7 @@ export function ExistingPostChannels({
                                         <p className="text-sm font-medium">{editor.channel.name}</p>
                                         {scheduleFinished ? (
                                             <p className="text-sm text-muted-foreground">
-                                                {m.post_channel_schedule_finished()}
+                                                {m.post_channel_schedule_finished_message()}
                                             </p>
                                         ) : null}
                                         <Field>
