@@ -9,6 +9,7 @@ import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import type { ReleaseIdentity } from '../apps/web/src/lib/release-identity'
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 
 // Which build is running and whether a newer one exists: the Studio and API identity stay in
@@ -201,7 +202,7 @@ async function capture(page: Page, state: string) {
 
 /** The popover line for a running version and the latest one. */
 function jumpLine(running: string, latest: string) {
-    return en.update_notice_jump.replace('{running}', running).replace('{latest}', latest)
+    return renderCatalogMessage(en.update_notice_jump, 'en', { running: running, latest: latest })
 }
 
 test('an administrator sees the update notice and a dismissal persists', async ({ page }) => {
@@ -209,7 +210,7 @@ test('an administrator sees the update notice and a dismissal persists', async (
 
     const suffix = randomUUID().slice(0, 8)
     const adminRequests: string[] = []
-    const available = en.update_notice_available.replace('{version}', '0.5.1')
+    const available = renderCatalogMessage(en.update_notice_available, 'en', { version: '0.5.1' })
     const jump = jumpLine('0.5.0', '0.5.1')
 
     await page.setViewportSize({ width: 1440, height: 960 })
@@ -229,9 +230,12 @@ test('an administrator sees the update notice and a dismissal persists', async (
     // Hover reveals the title, the one short line, the collapsed summary, both links and the dismissal.
     await notice.hover()
     await expect(
-        page.getByText(en.update_notice_available_title.replace('{version}', '0.5.1'), {
-            exact: true,
-        })
+        page.getByText(
+            renderCatalogMessage(en.update_notice_available_title, 'en', { version: '0.5.1' }),
+            {
+                exact: true,
+            }
+        )
     ).toBeVisible()
     await expect(page.getByText(jump, { exact: true })).toBeVisible()
     await expect(page.locator('[data-update-summary]')).toContainText(/top bar now says/i)
@@ -273,7 +277,9 @@ test('opens and closes the notice from the keyboard on a phone-sized window', as
 
     const suffix = randomUUID().slice(0, 8)
     // A phone has no room for the pill, so the notice is an icon button with a spoken name.
-    const available = en.update_notice_available_title.replace('{version}', '0.5.1')
+    const available = renderCatalogMessage(en.update_notice_available_title, 'en', {
+        version: '0.5.1',
+    })
     const jump = jumpLine('0.5.0', '0.5.1')
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -316,7 +322,7 @@ test('turning the check off in settings takes the pill with it, without a reload
     test.setTimeout(150_000)
 
     const suffix = randomUUID().slice(0, 8)
-    const available = en.update_notice_available.replace('{version}', '0.5.1')
+    const available = renderCatalogMessage(en.update_notice_available, 'en', { version: '0.5.1' })
 
     await page.setViewportSize({ width: 1440, height: 960 })
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))

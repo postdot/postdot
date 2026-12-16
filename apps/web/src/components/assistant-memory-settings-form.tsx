@@ -30,7 +30,6 @@ import { assistantSettingsQueryKey } from '@/lib/assistant-settings-location'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { parseLocalizedNumber } from '@/lib/localized-number'
-import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Settings = Awaited<ReturnType<typeof api.getAssistantSettings>>
@@ -199,7 +198,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                         </div>
                         <SettingsRow
                             title={m.memory_settings_count({
-                                count: formatMessageNumber(saved.entryCount),
+                                count: saved.entryCount,
                             })}
                             control={
                                 <Button
@@ -246,7 +245,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                         <DialogTitle>{m.memory_settings_delete_all_title()}</DialogTitle>
                         <DialogDescription>
                             {m.memory_settings_delete_all_description({
-                                count: formatMessageNumber(saved.entryCount),
+                                count: saved.entryCount,
                             })}{' '}
                             {m.memory_search_erasure()}
                         </DialogDescription>

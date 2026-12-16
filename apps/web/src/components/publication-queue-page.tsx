@@ -851,14 +851,14 @@ export function PublicationQueuePage({
                                     // in By channel (QA1A-13).
                                     composerDraftSelected
                                         ? m.queue_selected_items({
-                                              count: formatMessageNumber(selectionCount),
+                                              count: selectionCount,
                                           })
                                         : view === 'posts'
                                           ? m.queue_selected_posts({
-                                                count: formatMessageNumber(selectionCount),
+                                                count: selectionCount,
                                             })
                                           : m.queue_selected_publications({
-                                                count: formatMessageNumber(selectionCount),
+                                                count: selectionCount,
                                             })
                                 }
                             />

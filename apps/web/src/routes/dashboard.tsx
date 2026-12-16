@@ -43,7 +43,6 @@ import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
 import { installationSettings } from '@/lib/installation-settings'
-import { formatMessageNumber } from '@/lib/message-number'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
 import { studioRelease } from '@/lib/studio-release'
 import { useActionError } from '@/lib/use-action-error'
@@ -727,7 +726,7 @@ function ProjectDirectoryList({
                 const scheduledText =
                     project.upcomingScheduledCount > 0
                         ? m.common_scheduled_count({
-                              count: formatMessageNumber(project.upcomingScheduledCount),
+                              count: project.upcomingScheduledCount,
                           })
                         : m.queue_no_scheduled_title()
                 return (

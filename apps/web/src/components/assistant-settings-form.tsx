@@ -51,7 +51,6 @@ import {
     assistantSettingsQueryKey,
 } from '@/lib/assistant-settings-location'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Limits = AssistantSettings['limits']
@@ -415,7 +414,7 @@ function AssistantFields({
                                         ? connection.baseUrl
                                         : null,
                                     m.assistant_connection_models_count({
-                                        count: formatMessageNumber(connection.models.length),
+                                        count: connection.models.length,
                                     }),
                                     connection.hasApiKey
                                         ? m.assistant_connection_api_key_stored()
@@ -613,15 +612,11 @@ function AssistantFields({
                                     {confirmAction.kind === 'remove'
                                         ? confirmAction.connection.conversationCount > 0
                                             ? m.assistant_connection_remove_confirm_used({
-                                                  count: formatMessageNumber(
-                                                      confirmAction.connection.conversationCount
-                                                  ),
+                                                  count: confirmAction.connection.conversationCount,
                                               })
                                             : m.assistant_connection_remove_confirm_unused()
                                         : m.assistant_connection_disable_confirm({
-                                              count: formatMessageNumber(
-                                                  confirmAction.connection.conversationCount
-                                              ),
+                                              count: confirmAction.connection.conversationCount,
                                           })}
                                 </DialogDescription>
                             </DialogHeader>
