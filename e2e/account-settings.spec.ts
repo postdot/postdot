@@ -59,11 +59,12 @@ test('edits personal identity and safely changes the password across settings la
         mimeType: 'image/png',
         buffer: Buffer.from('fixture'),
     })
-    await expect(page.getByRole('alert')).toHaveText(
-        en.api_unavailable_with_detail
-            .replace('{detail}', 'Storage unavailable')
-            .replace('{code}', 'avatar_unavailable')
-    )
+    // QA2A-15: a declared outage is read in the catalog; the server's own sentence and the
+    // machine code stay out of the line a person reads.
+    const outage = page.getByRole('alert')
+    await expect(outage).toHaveText(en.api_error_unavailable)
+    await expect(outage).not.toContainText('Storage unavailable')
+    await expect(outage).not.toContainText('avatar_unavailable')
     await expect(page.getByLabel(en.account_name, { exact: true })).toHaveValue(unsavedName)
     await page.unroute('**/api/account/avatar')
     await input.setInputFiles({

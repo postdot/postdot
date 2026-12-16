@@ -954,7 +954,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                 type: 'conjunction',
             }).format([
                 ...names.slice(0, 2),
-                copy.notifications_more_channels.replace('{count}', '2'),
+                copy.notifications_more_channels_other.replace('{count}', '2'),
             ])
             await expect(
                 group.getByText(copy.notifications_published_on.replace('{channels}', channels), {
