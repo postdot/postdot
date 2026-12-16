@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "Geplande tijd",
-    "csv_import_template_help": "De kolommen van de sjabloon zijn Titel, Tekst, Kanalen en Geplande tijd. Een rij zonder tijd wordt een concept."
+    "csv_import_template_help": "De kolommen van de sjabloon zijn Titel, Tekst, Kanalen en Geplande tijd. Een rij zonder tijd wordt een concept.",
+    "calendar_strip_earlier": "Eerdere dagen",
+    "calendar_strip_later": "Latere dagen",
+    "calendar_jump_previous_year": "Vorig jaar",
+    "calendar_jump_next_year": "Volgend jaar"
 }

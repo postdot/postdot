@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "Data agendada",
-    "csv_import_template_help": "As colunas do modelo são Título, Texto, Canais e Data agendada. Uma linha sem data torna-se um rascunho."
+    "csv_import_template_help": "As colunas do modelo são Título, Texto, Canais e Data agendada. Uma linha sem data torna-se um rascunho.",
+    "calendar_strip_earlier": "Dias anteriores",
+    "calendar_strip_later": "Dias seguintes",
+    "calendar_jump_previous_year": "Ano anterior",
+    "calendar_jump_next_year": "Ano seguinte"
 }

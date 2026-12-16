@@ -470,7 +470,7 @@ function EventCalendarTimeGrid<TData = unknown>({
                         data-slot="event-calendar-time-grid-pager">
                         <IconButton
                             disabled={strip.start <= 1}
-                            label={settings.i18n.labels.previous}
+                            label={settings.i18n.labels.stripEarlier}
                             onClick={() => pageStrip(-1)}
                             size="icon-sm"
                             variant="ghost">
@@ -481,7 +481,7 @@ function EventCalendarTimeGrid<TData = unknown>({
                         </span>
                         <IconButton
                             disabled={strip.end >= strip.total}
-                            label={settings.i18n.labels.next}
+                            label={settings.i18n.labels.stripLater}
                             onClick={() => pageStrip(1)}
                             size="icon-sm"
                             variant="ghost">

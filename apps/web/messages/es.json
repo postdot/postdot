@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "Fecha prevista",
-    "csv_import_template_help": "Las columnas de la plantilla son Título, Texto, Canales y Fecha prevista. Una fila sin fecha se convierte en borrador."
+    "csv_import_template_help": "Las columnas de la plantilla son Título, Texto, Canales y Fecha prevista. Una fila sin fecha se convierte en borrador.",
+    "calendar_strip_earlier": "Días anteriores",
+    "calendar_strip_later": "Días posteriores",
+    "calendar_jump_previous_year": "Año anterior",
+    "calendar_jump_next_year": "Año siguiente"
 }

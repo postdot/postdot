@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "الوقت المجدول",
-    "csv_import_template_help": "أعمدة القالب هي العنوان والنص والقنوات والوقت المجدول. الصف بلا وقت يصبح مسودة."
+    "csv_import_template_help": "أعمدة القالب هي العنوان والنص والقنوات والوقت المجدول. الصف بلا وقت يصبح مسودة.",
+    "calendar_strip_earlier": "الأيام السابقة",
+    "calendar_strip_later": "الأيام اللاحقة",
+    "calendar_jump_previous_year": "السنة السابقة",
+    "calendar_jump_next_year": "السنة التالية"
 }

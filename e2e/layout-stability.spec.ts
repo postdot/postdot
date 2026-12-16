@@ -139,8 +139,10 @@ test('wraps queue filters without introducing horizontal scrolling', async ({ pa
     )
     const filterList = page.getByRole('tablist').first()
     await expect(filterList).toBeVisible()
+    // Batch C: every tab states its count on the same basis, so a zero is written out
+    // rather than the number appearing and disappearing as rows arrive.
     await expect(page.getByRole('tab', { name: 'Scheduled 0', exact: true })).toHaveText(
-        'Scheduled'
+        'Scheduled 0'
     )
 
     for (const width of [1280, 768, 390]) {

@@ -809,19 +809,22 @@ function EventCalendarToolbar({
                 <PopoverTrigger
                     render={
                         <Button
-                            aria-label={settings.i18n.labels.goToDate}
                             className="order-first h-auto w-full min-w-0 justify-start px-0 text-start font-heading text-xl font-[580] leading-tight whitespace-normal [overflow-wrap:normal] hover:bg-transparent page-sm:order-none page-sm:w-auto page-sm:min-w-max page-sm:flex-1 page-sm:text-2xl"
                             id="calendar-title"
                             size="sm"
                             variant="ghost">
-                            <h2 className="min-w-0 text-start">{title}</h2>
+                            {/* The month is the button's visible text and its accessible
+                                name; the hint names what pressing it opens, so the name
+                                never hides the text a reader can see. */}
+                            <h2 className="min-w-0 text-start">{title}</h2>{' '}
+                            <span className="sr-only">{settings.i18n.labels.goToDate}</span>
                         </Button>
                     }
                 />
                 <PopoverContent align="start" className="w-72 p-3">
                     <div className="flex items-center justify-between">
                         <IconButton
-                            label={settings.i18n.labels.previous}
+                            label={settings.i18n.labels.jumpPreviousYear}
                             onClick={() => setJumpYear(stepperYear - 1)}
                             size="icon-sm"
                             variant="ghost">
@@ -839,7 +842,7 @@ function EventCalendarToolbar({
                             value={yearDraft ?? String(stepperYear)}
                         />
                         <IconButton
-                            label={settings.i18n.labels.next}
+                            label={settings.i18n.labels.jumpNextYear}
                             onClick={() => setJumpYear(stepperYear + 1)}
                             size="icon-sm"
                             variant="ghost">
@@ -1455,6 +1458,8 @@ function createCalendarI18n(locale: string, timeZone: string) {
             eventDetails: (title: string) => title,
             events: (count: number) => m.calendar_events({ count }, messageOptions),
             goToDate: m.calendar_go_to_date({}, messageOptions),
+            jumpNextYear: m.calendar_jump_next_year({}, messageOptions),
+            jumpPreviousYear: m.calendar_jump_previous_year({}, messageOptions),
             loading: m.calendar_loading({}, messageOptions),
             more: (count: number) => m.calendar_more({ count }, messageOptions),
             moreCompact: (count: number) => `+${count}`,
@@ -1464,6 +1469,8 @@ function createCalendarI18n(locale: string, timeZone: string) {
             resizeColumn: (day: string) => m.calendar_resize_column({ day }, messageOptions),
             resources: m.calendar_resources({}, messageOptions),
             selectView: m.calendar_select_view({}, messageOptions),
+            stripEarlier: m.calendar_strip_earlier({}, messageOptions),
+            stripLater: m.calendar_strip_later({}, messageOptions),
             timeFrom: (time: string) => m.calendar_time_from({ time }, messageOptions),
             timeRange: (from: string, to: string) => `${from} - ${to}`,
             timeUntil: (time: string) => m.calendar_time_until({ time }, messageOptions),

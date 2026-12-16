@@ -42,7 +42,8 @@ test('a row keeps its planned date whatever order the list is in', () => {
     for (const sort of ['queue', 'updated_desc', 'created_desc'] as const) {
         const sections = agendaSections(publications, 'posts', sort, new Set(), 'UTC', now)
         const item = sections.flatMap(section => section.items)[0]
-        expect(item?.time).toBe(plannedFor)
+        if (item === undefined) throw new Error(`the ${sort} order lost the only row`)
+        expect(item.time).toBe(plannedFor)
         expect(
             queueRowTimeLabel({ locale: 'en', time: item.time, timeStyle: 'date', timeZone: 'UTC' })
         ).toContain('2035')

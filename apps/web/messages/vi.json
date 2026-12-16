@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "Thời gian đã lên lịch",
-    "csv_import_template_help": "Các cột của mẫu là Tiêu đề, Nội dung, Kênh và Thời gian đã lên lịch. Dòng không có thời gian sẽ thành bản nháp."
+    "csv_import_template_help": "Các cột của mẫu là Tiêu đề, Nội dung, Kênh và Thời gian đã lên lịch. Dòng không có thời gian sẽ thành bản nháp.",
+    "calendar_strip_earlier": "Ngày trước",
+    "calendar_strip_later": "Ngày sau",
+    "calendar_jump_previous_year": "Năm trước",
+    "calendar_jump_next_year": "Năm sau"
 }

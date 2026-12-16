@@ -13,6 +13,16 @@ interface EventCalendarI18nConfig {
         today: string
         previous: string
         next: string
+        /**
+         * Day-strip pager labels. The strip pages the visible days, not the period, so it
+         * cannot reuse `previous`/`next`: two buttons with one name are ambiguous to a
+         * screen reader and to any test that looks the stepper up by name.
+         */
+        stripEarlier: string
+        stripLater: string
+        /** Steppers of the month/year jump: they move one year, not one period. */
+        jumpPreviousYear: string
+        jumpNextYear: string
         addEvent: string
         resizeColumn: (day: string) => string
         allDay: string
@@ -112,6 +122,10 @@ const DEFAULT_LABELS: EventCalendarI18nConfig['labels'] = {
     today: 'Today',
     previous: 'Previous',
     next: 'Next',
+    stripEarlier: 'Earlier days',
+    stripLater: 'Later days',
+    jumpPreviousYear: 'Previous year',
+    jumpNextYear: 'Next year',
     addEvent: 'Add event',
     resizeColumn: day => `Resize ${day} column`,
     allDay: 'All day',

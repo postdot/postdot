@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "Geplante Zeit",
-    "csv_import_template_help": "Die Spalten der Vorlage sind Titel, Text, Kanäle und Geplante Zeit. Eine Zeile ohne Zeit wird zum Entwurf."
+    "csv_import_template_help": "Die Spalten der Vorlage sind Titel, Text, Kanäle und Geplante Zeit. Eine Zeile ohne Zeit wird zum Entwurf.",
+    "calendar_strip_earlier": "Frühere Tage",
+    "calendar_strip_later": "Spätere Tage",
+    "calendar_jump_previous_year": "Vorheriges Jahr",
+    "calendar_jump_next_year": "Nächstes Jahr"
 }

@@ -5066,5 +5066,9 @@
         }
     ],
     "queue_sort_scheduled_time": "Время публикации",
-    "csv_import_template_help": "Столбцы шаблона: заголовок, текст, каналы и время публикации. Строка без времени станет черновиком."
+    "csv_import_template_help": "Столбцы шаблона: заголовок, текст, каналы и время публикации. Строка без времени станет черновиком.",
+    "calendar_strip_earlier": "Предыдущие дни",
+    "calendar_strip_later": "Следующие дни",
+    "calendar_jump_previous_year": "Предыдущий год",
+    "calendar_jump_next_year": "Следующий год"
 }

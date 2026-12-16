@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "شیڈول کا وقت",
-    "csv_import_template_help": "ٹیمپلیٹ کے کالم ہیں عنوان، متن، چینلز اور شیڈول کا وقت۔ بغیر وقت والی سطر ڈرافٹ بن جاتی ہے۔"
+    "csv_import_template_help": "ٹیمپلیٹ کے کالم ہیں عنوان، متن، چینلز اور شیڈول کا وقت۔ بغیر وقت والی سطر ڈرافٹ بن جاتی ہے۔",
+    "calendar_strip_earlier": "پچھلے دن",
+    "calendar_strip_later": "اگلے دن",
+    "calendar_jump_previous_year": "پچھلا سال",
+    "calendar_jump_next_year": "اگلا سال"
 }

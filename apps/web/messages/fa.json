@@ -4890,5 +4890,9 @@
         }
     ],
     "queue_sort_scheduled_time": "زمان زمان‌بندی‌شده",
-    "csv_import_template_help": "ستون‌های قالب عبارت‌اند از عنوان، متن، کانال‌ها و زمان زمان‌بندی‌شده. سطری که زمان ندارد پیش‌نویس می‌شود."
+    "csv_import_template_help": "ستون‌های قالب عبارت‌اند از عنوان، متن، کانال‌ها و زمان زمان‌بندی‌شده. سطری که زمان ندارد پیش‌نویس می‌شود.",
+    "calendar_strip_earlier": "روزهای پیشین",
+    "calendar_strip_later": "روزهای بعدی",
+    "calendar_jump_previous_year": "سال پیشین",
+    "calendar_jump_next_year": "سال بعدی"
 }
