@@ -101,12 +101,15 @@ seccomp profile in either case. See the Kubernetes
 The manifest requests 250m CPU and 512Mi memory, then caps the service at 2 CPUs and 2G memory. Those CPU and memory limits match Compose.
 
 A live browser session uses roughly 250 to 450 MB of memory, and a busy page can grow
-beyond that over hours. The sidecar closes and reopens a session's browser after one hour
-of use, once nobody watches or controls it, and keeps the sign-ins, so memory stays near
-the starting cost instead of growing all day. The 2G limit fits one busy session with room
-for light ones. If four sessions run busy pages at the same time, raise the limit to 3G or
-4G. Set `POSTDOT_BROWSER_MAX_PROFILE_AGE_MS` to a millisecond value to change the one-hour
-recycle window.
+beyond that over hours. After one hour of use, at the first gap with no command, panel
+input, or frame changes for two minutes, the sidecar closes and reopens the session's
+browser with its tabs restored and sign-ins kept, so memory stays near the starting cost
+instead of growing all day, even when a panel stays open. Text typed but not submitted
+and page session storage do not survive the restart. The 2G limit fits one busy session
+with room for light ones. If four sessions run busy pages at the same time, raise the
+limit to 3G or 4G. Set `POSTDOT_BROWSER_MAX_PROFILE_AGE_MS` and
+`POSTDOT_BROWSER_RECYCLE_QUIET_MS` to millisecond values to change the recycle age and
+quiet gap.
 
 Replace the image and the public Postdot origins in this example. The example assumes
 IPv4 networking and CoreDNS pods labeled `k8s-app: kube-dns`. Adjust the DNS selector

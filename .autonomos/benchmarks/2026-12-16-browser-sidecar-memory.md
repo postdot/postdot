@@ -34,16 +34,16 @@ documented 2Gi limit after about 12 hours of Browser panel use
 
 ## Before (pre-fix headlines)
 
-| Phase | Node heap after GC | Chromium PSS |
-| --- | --- | --- |
-| Boot | 8.4 MB | 0 |
-| Open live page | 38.9 MB | 463 MB |
-| 40 attach/detach cycles | 41.0 MB (+54 KB/cycle, linear) | 471-476 MB |
-| 30 popup cycles by command | 42.5 MB | 499 MB |
-| 21 panel-only popup cycles | 43.1 MB | 511-520 MB |
-| 60 navigate+read cycles | 44.9 MB | 554 MB |
-| 12 s no-ack consumer | 44.6 MB (flat) | 531 MB |
-| Delete, then reopen | heap 40.4 MB | 0, then 460 MB fresh |
+| Phase                      | Node heap after GC             | Chromium PSS         |
+| -------------------------- | ------------------------------ | -------------------- |
+| Boot                       | 8.4 MB                         | 0                    |
+| Open live page             | 38.9 MB                        | 463 MB               |
+| 40 attach/detach cycles    | 41.0 MB (+54 KB/cycle, linear) | 471-476 MB           |
+| 30 popup cycles by command | 42.5 MB                        | 499 MB               |
+| 21 panel-only popup cycles | 43.1 MB                        | 511-520 MB           |
+| 60 navigate+read cycles    | 44.9 MB                        | 554 MB               |
+| 12 s no-ack consumer       | 44.6 MB (flat)                 | 531 MB               |
+| Delete, then reopen        | heap 40.4 MB                   | 0, then 460 MB fresh |
 
 Second pre-fix run: 120 popup cycles took Node heap 38.8 to 42.8 MB
 (+33 KB/cycle, linear) while Chromium PSS plateaued near 474-503 MB.
@@ -53,15 +53,15 @@ either side on these pages.
 
 ## After (post-fix headlines)
 
-| Phase | Node heap after GC | Chromium PSS |
-| --- | --- | --- |
-| Open live page | 38.9 MB | 343-461 MB across two runs |
-| 40 attach/detach cycles | 41.0 MB, then plateau (below) | 350-478 MB |
-| 30 popup cycles by command | 42.3 MB | 493 MB |
-| 60 navigate+read cycles | 42.1 MB (flat) | 511 MB |
-| 12 s no-ack consumer | 42.0 MB (flat) | 520-533 MB |
-| 150 stale profile ids | 42.4 MB | unchanged |
-| Delete, then reopen | 40.4 MB | 0, then 456 MB fresh |
+| Phase                      | Node heap after GC            | Chromium PSS               |
+| -------------------------- | ----------------------------- | -------------------------- |
+| Open live page             | 38.9 MB                       | 343-461 MB across two runs |
+| 40 attach/detach cycles    | 41.0 MB, then plateau (below) | 350-478 MB                 |
+| 30 popup cycles by command | 42.3 MB                       | 493 MB                     |
+| 60 navigate+read cycles    | 42.1 MB (flat)                | 511 MB                     |
+| 12 s no-ack consumer       | 42.0 MB (flat)                | 520-533 MB                 |
+| 150 stale profile ids      | 42.4 MB                       | unchanged                  |
+| Delete, then reopen        | 40.4 MB                       | 0, then 456 MB fresh       |
 
 Long probe after the fix: attach/detach heap went 38.8 MB (open) to
 40.4 MB by cycle 10, then crept only to 41.2 MB by cycle 150, with
@@ -89,3 +89,26 @@ down from +33 KB/cycle, still slowly rising).
   lifecycle internals), which hourly profile recycling also resets.
 - A stalled stream consumer no longer buffers without bound: frames
   drop (and ack Chromium) past 8 MiB unsent.
+
+## Review round addendum
+
+Adversarial review of the first version changed the recycle design;
+the numbers above are unchanged (same drive), but the behavior they
+now support is stricter:
+
+- Recycling fires only at a quiet gap (no command, panel input, or
+  delivered frame for two minutes), never inside an active task, and
+  eligibility is rechecked inside the queued task. Tabs are
+  snapshotted (addresses in order, current tab) and restored on
+  reopen; the next command reports `restarted: true` and a watched
+  panel gets a `BROWSER_RESTARTED` notice. Form input typed but not
+  submitted and sessionStorage do not survive a restart.
+- A watched but untouched panel (the reported 12 h case) goes quiet
+  and recycles with the session rebound to the reopened profile;
+  dead sockets stop protecting via ws ping/pong, and paused states
+  protect. Disk cache is 32 MiB per profile (four profiles fit the
+  shared 512 MiB tmpfs), and the `--disable-dev-shm-usage` flag was
+  removed because both manifests size `/dev/shm` at 256 MiB.
+- Closed popup records are now address snapshots, so no page object
+  is retained pending a drain; the residual popup slope above is
+  bounded by hourly recycling regardless.

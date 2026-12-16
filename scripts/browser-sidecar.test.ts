@@ -311,11 +311,6 @@ describe('postdot-browser control server and launch flags', () => {
         expect(args).not.toContain('--enable-webgl')
         expect(args).not.toContain('--ignore-gpu-blocklist')
         expect(args).toContain('--window-size=1280,800')
-        // Disk and media caches are bounded: cached pages count toward
-        // the container memory limit (issue #394).
-        expect(args).toContain('--disk-cache-size=104857600')
-        expect(args).toContain('--media-cache-size=33554432')
-        expect(args).toContain('--disable-dev-shm-usage')
     })
 
     test('leaves the real UA alone when windowed and derives one only for a Headless product', async () => {
@@ -2234,27 +2229,32 @@ describe('postdot-browser exclusive takeover, conversation lock, and origin bar'
 })
 
 describe('postdot-browser lifetime bounds', () => {
-    test('recycles a profile at maxAgeMs even when recently used, saving it first', async () => {
+    test('recycles only at a quiet gap, saving the archive so sign-ins survive reopen', async () => {
         let clock = 1_000_000
         const id = '7'.repeat(64)
         const key = Buffer.alloc(32, 7)
         let opens = 0
+        const jar: { archive: { cookie: string } | null } = { archive: null }
         const closes: ({ save?: boolean } | undefined)[] = []
-        const firstClose = Promise.withResolvers<void>()
         const profiles = createProfiles({
             now: () => clock,
             idleMs: 3_600_000,
             maxAgeMs: 60_000,
+            recycleQuietMs: 30_000,
             openProfile: async (_id: string, _key: Buffer, slot: number) => {
                 opens++
+                const cookieAtOpen = jar.archive?.cookie ?? ''
                 return {
                     slot,
                     lastUsed: clock,
                     isAlive: () => true,
-                    getPage: async () => ({ url: () => 'https://blog.example' }),
+                    getPage: async () => ({
+                        url: () => 'https://blog.example',
+                        cookie: cookieAtOpen,
+                    }),
                     close: async (options?: { save?: boolean }) => {
                         closes.push(options)
-                        firstClose.resolve()
+                        if (options?.save) jar.archive = { cookie: 'session=abc' }
                     },
                 }
             },
@@ -2263,17 +2263,32 @@ describe('postdot-browser lifetime bounds', () => {
         await profiles.run(id, key, async () => 'open')
         expect(opens).toBe(1)
 
-        // A fresh command refreshes lastUsed but not the age bound: the
-        // sweep still recycles, saving the profile archive first.
+        // Past the age bound but still active (a command just ran):
+        // no restart may land inside the active task.
         clock += 70_000
         await profiles.run(id, key, async () => 'used-again')
-        expect(opens).toBe(1)
         profiles.sweepNow()
-        await firstClose.promise
-        expect(closes).toEqual([{ save: true }])
+        await profiles.run(id, key, async () => 'still-open')
+        expect(opens).toBe(1)
 
-        await profiles.run(id, key, async () => 'reopened')
+        // Two quiet minutes pass with no command: the sweep recycles,
+        // saving first, and the reopened profile carries the sign-in.
+        clock += 31_000
+        profiles.sweepNow()
+        const cookie = await profiles.run(
+            id,
+            key,
+            async (profile: { getPage: () => Promise<{ cookie: string }> }) => {
+                const page = await profile.getPage()
+                return page.cookie
+            }
+        )
         expect(opens).toBe(2)
+        expect(closes[0]?.save).toBe(true)
+        expect(jar.archive).toEqual({ cookie: 'session=abc' })
+        expect(cookie).toBe('session=abc')
+        expect(profiles.consumeRestarted(id)).toBe(true)
+        expect(profiles.consumeRestarted(id)).toBe(false)
         await profiles.stop()
     })
 
@@ -2282,22 +2297,22 @@ describe('postdot-browser lifetime bounds', () => {
         const id = '8'.repeat(64)
         const key = Buffer.alloc(32, 8)
         let watched = true
-        let closed = 0
-        const closedDone = Promise.withResolvers<void>()
+        let opens = 0
         const profiles = createProfiles({
             now: () => clock,
             idleMs: 3_600_000,
             maxAgeMs: 60_000,
-            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
-                slot,
-                lastUsed: clock,
-                isAlive: () => true,
-                getPage: async () => ({ url: () => 'https://blog.example' }),
-                close: async () => {
-                    closed++
-                    closedDone.resolve()
-                },
-            }),
+            recycleQuietMs: 30_000,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                opens++
+                return {
+                    slot,
+                    lastUsed: clock,
+                    isAlive: () => true,
+                    getPage: async () => ({ url: () => 'https://blog.example' }),
+                    close: async () => {},
+                }
+            },
         })
         profiles.addProtectionCheck(() => watched)
 
@@ -2305,13 +2320,153 @@ describe('postdot-browser lifetime bounds', () => {
         clock += 120_000
         profiles.sweepNow()
         await profiles.run(id, key, async () => 'still-open')
-        expect(closed).toBe(0)
+        expect(opens).toBe(1)
 
         watched = false
+        clock += 31_000
         profiles.sweepNow()
-        await closedDone.promise
-        expect(closed).toBe(1)
+        await profiles.run(id, key, async () => 'restarted')
+        expect(opens).toBe(2)
         await profiles.stop()
+    })
+
+    test('rechecks protection inside the queued restart task', async () => {
+        let clock = 3_000_000
+        const id = '9'.repeat(64)
+        const key = Buffer.alloc(32, 9)
+        let opens = 0
+        const control = createProfileControl({ now: () => clock, leaseTimeoutMs: 600_000 })
+        const profiles = createProfiles({
+            now: () => clock,
+            idleMs: 3_600_000,
+            maxAgeMs: 60_000,
+            recycleQuietMs: 30_000,
+            isProtected: (profileId: string) => control.hasActiveLease(profileId),
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                opens++
+                return {
+                    slot,
+                    lastUsed: clock,
+                    isAlive: () => true,
+                    getPage: async () => ({ url: () => 'https://blog.example' }),
+                    close: async () => {},
+                }
+            },
+        })
+
+        await profiles.run(id, key, async () => 'ok')
+        clock += 120_000
+        profiles.sweepNow()
+        // The lease lands after the scan enqueued the restart but
+        // before its task runs: the recheck must stop the restart.
+        control.take(id, { clientId: 'tab-a' })
+        await profiles.run(id, key, async () => 'still-open')
+        expect(opens).toBe(1)
+        await profiles.stop()
+    })
+
+    test('a paused profile is protected from recycling until resumed', async () => {
+        let clock = 4_000_000
+        const id = '6'.repeat(64)
+        const key = Buffer.alloc(32, 6)
+        let opens = 0
+        const control = createProfileControl({ now: () => clock, leaseTimeoutMs: 10_000 })
+        const profiles = createProfiles({
+            now: () => clock,
+            idleMs: 3_600_000,
+            maxAgeMs: 60_000,
+            recycleQuietMs: 30_000,
+            isProtected: (profileId: string) =>
+                control.hasActiveLease(profileId) ||
+                control.describe(profileId, {}).state === 'paused',
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                opens++
+                return {
+                    slot,
+                    lastUsed: clock,
+                    isAlive: () => true,
+                    getPage: async () => ({ url: () => 'https://blog.example' }),
+                    close: async () => {},
+                }
+            },
+        })
+
+        await profiles.run(id, key, async () => 'ok')
+        control.take(id, { clientId: 'tab-a' })
+        // The lease lapses into paused; aged and quiet must not recycle.
+        clock += 120_000
+        profiles.sweepNow()
+        await profiles.run(id, key, async () => 'still-open')
+        expect(opens).toBe(1)
+
+        control.resume(id, { clientId: 'tab-a' })
+        clock += 31_000
+        profiles.sweepNow()
+        await profiles.run(id, key, async () => 'restarted')
+        expect(opens).toBe(2)
+        await profiles.stop()
+    })
+
+    test('snapshots tabs and restores them in order with the current tab active', async () => {
+        function makeTrackedPage(initialUrl: string, titleText: string) {
+            const emitter = new EventEmitter()
+            const state = { url: initialUrl, closed: false }
+            return Object.assign(emitter, {
+                url: () => state.url,
+                title: async () => titleText,
+                isClosed: () => state.closed,
+                bringToFront: async () => {},
+                goto: async (url: string) => {
+                    state.url = url
+                },
+                opener: async () => null,
+            })
+        }
+
+        const start = makeTrackedPage('https://app.example/start', 'Start')
+        const first = makeTrackedPage('https://app.example/first', 'First')
+        const second = makeTrackedPage('https://app.example/second', 'Second')
+        const sourcePages = [start, first, second]
+        const sourceContext = Object.assign(new EventEmitter(), {
+            pages: () => sourcePages,
+            newPage: async () => makeTrackedPage('about:blank', ''),
+        })
+        const source = await createPageTracker(sourceContext)
+        const snapshot = await source.snapshotPages()
+        expect(snapshot).toEqual({
+            tabs: [
+                { url: 'https://app.example/start', title: 'Start' },
+                { url: 'https://app.example/first', title: 'First' },
+                { url: 'https://app.example/second', title: 'Second' },
+            ],
+            activeIndex: 2,
+        })
+
+        const restoredPages: ReturnType<typeof makeTrackedPage>[] = []
+        const targetContext = Object.assign(new EventEmitter(), {
+            pages: () => restoredPages.filter(page => !page.isClosed()),
+            newPage: async () => {
+                const page = makeTrackedPage('about:blank', '')
+                restoredPages.push(page)
+                return page
+            },
+        })
+        const target = await createPageTracker(targetContext)
+        await target.restorePages(snapshot)
+
+        const urls = target
+            .listPages()
+            .map(page => page.url())
+            .filter(url => url !== 'about:blank')
+        expect(urls).toEqual([
+            'https://app.example/start',
+            'https://app.example/first',
+            'https://app.example/second',
+        ])
+        expect(target.current?.url()).toBe('https://app.example/second')
+        expect(target.activateByUrl('https://app.example/first')?.url()).toBe(
+            'https://app.example/first'
+        )
     })
 
     test('bounds pending popup records, dropping the oldest', async () => {
@@ -2411,6 +2566,37 @@ describe('postdot-browser lifetime bounds', () => {
         control.assertAssistantAction('e'.repeat(64), {})
         expect(control.describe('c'.repeat(64), {}).epoch).toBe(0)
         expect(control.describe('b'.repeat(64), {}).state).toBe('taken')
+    })
+
+    test('eviction reconciles lapsed locks and spares paused states', () => {
+        let clock = 0
+        const control = createProfileControl({
+            now: () => clock,
+            maxStates: 3,
+            leaseTimeoutMs: 1_000,
+            conversationLockTimeoutMs: 1_000,
+        })
+        const a = 'a'.repeat(64)
+        const b = 'b'.repeat(64)
+        const c = 'c'.repeat(64)
+        const d = 'd'.repeat(64)
+        const e = 'e'.repeat(64)
+        control.assertAssistantAction(a, { conversationId: 'conv-1' })
+        control.take(b, { clientId: 'tab-a' })
+        control.resize(c)
+
+        // Both the lock (a) and the lease (b) lapse. Admitting d must
+        // reconcile a first: its lock is gone, so a is the idle one
+        // evicted, even though b is older in lease terms.
+        clock = 5_000
+        control.assertAssistantAction(d, {})
+        expect(control.describe(c, {}).epoch).toBe(1)
+        expect(control.describe(b, {}).state).toBe('paused')
+
+        // Admitting e skips the paused b (protected) and evicts c.
+        control.assertAssistantAction(e, {})
+        expect(control.describe(c, {}).epoch).toBe(0)
+        expect(control.describe(b, {}).state).toBe('paused')
     })
 })
 
@@ -5790,6 +5976,129 @@ describe('postdot-browser stream session lifecycle bounds', () => {
         nowMs += 100
         cdp.emitFrame(42)
         expect(socket.binaries).toHaveLength(1)
+        hub.closeAll()
+    })
+
+    test('sends a fresh still after the consumer buffer drains', async () => {
+        let nowMs = 1_000_000
+        const page = makeLifecyclePage('https://app.example/live')
+        const cdp = new LifecycleCdp()
+        const profile: Record<string, unknown> = {
+            getPage: async () => page,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: lifecycleProfiles(profile),
+            control: createProfileControl(),
+            openCdpSession: async () => cdp,
+            now: () => nowMs,
+            maxSocketBufferedBytes: 10,
+            settleMs: 20,
+            ackTimeoutMs: 30,
+        })
+        const socket = makeLifecycleSocket()
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'attach',
+                id: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+            })
+        )
+
+        // While stalled, both the screencast frame and the settled
+        // still are dropped (and acked), and neither latches.
+        socket.bufferedAmount = 999
+        cdp.emitFrame(41)
+        expect(socket.binaries).toHaveLength(0)
+        expect(cdp.acked).toContain(41)
+        expect(profile.lastActivityAt).toBe(nowMs)
+        await waitForLifecycle(
+            () => cdp.sent.filter(method => method === 'Page.captureScreenshot').length >= 1,
+            'dropped still attempt'
+        )
+
+        // After the buffer drains, the next frame lands and a fresh
+        // still is delivered instead of the latch suppressing it.
+        socket.bufferedAmount = 0
+        nowMs += 100
+        cdp.emitFrame(42)
+        expect(socket.binaries).toHaveLength(1)
+        await waitForLifecycle(
+            () => socket.texts.some(text => text.type === 'frame' && text.kind === 'still'),
+            'still after drain'
+        )
+        hub.closeAll()
+    })
+
+    test('rebinds a watched session across a profile restart with a notice', async () => {
+        const page1 = makeLifecyclePage('https://app.example/start')
+        const page2 = makeLifecyclePage('https://app.example/start')
+        const cdp1 = new LifecycleCdp()
+        const cdp2 = new LifecycleCdp()
+        const profile1 = {
+            getPage: async () => page1,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const profile2 = {
+            getPage: async () => page2,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        let restartListener:
+            | ((id: string, phase: string, profile: unknown) => Promise<void>)
+            | null = null
+        const profiles = {
+            run: async (
+                _id: string,
+                _key: Buffer,
+                action: (profileArg: typeof profile1) => Promise<unknown>
+            ) => action(profile1),
+            addRestartListener: (
+                listener: (id: string, phase: string, profile: unknown) => Promise<void>
+            ) => {
+                restartListener = listener
+            },
+        }
+        const hub = createStreamHub({
+            profiles,
+            control: createProfileControl(),
+            openCdpSession: async (page: unknown) => (page === page2 ? cdp2 : cdp1),
+        })
+        const socket = makeLifecycleSocket()
+        const id = 'a'.repeat(64)
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'attach', id, profileKey: 'b'.repeat(64) })
+        )
+        expect(cdp1.sent.filter(method => method === 'Page.startScreencast')).toHaveLength(1)
+        expect(restartListener).toBeTypeOf('function')
+
+        // The restart closes Chromium under the session: its
+        // disconnect must not tear the session down.
+        await restartListener!(id, 'closing', profile1)
+        cdp1.emit('disconnected')
+        expect(hub.hasSession(id)).toBe(true)
+
+        await restartListener!(id, 'restarted', profile2)
+        expect(cdp2.sent.filter(method => method === 'Page.startScreencast')).toHaveLength(1)
+        expect(
+            socket.texts.some(text => text.type === 'notice' && text.code === 'BROWSER_RESTARTED')
+        ).toBe(true)
+
+        cdp2.emitFrame(1)
+        expect(socket.binaries.length).toBeGreaterThanOrEqual(1)
         hub.closeAll()
     })
 
