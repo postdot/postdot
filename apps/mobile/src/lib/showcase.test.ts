@@ -8,6 +8,7 @@ import {
     showcaseEditorFor,
     SHOWCASE_ENABLED,
 } from './showcase'
+import { getBodyTextConstraint } from './text-constraints'
 
 const now = new Date(2026, 11, 14, 8).getTime()
 const data = buildShowcaseData(now)
@@ -91,6 +92,17 @@ describe('showcaseEditorFor', () => {
         const item = data.publications.find(row => row.id === 'pub-tomorrow-2')!
         const editor = showcaseEditorFor(item)
         expect(channelMediaAssetIds(editor)).toEqual(item.mediaAssetIds)
+    })
+
+    it('gives the Bluesky fixture profile its 300 grapheme body limit', () => {
+        const bluesky = data.publications.find(row => row.id === 'pub-today-1')!
+        expect(getBodyTextConstraint(showcaseEditorFor(bluesky).profile)).toEqual({
+            maxGraphemes: 300,
+        })
+        const other = data.publications.find(row => row.id === 'pub-today-2')!
+        expect(getBodyTextConstraint(showcaseEditorFor(other).profile)).toEqual({
+            maxGraphemes: null,
+        })
     })
 
     it('binds the fixture text through a primary_text field', () => {

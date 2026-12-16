@@ -239,6 +239,21 @@ const showcaseProfileDefinition = {
     ],
 } as const
 
+/**
+ * The fixture profile for one channel: Bluesky carries the familiar
+ * 300-grapheme body limit, so the composer counter and its over-limit
+ * state behave in showcase exactly as they do against the real API.
+ */
+function showcaseProfileDefinitionFor(profileId: string) {
+    if (profileId !== 'bluesky') return showcaseProfileDefinition
+    return {
+        ...showcaseProfileDefinition,
+        capabilities: {
+            textFields: [{ bindingId: 'body', maxGraphemes: 300 }],
+        },
+    }
+}
+
 /** Editor state for the publication sheet, built from one fixture row. */
 export function showcaseEditorFor(item: PublicationSummary): PublicationEditorState {
     const text = item.sourceExcerpt ?? item.postTitle ?? ''
@@ -270,7 +285,7 @@ export function showcaseEditorFor(item: PublicationSummary): PublicationEditorSt
             name: item.channelName,
             profileId: item.channelProfileId,
         },
-        profile: showcaseProfileDefinition,
+        profile: showcaseProfileDefinitionFor(item.channelProfileId),
         draft: { content },
         selectedTarget: item.state === 'published' ? { content } : null,
     }
@@ -326,7 +341,12 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
         }
         const channelProfileMatch = /^channels\/([^/]+)\/profile$/.exec(rest)
         if (channelProfileMatch !== null && method === 'GET') {
-            return jsonResponse(200, { active: { profile: showcaseProfileDefinition } })
+            const channel = channels.find(row => row.id === channelProfileMatch[1])
+            return jsonResponse(200, {
+                active: {
+                    profile: showcaseProfileDefinitionFor(channel?.profileId ?? ''),
+                },
+            })
         }
         if (rest === 'publications' && method === 'GET') {
             const from = url.searchParams.get('from')
