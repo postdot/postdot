@@ -47,8 +47,7 @@
             [
                 "./plugins/withPostdotPush",
                 {
-                    "accessGroup": "app.postdot.mobile.shared",
-                    "apsEnvironment": "production"
+                    "accessGroup": "app.postdot.mobile.shared"
                 }
             ]
         ]

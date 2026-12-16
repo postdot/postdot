@@ -3522,7 +3522,7 @@
     "personal_notifications_channel_email": "Thư",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
-    "personal_notifications_channel_mobile": "Ứng dụng di động",
+    "personal_notifications_channel_mobile_label": "Ứng dụng di động",
     "personal_notifications_mobile_summary": "Cảnh báo được mã hóa sẽ đến các thiết bị bạn đăng nhập bằng ứng dụng di động.",
     "personal_notifications_alert_by": "{event} qua {channel}",
     "personal_notifications_setup_needed_description": "Thiết lập kênh này để bật cảnh báo.",

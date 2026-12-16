@@ -3522,7 +3522,7 @@
     "personal_notifications_channel_email": "ای میل",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "ٹیلی گرام",
-    "personal_notifications_channel_mobile": "موبائل ایپ",
+    "personal_notifications_channel_mobile_label": "موبائل ایپ",
     "personal_notifications_mobile_summary": "خفیہ الرٹس ان آلات پر جاتے ہیں جن سے آپ موبائل ایپ میں سائن ان کرتے ہیں۔",
     "personal_notifications_alert_by": "{channel} کے ذریعے {event}",
     "personal_notifications_setup_needed_description": "اس کے الرٹس آن کرنے کے لیے یہ چینل سیٹ کریں۔",

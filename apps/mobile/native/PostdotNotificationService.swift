@@ -27,6 +27,15 @@ private struct PushPlaintext: Decodable {
 final class NotificationService: UNNotificationServiceExtension {
     private var contentHandler: ((UNNotificationContent) -> Void)?
     private var bestAttempt: UNMutableNotificationContent?
+    private var didComplete = false
+
+    /// The system calls the handler exactly once; guard every path
+    /// (success, fallback, and time-will-expire) through here.
+    private func complete(with content: UNNotificationContent) {
+        guard !didComplete else { return }
+        didComplete = true
+        contentHandler?(content)
+    }
 
     override func didReceive(
         _ request: UNNotificationRequest,
@@ -41,7 +50,7 @@ final class NotificationService: UNNotificationServiceExtension {
             let ciphertext = request.content.userInfo["ciphertext"] as? String,
             let plaintext = decrypt(envelope: ciphertext)
         else {
-            contentHandler(bestAttempt?.copy() as? UNNotificationContent ?? request.content)
+            complete(with: bestAttempt?.copy() as? UNNotificationContent ?? request.content)
             return
         }
 
@@ -51,12 +60,12 @@ final class NotificationService: UNNotificationServiceExtension {
             userInfo["postdotUrl"] = plaintext.url
             attempt.userInfo = userInfo
         }
-        contentHandler(attempt.copy() as? UNNotificationContent ?? attempt)
+        complete(with: attempt.copy() as? UNNotificationContent ?? attempt)
     }
 
     override func serviceExtensionTimeWillExpire() {
-        if let contentHandler, let bestAttempt {
-            contentHandler(bestAttempt.copy() as? UNNotificationContent ?? bestAttempt)
+        if let bestAttempt {
+            complete(with: bestAttempt.copy() as? UNNotificationContent ?? bestAttempt)
         }
     }
 
@@ -148,8 +157,17 @@ private func base64UrlDecode(_ text: String) -> Data {
 
 extension P256.KeyAgreement.PublicKey {
     func spkiRepresentation() throws -> Data {
-        // SPKI wraps the 65-byte uncompressed point with a fixed prefix.
-        var prefix = Data([0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01, 0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07])
+        // SPKI wraps the 65-byte uncompressed point: SEQUENCE (Algorithm
+        // Identifier: ecPublicKey + prime256v1, then BIT STRING header
+        // 03 42 00) = 26-byte prefix + 65-byte point = 91 bytes total.
+        // Canonical hex lives in native/p256-spki-prefix.hex and is
+        // cross-checked against WebCrypto exports in push-crypto.test.ts.
+        // p256-spki-prefix:start
+        var prefix = Data([
+            0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01, 0x06,
+            0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+        ])
+        // p256-spki-prefix:end
         prefix.append(x963Representation)
         return prefix
     }

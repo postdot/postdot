@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import {
     decryptPushNotification,
@@ -32,6 +34,36 @@ describe('push notification decryption', () => {
             severity: 'error',
             kind: 'publication_failed',
         })
+    })
+
+    it('keeps the Swift SPKI prefix byte-identical to WebCrypto exports', async () => {
+        // Canonical constant shared by the iOS extension and this suite:
+        // 26-byte SPKI prefix (incl. BIT STRING header) + 65-byte point.
+        const canonicalHex = readFileSync(
+            join(import.meta.dir, '../../native/p256-spki-prefix.hex'),
+            'utf8'
+        ).trim()
+        expect(canonicalHex).toHaveLength(52)
+        const swift = readFileSync(
+            join(import.meta.dir, '../../native/PostdotNotificationService.swift'),
+            'utf8'
+        )
+        const marked = /p256-spki-prefix:start([\s\S]*?)p256-spki-prefix:end/.exec(swift)
+        expect(marked).not.toBeNull()
+        const swiftBytes = [...marked![1]!.matchAll(/0x([0-9A-Fa-f]{2})/g)].map(match =>
+            Number.parseInt(match[1]!, 16)
+        )
+        const swiftHex = swiftBytes.map(byte => byte.toString(16).padStart(2, '0')).join('')
+        expect(swiftHex).toBe(canonicalHex)
+        const pair = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+            'deriveBits',
+        ])) as CryptoKeyPair
+        const spki = new Uint8Array(await crypto.subtle.exportKey('spki', pair.publicKey))
+        expect(spki).toHaveLength(91)
+        const exportedHex = Array.from(spki.slice(0, 26), byte =>
+            byte.toString(16).padStart(2, '0')
+        ).join('')
+        expect(exportedHex).toBe(canonicalHex)
     })
 
     it('rejects tampered and malformed envelopes', async () => {

@@ -3287,7 +3287,7 @@
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
-    "personal_notifications_channel_mobile": "Mobiele app",
+    "personal_notifications_channel_mobile_label": "Mobiele app",
     "personal_notifications_mobile_summary": "Versleutelde meldingen gaan naar de apparaten waarmee je inlogt in de mobiele app.",
     "personal_notifications_alert_by": "{event} via {channel}",
     "personal_notifications_setup_needed_description": "Stel dit kanaal in om meldingen in te schakelen.",

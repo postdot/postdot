@@ -11,7 +11,7 @@ import type { PersonalChannelDescriptor } from '../ntfy/personal-channel'
 export const mobilePersonalChannel: PersonalChannelDescriptor = {
     id: 'mobile',
     kind: 'form',
-    label: m.personal_notifications_channel_mobile,
+    label: m.personal_notifications_channel_mobile_label,
     fields: [],
     summary: () => m.personal_notifications_mobile_summary(),
 }

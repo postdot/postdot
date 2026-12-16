@@ -14,7 +14,11 @@ The asleep-state halves of mobile push (ADR-115):
   `PostdotFirebaseMessagingService`, which reads those keys without JS,
   decrypts FCM data messages, posts the visible high-importance
   notification with the deep link, and stores rotated FCM tokens for the
-  next JS registration sync.
+  next JS registration sync. The module also requests the Android 13+
+  `POST_NOTIFICATIONS` grant when registration runs. A debug-only
+  broadcast receiver (`src/debug`, never in release builds) feeds an
+  envelope produced by the server encryptor into the same handler, for
+  emulator proof without FCM credentials.
 - `plugins/withPostdotPush.js`: config plugin. It adds the shared keychain
   access group and APS environment entitlements, declares the FCM service
   in the Android manifest with Auto Backup disabled, and copies the

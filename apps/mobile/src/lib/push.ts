@@ -20,6 +20,7 @@ import type { KeyValueStorage } from './storage'
 
 export const pushDeviceKeysStorageKey = 'postdot.push.deviceKeys'
 export const pushDeviceIdStorageKey = 'postdot.push.deviceId'
+export const pendingPushDeregistrationKey = 'postdot.push.pendingDeregisterId'
 
 export type PushPlatform = 'android' | 'ios'
 
@@ -99,6 +100,14 @@ export async function registerPushDeviceWithServer(input: {
     readonly bridge?: NativePushBridge | null
 }): Promise<PushRegistrationResult> {
     const keys = await ensurePushDeviceKeys(input.storage, input.bridge ?? null)
+    // Ask for the platform notification grant now (iOS authorization,
+    // Android 13+ POST_NOTIFICATIONS): this runs after sign-in, the moment
+    // the user opted into push by enabling it, never at cold launch.
+    try {
+        await input.bridge?.requestPushRegistration?.()
+    } catch {
+        // Registration still proceeds; the grant can be asked again later.
+    }
     const token = await input.getToken()
     if (token === null || token.token.trim().length === 0) return { status: 'skipped' }
     const registered = await input.register({
@@ -165,6 +174,50 @@ export async function handlePushTokenRefresh(input: {
 }
 
 /**
+ * Forced session expiry (review round 2, M6 gap): the session is already
+ * dead, so the server delete cannot run now. Erase the local keys
+ * immediately and queue the device id; the next successful connection
+ * deregisters it before registering fresh (flushPendingPushDeregistration
+ * inside the sign-in sync). Never throws.
+ */
+export async function erasePushDeviceAfterSessionExpiry(input: {
+    readonly storage: KeyValueStorage
+    readonly bridge?: NativePushBridge | null
+}): Promise<void> {
+    try {
+        const deviceId = await input.storage.getItem(pushDeviceIdStorageKey)
+        if (deviceId !== null && deviceId.length > 0) {
+            await input.storage.setItem(pendingPushDeregistrationKey, deviceId)
+        }
+    } catch {
+        // Erasure below still runs.
+    }
+    try {
+        await input.storage.removeItem(pushDeviceIdStorageKey)
+        await input.storage.removeItem(pushDeviceKeysStorageKey)
+    } catch {
+        // Best effort on a failing store; sign-out expiry must not hang.
+    }
+    try {
+        await input.bridge?.eraseDeviceKeys()
+    } catch {
+        // Local SecureStore copy is already gone.
+    }
+}
+
+/** Deletes a queued deregistration from an earlier forced expiry. */
+export async function flushPendingPushDeregistration(input: {
+    readonly storage: KeyValueStorage
+    readonly remove: (deviceId: string) => Promise<unknown>
+}): Promise<boolean> {
+    const deviceId = await input.storage.getItem(pendingPushDeregistrationKey)
+    if (deviceId === null || deviceId.length === 0) return false
+    await input.remove(deviceId)
+    await input.storage.removeItem(pendingPushDeregistrationKey)
+    return true
+}
+
+/**
  * Sign-in hook: registers this device when push is configured. Never
  * throws, so a relay or token failure cannot break signing in.
  */
@@ -174,9 +227,17 @@ export async function syncPushRegistrationAfterSignIn(input: {
     readonly register: RegisterPushDeviceFn
     readonly enabled?: boolean
     readonly bridge?: NativePushBridge | null
+    /** Deletes a device queued by a forced expiry, when one is pending. */
+    readonly remove?: (deviceId: string) => Promise<unknown>
 }): Promise<PushRegistrationResult> {
     if (!(input.enabled ?? isPushRegistrationEnabled())) return { status: 'skipped' }
     try {
+        if (input.remove !== undefined) {
+            await flushPendingPushDeregistration({
+                storage: input.storage,
+                remove: input.remove,
+            }).catch(() => false)
+        }
         return await registerPushDeviceWithServer(input)
     } catch (error) {
         return { status: 'failed', error }

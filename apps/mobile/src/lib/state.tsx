@@ -24,7 +24,11 @@ import {
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
-import { removePushDeviceOnSignOut, syncPushRegistrationAfterSignIn } from './push'
+import {
+    erasePushDeviceAfterSessionExpiry,
+    removePushDeviceOnSignOut,
+    syncPushRegistrationAfterSignIn,
+} from './push'
 import {
     createNativePushTokenProvider,
     loadNativePushBridge,
@@ -233,9 +237,17 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
      * keeps its identity stable so a screen whose error is unchanged does not
      * ask again.
      */
+    const pushBridge: NativePushBridge | null = useMemo(() => loadNativePushBridge(), [])
+
     const expireSession = useCallback(async () => {
         await expiry.current.end(async () => {
             const serverUrl = connectionRef.current?.serverUrl ?? null
+            // Forced expiry: erase push keys now and queue the server
+            // deregistration for the next successful connection.
+            await erasePushDeviceAfterSessionExpiry({
+                storage: pushSecureStorage,
+                bridge: pushBridge,
+            })
             queryCache.clear()
             setConnection(null)
             setProjectIdState(null)
@@ -247,14 +259,13 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
                 tokenStorage.removeItem(keys.projectId),
             ])
         })
-    }, [])
+    }, [pushBridge])
 
     // Push registration (ADR-115): a no-op until the build is provisioned
     // with Firebase/APNs (`EXPO_PUBLIC_PUSH_ENABLED=true` plus the native
     // PostdotPush module), and never allowed to break sign-in. Native token
     // refresh (FCM onNewToken / APNs registration) only stores the token;
     // this sync — on sign-in and on every foreground — registers it.
-    const pushBridge: NativePushBridge | null = useMemo(() => loadNativePushBridge(), [])
     useEffect(() => {
         if (client === null || showcaseFetcher !== null) return
         const sync = async () => {

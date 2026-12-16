@@ -22,7 +22,7 @@ export interface NativePushBridge {
     }): Promise<void>
     getPushToken(): Promise<string | null>
     eraseDeviceKeys(): Promise<void>
-    /** iOS: authorization + registerForRemoteNotifications. Android: no-op. */
+    /** iOS: authorization + registerForRemoteNotifications. Android 13+: POST_NOTIFICATIONS request. */
     requestPushRegistration?: () => Promise<void>
 }
 

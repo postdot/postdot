@@ -2,10 +2,13 @@ import { describe, expect, it } from 'bun:test'
 
 import {
     ensurePushDeviceKeys,
+    erasePushDeviceAfterSessionExpiry,
+    flushPendingPushDeregistration,
     handlePushNotification,
     handlePushTokenRefresh,
     isPushRegistrationEnabled,
     privateScalarFromStoredKeys,
+    pendingPushDeregistrationKey,
     pushDeviceIdStorageKey,
     pushDeviceKeysStorageKey,
     registerPushDeviceWithServer,
@@ -179,6 +182,48 @@ describe('push registration', () => {
         })
         expect(failed).toEqual({ removed: false })
         expect(await storage.getItem(pushDeviceKeysStorageKey)).toBeNull()
+    })
+
+    it('erases keys on forced expiry and deregisters on the next connection', async () => {
+        const storage = memoryStorage()
+        await registerPushDeviceWithServer({
+            storage,
+            getToken: async () => ({ token: 'device-token-1', platform: 'android' }),
+            register: async () => ({ id: 'server-device-11' }),
+        })
+        await erasePushDeviceAfterSessionExpiry({ storage })
+        expect(await storage.getItem(pushDeviceKeysStorageKey)).toBeNull()
+        expect(await storage.getItem(pushDeviceIdStorageKey)).toBeNull()
+        expect(await storage.getItem(pendingPushDeregistrationKey)).toBe('server-device-11')
+
+        // The next sign-in sync flushes the queued deregistration first.
+        const removed: string[] = []
+        const synced = await syncPushRegistrationAfterSignIn({
+            storage,
+            enabled: true,
+            getToken: async () => ({ token: 'device-token-2', platform: 'android' }),
+            register: async () => ({ id: 'server-device-12' }),
+            remove: async deviceId => {
+                removed.push(deviceId)
+                return { ok: true }
+            },
+        })
+        expect(synced.status).toBe('registered')
+        expect(removed).toEqual(['server-device-11'])
+        expect(await storage.getItem(pendingPushDeregistrationKey)).toBeNull()
+        expect(await storage.getItem(pushDeviceIdStorageKey)).toBe('server-device-12')
+
+        // A failed flush keeps the pending id for the next connection.
+        await storage.setItem(pendingPushDeregistrationKey, 'server-device-13')
+        await expect(
+            flushPendingPushDeregistration({
+                storage,
+                remove: async () => {
+                    throw new Error('offline')
+                },
+            })
+        ).rejects.toThrow('offline')
+        expect(await storage.getItem(pendingPushDeregistrationKey)).toBe('server-device-13')
     })
 
     it('reads native tokens through the bridge provider', async () => {

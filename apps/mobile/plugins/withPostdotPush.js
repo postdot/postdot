@@ -24,10 +24,19 @@ const {
  */
 function withPostdotPush(config, props = {}) {
     const accessGroup = props.accessGroup ?? 'app.postdot.mobile.shared'
-    const apsEnvironment = props.apsEnvironment ?? 'production'
+    // aps-environment follows the build type: production EAS profiles get
+    // the production APNs environment, everything else (development
+    // builds, local prebuild) gets development. An explicit prop wins.
+    const apsEnvironment =
+        props.apsEnvironment ??
+        (process.env.EAS_BUILD_PROFILE === 'production' ? 'production' : 'development')
 
     config = withEntitlementsPlist(config, entitlementsConfig => {
-        entitlementsConfig.modResults['keychain-access-group'] = [accessGroup]
+        // The entitlement key is plural and values carry the app-identifier
+        // prefix placeholder Xcode expands at build time.
+        entitlementsConfig.modResults['keychain-access-groups'] = [
+            `$(AppIdentifierPrefix)${accessGroup}`,
+        ]
         entitlementsConfig.modResults['aps-environment'] = apsEnvironment
         return entitlementsConfig
     })
