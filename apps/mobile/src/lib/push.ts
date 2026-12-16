@@ -26,7 +26,7 @@ export interface PushToken {
     readonly platform: PushPlatform
 }
 
-/** Supplies the FCM/APNs device token from the native build, or null when unprovisioned. */
+/** Supplies the FCM/APNs device token from the native build, or null when not provisioned. */
 export type PushTokenProvider = () => Promise<PushToken | null>
 
 export interface RegisterPushDeviceRequest {

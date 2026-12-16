@@ -166,7 +166,7 @@ describe('push routes and foreground handling', () => {
             publicationId: 'publication-9',
         })
         expect(navigated).toEqual([handled.route])
-        // Sanity: the module decryptor agrees with the handler result.
+        // Sanity: the module decryption routine agrees with the handler result.
         await expect(decryptPushNotification(keys, envelope)).resolves.toEqual(handled.notification)
     })
 })

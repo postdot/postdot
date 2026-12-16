@@ -182,8 +182,8 @@ describe('push relay', () => {
                 private_key: await makeServiceAccountPem(),
                 token_uri: 'https://oauth2.googleapis.com/token',
             }),
-            APNS_KEY_ID: 'TESTKEY1234',
-            APNS_TEAM_ID: 'TESTTEAM123',
+            APNS_KEY_ID: 'key-1a2b3c',
+            APNS_TEAM_ID: 'team-1a2b3c',
             APNS_BUNDLE_ID: 'app.postdot.mobile',
             APNS_PRIVATE_KEY_P8: await makeApnsPem(),
         }

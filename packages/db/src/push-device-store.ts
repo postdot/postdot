@@ -183,7 +183,7 @@ export function createPushDeviceStore(
         return cipher
     }
 
-    async function clearMobileConfigIfDeviceless(userId: string): Promise<void> {
+    async function clearMobileConfigWithoutDevices(userId: string): Promise<void> {
         await clearMobileConfigWithoutDevicesStatement.run(userId)
     }
 
@@ -231,7 +231,7 @@ export function createPushDeviceStore(
                     lastSeenAt: timestamp,
                 }
                 if (previousUserId !== userId) {
-                    await clearMobileConfigIfDeviceless(previousUserId)
+                    await clearMobileConfigWithoutDevices(previousUserId)
                 }
             }
             await insertMobileConfigStatement.run(createId(), userId, timestamp)
@@ -243,7 +243,7 @@ export function createPushDeviceStore(
         database,
         async (userId: string, deviceId: string): Promise<boolean> => {
             const removed = await deleteUserDeviceStatement.run(deviceId, userId)
-            if (removed.changes === 1) await clearMobileConfigIfDeviceless(userId)
+            if (removed.changes === 1) await clearMobileConfigWithoutDevices(userId)
             return removed.changes === 1
         }
     )
@@ -254,7 +254,7 @@ export function createPushDeviceStore(
             const existing = await loadByIdStatement.get(deviceId)
             if (existing === null) return false
             const removed = await deleteDeviceStatement.run(deviceId)
-            if (removed.changes === 1) await clearMobileConfigIfDeviceless(existing.userId)
+            if (removed.changes === 1) await clearMobileConfigWithoutDevices(existing.userId)
             return removed.changes === 1
         }
     )

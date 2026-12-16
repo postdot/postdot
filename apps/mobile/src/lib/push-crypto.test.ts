@@ -13,6 +13,7 @@ import {
  * plaintext below. If the envelope format changes, regenerate it there
  * and update both sides together (ADR-115).
  */
+// cspell:ignore eobb OZAY Tusp
 const vectorKeys: StoredPushDeviceKeys = {
     publicKey:
         'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEA1DAIsVur2dhskPxOYx9g_jISerbLyTNeqDgId99dI0Frjp8tlk239CewNgzELp6hts5kBhW4n9pdxO6ynbDJw',
@@ -46,6 +47,7 @@ describe('push notification decryption', () => {
 
     it('generates storable keys that round-trip through storage parsing', async () => {
         const keys = await generatePushDeviceKeys()
+        // cspell:ignore CAQYI
         expect(keys.publicKey.startsWith('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE')).toBe(true)
         expect(parseStoredPushDeviceKeys(JSON.stringify(keys))).toEqual(keys)
         expect(parseStoredPushDeviceKeys(null)).toBeNull()

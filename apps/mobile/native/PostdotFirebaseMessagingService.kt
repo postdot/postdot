@@ -80,7 +80,7 @@ class PostdotFirebaseMessagingService : FirebaseMessagingService() {
                 url = json.getString("url"),
             )
         } catch (error: Exception) {
-            // Undecryptable pushes are dropped silently: showing the raw
+            // Pushes that cannot be decrypted are dropped silently: showing the raw
             // ciphertext or an empty placeholder would be worse.
             null
         }
