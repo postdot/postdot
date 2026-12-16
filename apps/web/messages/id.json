@@ -5354,10 +5354,10 @@
     "api_error_details_summary": "Detail dari server",
     "api_error_unavailable": "Postdot mengalami galat di sisinya. Coba lagi nanti. Admin bisa menemukannya di Diagnostik.",
     "api_error_unexpected_message": "Postdot tidak dapat menyelesaikan tindakan ini. Coba lagi. Jika terus gagal, hubungi admin Anda.",
-    "personal_notifications_not_set_up_notice": "Belum disiapkan: {channels}. Siapkan masing-masing di barisnya di bawah.",
     "personal_notifications_saved": "Tersimpan.",
     "personal_notifications_test_failed": "Pesan uji tidak sampai ke server. Periksa alamat, topik, dan token akses.",
     "personal_notifications_test_next_hint": "Jika tidak ada yang masuk dalam satu menit, periksa nilai di atas dan kirim uji lagi.",
     "personal_notifications_test_proven_message": "Pesan uji terkirim ke {where}.",
-    "personal_notifications_test_unsaved": "Simpan untuk mempertahankan penyiapan ini."
+    "personal_notifications_test_unsaved": "Simpan untuk mempertahankan penyiapan ini.",
+    "personal_notifications_events_empty": "Siapkan kanal di bawah untuk memilih peristiwa mana yang sampai kepada Anda."
 }

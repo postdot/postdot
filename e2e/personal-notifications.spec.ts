@@ -26,6 +26,13 @@ test('configures a personal notification channel and turns on its alerts', async
         page.getByRole('heading', { name: en.notifications_title, exact: true })
     ).toBeVisible()
 
+    // Nothing is set up yet, so the Events section is one muted line saying how to get a table.
+    // It used to be a boxed notice repeating the `Not set up` rows, above a table with no events.
+    await expect(
+        page.getByText(en.personal_notifications_events_empty, { exact: true })
+    ).toBeVisible()
+    await expect(page.getByRole('switch')).toHaveCount(0)
+
     const alertName = (event: string, channel: string) =>
         renderCatalogMessage(en.personal_notifications_alert_by, 'en', {
             event: event,
@@ -68,6 +75,10 @@ test('configures a personal notification channel and turns on its alerts', async
         .fill('postdot-alerts')
     await ntfyRegion.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(dueByNtfy).toBeEnabled()
+    // One channel configured is enough for the table: the line that said nothing was set up goes.
+    await expect(
+        page.getByText(en.personal_notifications_events_empty, { exact: true })
+    ).toHaveCount(0)
     await dueByNtfy.click()
     await expect(dueByNtfy).toBeChecked()
 

@@ -59,10 +59,10 @@ function switchLabels(html: string) {
 /**
  * QA2A-14, QA2B-14: a channel that is not set up used to render a disabled grey switch in every
  * event row, and its explanation was suppressed by an inverted tooltip, so the table offered
- * nine identical dead marks. What a person can act on is now the only thing switchable, and the
- * reason the others are missing is a visible sentence rather than a hover.
+ * nine identical dead marks. What a person can act on is the only thing switchable, and the
+ * table says nothing extra about the others: their own rows already name them.
  */
-test('a channel that is not set up offers nothing to switch and is named in words', () => {
+test('a channel that is not set up offers nothing to switch and is not summarised again', () => {
     const html = render(
         settings([
             channel('email', false),
@@ -76,9 +76,9 @@ test('a channel that is not set up offers nothing to switch and is named in word
     expect(labels.every(label => label.includes(m.personal_notifications_channel_telegram()))).toBe(
         true
     )
-    expect(html).toContain(
-        m.personal_notifications_not_set_up_notice({ channels: 'Email and ntfy' })
-    )
+    // The retired notice: it repeated the `Not set up` rows above the table.
+    expect(html).not.toContain(m.personal_notifications_events_empty())
+    expect(html).not.toContain(m.personal_notifications_not_set_up_label())
 })
 
 test('a set up channel keeps a working switch for every event that can alert', () => {
@@ -94,7 +94,24 @@ test('a set up channel keeps a working switch for every event that can alert', (
     // The dead-dot regression: the control offered here is live, so it takes focus and answers.
     expect(offered).toContain('tabindex="0"')
     expect(offered).not.toContain('aria-disabled="true"')
-    expect(html).toContain(m.personal_notifications_not_set_up_notice({ channels: 'Email' }))
+    expect(html).not.toContain(m.personal_notifications_events_empty())
+})
+
+/**
+ * The empty state used to be a boxed notice listing every channel that was not set up, under a
+ * heading with no events below it: chrome repeating the rows. With nothing set up, one plain
+ * muted sentence says how to get a table, and it carries no icon or container of its own.
+ */
+test('nothing set up is one plain muted line, not a boxed notice', () => {
+    const html = render(
+        settings([channel('email', false), channel('ntfy', false), channel('telegram', false)])
+    )
+
+    expect(switchLabels(html).size).toBe(0)
+    expect(html).toContain(m.personal_notifications_events_empty())
+    expect(html).not.toContain('<svg')
+    expect(html).toContain('text-muted-foreground')
+    expect(html).not.toContain('role="status"')
 })
 
 test('nothing is explained away when every channel is set up', () => {

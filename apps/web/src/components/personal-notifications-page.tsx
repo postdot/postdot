@@ -63,12 +63,6 @@ function channelConfigured(settings: Settings, channel: ChannelSettings): boolea
     return channel.configured
 }
 
-function channelNames(channels: readonly ChannelSettings[], locale: string) {
-    return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
-        channels.map(channel => descriptorFor(channel.channel).label())
-    )
-}
-
 export function PersonalNotificationsPage() {
     useLanguage()
     const client = useQueryClient()
@@ -142,8 +136,9 @@ export function PersonalNotificationsPage() {
 
 /**
  * The event table says which events reach which channel (QA2A-14, QA2B-14). A channel that is
- * not set up has nothing to switch, so the table holds only channels that can carry an alert:
- * one line names the others and points at their rows, where the single setup action sits.
+ * not set up has nothing to switch, so the table holds only channels that can carry an alert,
+ * and each unconfigured row already says so in its own words. With nothing set up there is no
+ * table: one muted sentence says how to get one, instead of a boxed notice repeating the rows.
  */
 export function NotificationEventsGrid({
     settings,
@@ -152,11 +147,10 @@ export function NotificationEventsGrid({
     readonly settings: Settings
     readonly onChanged: () => void
 }) {
-    const { locale } = useLanguage()
+    useLanguage()
     const [working, setWorking] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
     const ready = settings.channels.filter(channel => channelConfigured(settings, channel))
-    const missing = settings.channels.filter(channel => !channelConfigured(settings, channel))
     const enabled = (eventKind: EventKind, channel: ChannelId) =>
         settings.preferences.find(
             preference => preference.eventKind === eventKind && preference.channel === channel
@@ -188,16 +182,11 @@ export function NotificationEventsGrid({
     const columns = `minmax(0,1fr) repeat(${ready.length}, 3.5rem)`
     return (
         <div className="px-4 py-1">
-            {missing.length > 0 ? (
-                <div className="pt-3">
-                    <SettingsStatusLine>
-                        {m.personal_notifications_not_set_up_notice({
-                            channels: channelNames(missing, locale),
-                        })}
-                    </SettingsStatusLine>
-                </div>
-            ) : null}
-            {ready.length === 0 ? null : (
+            {ready.length === 0 ? (
+                <p className="py-3 text-sm text-muted-foreground">
+                    {m.personal_notifications_events_empty()}
+                </p>
+            ) : (
                 <>
                     <div className="hidden pt-2 sm:block">
                         <div

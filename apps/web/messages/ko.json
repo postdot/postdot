@@ -5354,10 +5354,10 @@
     "api_error_details_summary": "서버 응답 세부 정보",
     "api_error_unavailable": "Postdot 내부에서 오류가 발생했습니다. 나중에 다시 시도하세요. 관리자는 진단에서 확인할 수 있습니다.",
     "api_error_unexpected_message": "이 작업을 완료하지 못했습니다. 다시 시도하세요. 계속 실패하면 관리자에게 문의하세요.",
-    "personal_notifications_not_set_up_notice": "아직 설정되지 않음: {channels}. 아래 각 항목의 줄에서 설정하세요.",
     "personal_notifications_saved": "저장했습니다.",
     "personal_notifications_test_failed": "테스트 메시지가 서버에 도착하지 않았습니다. 주소, 주제, 액세스 토큰을 확인하세요.",
     "personal_notifications_test_next_hint": "1분 안에 아무것도 도착하지 않으면 위의 값을 확인하고 테스트를 다시 보내세요.",
     "personal_notifications_test_proven_message": "테스트 메시지를 {where}(으)로 보냈습니다.",
-    "personal_notifications_test_unsaved": "저장하면 이 설정이 유지됩니다."
+    "personal_notifications_test_unsaved": "저장하면 이 설정이 유지됩니다.",
+    "personal_notifications_events_empty": "아래에서 채널을 설정하면 어떤 이벤트를 받을지 고를 수 있습니다."
 }

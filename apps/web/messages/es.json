@@ -5445,10 +5445,10 @@
     "api_error_details_summary": "Detalles del servidor",
     "api_error_unavailable": "Postdot tuvo un error de su lado. Inténtalo más tarde. Tu administrador puede verlo en Diagnóstico.",
     "api_error_unexpected_message": "Postdot no pudo completar esta acción. Inténtalo de nuevo. Si sigue fallando, consulta a tu administrador.",
-    "personal_notifications_not_set_up_notice": "Aún sin configurar: {channels}. Configure cada uno en su fila de abajo.",
     "personal_notifications_saved": "Guardado.",
     "personal_notifications_test_failed": "El mensaje de prueba no llegó al servidor. Revise la dirección, el tema y el token de acceso.",
     "personal_notifications_test_next_hint": "Si no llega nada en un minuto, revise los valores de arriba y envíe otra prueba.",
     "personal_notifications_test_proven_message": "Mensaje de prueba enviado a {where}.",
-    "personal_notifications_test_unsaved": "Guarde para conservar esta configuración."
+    "personal_notifications_test_unsaved": "Guarde para conservar esta configuración.",
+    "personal_notifications_events_empty": "Configure un canal abajo para elegir qué eventos le avisan."
 }
