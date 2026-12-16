@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Diese Kanäle können das Veröffentlichen einstellen und sich nicht erneut verbinden, solange sie deaktiviert ist.",
     "provider_apps_disable_confirm_undo": "Aktivieren Sie sie hier erneut, um das Veröffentlichen und erneute Verbinden wiederherzustellen.",
     "assistant_connections_title": "Anbieterverbindungen",
-    "assistant_connections_empty": "Es ist noch kein Anbieter verbunden. Fügen Sie einen Anbieter hinzu, um Modelle in Studio anzubieten.",
+    "assistant_connections_empty": "Noch keine Anbieterverbindung. Fügen Sie eine Anbieterverbindung hinzu, um Modelle in Studio anzubieten.",
     "assistant_connection_add": "Anbieterverbindung hinzufügen",
     "assistant_connection_edit": "Anbieter bearbeiten",
     "assistant_connection_label": "Bezeichnung (optional)",

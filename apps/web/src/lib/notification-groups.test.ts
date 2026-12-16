@@ -126,6 +126,13 @@ describe('notification groups', () => {
             ).toBe(expected[locale])
             expect(notificationChannelSummary(['Alpha'], locale)).toBe('Alpha')
         }
+        const arabic = notificationOutcomeCopy(
+            notification('a'),
+            notificationChannelSummary(['Alpha', 'Beta', 'Gamma', 'Delta'], 'ar'),
+            'ar'
+        )
+        expect(arabic).toContain('٢')
+        expect(arabic).not.toContain('2')
     })
     test('uses relative time, a short older date and project civil days across DST', () => {
         expect(notificationTime(now - 300_000, 'Europe/Paris', 'en', now)).toBe('5 min. ago')

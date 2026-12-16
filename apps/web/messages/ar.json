@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "قد تتوقف هذه القنوات عن النشر ولن تتمكن من إعادة الاتصال أثناء تعطيله.",
     "provider_apps_disable_confirm_undo": "أعد تفعيله هنا لاستعادة النشر وإعادة الاتصال.",
     "assistant_connections_title": "اتصالات المزوّدين",
-    "assistant_connections_empty": "لا مزوّد متصل بعد. أضف مزوّدًا لإتاحة النماذج في Studio.",
+    "assistant_connections_empty": "لا اتصال مزوّد بعد. أضف اتصال مزوّد لإتاحة النماذج في Studio.",
     "assistant_connection_add": "إضافة اتصال مزوّد",
     "assistant_connection_edit": "تحرير المزوّد",
     "assistant_connection_label": "التسمية (اختياري)",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "وہ چینلز اشاعت بند کر سکتے ہیں اور غیر فعال رہنے تک دوبارہ منسلک نہیں ہو سکیں گے۔",
     "provider_apps_disable_confirm_undo": "اشاعت اور دوبارہ منسلک ہونا بحال کرنے کے لیے اسے یہاں دوبارہ فعال کریں۔",
     "assistant_connections_title": "فراہم کنندہ کنکشن",
-    "assistant_connections_empty": "ابھی کوئی فراہم کنندہ منسلک نہیں۔ Studio میں ماڈلز دستیاب کرنے کے لیے فراہم کنندہ شامل کریں۔",
+    "assistant_connections_empty": "ابھی کوئی فراہم کنندہ کنکشن نہیں۔ Studio میں ماڈلز دستیاب کرنے کے لیے فراہم کنندہ کنکشن شامل کریں۔",
     "assistant_connection_add": "فراہم کنندہ کنکشن شامل کریں",
     "assistant_connection_edit": "فراہم کنندہ میں ترمیم",
     "assistant_connection_label": "لیبل (اختیاری)",

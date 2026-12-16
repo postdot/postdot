@@ -4060,7 +4060,7 @@
     "provider_apps_disable_confirm_consequence": "Эти каналы могут перестать публиковать и не смогут переподключиться, пока приложение выключено.",
     "provider_apps_disable_confirm_undo": "Включите его снова здесь, чтобы вернуть публикацию и переподключение.",
     "assistant_connections_title": "Подключения провайдеров",
-    "assistant_connections_empty": "Пока ни один провайдер не подключён. Добавьте провайдера, чтобы модели стали доступны в Studio.",
+    "assistant_connections_empty": "Пока нет ни одного подключения провайдера. Добавьте подключение провайдера, чтобы модели стали доступны в Studio.",
     "assistant_connection_add": "Добавить подключение провайдера",
     "assistant_connection_edit": "Изменить провайдера",
     "assistant_connection_label": "Название (необязательно)",

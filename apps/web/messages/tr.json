@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "O kanallar yayınlamayı durdurabilir ve uygulama kapalıyken yeniden bağlanamaz.",
     "provider_apps_disable_confirm_undo": "Yayınlamayı ve yeniden bağlanmayı geri getirmek için burada yeniden açın.",
     "assistant_connections_title": "Sağlayıcı bağlantıları",
-    "assistant_connections_empty": "Henüz sağlayıcı bağlı değil. Studio’da modelleri kullanılabilir kılmak için bir sağlayıcı ekleyin.",
+    "assistant_connections_empty": "Henüz bir sağlayıcı bağlantısı yok. Studio’da modelleri kullanılabilir kılmak için bir sağlayıcı bağlantısı ekleyin.",
     "assistant_connection_add": "Sağlayıcı bağlantısı ekle",
     "assistant_connection_edit": "Sağlayıcıyı düzenle",
     "assistant_connection_label": "Etiket (isteğe bağlı)",

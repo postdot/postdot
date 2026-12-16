@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Kanal tersebut bisa berhenti memublikasikan dan tidak bisa terhubung lagi selama fitur ini mati.",
     "provider_apps_disable_confirm_undo": "Aktifkan lagi di sini untuk memulihkan publikasi dan koneksi.",
     "assistant_connections_title": "Koneksi penyedia",
-    "assistant_connections_empty": "Belum ada penyedia yang terhubung. Tambahkan penyedia agar model tersedia di Studio.",
+    "assistant_connections_empty": "Belum ada koneksi penyedia. Tambahkan koneksi penyedia agar model tersedia di Studio.",
     "assistant_connection_add": "Tambah koneksi penyedia",
     "assistant_connection_edit": "Edit penyedia",
     "assistant_connection_label": "Label (opsional)",

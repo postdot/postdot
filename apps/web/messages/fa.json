@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "آن کانال‌ها ممکن است انتشار را متوقف کنند و تا خاموش بودن برنامه نمی‌توانند دوباره متصل شوند.",
     "provider_apps_disable_confirm_undo": "برای بازگرداندن انتشار و اتصال دوباره، آن را اینجا روشن کنید.",
     "assistant_connections_title": "اتصال‌های سرویس‌دهنده",
-    "assistant_connections_empty": "هنوز سرویس‌دهنده‌ای متصل نیست. برای در دسترس شدن مدل‌ها در Studio یک سرویس‌دهنده بیفزایید.",
+    "assistant_connections_empty": "هنوز اتصال سرویس‌دهنده‌ای نیست. برای در دسترس شدن مدل‌ها در Studio یک اتصال سرویس‌دهنده بیفزایید.",
     "assistant_connection_add": "افزودن اتصال سرویس‌دهنده",
     "assistant_connection_edit": "ویرایش سرویس‌دهنده",
     "assistant_connection_label": "برچسب (اختیاری)",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "해당 채널들은 게시가 중단될 수 있으며 이 기능이 꺼져 있는 동안 다시 연결할 수 없습니다.",
     "provider_apps_disable_confirm_undo": "여기에서 다시 켜면 게시와 재연결이 복구됩니다.",
     "assistant_connections_title": "제공자 연결",
-    "assistant_connections_empty": "연결된 제공자가 없습니다. 제공자를 추가하면 Studio에서 모델을 사용할 수 있습니다.",
+    "assistant_connections_empty": "연결된 제공자 연결이 없습니다. 제공자 연결을 추가하면 Studio에서 모델을 사용할 수 있습니다.",
     "assistant_connection_add": "제공자 연결 추가",
     "assistant_connection_edit": "제공자 편집",
     "assistant_connection_label": "레이블 (선택)",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "这些渠道可能停止发布，且在此应用停用期间无法重新连接。",
     "provider_apps_disable_confirm_undo": "在此重新开启即可恢复发布和重新连接。",
     "assistant_connections_title": "服务商连接",
-    "assistant_connections_empty": "还没有连接服务商。添加服务商后即可在 Studio 中使用模型。",
+    "assistant_connections_empty": "还没有服务商连接。添加服务商连接后即可在 Studio 中使用模型。",
     "assistant_connection_add": "添加服务商连接",
     "assistant_connection_edit": "编辑服务商",
     "assistant_connection_label": "名称（可选）",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "これらのチャンネルは公開を停止する可能性があり、オフの間は再接続できません。",
     "provider_apps_disable_confirm_undo": "公開と再接続を戻すには、ここで再びオンにしてください。",
     "assistant_connections_title": "プロバイダーの接続",
-    "assistant_connections_empty": "接続済みのプロバイダーはありません。プロバイダーを追加するとStudioでモデルを使えます。",
+    "assistant_connections_empty": "接続済みのプロバイダーはありません。プロバイダーの接続を追加するとStudioでモデルを使えます。",
     "assistant_connection_add": "プロバイダーの接続を追加",
     "assistant_connection_edit": "プロバイダーを編集",
     "assistant_connection_label": "ラベル（任意）",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Quei canali potrebbero smettere di pubblicare e non potranno ricollegarsi finché l’applicazione è disattivata.",
     "provider_apps_disable_confirm_undo": "Riattivala qui per ripristinare la pubblicazione e il ricollegamento.",
     "assistant_connections_title": "Connessioni dei provider",
-    "assistant_connections_empty": "Nessun provider è ancora collegato. Aggiungi un provider per rendere disponibili i modelli in Studio.",
+    "assistant_connections_empty": "Nessuna connessione del provider. Aggiungi una connessione del provider per rendere disponibili i modelli in Studio.",
     "assistant_connection_add": "Aggiungi connessione del provider",
     "assistant_connection_edit": "Modifica provider",
     "assistant_connection_label": "Etichetta (facoltativa)",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Those channels may stop publishing and will not be able to reconnect while it is off.",
     "provider_apps_disable_confirm_undo": "Turn it on again here to restore publishing and reconnecting.",
     "assistant_connections_title": "Provider connections",
-    "assistant_connections_empty": "No provider is connected yet. Add a provider to make models available in Studio.",
+    "assistant_connections_empty": "No provider connection yet. Add a provider connection to make models available in Studio.",
     "assistant_connection_add": "Add provider connection",
     "assistant_connection_edit": "Edit provider",
     "assistant_connection_label": "Label (optional)",

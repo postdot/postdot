@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Esses canais podem deixar de publicar e não conseguirão voltar a ligar-se enquanto estiver desativada.",
     "provider_apps_disable_confirm_undo": "Volte a ativá-la aqui para restaurar a publicação e a ligação.",
     "assistant_connections_title": "Ligações a fornecedores",
-    "assistant_connections_empty": "Ainda não há nenhum fornecedor ligado. Adicione um fornecedor para disponibilizar modelos no Studio.",
+    "assistant_connections_empty": "Ainda não há nenhuma ligação a um fornecedor. Adicione uma ligação a um fornecedor para disponibilizar modelos no Studio.",
     "assistant_connection_add": "Adicionar ligação a um fornecedor",
     "assistant_connection_edit": "Editar fornecedor",
     "assistant_connection_label": "Etiqueta (opcional)",

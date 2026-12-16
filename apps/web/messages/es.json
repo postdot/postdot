@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Estos canales pueden dejar de publicar y no podrán reconectarse mientras esté desactivada.",
     "provider_apps_disable_confirm_undo": "Actívala de nuevo aquí para restablecer la publicación y la reconexión.",
     "assistant_connections_title": "Conexiones de proveedor",
-    "assistant_connections_empty": "Todavía no hay ningún proveedor conectado. Añade un proveedor para ofrecer modelos en Studio.",
+    "assistant_connections_empty": "Aún no hay ninguna conexión de proveedor. Añade una conexión de proveedor para ofrecer modelos en Studio.",
     "assistant_connection_add": "Añadir conexión de proveedor",
     "assistant_connection_edit": "Editar proveedor",
     "assistant_connection_label": "Nombre (opcional)",

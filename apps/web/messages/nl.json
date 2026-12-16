@@ -3683,7 +3683,7 @@
     "provider_apps_disable_confirm_consequence": "Die kanalen stoppen mogelijk met publiceren en kunnen niet opnieuw verbinden zolang dit uit staat.",
     "provider_apps_disable_confirm_undo": "Zet het hier opnieuw aan om publiceren en opnieuw verbinden te herstellen.",
     "assistant_connections_title": "Aanbiederverbindingen",
-    "assistant_connections_empty": "Nog geen aanbieder verbonden. Voeg een aanbieder toe om modellen beschikbaar te maken in Studio.",
+    "assistant_connections_empty": "Nog geen aanbiederverbinding. Voeg een aanbiederverbinding toe om modellen beschikbaar te maken in Studio.",
     "assistant_connection_add": "Aanbiederverbinding toevoegen",
     "assistant_connection_edit": "Aanbieder bewerken",
     "assistant_connection_label": "Label (optioneel)",

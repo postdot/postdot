@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "ช่องทางเหล่านั้นอาจหยุดเผยแพร่และเชื่อมต่อใหม่ไม่ได้ขณะที่ปิดอยู่",
     "provider_apps_disable_confirm_undo": "เปิดอีกครั้งที่นี่เพื่อคืนการเผยแพร่และการเชื่อมต่อใหม่",
     "assistant_connections_title": "การเชื่อมต่อผู้ให้บริการ",
-    "assistant_connections_empty": "ยังไม่มีผู้ให้บริการเชื่อมต่อ เพิ่มผู้ให้บริการเพื่อให้โมเดลใช้ได้ใน Studio",
+    "assistant_connections_empty": "ยังไม่มีการเชื่อมต่อผู้ให้บริการ เพิ่มการเชื่อมต่อผู้ให้บริการเพื่อให้โมเดลใช้ได้ใน Studio",
     "assistant_connection_add": "เพิ่มการเชื่อมต่อผู้ให้บริการ",
     "assistant_connection_edit": "แก้ผู้ให้บริการ",
     "assistant_connection_label": "ป้ายชื่อ (ไม่บังคับ)",

@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "Các kênh đó có thể ngừng đăng và không kết nối lại được khi ứng dụng tắt.",
     "provider_apps_disable_confirm_undo": "Bật lại ở đây để khôi phục việc đăng và kết nối lại.",
     "assistant_connections_title": "Kết nối nhà cung cấp",
-    "assistant_connections_empty": "Chưa kết nối nhà cung cấp nào. Thêm nhà cung cấp để các mô hình dùng được trong Studio.",
+    "assistant_connections_empty": "Chưa có kết nối nhà cung cấp nào. Thêm kết nối nhà cung cấp để các mô hình dùng được trong Studio.",
     "assistant_connection_add": "Thêm kết nối nhà cung cấp",
     "assistant_connection_edit": "Sửa nhà cung cấp",
     "assistant_connection_label": "Nhãn (không bắt buộc)",

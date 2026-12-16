@@ -4060,7 +4060,7 @@
     "provider_apps_disable_confirm_consequence": "Te kanały mogą przestać publikować i nie będą mogły się połączyć ponownie, gdy są wyłączone.",
     "provider_apps_disable_confirm_undo": "Włącz ponownie tutaj, aby przywrócić publikowanie i łączenie.",
     "assistant_connections_title": "Połączenia dostawców",
-    "assistant_connections_empty": "Brak połączonych dostawców. Dodaj dostawcę, aby modele były dostępne w Studio.",
+    "assistant_connections_empty": "Brak połączeń dostawców. Dodaj połączenie dostawcy, aby modele były dostępne w Studio.",
     "assistant_connection_add": "Dodaj połączenie dostawcy",
     "assistant_connection_edit": "Edytuj dostawcę",
     "assistant_connection_label": "Etykieta (opcjonalnie)",

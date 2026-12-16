@@ -3918,7 +3918,7 @@
     "provider_apps_disable_confirm_consequence": "वे चैनल प्रकाशन रोक सकते हैं और बंद रहने तक फिर कनेक्ट नहीं हो सकेंगे।",
     "provider_apps_disable_confirm_undo": "प्रकाशन और फिर कनेक्ट होना बहाल करने के लिए इसे यहीं फिर चालू करें।",
     "assistant_connections_title": "प्रोवाइडर कनेक्शन",
-    "assistant_connections_empty": "अभी कोई प्रोवाइडर जुड़ा नहीं है। Studio में मॉडल उपलब्ध कराने के लिए प्रोवाइडर जोड़ें।",
+    "assistant_connections_empty": "अभी कोई प्रोवाइडर कनेक्शन नहीं है। Studio में मॉडल उपलब्ध कराने के लिए प्रोवाइडर कनेक्शन जोड़ें।",
     "assistant_connection_add": "प्रोवाइडर कनेक्शन जोड़ें",
     "assistant_connection_edit": "प्रोवाइडर संपादित करें",
     "assistant_connection_label": "लेबल (वैकल्पिक)",
