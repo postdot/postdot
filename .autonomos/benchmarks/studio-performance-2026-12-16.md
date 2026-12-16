@@ -108,9 +108,10 @@ Commit: `perf(web): load provider identity from a lightweight meta table`.
 The queue, calendar entries and media dialogs now read a provider's name,
 profile label and editor kind from `providers/meta.ts` instead of importing
 the full registry. A parity test asserts the table matches all 26 definitions.
-The calendar route still loads the registry through its on-click preview,
-which renders full provider previews; that chunk now arrives only on routes
-that render previews, forms or analytics.
+The calendar's on-click preview, which renders full provider previews, is
+lazy-loaded on first open (see Fix 3 notes), so the registry also leaves the
+overview route. The footprint script now budgets the queue and overview
+static closures and fails if the registry chunk returns to either route.
 
 | Route | Before (gzip) | After (gzip) | Change |
 | --- | ---: | ---: | ---: |
@@ -121,28 +122,40 @@ that render previews, forms or analytics.
 
 Raw sizes: queue 1,554.9 → 1,203.4 KiB; media 1,456.0 → 1,107.0 KiB.
 
-## Fix 2: gzip compression for Studio assets
+## Fix 2: precompressed Studio assets at build time
 
-Commit: `perf(api): gzip compressible Studio assets in the integrated server`.
-The web-assets plugin now compresses compressible responses (scripts,
-styles, JSON, SVG and HTML documents of at least 1 KiB) when the client
-accepts gzip, inside the Studio serving instance only. Hashed asset variants
-are kept in memory for the process lifetime. API responses, error responses,
-range requests and HEAD keep the previous behaviour.
+Commits: `perf: serve precompressed Studio assets from the integrated
+server` (build plugin plus server negotiation), replacing the first
+implementation that gzipped responses per request.
 
-Measured against the production server on loopback, entry chunk:
+The Studio build emits a Brotli quality 11 sibling (`.br`) and a gzip
+level 9 sibling (`.gz`) next to every compressible file of at least 1 KiB,
+including the 12.6 MB of emoji picker JSON that the server previously sent
+raw or recompressed per request. Compression runs in `writeBundle` on the
+files as written to disk, because Vite rewrites chunk code (the preload
+helper) after `generateBundle`; compressing at generate time produced
+siblings of truncated chunks that broke in the browser. The integrated
+server negotiates Brotli first, then gzip, then identity from
+`Accept-Encoding` q-values (`q=0` refused, `*` accepted), serves the
+sibling file directly with the plain response headers merged (CSP and
+`no-store` on documents, immutable caching on hashed assets), a distinct
+quoted ETag per variant with working 304s, and `Vary: Accept-Encoding` on
+every variant including identity. API responses are untouched.
 
-| Request | Before | After |
+Entry chunk wire bytes, bare origin on loopback (no reverse proxy in
+front; a proxy `encode` directive passes already-encoded responses
+through, as documented in the reverse-proxy guide):
+
+| Client accepts | Before (runtime gzip) | After (precompressed) |
 | --- | ---: | ---: |
-| `Accept-Encoding: gzip` | 514,865 bytes, uncompressed | 157,629 bytes, `content-encoding: gzip` |
-| `Accept-Encoding: br` | 514,865 bytes, uncompressed | 515,129 bytes, uncompressed |
-| No encoding offered | 514,865 bytes | 515,129 bytes, uncompressed |
+| Brotli | 515,903 bytes raw (no Brotli served) | 132,761 bytes Brotli |
+| Gzip | 157,629 bytes (compressed per request) | 156,521 bytes (level 9 sibling) |
+| Identity | 515,903 bytes | 516,085 bytes |
 
-The raw size moved slightly because Fix 1 rebuilt the bundle. Wire bytes for
-gzip-capable browsers now track the gzip column in the route table instead of
-the raw column: roughly a 69% reduction on the entry chunk and a similar
-share of every route's JavaScript. First compression of the entry chunk took
-12.5 ms on this desktop; later requests serve the cached variant.
+Raw sizes moved slightly because later fixes rebuilt the bundle. Build
+time for `apps/web` production went from about 2 s to about 12 s on this
+desktop, paid once per build instead of per request. The shipped codecs
+are the ones measured below: browsers send `br, gzip` and receive Brotli.
 
 ## Fix 3: load only the active date-fns locale
 
@@ -150,35 +163,66 @@ Commit: `perf(web): load only the active date-fns locale in the calendar`.
 The calendar no longer imports all 19 date-fns locales. A small loader
 (`lib/date-fns-locale-loader.ts`) dynamically imports the one locale being
 shown, starting at module load like the catalog preload in `lib/i18n`, and
-the component swaps it in when it arrives. English stays synchronous.
+the component seeds its state synchronously from the already-loaded locale
+so a French reader never sees an English calendar frame; a failed chunk
+load falls back to English without being cached. English stays synchronous.
+The calendar quick-view preview is lazy-loaded on first open with the same
+pattern as the bulk schedule dialog, so the provider registry also leaves
+the overview route's first load.
 
 | Measure | Before | After |
 | --- | ---: | ---: |
 | Shared date chunk | 139.0 KiB raw, 28.6 KiB gzip | 19.6 KiB raw, 5.5 KiB gzip |
-| Calendar route static JS | 514.8 KiB gzip | 495.1 KiB gzip |
+| Calendar route static JS | 514.8 KiB gzip | 369.0 KiB gzip |
 | French date locale chunk | inside the shared chunk | 5.4 KiB raw, 2.0 KiB gzip, fetched only for French readers |
 
-The other locales are now separate chunks of a few KiB each, fetched only for
-readers in that language. One measurement caveat: the manifest closure for
-queue and editor routes counts these lazy locale chunks as imports of a
-shared chunk (about 15 KiB gzip in total), so their after-fix static totals
-read higher than the bytes a browser fetches for an English reader. The
-browser numbers below are the fetched ground truth.
+The calendar row combines the locale split with the lazy preview (495.1 KiB
+after the locale split alone). The other locales are now separate chunks of
+a few KiB each, fetched only for readers in that language. One measurement
+caveat: the manifest closure for queue and editor routes counts these lazy
+locale chunks as imports of a shared chunk (about 15 KiB gzip in total), so
+their static totals read higher than the bytes a browser fetches for an
+English reader. The browser numbers below are the fetched ground truth.
 
-## Cold loads after all three fixes
+## Cold loads: interleaved A/B (reviewed state vs final state)
 
-Same seeded production setup as the baseline timings, median of 3 runs.
+Topology: bare origin. The integrated API serves the production Studio
+build on loopback with no reverse proxy in front, so transfer sizes are
+the origin's own encoding choices (Brotli preferred, then gzip). Data is
+the demo seed (one project, 33 publications) per variant. Headless
+Chromium, fresh profile per run, settled 2.5 seconds after load. Runs
+alternate before/after per page (order flips each round) to cancel drift
+on a shared machine. Every run is reported; TTFB was 1 to 7 ms on loopback
+in all runs and is omitted.
 
-| Page | TTFB | FCP | LCP | JS files | JS transferred | JS decoded |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Project queue | 1 ms | 228 ms | 356 ms | 184 | 847,241 bytes | 2,529,617 bytes |
-| Post editor | 1 ms | 244 ms | 400 ms | 201 | 998,312 bytes | 2,991,306 bytes |
+| Page | Variant | Round | FCP | LCP | JS files | JS transferred | JS decoded |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Queue | before | 1 | 308 ms | 616 ms | 184 | 847,224 | 2,529,617 |
+| Queue | after | 1 | 304 ms | 420 ms | 187 | 738,419 | 2,529,999 |
+| Queue | before | 2 | 232 ms | 348 ms | 184 | 847,224 | 2,529,617 |
+| Queue | after | 2 | 208 ms | 344 ms | 187 | 738,419 | 2,529,999 |
+| Queue | before | 3 | 232 ms | 364 ms | 184 | 847,224 | 2,529,617 |
+| Queue | after | 3 | 220 ms | 348 ms | 187 | 738,419 | 2,529,999 |
+| Overview calendar | before | 1 | 228 ms | 324 ms | 188 | 897,549 | 2,670,185 |
+| Overview calendar | after | 1 | 228 ms | 336 ms | 179 | 753,780 | 2,588,726 |
+| Overview calendar | before | 2 | 212 ms | 324 ms | 188 | 897,549 | 2,670,185 |
+| Overview calendar | after | 2 | 208 ms | 320 ms | 179 | 753,780 | 2,588,726 |
+| Overview calendar | before | 3 | 216 ms | 340 ms | 188 | 897,549 | 2,670,185 |
+| Overview calendar | after | 3 | 216 ms | 320 ms | 179 | 753,780 | 2,588,726 |
+| Post editor | before | 1 | 216 ms | 368 ms | 201 | 998,290 | 2,991,306 |
+| Post editor | after | 1 | 236 ms | 404 ms | 204 | 871,728 | 2,991,393 |
+| Post editor | before | 2 | 212 ms | 352 ms | 201 | 998,290 | 2,991,306 |
+| Post editor | after | 2 | 208 ms | 352 ms | 204 | 871,728 | 2,991,393 |
+| Post editor | before | 3 | 204 ms | 356 ms | 201 | 998,290 | 2,991,306 |
+| Post editor | after | 3 | 228 ms | 372 ms | 204 | 871,728 | 2,991,393 |
 
-Against the baseline: queue transfer 2,569,594 → 847,241 bytes (−67.0%) and
-editor transfer 3,036,107 → 998,312 bytes (−67.1%). FCP and LCP on loopback
-moved the other way by 20 to 32 ms. That is the honest loopback result: with
-no network latency to save, gzip work on server and client costs a little
-parse-adjacent time. The transfer reduction is what a reader off the server
-machine feels, and decoded sizes are unchanged by compression, so parse work
-does not grow on slower networks. API timings were unchanged (single-digit
-milliseconds, same seed).
+Medians: queue transfer 847,224 → 738,419 bytes (−12.8%), overview
+897,549 → 753,780 (−16.0%), editor 998,290 → 871,728 (−12.7%). FCP and LCP
+medians sit within run-to-run noise on loopback (queue LCP 364 → 348 ms,
+overview LCP 324 → 320 ms, editor LCP 356 → 372 ms); with no network
+latency to save, loopback paint times cannot show the transfer saving.
+Against the original baseline at the top of this file, queue transfer went
+2,569,594 → 738,419 bytes (−71.3%) and editor 3,036,107 → 871,728 bytes
+(−71.3%). Overview decoded JS also drops 81,459 bytes because the lazy
+preview and registry no longer fetch on first load. API timings were
+unchanged (single-digit milliseconds, same seed).
