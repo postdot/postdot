@@ -5,8 +5,8 @@ import { cn } from '../lib/utils'
 
 // Coarse-pointer hit area (QA1B-9): an invisible ::after expands the target
 // to at least 44 px in both dimensions without moving any pixels, so compact
-// rows keep their layout on touch screens. Joined controls whose neighbours
-// are flush (the calendar stepper) opt out of the inline expansion.
+// rows keep their layout on touch screens. Joined controls with flush
+// neighbors (the calendar stepper) opt out of the inline expansion.
 const coarseHitArea =
     "pointer-coarse:after:absolute pointer-coarse:after:content-[''] pointer-coarse:after:-inset-[max(0px,calc((44px_-_100%)/2))]"
 
