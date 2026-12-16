@@ -326,7 +326,6 @@ export function ComposeScreen({
             if (caught.code === 'metadata_unstrippable') return t('media_metadata_unstrippable')
             if (caught.code === 'file_too_large') return t('media_file_too_large')
             if (caught.code === 'file_type_not_allowed') return t('media_file_type_not_allowed')
-            if (caught.status === 422 && caught.message.length > 0) return caught.message
         }
         return t('compose_create_failed')
     }
@@ -502,7 +501,7 @@ export function ComposeScreen({
     const tightestLimit = tightestChannelLimit(selected, constraints)
     const counterState = characterCounterState(graphemeCount, tightestLimit)
     const counterColor = counterState === 'over' ? theme.danger : theme.muted
-    const counterText = formatCharacterCounter(graphemeCount, tightestLimit)
+    const counterText = formatCharacterCounter(graphemeCount, tightestLimit, locale)
     const submitDisabled = composeSubmitDisabled({
         busy,
         graphemeCount,

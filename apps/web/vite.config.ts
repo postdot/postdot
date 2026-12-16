@@ -1,8 +1,10 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { brotliCompress, constants, gzip } from 'node:zlib'
 
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
@@ -144,6 +146,7 @@ export default defineConfig(({ mode }) => {
             emojiDataAssets(),
             react(),
             tailwindcss(),
+            precompressAssets(),
         ],
         resolve: {
             alias: {
@@ -172,6 +175,62 @@ export default defineConfig(({ mode }) => {
         },
     }
 })
+
+const precompressMinimumBytes = 1024
+const precompressPattern = /\.(?:js|css|json|svg|html|txt|xml)$/
+
+/**
+ * Emit `.br` (Brotli quality 11) and `.gz` (gzip level 9) siblings for every
+ * compressible build file of at least 1 KiB, emoji picker datasets included.
+ * This runs in writeBundle on the files as written: Vite still rewrites chunk
+ * code (the preload helper) after generateBundle, so only the written bytes
+ * are safe to compress. The integrated server serves the sibling matching
+ * the client's Accept-Encoding instead of compressing on every request.
+ */
+function precompressAssets(): Plugin {
+    let outDir = ''
+
+    return {
+        name: 'postdot-precompress-assets',
+        configResolved(config) {
+            outDir = config.build.outDir
+        },
+        async writeBundle(options, bundle) {
+            const directory = options.dir ?? outDir
+            const targets = Object.values(bundle).filter(
+                entry =>
+                    precompressPattern.test(entry.fileName) &&
+                    entry.fileName !== 'precompress-manifest.json'
+            )
+
+            const queue = [...targets]
+            const workers = Array.from({ length: Math.min(8, queue.length) }, async () => {
+                for (let entry = queue.shift(); entry !== undefined; entry = queue.shift()) {
+                    const source = await readFile(join(directory, entry.fileName))
+                    if (source.byteLength < precompressMinimumBytes) continue
+                    const [brotli, gzipped] = await Promise.all([
+                        new Promise<Buffer>((resolvePromise, rejectPromise) => {
+                            brotliCompress(
+                                source,
+                                { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } },
+                                (error, result) =>
+                                    error ? rejectPromise(error) : resolvePromise(result)
+                            )
+                        }),
+                        new Promise<Buffer>((resolvePromise, rejectPromise) => {
+                            gzip(source, { level: 9 }, (error, result) =>
+                                error ? rejectPromise(error) : resolvePromise(result)
+                            )
+                        }),
+                    ])
+                    await writeFile(join(directory, `${entry.fileName}.br`), brotli)
+                    await writeFile(join(directory, `${entry.fileName}.gz`), gzipped)
+                }
+            })
+            await Promise.all(workers)
+        },
+    }
+}
 
 function studioBuildMetadata(identity: ReleaseIdentity): Plugin {
     return {

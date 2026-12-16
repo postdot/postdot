@@ -182,6 +182,50 @@ describe('database migrations', () => {
         })
     })
 
+    it('allows the approval_waiting and manual_due kinds on every kind-constrained table', async () => {
+        const migrations = loadPortableMigrations()
+        const index = migrations.findIndex(m => m.name === 'personal_notifications')
+        expect(index).toBeGreaterThan(0)
+        await withDatabase(async database => {
+            await runPortableMigrations(database, migrations.slice(0, index + 1))
+            database.$client.run(
+                `insert into notifications (id, recipient_user_id, source_event_id, kind, severity, subject_type, subject_id, title, body, created_at)
+                 values ('n_approval', 'user_1', 'evt_approval', 'approval_waiting', 'warning', 'publication', 'pub_1', 'Approval requested', 'Body', 10),
+                        ('n_due', 'user_1', 'evt_due', 'manual_due', 'warning', 'publication', 'pub_2', 'Publication due', 'Body', 20)`
+            )
+            database.$client.run(
+                `insert into notification_user_preferences (id, user_id, kind, in_app_enabled)
+                 values ('pref_approval', 'user_1', 'approval_waiting', 0),
+                        ('pref_due', 'user_1', 'manual_due', 1)`
+            )
+            expect(
+                database.$client
+                    .query(
+                        'select kind, in_app_enabled as enabled from notification_user_preferences order by kind desc'
+                    )
+                    .all()
+            ).toEqual([
+                { kind: 'manual_due', enabled: 1 },
+                { kind: 'approval_waiting', enabled: 0 },
+            ])
+            expect(() =>
+                database.$client.run(
+                    `insert into notification_user_preferences (id, user_id, kind, in_app_enabled)
+                     values ('pref_bad', 'user_1', 'publication_unknown', 0)`
+                )
+            ).toThrow()
+            expect(
+                (
+                    database.$client
+                        .query(
+                            "select name from sqlite_master where type = 'trigger' order by name"
+                        )
+                        .all() as Array<{ readonly name: string }>
+                ).map(row => row.name)
+            ).toContain('user_notification_deliveries_lifecycle_admission')
+        })
+    })
+
     it('is idempotent and preserves the connection foreign-key setting', async () => {
         await withDatabase(async database => {
             await runMigrations(database)

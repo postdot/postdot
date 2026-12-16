@@ -15,6 +15,7 @@ import {
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
@@ -88,6 +89,7 @@ export type DashboardSection =
     | 'preferences-api-keys'
     | 'preferences-account'
     | 'preferences-assistant-memory'
+    | 'preferences-notifications'
 
 interface DashboardSidebarProps {
     readonly activeSection: DashboardSection
@@ -208,7 +210,7 @@ export function DashboardSidebar({
             {!isSettingsShell && selectedProjectId !== null && canEditProject ? (
                 <div
                     className={
-                        assistant && !phonePage
+                        assistant && !phonePage && !isMobile
                             ? 'hidden'
                             : 'px-3 pb-1 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2'
                     }>
@@ -237,7 +239,10 @@ export function DashboardSidebar({
                 </div>
             ) : null}
 
-            <SidebarContent className={assistant && !phonePage ? 'hidden' : undefined}>
+            {/* In Assistant mode the desktop rail gives its content to the
+                conversation history, but the phone drawer is the only way
+                around on a narrow screen, so it keeps the destinations. */}
+            <SidebarContent className={assistant && !phonePage && !isMobile ? 'hidden' : undefined}>
                 {isSettingsShell ? (
                     <>
                         <SidebarGroup className="px-3 pb-2 group-data-[collapsible=icon]:px-2">
@@ -266,7 +271,10 @@ export function DashboardSidebar({
                                             tooltip={
                                                 selectedProject?.name ?? m.nav_back_to_projects()
                                             }>
-                                            <AltArrowLeftIcon aria-hidden="true" />
+                                            <AltArrowLeftIcon
+                                                aria-hidden="true"
+                                                className="rtl:-scale-x-100"
+                                            />
                                             <span className="truncate font-medium group-data-[collapsible=icon]:hidden">
                                                 {selectedProject?.name ?? m.nav_back_to_projects()}
                                             </span>
@@ -319,6 +327,14 @@ export function DashboardSidebar({
                                             destination="preferences-assistant-memory"
                                             icon={<NotebookBookmarkIcon aria-hidden="true" />}
                                             label={m.nav_preferences_assistant_memory()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
+                                            active={activeSection === 'preferences-notifications'}
+                                            destination="preferences-notifications"
+                                            icon={<BellIcon aria-hidden="true" />}
+                                            label={m.notifications_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -492,11 +508,16 @@ export function DashboardSidebar({
 
                         {selectedProjectId !== null || selectedWorkspaceId !== null ? (
                             <SidebarGroup className="px-3 py-1 group-data-[collapsible=icon]:px-2">
-                                <SidebarGroupLabel className="px-2">
-                                    {selectedProjectId === null
-                                        ? m.nav_workspace()
-                                        : m.nav_project()}
-                                </SidebarGroupLabel>
+                                {/* Without a project the group holds only the
+                                    workspace-wide Channels row, and the
+                                    workspace switcher above already names the
+                                    scope: a second "Workspace" heading would
+                                    label the drawer twice (QA1B-15). */}
+                                {selectedProjectId === null ? null : (
+                                    <SidebarGroupLabel className="px-2">
+                                        {m.nav_project()}
+                                    </SidebarGroupLabel>
+                                )}
                                 <SidebarGroupContent>
                                     <nav
                                         aria-label={
@@ -582,7 +603,7 @@ export function DashboardSidebar({
 
             {isSettingsShell ? null : (
                 <SidebarFooter
-                    hidden={assistant && !phonePage}
+                    hidden={assistant && !phonePage && !isMobile}
                     className="gap-3 p-3 group-data-[collapsible=icon]:p-2">
                     <AgentConnectPill />
                     {/* The foot of the sidebar carries the two things a person looks for
@@ -615,6 +636,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
     if (pathname === '/dashboard/preferences/assistant-memory')
         return 'preferences-assistant-memory'
+    if (pathname === '/dashboard/preferences/notifications') return 'preferences-notifications'
     if (pathname === '/dashboard/preferences') return 'preferences'
     if (pathname === '/dashboard/settings/archives') return 'settings-archives'
     if (pathname === '/dashboard/settings/help') return 'settings-help'
@@ -670,6 +692,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'preferences-account') return m.nav_preferences_account()
     if (section === 'preferences-api-keys') return m.nav_preferences_api_keys()
     if (section === 'preferences-assistant-memory') return m.nav_preferences_assistant_memory()
+    if (section === 'preferences-notifications') return m.notifications_title()
     return m.nav_overview()
 }
 
@@ -723,7 +746,7 @@ function WorkspaceMenuItem({
                 }
                 render={workspaceLink(destination, projectId, workspaceId, label, active)}
                 isActive={active}
-                className="h-auto min-h-9 py-2 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
+                className="h-auto min-h-9 py-2 pointer-coarse:min-h-11 [&>span:last-child]:leading-snug [&>span:last-child]:whitespace-normal"
                 tooltip={label}>
                 {icon}
                 <span className="group-data-[collapsible=icon]:hidden">{label}</span>
@@ -885,6 +908,21 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/api-keys"
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
+    if (destination === 'preferences-notifications') {
+        return (
+            <Link
+                to="/dashboard/preferences/notifications"
                 search={{
                     workspaceId: workspaceId ?? undefined,
                     projectId: projectId ?? 'none',

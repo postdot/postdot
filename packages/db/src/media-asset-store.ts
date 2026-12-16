@@ -970,12 +970,15 @@ export function createMediaAssetStore(
         where project_id = ?2 and id = ?3 and state in ('pending', 'uploading')
           and expires_at > ?1
     `)
+    // The stored byte size is recorded with the first successful write, so
+    // finalization can tell the bytes it finds from the bytes it stored when
+    // the upload stripped privacy metadata before writing them.
     const markRepresentationStoredStatement = sql.statement<
         { changes: number },
-        [number, string, string]
+        [number, string, string, number | null]
     >(`
         update media_representations
-        set state = 'stored', updated_at = ?1
+        set state = 'stored', byte_size = ?4, updated_at = ?1
         where project_id = ?2 and id = ?3 and state = 'reserved'
     `)
     const markAssetStoredStatement = sql.statement<{ changes: number }, [number, string, string]>(`
@@ -990,7 +993,7 @@ export function createMediaAssetStore(
     `)
     const resetRepresentationStatement = sql.statement<void, [number, string, string]>(`
         update media_representations
-        set state = 'reserved', updated_at = ?1
+        set state = 'reserved', byte_size = null, updated_at = ?1
         where project_id = ?2 and id = ?3 and state = 'stored'
     `)
     const resetAssetStatement = sql.statement<void, [number, string, string]>(`
@@ -1266,6 +1269,8 @@ export function createMediaAssetStore(
             readonly at: number
             readonly projectId: string
             readonly reservation: MediaUploadReservation
+            /** Byte size the upload wrote; omitted when the bytes were already stored. */
+            readonly storedByteSize?: number
         }) => {
             const intent = await markIntentUploadedStatement.run(
                 input.at,
@@ -1276,7 +1281,8 @@ export function createMediaAssetStore(
             await markRepresentationStoredStatement.run(
                 input.at,
                 input.projectId,
-                input.reservation.representation.id
+                input.reservation.representation.id,
+                input.storedByteSize ?? null
             )
             await markAssetStoredStatement.run(
                 input.at,
@@ -1851,6 +1857,108 @@ export function createMediaAssetStore(
         return true
     }
 
+    /**
+     * Writes an upload to storage with its image privacy metadata already
+     * removed, so raw EXIF and GPS bytes never reach storage between the
+     * upload and its finalization. Every other format streams through after
+     * a bounded head read: only the bytes needed to identify it are held.
+     *
+     * Returns the stored byte size, or null when the bytes were refused
+     * before any write; the refusal then carries the code and message that
+     * finalization reports to the client.
+     */
+    async function writeUploadSource(
+        projectId: string,
+        reservation: MediaUploadReservation,
+        source: ReadableStream<Uint8Array>
+    ): Promise<number | null> {
+        const objectKey = reservation.representation.objectKey
+        const maxBytes = reservation.intent.maxBytes
+        const expectedSize = reservation.intent.expectedSize
+        const upload = await readUploadSource(
+            source,
+            Math.min(inspectionLimits.maxHeaderBytes, maxBytes)
+        )
+        const inspection = inspectors.inspect(upload.head, inspectionLimits)
+        if (
+            inspection === null ||
+            inspection.family !== 'image' ||
+            !canStripImageMetadata(inspection.format)
+        ) {
+            const stored = await mediaStore.put(objectKey, upload.replay(), {
+                contentType: reservation.intent.contentTypeHint ?? undefined,
+                expectedSize: expectedSize ?? undefined,
+                maxBytes,
+            })
+            return stored.size
+        }
+
+        let bytes = await upload.readAll(maxBytes, objectKey)
+        // The declared size describes the bytes the client sent, which the
+        // strip is about to shrink. Verifying it here keeps the guard the
+        // store applies to a streamed write.
+        if (expectedSize !== null && bytes.byteLength !== expectedSize) {
+            throw new MediaStoreError(
+                'size_mismatch',
+                `Media object size ${bytes.byteLength} does not match expected size ${expectedSize}`,
+                { key: objectKey }
+            )
+        }
+        try {
+            const stripped = await stripImageMetadata(bytes, inspection.format, {
+                animated: inspection.isAnimated === true,
+            })
+            if (stripped.parseBailed) {
+                try {
+                    options.onProcessingFailure?.({
+                        projectId,
+                        assetId: reservation.asset.id,
+                        source: 'media',
+                        code: 'metadata_strip_skipped',
+                        message:
+                            'Image metadata stripping was skipped because the file could not be parsed.',
+                    })
+                } catch {
+                    // Reporting a diagnostic problem must never break an upload.
+                }
+            }
+            if (stripped.changed) bytes = stripped.bytes
+        } catch (error) {
+            try {
+                options.onProcessingFailure?.({
+                    projectId,
+                    assetId: reservation.asset.id,
+                    source: 'media',
+                    code: 'metadata_strip_failed',
+                    message: 'Image metadata stripping failed.',
+                    error,
+                })
+            } catch {
+                // Reporting a diagnostic problem must never break an upload.
+            }
+            try {
+                await mediaStore.delete(objectKey)
+            } catch {
+                // Nothing was written: reconciliation revisits an intent whose object could not be removed.
+            }
+            await failUploadTransaction.immediate({
+                at: requireTimestamp(now(), 'now'),
+                projectId,
+                reservation,
+                code: 'metadata_strip_failed',
+                message: "This image's location data could not be removed",
+            })
+            return null
+        }
+
+        const stored = await mediaStore.put(objectKey, readableBytes(bytes), {
+            contentType: inspection.contentType,
+            expectedSize: bytes.byteLength,
+            maxBytes,
+        })
+        return stored.size
+    }
+
     async function inspectAndFinalize(
         projectId: string,
         intentId: string,
@@ -1971,10 +2079,12 @@ export function createMediaAssetStore(
                     opened.metadata.size
                 )
             }
-            if (
-                inspecting.intent.expectedSize !== null &&
-                scanned.size !== inspecting.intent.expectedSize
-            ) {
+            // The upload records the size it wrote, which is the stripped size
+            // for an image: the client's declared size only describes the raw
+            // bytes, so it is the fallback for objects stored by an older build.
+            const expectedStoredSize =
+                inspecting.representation.byteSize ?? inspecting.intent.expectedSize
+            if (expectedStoredSize !== null && scanned.size !== expectedStoredSize) {
                 return failFinalization(
                     projectId,
                     intentId,
@@ -2002,6 +2112,9 @@ export function createMediaAssetStore(
             let effectiveInspection = inspection
             let effectiveSize = scanned.size
             let effectiveSha256 = scanned.sha256
+            // The upload strips images before its first write, so this pass is
+            // the fail-closed net for objects stored by an older build: their
+            // representation carries no recorded byte size.
             if (inspection.family === 'image' && canStripImageMetadata(inspection.format)) {
                 try {
                     const stored = await mediaStore.open(inspecting.representation.objectKey, {
@@ -2024,7 +2137,7 @@ export function createMediaAssetStore(
                     const stripped = await stripImageMetadata(originalBytes, inspection.format, {
                         animated: inspection.isAnimated === true,
                     })
-                    if (stripped.parseBailed) {
+                    if (stripped.parseBailed && inspecting.representation.byteSize === null) {
                         try {
                             options.onProcessingFailure?.({
                                 projectId,
@@ -2518,12 +2631,9 @@ export function createMediaAssetStore(
                 return { kind: 'busy' }
             }
 
+            let storedByteSize: number | null
             try {
-                await mediaStore.put(reservation.representation.objectKey, input.source, {
-                    contentType: reservation.intent.contentTypeHint ?? undefined,
-                    expectedSize: reservation.intent.expectedSize ?? undefined,
-                    maxBytes: reservation.intent.maxBytes,
-                })
+                storedByteSize = await writeUploadSource(projectId, reservation, input.source)
             } catch (error) {
                 let removed = false
                 try {
@@ -2560,12 +2670,23 @@ export function createMediaAssetStore(
                 throw error
             }
 
+            if (storedByteSize === null) {
+                // The bytes were refused before they reached storage. The
+                // recorded failure is the verdict, and finalization reports it
+                // with the same code and message as any other failed upload.
+                const refused = await loadReservation(projectId, intentId)
+                return refused === null
+                    ? { kind: 'not_found' }
+                    : { kind: 'uploaded', reservation: refused }
+            }
+
             const uploadedAt = requireTimestamp(now(), 'now')
             if (
                 !(await markUploadedTransaction.immediate({
                     at: uploadedAt,
                     projectId,
                     reservation,
+                    storedByteSize,
                 }))
             ) {
                 await mediaStore.delete(reservation.representation.objectKey)
@@ -3157,6 +3278,144 @@ function readableBytes(bytes: Uint8Array): ReadableStream<Uint8Array> {
             controller.close()
         },
     })
+}
+
+interface UploadSource {
+    /** The bytes read ahead, which are enough to identify the format. */
+    readonly head: Uint8Array
+    /** Every byte of the upload as one buffer, under the byte limit. */
+    readonly readAll: (maxBytes: number, key: string) => Promise<Uint8Array>
+    /** The whole upload as a stream, with the head replayed first. */
+    readonly replay: () => ReadableStream<Uint8Array>
+}
+
+/**
+ * Reads the head of an upload before anything reaches storage, so the format
+ * is known ahead of the first write. The rest of the stream stays untouched:
+ * a caller that leaves the bytes as they are hands the store a stream that
+ * replays the head and then continues with the live source.
+ */
+async function readUploadSource(
+    source: ReadableStream<Uint8Array>,
+    headBytes: number
+): Promise<UploadSource> {
+    if (source === null || typeof source?.getReader !== 'function') {
+        throw new MediaStoreError('invalid_source', 'Media object source must be a readable stream')
+    }
+    const reader = source.getReader()
+    const chunks: Uint8Array[] = []
+    let size = 0
+    let exhausted = false
+    try {
+        while (size < headBytes) {
+            const result = await reader.read()
+            if (result.done) {
+                exhausted = true
+                break
+            }
+            if (!(result.value instanceof Uint8Array)) {
+                throw new MediaStoreError(
+                    'invalid_source',
+                    'Media object source must yield Uint8Array chunks'
+                )
+            }
+            chunks.push(result.value)
+            size += result.value.byteLength
+        }
+    } catch (error) {
+        reader.releaseLock()
+        throw error
+    }
+    if (exhausted) reader.releaseLock()
+
+    const head = concatChunks(chunks)
+    const live = exhausted ? null : reader
+    return {
+        head,
+        async readAll(maxBytes, key) {
+            const all = [...chunks]
+            let total = size
+            if (total > maxBytes) {
+                throw new MediaStoreError(
+                    'write_limit_exceeded',
+                    `Media object exceeds the ${maxBytes}-byte write limit`,
+                    { key }
+                )
+            }
+            try {
+                while (live !== null) {
+                    const result = await live.read()
+                    if (result.done) break
+                    if (!(result.value instanceof Uint8Array)) {
+                        throw new MediaStoreError(
+                            'invalid_source',
+                            'Media object source must yield Uint8Array chunks'
+                        )
+                    }
+                    total += result.value.byteLength
+                    if (total > maxBytes) {
+                        throw new MediaStoreError(
+                            'write_limit_exceeded',
+                            `Media object exceeds the ${maxBytes}-byte write limit`,
+                            { key }
+                        )
+                    }
+                    all.push(result.value)
+                }
+            } finally {
+                if (live !== null) live.releaseLock()
+            }
+            return concatChunks(all)
+        },
+        replay() {
+            let index = 0
+            return new ReadableStream<Uint8Array>({
+                async pull(controller) {
+                    if (index < chunks.length) {
+                        controller.enqueue(chunks[index]!)
+                        index += 1
+                        return
+                    }
+                    if (live === null) {
+                        controller.close()
+                        return
+                    }
+                    try {
+                        const result = await live.read()
+                        if (result.done) {
+                            live.releaseLock()
+                            controller.close()
+                            return
+                        }
+                        controller.enqueue(result.value)
+                    } catch (error) {
+                        live.releaseLock()
+                        controller.error(error)
+                    }
+                },
+                async cancel(reason) {
+                    if (live === null) return
+                    try {
+                        await live.cancel(reason)
+                    } finally {
+                        live.releaseLock()
+                    }
+                },
+            })
+        },
+    }
+}
+
+function concatChunks(chunks: readonly Uint8Array[]): Uint8Array {
+    if (chunks.length === 1) return chunks[0]!
+    const total = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0)
+    const out = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+        out.set(chunk, offset)
+        offset += chunk.byteLength
+    }
+    return out
 }
 
 async function scanObject(

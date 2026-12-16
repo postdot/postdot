@@ -148,6 +148,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'queue_column_publication',
             'queue_filter_aria',
             'queue_publications',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -230,6 +232,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'queue_filter_aria',
             'queue_manual',
             'release_api',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -348,6 +352,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'request_body_format',
             'smtp_port',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -462,6 +468,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'youtube_copyright',
             'guideline_topic_emoji',
             'platform_review_repost',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -561,6 +569,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'access_project_role_editor',
             'access_workspace_invite_email_placeholder',
             'webhooks_title',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -689,6 +699,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'thread_count',
             'webhooks_title',
             'youtube_category_gaming',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -783,6 +795,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'source_review_source',
             'theme_system',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -846,6 +860,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -910,6 +926,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -973,6 +991,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_studio',
             'thread_count',
             'webhooks_title',
+            'personal_notifications_channel_ntfy_label',
         ]),
     ],
     [
@@ -1085,6 +1104,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'smtp_port',
             'thread_count',
             'youtube_category_gaming',
+            'personal_notifications_channel_email',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1151,6 +1173,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1227,6 +1251,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1307,6 +1333,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'sso_client_id',
             'sso_client_secret',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1377,6 +1405,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'sso_client_id',
             'sso_client_secret',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1449,6 +1479,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1534,6 +1566,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_studio',
             'thread_count',
             'webhooks_title',
+            'personal_notifications_channel_ntfy_label',
+            'personal_notifications_channel_telegram',
         ]),
     ],
     [
@@ -1602,6 +1636,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_studio',
             'thread_count',
             'webhooks_title',
+            'personal_notifications_channel_ntfy_label',
         ]),
     ],
     [
@@ -1668,6 +1703,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
         ]),
     ],
     [
@@ -1736,6 +1772,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'release_api',
             'release_studio',
             'thread_count',
+            'personal_notifications_channel_ntfy_label',
         ]),
     ],
 ])

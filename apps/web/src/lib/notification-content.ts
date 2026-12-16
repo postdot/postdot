@@ -42,6 +42,18 @@ const templates = [
         body: 'A previously uncertain publication was confirmed as failed.',
         titleMessage: m.notification_reconciled_failed_title,
     },
+    {
+        kind: 'approval_waiting',
+        title: 'Approval requested',
+        body: 'A publication is waiting for your approval.',
+        titleMessage: m.notification_approval_title,
+    },
+    {
+        kind: 'manual_due',
+        title: 'Publication due',
+        body: 'A manual publication is due now. Publish it by hand.',
+        titleMessage: m.notification_manual_due_title,
+    },
 ] as const
 
 export function notificationContent(
@@ -80,6 +92,8 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
     if (notification.kind === 'publication_failed' || notification.kind === 'webhook_paused')
         return 'failed'
     if (notification.kind === 'publication_ambiguous') return 'ambiguous'
+    if (notification.kind === 'approval_waiting') return 'awaitingApproval'
+    if (notification.kind === 'manual_due') return 'manualDue'
     return 'published'
 }
 
@@ -101,6 +115,8 @@ export function notificationOutcomeCopy(
         ambiguous: m.notifications_ambiguous_on,
         confirmedPublished: m.notifications_confirmed_published_on,
         confirmedFailed: m.notifications_confirmed_failed_on,
+        awaitingApproval: m.notifications_awaiting_on,
+        manualDue: m.notifications_due_on,
     }
     return messages[notificationOutcome(notification)]({ channels }, { locale })
 }

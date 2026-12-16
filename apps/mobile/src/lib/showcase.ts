@@ -208,6 +208,84 @@ export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
         }),
     ]
 
+    // Bulk rows so queue and calendar scroll can be measured and eyeballed
+    // on a long list: roughly five weeks of scheduled work across every
+    // channel, with a deterministic spread of states and media.
+    const bulkTitles = [
+        'Studio notes',
+        'Process archive',
+        'Field test',
+        'Release diary',
+        'Workshop log',
+        'Reference shelf',
+    ] as const
+    const bulkExcerpts = [
+        'Notes from this week: what shipped, what slipped, what we learned.',
+        'A short log of decisions and the reasoning behind them.',
+        'Drafts, sketches, and the path from idea to scheduled post.',
+        'What the calendar looks like when the queue runs long.',
+    ] as const
+    const bulk: PublicationSummary[] = []
+    for (let index = 0; index < 189; index += 1) {
+        const channel = channels[index % channels.length]!
+        const dayOffset = (index % 35) - 2
+        const scheduledAt = atHour(now, dayOffset, 8 + (index % 10), index % 2 === 0 ? 0 : 30)
+        const mediaAssetIds =
+            index % 11 === 0
+                ? ['media-studio-1', 'media-studio-2']
+                : index % 5 === 0
+                  ? ['media-studio-1']
+                  : []
+        const shared = {
+            id: `pub-bulk-${index}`,
+            channelId: channel.id,
+            postTitle: `${bulkTitles[index % bulkTitles.length]} ${index + 1}`,
+            sourceExcerpt: bulkExcerpts[index % bulkExcerpts.length],
+            mediaCount: mediaAssetIds.length,
+            mediaAssetIds,
+        }
+        if (index % 19 === 0) {
+            bulk.push(
+                named({
+                    ...shared,
+                    state: 'draft',
+                    draftReviewState: index % 57 === 0 ? 'review_required' : 'compatible',
+                })
+            )
+        } else if (index % 23 === 0) {
+            bulk.push(
+                named({
+                    ...shared,
+                    state: 'failed',
+                    scheduledAt,
+                    errorMessage: 'The provider could not reach the channel.',
+                })
+            )
+        } else if (index % 31 === 0) {
+            bulk.push(
+                named({
+                    ...shared,
+                    state: 'ambiguous',
+                    scheduledAt,
+                    errorMessage: 'The provider did not confirm the outcome.',
+                })
+            )
+        } else if (dayOffset < 0 && index % 3 === 0) {
+            bulk.push(
+                named({
+                    ...shared,
+                    state: 'published',
+                    scheduledAt,
+                    publishedAt: scheduledAt + 60_000,
+                    externalUrl: `https://showcase.postdot.local/p/bulk-${index}`,
+                })
+            )
+        } else {
+            bulk.push(named({ ...shared, state: 'scheduled', scheduledAt }))
+        }
+    }
+    const allPublications: readonly PublicationSummary[] = [...publications, ...bulk]
+
     const approvalRequests: readonly PublicationApprovalRequest[] = [
         {
             id: 'req-1',
@@ -221,7 +299,7 @@ export function buildShowcaseData(now: number = Date.now()): ShowcaseData {
         },
     ]
 
-    return { project, channels, publications, approvalRequests }
+    return { project, channels, publications: allPublications, approvalRequests }
 }
 
 export const showcaseData: ShowcaseData = buildShowcaseData()
@@ -362,9 +440,12 @@ export function createShowcaseFetcher(initial: ShowcaseData = showcaseData): Sho
                 const toMs = Number(to)
                 rows = rows.filter(item => item.scheduledAt !== null && item.scheduledAt <= toMs)
             }
+            const cursorRaw = Number(url.searchParams.get('cursor') ?? '0')
+            const offset = Number.isFinite(cursorRaw) && cursorRaw > 0 ? Math.trunc(cursorRaw) : 0
+            const end = offset + limit
             return jsonResponse(200, {
-                publications: rows.slice(0, limit),
-                nextCursor: null,
+                publications: rows.slice(offset, end),
+                nextCursor: end < rows.length ? String(end) : null,
             })
         }
         if (rest === 'publications/approval-requests' && method === 'GET') {

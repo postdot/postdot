@@ -13,9 +13,9 @@ import { useApp } from '../../lib/state'
  * its floating control, so it never takes a slot here.
  */
 export default function TabsLayout() {
-    const { t, theme, connection, projectId } = useApp()
+    const { t, theme, connection, projectId, locale } = useApp()
     const approvalCount = useApprovalCount()
-    const badge = approvalBadgeText(approvalCount)
+    const badge = approvalBadgeText(approvalCount, locale)
 
     if (connection === null || projectId === null) return <Redirect href="/connect" />
 

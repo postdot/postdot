@@ -53,7 +53,7 @@ interface TabBarProps {
  * the tab bar keeps a slot for. Tab switches never animate.
  */
 function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
-    const { theme } = useApp()
+    const { theme, locale } = useApp()
     const insets = useSafeAreaInsets()
 
     return (
@@ -70,7 +70,8 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                 const options = descriptors[route.key]?.options
                 const color = focused ? theme.ink : theme.muted
                 const badge = approvalBadgeText(
-                    typeof options?.tabBarBadge === 'number' ? options.tabBarBadge : 0
+                    typeof options?.tabBarBadge === 'number' ? options.tabBarBadge : 0,
+                    locale
                 )
                 const label = options?.title ?? route.name
 

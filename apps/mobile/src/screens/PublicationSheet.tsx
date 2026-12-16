@@ -61,6 +61,7 @@ import {
     publicationActionFlags,
     type ChannelTextBlock,
 } from '../lib/publication-detail'
+import { localizedPublicationFailure } from '../lib/publication-failure'
 import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { SHOWCASE_ENABLED } from '../lib/showcase'
@@ -453,9 +454,7 @@ export function PublicationSheet({
         flags.needsReview && item.state !== 'published' && item.state !== 'cancelled'
     const failedReason =
         item.state === 'failed' || item.state === 'ambiguous'
-            ? item.errorMessage !== null && item.errorMessage.length > 0
-                ? item.errorMessage
-                : t(stateKey)
+            ? (localizedPublicationFailure(locale, item.errorMessage) ?? t(stateKey))
             : null
     const stateLineText =
         item.state === 'published' && shownAt !== null

@@ -9,29 +9,12 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
+import { enUS, type Locale } from 'date-fns/locale'
 import {
-    ar,
-    de,
-    enUS,
-    es,
-    faIR,
-    fr,
-    hi,
-    id as idID,
-    it,
-    ja,
-    ko,
-    nl,
-    pl,
-    pt,
-    ru,
-    th,
-    tr,
-    vi,
-    zhCN,
-} from 'date-fns/locale'
-import {
+    lazy,
+    Suspense,
     useCallback,
+    useEffect,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -49,7 +32,6 @@ import {
     PublicationEntryMenu,
     PublicationHoverCard,
 } from '@/components/publication-calendar-entry'
-import { PublicationCalendarPreview } from '@/components/publication-calendar-preview'
 import {
     EventCalendar,
     type EventCalendarApi,
@@ -70,7 +52,7 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
-import { urduLocale } from '@/lib/date-fns-locale-ur'
+import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { usesTwelveHourClock } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
@@ -87,6 +69,14 @@ import {
 import { needsManualPublishConfirmation } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
+// The quick view draws the selected channel with its full platform preview,
+// which pulls in the provider registry. It opens only on an entry click, so
+// it stays out of the calendar route's first-load bundle until then.
+const PublicationCalendarPreview = lazy(() =>
+    import('@/components/publication-calendar-preview').then(module => ({
+        default: module.PublicationCalendarPreview,
+    }))
+)
 const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day', 'agenda']
 const MOBILE_CALENDAR_QUERY = '(max-width: 47.999rem)'
 /** Fallback gap under the grid, for a page that carries no bottom padding of its own. */
@@ -194,9 +184,29 @@ export function PublicationCalendar({
             }),
         [channelsById, occupancy]
     )
-    const dateFnsLocale = dateFnsLocales[calendarLocale(locale)]
+    const activeDateLocale = calendarLocale(locale)
+    // Seed synchronously from the already-loaded locale (the loader preloads
+    // at module load), so a French reader never sees an English calendar frame.
+    const [dateFnsLocale, setDateFnsLocale] = useState<Locale>(
+        () => getLoadedDateFnsLocale(activeDateLocale) ?? enUS
+    )
+    useEffect(() => {
+        let live = true
+        void loadDateFnsLocale(activeDateLocale).then(loadedLocale => {
+            if (live) setDateFnsLocale(loadedLocale)
+        })
+        return () => {
+            live = false
+        }
+    }, [activeDateLocale])
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
+    // Mount the lazy preview only after the first open; keeping it mounted
+    // afterwards preserves the dialog's own open and close behaviour.
+    const [previewActivated, setPreviewActivated] = useState(false)
+    useEffect(() => {
+        if (previewPublicationId !== null) setPreviewActivated(true)
+    }, [previewPublicationId])
     const [confirmPublicationId, setConfirmPublicationId] = useState<string | null>(null)
     const [selectionMode, setSelectionModeState] = useState(false)
     // The click that follows a menu Select lands before React re-renders: the ref is
@@ -649,17 +659,21 @@ export function PublicationCalendar({
                     timeZone={timeZone}
                 />
             </EventCalendar>
-            <PublicationCalendarPreview
-                channelsById={channelsById}
-                duePublicationIds={duePublicationIds}
-                group={previewGroup}
-                locale={locale}
-                onOpenChange={setPreviewPublicationId}
-                onOpenPublication={openPublication}
-                projectId={projectId}
-                readOnly={readOnly}
-                timeZone={timeZone}
-            />
+            {previewActivated ? (
+                <Suspense fallback={null}>
+                    <PublicationCalendarPreview
+                        channelsById={channelsById}
+                        duePublicationIds={duePublicationIds}
+                        group={previewGroup}
+                        locale={locale}
+                        onOpenChange={setPreviewPublicationId}
+                        onOpenPublication={openPublication}
+                        projectId={projectId}
+                        readOnly={readOnly}
+                        timeZone={timeZone}
+                    />
+                </Suspense>
+            ) : null}
             {(() => {
                 const target = publications.find(item => item.id === confirmPublicationId)
                 return target === undefined ? null : (
@@ -735,9 +749,12 @@ function EventCalendarToolbar({
     return (
         // C3: the toolbar keeps its place under the application header while the page scrolls.
         <div className="sticky top-14 z-20 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 bg-surface-background px-1 py-2">
-            {/* One date control: the arrows belong to Today, not beside it (pattern 8). */}
+            {/* One date control: the arrows belong to Today, not beside it (pattern 8).
+                On coarse pointers the buttons expand only their hit area (Batch B);
+                overflow must not clip it, and inline expansion is off so flush
+                neighbor targets never overlap. */}
             <div
-                className="flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border bg-surface-raised [&>button]:rounded-none"
+                className="flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border bg-surface-raised [&>button]:rounded-none pointer-coarse:overflow-visible [&>button]:pointer-coarse:after:inset-x-0"
                 role="group">
                 <IconButton
                     label={settings.i18n.labels.previous}
@@ -1297,31 +1314,30 @@ function viewName(
     return settings.i18n.viewNames[view]
 }
 
-const dateFnsLocales = {
-    ar,
-    de,
-    en: enUS,
-    es,
-    fa: faIR,
-    fr,
-    hi,
-    id: idID,
-    it,
-    ja,
-    ko,
-    nl,
-    pl,
-    pt,
-    'pt-pt': pt,
-    ru,
-    th,
-    tr,
-    ur: urduLocale,
-    vi,
-    zh: zhCN,
-} as const
+type DateFnsLocaleKey =
+    | 'ar'
+    | 'de'
+    | 'en'
+    | 'es'
+    | 'fa'
+    | 'fr'
+    | 'hi'
+    | 'id'
+    | 'it'
+    | 'ja'
+    | 'ko'
+    | 'nl'
+    | 'pl'
+    | 'pt'
+    | 'pt-pt'
+    | 'ru'
+    | 'th'
+    | 'tr'
+    | 'ur'
+    | 'vi'
+    | 'zh'
 
-function calendarLocale(locale: string): keyof typeof dateFnsLocales {
+function calendarLocale(locale: string): DateFnsLocaleKey {
     return locale === 'fr' ||
         locale === 'es' ||
         locale === 'de' ||

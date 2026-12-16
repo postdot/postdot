@@ -131,8 +131,15 @@ describe('createShowcaseFetcher', () => {
         const page = await (
             await fetcher(`${base}/api/projects/${projectId}/publications?limit=100`)
         ).json()
-        expect(page.publications).toHaveLength(data.publications.length)
-        expect(page.nextCursor).toBeNull()
+        expect(page.publications).toHaveLength(100)
+        expect(page.nextCursor).toBe('100')
+        const rest = await (
+            await fetcher(
+                `${base}/api/projects/${projectId}/publications?limit=100&cursor=${page.nextCursor}`
+            )
+        ).json()
+        expect(page.publications.length + rest.publications.length).toBe(data.publications.length)
+        expect(rest.nextCursor).toBeNull()
 
         const requests = await (
             await fetcher(`${base}/api/projects/${projectId}/publications/approval-requests`)

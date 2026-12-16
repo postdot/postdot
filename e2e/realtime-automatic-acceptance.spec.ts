@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { expect, test, type Page, type Request, type Response } from '@playwright/test'
 
-import { composerText } from './support/post-editor'
+import { composerText, replaceComposerText } from './support/post-editor'
 import { createAuthenticatedProject } from './support/session'
 interface RealtimeRecorderEvent {
     readonly url: string
@@ -223,7 +223,7 @@ for (const dirty of [false, true]) {
                 if (dirty) {
                     await expect(composerText(page)).toBeVisible()
                     await page.route(draftMatcher, route => route.abort('failed'))
-                    await composerText(page).fill(localDestination)
+                    await replaceComposerText(page, localDestination)
                     await expect(
                         page.getByRole('status', { name: 'Save failed', exact: true })
                     ).toBeVisible()

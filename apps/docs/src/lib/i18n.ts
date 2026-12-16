@@ -201,6 +201,24 @@ export function localizePath(url: string, locale: DocsLanguage): string {
     return `/${locale}${unprefixed === '/' ? '' : unprefixed}${suffix}`
 }
 
+/**
+ * The navigation a reader performs when they pick another language: the same
+ * page in that language, with the reading position kept.
+ *
+ * A language switch replaces the page in place, so the reader expects to keep
+ * looking at what they were reading. The router resets the scroll to the top of
+ * every committed navigation by default, which is what a fresh push to a page
+ * already visited must keep doing, so the reset is opted out of here and
+ * nowhere else. The path, query and fragment travel with the navigation, so an
+ * anchored page keeps its anchor.
+ */
+export function languageSwitchNavigation(
+    href: string,
+    locale: DocsLanguage
+): { readonly href: string; readonly resetScroll: false } {
+    return { href: localizePath(href, locale), resetScroll: false }
+}
+
 /** The `hreflang` alternates of the landing page, one entry per language plus the default. */
 export function landingAlternates(): { hrefLang: string; href: string }[] {
     return [

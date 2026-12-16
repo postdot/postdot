@@ -10,6 +10,7 @@ import {
 import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
+    createPersonalNotificationStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
     createProjectBrowserAccessStore,
@@ -99,7 +100,11 @@ import {
 } from './modules/media/runtime'
 import { createMediaUrlImporter } from './modules/media/url-import'
 import { createPostdotMetrics } from './modules/metrics/metrics'
+import { createEmailChannelAdapter } from './modules/notifications/channels/email-adapter'
+import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
 import { createNotificationEmailRuntime } from './modules/notifications/email-runtime'
+import { createPersonalNotificationRuntime } from './modules/notifications/personal-runtime'
+import { createPersonalNotificationSender } from './modules/notifications/personal-sender'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
@@ -127,6 +132,7 @@ import {
     providerWorkerFactories,
     serverProviders,
 } from './providers/registry'
+import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion, readReleaseInfo } from './release'
 import { registerServingHandle } from './serving'
@@ -386,6 +392,13 @@ async function startServerWithRuntimeLock(
     dependencies.stopNotificationProjection = () => notificationProjection.stop()
     const emailStore = createNotificationEmailStore(database)
     let emailRuntime: ReturnType<typeof createNotificationEmailRuntime> | undefined
+    let personalRuntime: ReturnType<typeof createPersonalNotificationRuntime> | undefined
+    let personalSender: ReturnType<typeof createPersonalNotificationSender> | undefined
+    const personalNotificationStore = createPersonalNotificationStore(database, {
+        cipher: createSecretCipher({ domain: 'postdot.personal-notification', ...secretKey }),
+        channelIds: ['email', 'ntfy', 'telegram'],
+        emailChannelId: 'email',
+    })
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
@@ -520,6 +533,35 @@ async function startServerWithRuntimeLock(
             })
         },
     })
+    const personalChannelAdapters = new Map([
+        [
+            'email',
+            createEmailChannelAdapter({
+                id: 'email',
+                getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
+                transport: emailSettings,
+            }),
+        ],
+        ['ntfy', createNtfyChannelAdapter()],
+        ['telegram', createTelegramPersonalAlertAdapter()],
+    ])
+    personalSender = createPersonalNotificationSender({
+        store: personalNotificationStore,
+        adapters: personalChannelAdapters,
+        webOrigin: config.web.origin,
+        privateDestinations: config.network.privateDestinations,
+    })
+    personalRuntime = createPersonalNotificationRuntime({
+        store: personalNotificationStore,
+        sender: personalSender,
+        onError: error => {
+            problemRecorder.record({
+                source: 'email',
+                code: 'personal_notification_runtime_error',
+                error,
+            })
+        },
+    })
     const realtime = createProjectRealtimeRuntime({
         // Projections and webhook delivery are independent wakeups and never reject.
         onProjectsChanged: projectIds => {
@@ -527,6 +569,7 @@ async function startServerWithRuntimeLock(
             if (!coordination.isLeader()) return
             void notificationProjection.runProjects(projectIds)
             void emailRuntime?.runProjects(projectIds)
+            void personalRuntime?.runProjects(projectIds)
             webhookRuntime?.enqueue(projectIds)
             void assistantDueRuntime.wake()
         },
@@ -972,6 +1015,7 @@ async function startServerWithRuntimeLock(
         await assistantRuntime?.close()
         await Promise.all([worker.stop(), ...postPublishSchedulers.map(check => check.stop())])
         await emailRuntime?.stop()
+        await personalRuntime?.stop()
         await webhookRuntime?.stop()
     }
     const assistantCoordination = server.assistantCoordination
@@ -1114,6 +1158,13 @@ async function startServerWithRuntimeLock(
         emailSettings,
         oidcSettings,
         emailAlerts: { store: emailStore, available: () => emailSettings.current() !== undefined },
+        personalNotifications: {
+            store: personalNotificationStore,
+            sender: personalSender,
+            adapters: personalChannelAdapters,
+            emailChannelId: 'email',
+            emailAvailable: () => emailSettings.current() !== undefined,
+        },
         projectChanges: {
             ...realtime.hub,
             // Draft viewers may be connected to another instance.
@@ -1166,6 +1217,7 @@ async function startServerWithRuntimeLock(
             mediaMaintenance.start(),
             posterRuntime?.start(),
             emailRuntime?.start(),
+            personalRuntime?.start(),
         ])
     }
     const reloadAssistantSettings = async (notifyStatus = false) => {
@@ -1194,7 +1246,11 @@ async function startServerWithRuntimeLock(
                 case 'email-settings':
                     void emailSettings
                         .reload()
-                        .then(() => (coordination.isLeader() ? emailRuntime?.replan() : undefined))
+                        .then(() =>
+                            coordination.isLeader()
+                                ? Promise.all([emailRuntime?.replan(), personalRuntime?.replan()])
+                                : undefined
+                        )
                         .catch(error => {
                             console.error('[postdot-email] settings reload failed', error)
                             problemRecorder.record({
@@ -1237,11 +1293,15 @@ async function startServerWithRuntimeLock(
                 reloadAssistantSettings(),
                 emailSettings.reload().then(() => {
                     if (coordination.isLeader() && !shutdownRequested())
-                        return emailRuntime?.replan()
+                        return Promise.all([emailRuntime?.replan(), personalRuntime?.replan()])
                 }),
             ]
             if (coordination.isLeader()) {
-                work.push(notificationProjection.runNow(), worker.replan())
+                work.push(
+                    notificationProjection.runNow(),
+                    personalRuntime?.runNow(),
+                    worker.replan()
+                )
                 if (webhookRuntime !== undefined) work.push(webhookRuntime.dispatchAll())
                 if (posterRuntime !== undefined) work.push(posterRuntime.rescan())
             }

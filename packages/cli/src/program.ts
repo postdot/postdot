@@ -16,6 +16,7 @@ import { registerInboxCommands } from './inbox-commands'
 import { registerMediaCommands } from './media-commands'
 import { registerMediaOperations } from './media-operations'
 import { refreshProfileCredentialIfExpired } from './oauth-login'
+import { registerPersonalNotificationCommands } from './personal-notification-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
 import { registerProjectOperations } from './project-operations'
 import { registerPublicationCommands } from './publication-commands'
@@ -78,6 +79,7 @@ export function createProgram({
     registerConfigurationCommands(program)
     registerAdminCommands(program)
     registerAssistantMemoryCommands(program)
+    registerPersonalNotificationCommands(program)
     registerBrowserCommands(program)
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)

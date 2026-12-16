@@ -18,6 +18,7 @@ import type {
 import { createCustomHttpTransport } from '@postdot/custom-http'
 import type { DatabaseHandle } from '@postdot/db'
 import {
+    createAccessStore,
     createManualStore,
     createMediaAssetStore,
     createNotificationStore,
@@ -63,6 +64,30 @@ import { createPublicationWorker } from './worker'
 
 const now = 1_800_000_000_000
 const encryptionKey = new Uint8Array(32).fill(11)
+
+/** Inbox projection only reaches live project editors, so notification-asserting fixtures seed user-1 as the project owner. */
+async function seedNotificationRecipient(
+    database: DatabaseHandle,
+    projectId: string
+): Promise<void> {
+    await database.sql
+        .statement(
+            `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+             values ('user-1', 'Operator', 'operator@example.test', 1, 1, 1)
+             on conflict do nothing`
+        )
+        .run()
+    const access = createAccessStore(database)
+    await access.claimFirstAccount({ userId: 'user-1' })
+    await database.sql
+        .statement(
+            `insert into member (id, organization_id, user_id, role, created_at)
+             values ('workspace-member:user-1', 'test-workspace', 'user-1', 'member', 2)
+             on conflict do nothing`
+        )
+        .run()
+    await access.ensureProjectOwnerMembership({ projectId, userId: 'user-1' })
+}
 
 const customWebhookProfile: ChannelProfileDefinition = {
     id: 'custom-webhook',
@@ -276,6 +301,7 @@ describe('publication worker', () => {
                 subjectId: 'user-1',
                 displayName: 'Postdot Operator',
             })
+            await seedNotificationRecipient(database, project.project.id)
             const channel = await manualStore.createChannel({
                 projectId: project.project.id,
                 subjectId: 'user-1',
@@ -510,6 +536,7 @@ describe('publication worker', () => {
                 subjectId: 'user-1',
                 displayName: 'Postdot Operator',
             })
+            await seedNotificationRecipient(database, project.project.id)
             const channel = await manualStore.createChannel({
                 projectId: project.project.id,
                 subjectId: 'user-1',

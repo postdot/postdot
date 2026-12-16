@@ -1507,6 +1507,51 @@ export const api = {
         )
     },
 
+    async getPersonalNotificationSettings() {
+        return unwrap(await client.api.user['notification-settings'].get())
+    },
+
+    async setAccountLanguage(language: string | null) {
+        return unwrap(await client.api.user['notification-settings'].language.patch({ language }))
+    },
+
+    async setPersonalNotificationPreference(input: {
+        eventKind: 'approval_waiting' | 'publication_failed' | 'manual_due'
+        channel: string
+        enabled: boolean
+    }) {
+        return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
+    },
+
+    async setPersonalNotificationChannel(
+        channel: string,
+        configuration: Record<string, string>,
+        secret?: string
+    ) {
+        return unwrap(
+            await client.api.user['notification-settings']
+                .channels({ channel })
+                .put({ configuration, ...(secret === undefined ? {} : { secret }) })
+        )
+    },
+
+    async clearPersonalNotificationChannel(channel: string) {
+        return unwrap(await client.api.user['notification-settings'].channels({ channel }).delete())
+    },
+
+    async testPersonalNotificationChannel(
+        channel: string,
+        configuration?: Record<string, string>,
+        secret?: string
+    ) {
+        return unwrap(
+            await client.api.user['notification-settings'].channels({ channel }).test.post({
+                ...(configuration === undefined ? {} : { configuration }),
+                ...(secret === undefined ? {} : { secret }),
+            })
+        )
+    },
+
     async disconnectPublisher(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).publisher.delete()
