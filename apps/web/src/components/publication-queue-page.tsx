@@ -595,7 +595,7 @@ export function PublicationQueuePage({
 
     function changeFilter(nextFilter: QueueFilter) {
         // Transition: the tab control paints immediately; the list
-        // repartitions without blocking the input that asked for it. The
+        // re-sorts without blocking the input that asked for it. The
         // navigation rides along: an urgent search-param update would flush
         // the transition synchronously and block the paint again.
         startTransition(() => {
