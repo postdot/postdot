@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "The template’s columns are Title, Text, Channels and Scheduled time. A row without a time becomes a draft.",
     "calendar_strip_earlier": "Earlier days",
     "calendar_strip_later": "Later days",
-    "calendar_jump_previous_year": "Previous year",
-    "calendar_jump_next_year": "Next year"
+    "calendar_jump_previous_year_label": "Previous year",
+    "calendar_jump_next_year_label": "Next year"
 }

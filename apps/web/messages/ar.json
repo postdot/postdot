@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "أعمدة القالب هي العنوان والنص والقنوات والوقت المجدول. الصف بلا وقت يصبح مسودة.",
     "calendar_strip_earlier": "الأيام السابقة",
     "calendar_strip_later": "الأيام اللاحقة",
-    "calendar_jump_previous_year": "السنة السابقة",
-    "calendar_jump_next_year": "السنة التالية"
+    "calendar_jump_previous_year_label": "السنة السابقة",
+    "calendar_jump_next_year_label": "السنة التالية"
 }

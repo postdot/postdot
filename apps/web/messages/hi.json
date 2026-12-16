@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "टेम्पलेट के कॉलम हैं शीर्षक, टेक्स्ट, चैनल और शेड्यूल का समय। बिना समय वाली पंक्ति ड्राफ़्ट बन जाती है।",
     "calendar_strip_earlier": "पिछले दिन",
     "calendar_strip_later": "अगले दिन",
-    "calendar_jump_previous_year": "पिछला वर्ष",
-    "calendar_jump_next_year": "अगला वर्ष"
+    "calendar_jump_previous_year_label": "पिछला वर्ष",
+    "calendar_jump_next_year_label": "अगला वर्ष"
 }

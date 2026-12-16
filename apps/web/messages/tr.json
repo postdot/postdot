@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "Şablonun sütunları Başlık, Metin, Kanallar ve Planlanan zamandır. Zamanı olmayan satır taslak olur.",
     "calendar_strip_earlier": "Önceki günler",
     "calendar_strip_later": "Sonraki günler",
-    "calendar_jump_previous_year": "Önceki yıl",
-    "calendar_jump_next_year": "Sonraki yıl"
+    "calendar_jump_previous_year_label": "Önceki yıl",
+    "calendar_jump_next_year_label": "Sonraki yıl"
 }

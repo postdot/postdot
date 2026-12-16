@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "Les colonnes du modèle sont Titre, Texte, Canaux et Date prévue. Une ligne sans date devient un brouillon.",
     "calendar_strip_earlier": "Jours précédents",
     "calendar_strip_later": "Jours suivants",
-    "calendar_jump_previous_year": "Année précédente",
-    "calendar_jump_next_year": "Année suivante"
+    "calendar_jump_previous_year_label": "Année précédente",
+    "calendar_jump_next_year_label": "Année suivante"
 }

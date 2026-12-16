@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "Le colonne del modello sono Titolo, Testo, Canali e Data prevista. Una riga senza data diventa una bozza.",
     "calendar_strip_earlier": "Giorni precedenti",
     "calendar_strip_later": "Giorni successivi",
-    "calendar_jump_previous_year": "Anno precedente",
-    "calendar_jump_next_year": "Anno successivo"
+    "calendar_jump_previous_year_label": "Anno precedente",
+    "calendar_jump_next_year_label": "Anno successivo"
 }

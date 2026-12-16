@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "Kolom templat adalah Judul, Teks, Saluran, dan Waktu terjadwal. Baris tanpa waktu menjadi draf.",
     "calendar_strip_earlier": "Hari sebelumnya",
     "calendar_strip_later": "Hari berikutnya",
-    "calendar_jump_previous_year": "Tahun sebelumnya",
-    "calendar_jump_next_year": "Tahun berikutnya"
+    "calendar_jump_previous_year_label": "Tahun sebelumnya",
+    "calendar_jump_next_year_label": "Tahun berikutnya"
 }

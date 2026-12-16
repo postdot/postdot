@@ -5069,6 +5069,6 @@
     "csv_import_template_help": "Kolumny szablonu to Tytuł, Tekst, Kanały i Zaplanowany czas. Wiersz bez czasu staje się wersją roboczą.",
     "calendar_strip_earlier": "Wcześniejsze dni",
     "calendar_strip_later": "Późniejsze dni",
-    "calendar_jump_previous_year": "Poprzedni rok",
-    "calendar_jump_next_year": "Następny rok"
+    "calendar_jump_previous_year_label": "Poprzedni rok",
+    "calendar_jump_next_year_label": "Następny rok"
 }

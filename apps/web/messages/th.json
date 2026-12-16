@@ -4893,6 +4893,6 @@
     "csv_import_template_help": "คอลัมน์ของแม่แบบคือ หัวข้อ ข้อความ ช่องทาง และเวลาที่ตั้งไว้ แถวที่ไม่มีเวลาจะกลายเป็นฉบับร่าง",
     "calendar_strip_earlier": "วันก่อนหน้า",
     "calendar_strip_later": "วันถัดไป",
-    "calendar_jump_previous_year": "ปีก่อนหน้า",
-    "calendar_jump_next_year": "ปีถัดไป"
+    "calendar_jump_previous_year_label": "ปีก่อนหน้า",
+    "calendar_jump_next_year_label": "ปีถัดไป"
 }
