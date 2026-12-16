@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { api } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { readTargetField, updateTargetField } from '@/lib/target-editor'
 import * as m from '@/paraglide/messages.js'
@@ -147,7 +148,7 @@ export function ThreadSplitSuggestion({
             }
         }
         toast.add({
-            title: m.thread_split_done({ count: proposal.messages.length }),
+            title: m.thread_split_done({ count: formatMessageNumber(proposal.messages.length) }),
             description: keptQuotes.length > 0 ? m.thread_split_quote_kept() : undefined,
             type: 'success',
             timeout: 10_000,

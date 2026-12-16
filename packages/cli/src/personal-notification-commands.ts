@@ -3,7 +3,7 @@ import type { Command } from 'commander'
 import { CliError, connection, output, result, type Options } from './context'
 import { resolveOptionalSecret } from './secret-input'
 
-const channels = ['email', 'ntfy', 'telegram'] as const
+const channels = ['email', 'ntfy', 'telegram', 'mobile'] as const
 type Channel = (typeof channels)[number]
 const configChannels = ['ntfy', 'telegram'] as const
 type ConfigChannel = (typeof configChannels)[number]
@@ -219,5 +219,42 @@ export function registerPersonalNotificationCommands(program: Command) {
                     })
             )
             output(body, `Test alert sent to ${parsed}.`, options)
+        })
+
+    // Mobile push devices (ADR-115): the app registers itself, these
+    // commands list and remove registrations from the terminal.
+    notifications
+        .command('devices')
+        .description('List your registered mobile push devices.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.user['push-devices'].get())
+            const lines = body.devices.map(
+                device =>
+                    `${device.id}\t${device.platform}\tseen ${new Date(device.lastSeenAt).toISOString()}`
+            )
+            output(body, lines.join('\n') || 'No mobile devices registered.', options)
+        })
+
+    notifications
+        .command('rotate-push-key')
+        .description('Rotate the installation push signing key (installation administrators).')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.instance['push-identity'].rotate.post()
+            )
+            output(body, 'Push installation key rotated.', options)
+        })
+
+    notifications
+        .command('remove-device <deviceId>')
+        .description('Remove one registered mobile push device.')
+        .action(async (deviceId: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.user['push-devices']({ deviceId }).delete()
+            )
+            output(body, `Device ${deviceId} removed.`, options)
         })
 }

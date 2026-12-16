@@ -37,6 +37,7 @@ import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatProjectDate } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useOptionalProjectAccess } from '@/lib/project-access'
 import { projectQueryKeys } from '@/lib/project-query-keys'
 import * as m from '@/paraglide/messages.js'
@@ -329,11 +330,11 @@ export function ResourceLifecycleSection({
                                         cancelPending,
                                         none: m.lifecycle_no_scheduled(),
                                         cancelled: m.lifecycle_scheduled_cancelled({
-                                            count: scheduled,
+                                            count: formatMessageNumber(scheduled),
                                             total: formatNumber(scheduled, locale),
                                         }),
                                         pending: m.lifecycle_scheduled_pending({
-                                            count: scheduled,
+                                            count: formatMessageNumber(scheduled),
                                             total: formatNumber(scheduled, locale),
                                         }),
                                     })}
@@ -342,20 +343,20 @@ export function ResourceLifecycleSection({
                                     {action === 'delete'
                                         ? kind === 'project'
                                             ? m.lifecycle_project_channels_removed({
-                                                  count: channels,
+                                                  count: formatMessageNumber(channels),
                                                   total: formatNumber(channels, locale),
                                               })
                                             : m.lifecycle_workspace_channels_deleted({
-                                                  count: channels,
+                                                  count: formatMessageNumber(channels),
                                                   total: formatNumber(channels, locale),
                                               })
                                         : kind === 'project'
                                           ? m.lifecycle_project_channels_stopped({
-                                                count: channels,
+                                                count: formatMessageNumber(channels),
                                                 total: formatNumber(channels, locale),
                                             })
                                           : m.lifecycle_workspace_channels_stopped({
-                                                count: channels,
+                                                count: formatMessageNumber(channels),
                                                 total: formatNumber(channels, locale),
                                             })}
                                 </p>
@@ -366,11 +367,11 @@ export function ResourceLifecycleSection({
                                             : m.lifecycle_posts_retained()
                                         : action === 'delete'
                                           ? m.lifecycle_media_deleted({
-                                                count: media,
+                                                count: formatMessageNumber(media),
                                                 total: formatNumber(media, locale),
                                             })
                                           : m.lifecycle_media_retained({
-                                                count: media,
+                                                count: formatMessageNumber(media),
                                                 total: formatNumber(media, locale),
                                             })}
                                 </p>

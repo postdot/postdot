@@ -22,6 +22,7 @@ import {
     type RequestEdit,
     type RequestOutcomeKey,
 } from '@/lib/channel-request-builder'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function ChannelRequestBuilder({
@@ -112,7 +113,7 @@ export function ChannelRequestBuilder({
             {view.segments.map(segment => (
                 <Field key={segment.index} className="gap-1.5">
                     <FieldLabel htmlFor={`${id}-path-${segment.index}`}>
-                        {m.request_segment({ number: segment.index + 1 })}
+                        {m.request_segment({ number: formatMessageNumber(segment.index + 1) })}
                     </FieldLabel>
                     <Input
                         id={`${id}-path-${segment.index}`}

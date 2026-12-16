@@ -1,0 +1,58 @@
+---
+title: Mobile push relay
+description: Run the small Worker that forwards encrypted mobile push to FCM and APNs, and see exactly what it can and cannot see.
+---
+
+The Postdot mobile app receives background alerts through Apple Push
+Notification service (APNs) and Firebase Cloud Messaging (FCM). Both
+services only accept sends signed with the app publisher's keys, and those
+keys cannot be shipped to every self-hosted server. A relay solves this:
+your Postdot encrypts each alert to the device key, hands the ciphertext to
+a relay with a signed request, and the relay forwards it to FCM or APNs.
+
+Postdot operates a relay at `https://push.postdot.app`. Your installation
+uses it by default. Set `POSTDOT_PUSH_RELAY_URL` on your server to point at
+a relay you run yourself instead.
+
+## What the relay sees
+
+Per send, the relay sees your installation id, the device token, the
+platform, the ciphertext and its size, timing, and the provider's verdict.
+It does not see the alert title, body, or deep link, your account, or your
+projects. Device tokens and ciphertext are never logged or stored. The
+relay keeps only installation signing keys and single-use nonces, and it
+rate-limits per installation and per device.
+
+## Run your own relay
+
+The relay is a small open-source Cloudflare Worker in
+`services/push-relay` in the Postdot repository. Deploy it under your own
+hostname with your own Firebase project and Apple push key for your own app
+build, then set `POSTDOT_PUSH_RELAY_URL` on your Postdot server.
+
+Owner checklist for the Postdot-operated relay:
+
+1. Create the Firebase project. Enable Cloud Messaging and create a service
+   account with the `firebase.messaging` permission. Set the project id as
+   `FCM_PROJECT_ID` and the service account JSON as the
+   `FCM_SERVICE_ACCOUNT_JSON` Worker secret.
+2. In the Apple Developer account, create a push key for the app bundle id.
+   Set `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, and the `.p8` key as
+   the `APNS_PRIVATE_KEY_P8` Worker secret.
+3. Create the D1 database with `wrangler d1 create postdot-push-relay`, put
+   its id in `wrangler.jsonc`, and apply migrations with
+   `wrangler d1 migrations apply postdot-push-relay`.
+4. Deploy with `wrangler deploy`, then confirm `GET /health` answers on the
+   relay hostname.
+5. Install a mobile build made with the Firebase and Apple files, sign in,
+   and send a test alert from Studio. Then leave the app idle for days and
+   send another: the notification must still arrive and open the right
+   post. Record both results before calling push working.
+
+Your server creates its own signing key on first use and registers it with
+the relay automatically. Nothing about the relay address or keys goes into
+the mobile app. The relay also rate-limits registrations per source
+address, binds each device token to the first installation that pushes to
+it, and prunes installations that stay unused for 90 days. Set
+`APNS_ENVIRONMENT=sandbox` on the relay while testing development builds
+against the APNs sandbox.

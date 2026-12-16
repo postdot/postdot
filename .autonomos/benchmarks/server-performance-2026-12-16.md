@@ -32,7 +32,7 @@ statistics; the no-statistics behaviour is recorded separately below as a
 robustness finding.
 
 Before-state code is `2b6463ad2` (origin/main where this branch forked),
-measured on seeded data without migration 0064 and without the store fixes;
+measured on seeded data without migration 0065 and without the store fixes;
 after-state code is this PR. Each side was reseeded with the same
 `perf-seed.ts` at its own code state, so data, seed and hardware match and
 only the code and schema differ.
@@ -51,9 +51,9 @@ Protocol per dataset:
 
 | Dataset                             | Runs per case | Notes                                                                                                                                                                                                                   |
 | ----------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SQLite before / after               | 20 / 20       | Paired back-to-back on identical seeded data (schema without/with migration 0064), load average 3–5                                                                                                                     |
+| SQLite before / after               | 20 / 20       | Paired back-to-back on identical seeded data (schema without/with migration 0065), load average 3–5                                                                                                                     |
 | PostgreSQL before (with statistics) | 3             | Several cases take multiple seconds per call before the fix; 20 runs would have burned ~15 minutes on the tag-filtered cases alone. Tag-filtered cases were timed separately with 3 runs after the main run was stopped |
-| PostgreSQL after                    | 20            | Back-to-back after reseeding with migration 0064                                                                                                                                                                        |
+| PostgreSQL after                    | 20            | Back-to-back after reseeding with migration 0065                                                                                                                                                                        |
 | PostgreSQL before (no statistics)   | 20            | Robustness finding only; analytics cases excluded because they did not finish (see below)                                                                                                                               |
 
 EXPLAIN evidence comes from `scripts/perf-explain.ts`, which wraps the
@@ -147,7 +147,7 @@ All in `packages/db`, behaviour-preserving, both engines:
 - **Analytics purged-facts join is a materialized CTE** in
   `analytics-store.ts`, computed once per history read instead of probed
   per fact row.
-- **Migration 0064** (`0064_queue_and_counts_indexes.sql`):
+- **Migration 0065** (`0065_queue_and_counts_indexes.sql`):
   `publications(project_id, created_at DESC, id)` for the created-date
   sorts; `publications(project_id, state, delivery_mode, review_state,
   post_id, scheduled_at, id)` covering the counts and overview aggregates
@@ -167,7 +167,7 @@ All in `packages/db`, behaviour-preserving, both engines:
 - **Non-transactional migration maintenance** (`sql/migrator.ts`): new
   `-- postdot:postgres-maintenance` / `-- postdot:sqlite-maintenance`
   sections run outside the migration transaction, before it, and the
-  migration is recorded only after they succeed. Migration 0064 builds its
+  migration is recorded only after they succeed. Migration 0065 builds its
   PostgreSQL indexes there with `CREATE INDEX CONCURRENTLY IF NOT EXISTS`
   so writes are not blocked during a rolling release; an invalid index
   left by an interrupted build is detected, dropped concurrently, and
@@ -175,17 +175,20 @@ All in `packages/db`, behaviour-preserving, both engines:
   connection would starve single-connection pools such as the transfer
   quiescence handle): two racing builders converge by retrying the lost
   race (deadlock/duplicate-table) and verifying every named index is valid
-  before the migration records. Migrations also set `lock_timeout` (30 s, `SET LOCAL` in the
-  transaction and around the maintenance statements) so a migration fails
-  fast instead of queueing behind long-running transactions. Runner tests
-  cover the maintenance path and the invalid-index recovery on PostgreSQL.
+  before the migration records. Transactional migrations carry no
+  `lock_timeout` (they log the blocking session instead); maintenance
+  builds keep a 30 s bound per lock phase. The history-table lock is taken
+  with `LOCK TABLE` before any read, so a racing migrator's snapshot cannot
+  hide a just-recorded migration. Runner tests cover the maintenance path,
+  the invalid-index recovery, definition mismatches, and two racing
+  migrators on PostgreSQL.
 - **`schema-introspection.ts`** keeps index direction on both engines:
   SQLite reads the `desc` flag from `pragma_index_xinfo` and PostgreSQL
   keeps the `DESC` in `pg_get_indexdef`, both normalized to `<name>` or
   `<name> DESC`, so a direction drift between engines fails the parity
   test instead of being stripped into invisibility.
 - **Parity tests**: the portable schema parity test enumerates applied
-  migrations; it now includes 0064 and passes on both engines (SQLite-only
+  migrations; it now includes 0065 and passes on both engines (SQLite-only
   and PostgreSQL↔SQLite full comparison). Store suites (manual store,
   analytics store, migrations, schema parity, inbox and CSV export routes)
   pass on both engines.

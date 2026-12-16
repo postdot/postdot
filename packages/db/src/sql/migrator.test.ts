@@ -13,7 +13,10 @@ import {
 } from './postgres-test-admin'
 import { postgresTestUrl, testEngines } from './test-engines'
 
-async function withMigrationFolder(run: (folder: string) => Promise<void>): Promise<void> {
+async function withMigrationFolder(
+    run: (folder: string) => Promise<void>,
+    maintenanceSql = 'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS "widget_label_idx" ON "widget" ("label");'
+): Promise<void> {
     const folder = mkdtempSync(join(tmpdir(), 'postdot-migrator-'))
     writeFileSync(
         join(folder, '0000_widget.sql'),
@@ -26,7 +29,7 @@ async function withMigrationFolder(run: (folder: string) => Promise<void>): Prom
             'CREATE INDEX "widget_label_idx" ON "widget" ("label");',
             '',
             '-- postdot:postgres-maintenance',
-            'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS "widget_label_idx" ON "widget" ("label");',
+            maintenanceSql,
             '',
         ].join('\n')
     )
@@ -163,12 +166,74 @@ describe('portable migrator maintenance sections', () => {
                     ])
                     expect(results.map(result => result.status)).toEqual(['fulfilled', 'fulfilled'])
                     expect(await indexValidity(first.sql)).toBe(true)
+                    // Exactly one instance applied the migration; the other
+                    // observed the record and skipped it.
+                    const appliedByRace = results.flatMap(result =>
+                        result.status === 'fulfilled' ? result.value.applied : []
+                    )
+                    expect(appliedByRace).toEqual(['0001_widget_label_idx'])
+                    const recorded = await first.sql
+                        .statement<{ readonly count: number }>(
+                            'select count(*)::int as count from postdot_migrations'
+                        )
+                        .get()
+                    expect(recorded?.count).toBe(2)
                 } finally {
                     await closePostgresDatabase(first)
                     await closePostgresDatabase(second)
                     await dropPostgresTestDatabase(context.admin, name)
                 }
             })
+        },
+        60_000
+    )
+
+    it.skipIf(postgresTestUrl === undefined)(
+        'refuses a valid index whose definition differs from the maintenance build',
+        async () => {
+            const engine = testEngines.find(candidate => candidate.name === 'postgres')!
+            await withMigrationFolder(async folder => {
+                const migrations = loadPortableMigrations(folder)
+                const opened = await engine.open()
+                try {
+                    await runPortableMigrations(opened.database, migrations.slice(0, 1))
+                    await opened.database.sql.exec(
+                        'create index "widget_label_idx" on "widget" ("id")'
+                    )
+                    await expect(
+                        runPortableMigrations(opened.database, migrations)
+                    ).rejects.toThrow(/different definition than migration 0001_widget_label_idx/)
+                    const recorded = await opened.database.sql
+                        .statement<{ readonly count: number }>(
+                            'select count(*)::int as count from postdot_migrations'
+                        )
+                        .get()
+                    expect(recorded?.count).toBe(1)
+                } finally {
+                    await opened.close()
+                }
+            })
+        },
+        60_000
+    )
+
+    it.skipIf(postgresTestUrl === undefined)(
+        'rejects a non-concurrent maintenance index build before executing anything',
+        async () => {
+            const engine = testEngines.find(candidate => candidate.name === 'postgres')!
+            await withMigrationFolder(async folder => {
+                const migrations = loadPortableMigrations(folder)
+                const opened = await engine.open()
+                try {
+                    await runPortableMigrations(opened.database, migrations.slice(0, 1))
+                    await expect(
+                        runPortableMigrations(opened.database, migrations)
+                    ).rejects.toThrow(/must build its index CONCURRENTLY/)
+                    expect(await indexValidity(opened.database.sql)).toBeNull()
+                } finally {
+                    await opened.close()
+                }
+            }, 'CREATE INDEX "widget_label_idx" ON "widget" ("label");')
         },
         60_000
     )

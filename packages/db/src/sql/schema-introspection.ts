@@ -323,7 +323,7 @@ function columnList(definition: string): string[] {
 }
 
 /** Contents of the first top-level parenthesized group (the index key list). */
-function firstParenthesized(definition: string): string {
+export function firstParenthesized(definition: string): string {
     const start = definition.indexOf('(')
     let depth = 0
     for (let index = start; index < definition.length; index++) {
@@ -333,7 +333,7 @@ function firstParenthesized(definition: string): string {
     return ''
 }
 
-function splitTopLevel(list: string): string[] {
+export function splitTopLevel(list: string): string[] {
     const parts: string[] = []
     let depth = 0
     let current = ''

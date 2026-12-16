@@ -24,6 +24,7 @@ import {
 } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { canShareFiles, downloadFile, fetchAsFile } from '@/lib/manual-publication-media'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectPostPolicy } from '@/lib/project-publication-actions'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { getTargetPreviewBody, getTargetPreviewTitle } from '@/lib/publication-preview'
@@ -243,7 +244,7 @@ export function ChannelMenu({
                         )
                 }}>
                 <DownloadMinimalisticIcon aria-hidden="true" />
-                {m.manual_kit_download_all({ count: media.length })}
+                {m.manual_kit_download_all({ count: formatMessageNumber(media.length) })}
             </DropdownMenuItem>
         ) : null,
         shareable ? (

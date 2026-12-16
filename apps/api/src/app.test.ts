@@ -16,6 +16,7 @@ import {
     createNotificationStore,
     createNotificationEmailStore,
     createPersonalNotificationStore,
+    createPushDeviceStore,
     type AssistantPeopleStore,
 } from '@postdot/db'
 import { closeTestDatabase, fromDbRow, openTestDatabase, type TestRow } from '@postdot/db/testing'
@@ -149,6 +150,7 @@ async function createFixture(
         readonly emailSettings?: EmailSettingsService
         readonly emailAlerts?: boolean
         readonly personalNotifications?: boolean
+        readonly mobilePush?: boolean
         readonly linkedin?: PublisherRuntimeOptions['linkedin']
         readonly x?: PublisherRuntimeOptions['x']
         readonly youtube?: PublisherRuntimeOptions['youtube']
@@ -167,7 +169,7 @@ async function createFixture(
 ) {
     const database = (await openTestDatabase()).database
     const personalTestCalls: string[] = []
-    const personalTestState = { fail: false }
+    const personalTestState = { fail: false, pushAdmin: true, pushRotateRefused: false }
     const publisher = createPublisherRuntime(database, {
         apiOrigin: options.apiOrigin ?? baseURL,
         webOrigin: options.webOrigin ?? 'http://localhost:5173',
@@ -191,6 +193,7 @@ async function createFixture(
     const notifications = createNotificationStore(database, { now: () => now + 1_000 })
     const personalTestSender: PersonalNotificationSender = {
         deliver: async () => ({ type: 'published' }),
+        rotateMobileInstallationIdentity: async () => !personalTestState.pushRotateRefused,
         sendTest: async (_userId, channel) => {
             personalTestCalls.push(channel)
             if (personalTestState.fail) {
@@ -225,9 +228,23 @@ async function createFixture(
                               keyId: 'test-v1',
                               key: new Uint8Array(32).fill(7),
                           }),
-                          channelIds: ['email', 'ntfy', 'telegram'],
+                          channelIds:
+                              options.mobilePush === true
+                                  ? ['email', 'ntfy', 'telegram', 'mobile']
+                                  : ['email', 'ntfy', 'telegram'],
                           emailChannelId: 'email',
                       }),
+                      isInstanceAdmin: async () => personalTestState.pushAdmin,
+                      pushDevices:
+                          options.mobilePush === true
+                              ? createPushDeviceStore(database, {
+                                    cipher: createSecretCipher({
+                                        domain: 'postdot.push',
+                                        keyId: 'test-v1',
+                                        key: new Uint8Array(32).fill(7),
+                                    }),
+                                })
+                              : undefined,
                       sender: personalTestSender,
                       adapters: new Map([
                           ['ntfy', createNtfyChannelAdapter()],
@@ -1832,6 +1849,9 @@ describe('Postdot API', () => {
                 '/api/user/notification-settings/language',
                 '/api/user/notification-settings/channels/{channel}',
                 '/api/user/notification-settings/channels/{channel}/test',
+                '/api/user/push-devices',
+                '/api/user/push-devices/{deviceId}',
+                '/api/instance/push-identity/rotate',
                 '/api/projects/{projectId}/analytics',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
@@ -2778,6 +2798,165 @@ describe('Postdot API', () => {
                 }),
             })
             expect(restrictedPatch.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('registers mobile push devices and shows the mobile column only with a device', async () => {
+        const { app, database, personalTestState } = await createFixture({
+            personalNotifications: true,
+            mobilePush: true,
+            allowAdditionalSignups: true,
+        })
+        try {
+            const cookie = await signUp(app)
+            const settingsPath = '/api/user/notification-settings'
+            const channelIds = async () =>
+                (
+                    (await (await jsonRequest(app, settingsPath, cookie)).json()) as {
+                        channels: { channel: string; configured: boolean }[]
+                    }
+                ).channels
+
+            // No device yet: the mobile column stays hidden.
+            expect((await channelIds()).map(channel => channel.channel)).toEqual([
+                'email',
+                'ntfy',
+                'telegram',
+            ])
+
+            const invalid = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'web',
+                    deviceToken: 'token-1',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-a',
+                }),
+            })
+            expect(invalid.status).toBe(422)
+
+            const created = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'android',
+                    deviceToken: 'token-1',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-a',
+                }),
+            })
+            expect(created.status).toBe(201)
+            const createdBody = (await created.json()) as {
+                id: string
+                platform: string
+                publicKey: string
+            }
+            expect(createdBody.platform).toBe('android')
+            expect(JSON.stringify(createdBody)).not.toContain('token-1')
+
+            const listed = await jsonRequest(app, '/api/user/push-devices', cookie)
+            expect(listed.status).toBe(200)
+            const listedBody = (await listed.json()) as { devices: { id: string }[] }
+            expect(listedBody.devices.map(device => device.id)).toEqual([createdBody.id])
+
+            const withDevice = await channelIds()
+            expect(withDevice.find(channel => channel.channel === 'mobile')?.configured).toBe(true)
+
+            const removed = await jsonRequest(
+                app,
+                `/api/user/push-devices/${createdBody.id}`,
+                cookie,
+                { method: 'DELETE' }
+            )
+            expect(removed.status).toBe(200)
+            expect((await channelIds()).map(channel => channel.channel)).toEqual([
+                'email',
+                'ntfy',
+                'telegram',
+            ])
+
+            const removedAgain = await jsonRequest(
+                app,
+                `/api/user/push-devices/${createdBody.id}`,
+                cookie,
+                { method: 'DELETE' }
+            )
+            expect(removedAgain.status).toBe(404)
+
+            // Another account cannot list or delete someone else's device,
+            // and a project-restricted API key is refused at the route.
+            const reRegistered = await jsonRequest(app, '/api/user/push-devices', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'ios',
+                    deviceToken: 'token-2',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-b',
+                }),
+            })
+            expect(reRegistered.status).toBe(201)
+            const second = (await reRegistered.json()) as { id: string }
+            const otherCookie = await signUp(app, 'second@postdot.local')
+            const foreignDelete = await jsonRequest(
+                app,
+                `/api/user/push-devices/${second.id}`,
+                otherCookie,
+                { method: 'DELETE' }
+            )
+            expect(foreignDelete.status).toBe(404)
+            const foreignList = await jsonRequest(app, '/api/user/push-devices', otherCookie)
+            expect(((await foreignList.json()) as { devices: unknown[] }).devices).toHaveLength(0)
+
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Push scope' }),
+            })
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Scoped push key',
+                    projectIds: [project.id],
+                    actionAccess: ['notifications:read', 'notifications:write'],
+                }),
+            })
+            expect(keyResponse.status).toBe(201)
+            const { token } = (await keyResponse.json()) as { token: string }
+            const restrictedList = await bearerRequest(app, '/api/user/push-devices', token)
+            expect(restrictedList.status).toBe(403)
+            const restrictedPost = await bearerRequest(app, '/api/user/push-devices', token, {
+                method: 'POST',
+                body: JSON.stringify({
+                    platform: 'android',
+                    deviceToken: 'token-3',
+                    publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtest-c',
+                }),
+            })
+            expect(restrictedPost.status).toBe(403)
+
+            // Rotation is an instance-admin action: refused for non-admins,
+            // refused when the relay rejects, and works for admins.
+            personalTestState.pushAdmin = false
+            const forbiddenRotate = await jsonRequest(
+                app,
+                '/api/instance/push-identity/rotate',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(forbiddenRotate.status).toBe(403)
+            personalTestState.pushAdmin = true
+            personalTestState.pushRotateRefused = true
+            const refusedRotate = await jsonRequest(
+                app,
+                '/api/instance/push-identity/rotate',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(refusedRotate.status).toBe(502)
+            personalTestState.pushRotateRefused = false
+            const rotated = await jsonRequest(app, '/api/instance/push-identity/rotate', cookie, {
+                method: 'POST',
+            })
+            expect(rotated.status).toBe(200)
+            expect(await rotated.json()).toEqual({ rotated: true })
         } finally {
             await closeTestDatabase(database)
         }

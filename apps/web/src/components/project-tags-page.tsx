@@ -28,6 +28,7 @@ import { StatusText } from '@/components/status-text'
 import { formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     formatProjectTagMutationError,
     sortProjectTags,
@@ -342,7 +343,7 @@ function ProjectTagRow({
             </div>
             {/* The list states how much work the tag holds before it is archived. */}
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {m.project_tags_post_count({ count: tag.postCount })}
+                {m.project_tags_post_count({ count: formatMessageNumber(tag.postCount) })}
             </span>
             {canManage ? (
                 <DropdownMenu>

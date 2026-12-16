@@ -1106,6 +1106,62 @@ describe('manual workflow store', () => {
             const referenceIds = reference.map(publication => publication.id)
             expect(referenceIds).toHaveLength(30)
 
+            // Exact expected order per sort, computed from the reference rows
+            // with the same key definitions the statements use (bucketed
+            // scheduled_at, lastEditedAt for the updated sorts, id tie-break).
+            type ReferenceRow = (typeof reference)[number]
+            const byIdAsc = (a: ReferenceRow, b: ReferenceRow) =>
+                a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+            const bucketOf = (row: ReferenceRow) => (row.scheduledAt === null ? 1 : 0)
+            const expectedOrder = (
+                sort:
+                    | 'queue'
+                    | 'updated_desc'
+                    | 'updated_asc'
+                    | 'created_desc'
+                    | 'created_asc'
+                    | 'scheduled_asc'
+                    | 'scheduled_desc',
+                rows: readonly ReferenceRow[]
+            ): string[] => {
+                const byScheduled = (direction: 1 | -1) => (a: ReferenceRow, b: ReferenceRow) =>
+                    bucketOf(a) - bucketOf(b) ||
+                    direction * ((a.scheduledAt ?? 0) - (b.scheduledAt ?? 0)) ||
+                    b.lastEditedAt - a.lastEditedAt ||
+                    byIdAsc(a, b)
+                const ordered = [...rows]
+                switch (sort) {
+                    case 'queue':
+                        ordered.sort(
+                            (a, b) =>
+                                bucketOf(a) - bucketOf(b) ||
+                                (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0) ||
+                                b.updatedAt - a.updatedAt ||
+                                byIdAsc(a, b)
+                        )
+                        break
+                    case 'updated_desc':
+                        ordered.sort((a, b) => b.lastEditedAt - a.lastEditedAt || byIdAsc(a, b))
+                        break
+                    case 'updated_asc':
+                        ordered.sort((a, b) => a.lastEditedAt - b.lastEditedAt || byIdAsc(a, b))
+                        break
+                    case 'created_desc':
+                        ordered.sort((a, b) => b.createdAt - a.createdAt || byIdAsc(a, b))
+                        break
+                    case 'created_asc':
+                        ordered.sort((a, b) => a.createdAt - b.createdAt || byIdAsc(a, b))
+                        break
+                    case 'scheduled_asc':
+                        ordered.sort(byScheduled(1))
+                        break
+                    case 'scheduled_desc':
+                        ordered.sort(byScheduled(-1))
+                        break
+                }
+                return ordered.map(row => row.id)
+            }
+
             for (const sort of [
                 'queue',
                 'updated_desc',
@@ -1132,8 +1188,41 @@ describe('manual workflow store', () => {
                     expect(walked).toHaveLength(30)
                     expect(new Set(walked).size).toBe(30)
                     expect([...walked].sort()).toEqual([...referenceIds].sort())
+                    expect(walked).toEqual(expectedOrder(sort, reference))
                     if (sort === 'queue') expect(walked).toEqual(referenceIds)
                 }
+            }
+
+            // Filtered tie walks: state filters narrow the set before the
+            // same cursor walk, in exact sort order over the survivors.
+            for (const [sort, state] of [
+                ['queue', 'scheduled'],
+                ['updated_desc', 'draft'],
+                ['scheduled_desc', 'scheduled'],
+                ['created_asc', 'draft'],
+            ] as const) {
+                const expected = expectedOrder(
+                    sort,
+                    reference.filter(row => row.state === state)
+                )
+                const walked: string[] = []
+                let cursor: string | null = null
+                do {
+                    const page = await store.listPublicationSummaryPage(
+                        project.project.id,
+                        'user-1',
+                        {
+                            cursor,
+                            limit: 4,
+                            sort,
+                            state,
+                        }
+                    )
+                    if (page === null) throw new Error('A filtered tie walk page was not returned')
+                    walked.push(...page.publications.map(publication => publication.id))
+                    cursor = page.nextCursor
+                } while (cursor !== null)
+                expect(walked).toEqual(expected)
             }
 
             // Cursor round-trip: the same cursor returns the same next page,

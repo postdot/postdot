@@ -7,7 +7,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@postdot/ui/components/dialog'
-import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { Field, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { useState } from 'react'
@@ -16,6 +16,31 @@ import { formatApiError, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
+
+/**
+ * What confirming does with the link a person typed (QA1A-22).
+ *
+ * The field carries `type="url"` but never sits in a submitting form, so the browser's own
+ * check never ran and "not-a-url" was stored as the published link. Studio answers with the
+ * sentence the field has to show, or with the link to record.
+ */
+export type PublishedLinkDecision =
+    | { readonly externalUrl: string | undefined; readonly kind: 'record' }
+    | { readonly kind: 'refuse'; readonly sentence: string }
+
+export function publishedLinkDecision(typed: string): PublishedLinkDecision {
+    const value = typed.trim()
+    if (value.length === 0) return { externalUrl: undefined, kind: 'record' }
+    try {
+        const url = new URL(value)
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+            return { externalUrl: url.toString(), kind: 'record' }
+        }
+    } catch {
+        // Not a web address at all: refused below, with a sentence that says what to type.
+    }
+    return { kind: 'refuse', sentence: m.publication_outcome_external_url_invalid() }
+}
 
 /**
  * One confirmation for recording a future-scheduled manual publication as published
@@ -43,15 +68,26 @@ export function ManualPublishConfirmDialog({
     const [externalUrl, setExternalUrl] = useState('')
     const [pending, setPending] = useState(false)
     const [thrownError, setThrownError] = useState<string | null>(null)
+    const [linkError, setLinkError] = useState<string | null>(null)
+
+    function close() {
+        setExternalUrl('')
+        setLinkError(null)
+        onOpenChange(false)
+    }
 
     async function confirm() {
+        const decision = publishedLinkDecision(externalUrl)
+        if (decision.kind === 'refuse') {
+            setLinkError(decision.sentence)
+            return
+        }
+        setLinkError(null)
         setPending(true)
         setThrownError(null)
         try {
-            const url = externalUrl.trim()
-            if (await onConfirm(url.length > 0 ? url : undefined)) {
-                setExternalUrl('')
-                onOpenChange(false)
+            if (await onConfirm(decision.externalUrl)) {
+                close()
             }
         } catch (caughtError) {
             setThrownError(formatApiError(caughtError))
@@ -66,8 +102,8 @@ export function ManualPublishConfirmDialog({
         <Dialog
             open={open}
             onOpenChange={nextOpen => {
-                if (!nextOpen) setExternalUrl('')
-                onOpenChange(nextOpen)
+                if (nextOpen) onOpenChange(true)
+                else close()
             }}>
             <DialogContent>
                 <DialogHeader>
@@ -84,7 +120,7 @@ export function ManualPublishConfirmDialog({
                               })}
                     </DialogDescription>
                 </DialogHeader>
-                <Field>
+                <Field data-invalid={linkError !== null}>
                     <FieldLabel htmlFor="manual-publish-url">
                         {m.publication_outcome_external_url_label()}
                     </FieldLabel>
@@ -93,11 +129,22 @@ export function ManualPublishConfirmDialog({
                         type="url"
                         inputMode="url"
                         autoComplete="off"
+                        aria-describedby={
+                            linkError === null ? undefined : 'manual-publish-url-error'
+                        }
+                        aria-invalid={linkError !== null}
                         placeholder={m.publication_outcome_external_url_placeholder()}
                         value={externalUrl}
-                        onChange={event => setExternalUrl(event.target.value)}
+                        onChange={event => {
+                            setExternalUrl(event.target.value)
+                            // The sentence clears with the value it blames.
+                            setLinkError(null)
+                        }}
                         disabled={pending}
                     />
+                    {linkError === null ? null : (
+                        <FieldError id="manual-publish-url-error">{linkError}</FieldError>
+                    )}
                 </Field>
                 {alertText !== null && alertText !== undefined ? (
                     <p role="alert" className="text-sm text-state-failed">
@@ -105,11 +152,7 @@ export function ManualPublishConfirmDialog({
                     </p>
                 ) : null}
                 <DialogFooter>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={pending}
-                        onClick={() => onOpenChange(false)}>
+                    <Button type="button" variant="ghost" disabled={pending} onClick={close}>
                         {m.common_cancel()}
                     </Button>
                     <Button type="button" disabled={pending} onClick={() => void confirm()}>

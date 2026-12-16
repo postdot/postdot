@@ -26,6 +26,7 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSettings>>
@@ -143,7 +144,10 @@ function TranscriptionFields({
             if (result.ok)
                 setNotice(
                     m.transcription_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
+                        seconds: formatMessageNumber(result.latencyMs / 1000, undefined, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                        }),
                     })
                 )
             else setError(m.transcription_settings_test_failed({ detail: result.message }))

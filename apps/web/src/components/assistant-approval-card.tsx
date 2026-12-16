@@ -8,6 +8,7 @@ import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import type { PanelState } from '@/lib/assistant-conversation'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const postActionNames = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])
@@ -239,7 +240,11 @@ export function ApprovalCard({
                         <Disclosure
                             data-approval-all-targets
                             summary={
-                                <>{m.assistant_approval_all({ count: data.targets.length })}</>
+                                <>
+                                    {m.assistant_approval_all({
+                                        count: formatMessageNumber(data.targets.length),
+                                    })}
+                                </>
                             }
                             summaryClassName="cursor-pointer text-muted-foreground">
                             <ul className="mt-1 space-y-1">{data.targets.map(row)}</ul>

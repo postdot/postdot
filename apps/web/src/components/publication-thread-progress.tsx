@@ -1,6 +1,7 @@
 import { Disclosure } from '@postdot/ui/components/disclosure'
 
 import type { PublicationEditorState } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationThreadProgress({
@@ -14,7 +15,7 @@ export function PublicationThreadProgress({
         <Disclosure
             className="mt-3 min-w-0 rounded-md bg-surface-inset/35 px-3 py-2.5"
             data-thread-progress
-            summary={<>{m.thread_progress({ count: confirmed })}</>}
+            summary={<>{m.thread_progress({ count: formatMessageNumber(confirmed) })}</>}
             summaryClassName="cursor-pointer text-sm">
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
                 {m.thread_progress_help()}
@@ -23,7 +24,11 @@ export function PublicationThreadProgress({
                 {messages.map(message => (
                     <li key={message.position} className="min-w-0 space-y-1">
                         <p className="flex flex-wrap justify-between gap-2">
-                            <span>{m.thread_message({ number: message.position + 1 })}</span>
+                            <span>
+                                {m.thread_message({
+                                    number: formatMessageNumber(message.position + 1),
+                                })}
+                            </span>
                             <span className="text-muted-foreground">
                                 {message.state === 'confirmed'
                                     ? m.publication_state_published()

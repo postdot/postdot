@@ -3522,6 +3522,8 @@
     "personal_notifications_channel_email": "Correo electrónico",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "Aplicación móvil",
+    "personal_notifications_mobile_summary": "Las alertas cifradas llegan a los dispositivos con los que inicias sesión en la aplicación móvil.",
     "personal_notifications_alert_by": "{event} por {channel}",
     "personal_notifications_setup_needed_description": "Configure este canal para activar sus avisos.",
     "personal_notifications_email_unverified": "Verifique su correo de cuenta para recibir avisos.",
@@ -4954,5 +4956,6 @@
     "calendar_strip_earlier": "Días anteriores",
     "calendar_strip_later": "Días posteriores",
     "calendar_jump_previous_year_label": "Año anterior",
-    "calendar_jump_next_year_label": "Año siguiente"
+    "calendar_jump_next_year_label": "Año siguiente",
+    "publication_outcome_external_url_invalid": "Introduce el enlace completo a la publicación, empezando por https://."
 }

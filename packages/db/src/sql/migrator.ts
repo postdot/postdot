@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { DatabaseHandle } from '../client'
 import type { SqlDatabase, SqlDialect } from './port'
+import { firstParenthesized, splitTopLevel } from './schema-introspection'
 
 /**
  * Postdot-owned portable migrations (ADR-097 §6).
@@ -25,15 +26,12 @@ const sectionMarker =
     /^--\s*postdot:(common|sqlite|postgres|sqlite-maintenance|postgres-maintenance)\s*$/
 const fileName = /^(\d{4})_([a-z0-9_]+)\.sql$/
 
-/** Arbitrary constant identifying Postdot's migration advisory lock. */
-const postgresMigrationLock = 7_310_201_611
-
 /**
- * How long a migration waits for a lock before failing. Without a bound, a
- * migration queues behind long-running transactions (and queues writers
- * behind itself); failing fast surfaces the contention instead.
+ * How long a maintenance index build waits for a lock phase before failing.
+ * Transactional migrations deliberately carry no lock timeout: they wait,
+ * and log the blocking session instead (see logMigrationBlockers).
  */
-const postgresMigrationLockTimeout = '30s'
+const postgresMaintenanceLockTimeout = '30s'
 
 export interface PortableMigration {
     readonly id: number
@@ -171,13 +169,20 @@ export async function runPortableMigrations(
             ) {
                 continue
             }
+            if (
+                sql.dialect === 'postgres' &&
+                (await recordedChecksum(sql, migration.id)) === null
+            ) {
+                await logMigrationBlockers(sql, migration)
+            }
             const done = await sql.transaction(async () => {
                 if (sql.dialect === 'postgres') {
-                    await sql.exec(`set local lock_timeout = '${postgresMigrationLockTimeout}'`)
-                    // Instances racing at startup apply each migration exactly once.
-                    await sql
-                        .statement<never, [number]>('select pg_advisory_xact_lock(?1)')
-                        .get(postgresMigrationLock)
+                    // LOCK TABLE first: a utility statement takes no
+                    // snapshot, so the checksum read below sees every
+                    // previously recorded migration once a racing migrator
+                    // commits and releases the lock. Any SELECT before it
+                    // would pin a stale SERIALIZABLE snapshot and re-apply.
+                    await sql.exec('lock table postdot_migrations in exclusive mode')
                 }
                 const recorded = await recordedChecksum(sql, migration.id)
                 if (recorded !== null) {
@@ -250,11 +255,44 @@ async function runMaintenanceSections(
         return true
     }
     if (sql.dialect === 'postgres') {
-        await runPostgresMaintenance(sql, maintenanceSql)
+        const label = migrationLabel(migration)
+        // Parse before executing anything: a malformed maintenance
+        // statement fails with the migration named, not mid-batch.
+        const statements = parseMaintenanceStatements(maintenanceSql, label)
+        await runPostgresMaintenance(sql, statements, label)
     } else {
         await sql.exec(maintenanceSql)
     }
     return false
+}
+
+function migrationLabel(migration: PortableMigration): string {
+    return `${String(migration.id).padStart(4, '0')}_${migration.name}`
+}
+
+/**
+ * Logs the sessions whose locks on the migration history table conflict
+ * with the exclusive lock the next migration transaction will take, so a
+ * long wait at startup names its blocker instead of timing out silently.
+ */
+async function logMigrationBlockers(sql: SqlDatabase, migration: PortableMigration): Promise<void> {
+    const rows = await sql
+        .statement<{ readonly pid: number; readonly state: string; readonly query: string | null }>(
+            `select a.pid as pid, a.state as state, a.query as query
+             from pg_locks l
+             join pg_stat_activity a on a.pid = l.pid
+             where l.locktype = 'relation'
+               and l.relation = 'postdot_migrations'::regclass
+               and l.granted
+               and a.pid <> pg_backend_pid()
+               and l.mode in ('ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock')`
+        )
+        .all()
+    for (const row of rows) {
+        console.warn(
+            `[postdot-migrations] migration ${migrationLabel(migration)} waits behind backend ${row.pid} (${row.state}): ${row.query?.trim().slice(0, 120) ?? ''}`
+        )
+    }
 }
 
 /**
@@ -265,12 +303,18 @@ async function runMaintenanceSections(
  * valid before the migration is recorded. No connection is reserved, so
  * single-connection pools (the transfer quiescence handle) cannot starve.
  */
-async function runPostgresMaintenance(sql: SqlDatabase, maintenanceSql: string): Promise<void> {
-    const names = concurrentlyIndexNames(maintenanceSql)
+async function runPostgresMaintenance(
+    sql: SqlDatabase,
+    statements: readonly MaintenanceStatement[],
+    label: string
+): Promise<void> {
+    const names = statements.flatMap(statement =>
+        statement.kind === 'create-index' ? [statement.name] : []
+    )
     let lastError: unknown
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            await execPostgresMaintenance(sql, maintenanceSql, names)
+            await execPostgresMaintenance(sql, statements, label)
             lastError = undefined
         } catch (error) {
             if (!isConcurrentIndexRace(error)) throw error
@@ -287,15 +331,19 @@ async function runPostgresMaintenance(sql: SqlDatabase, maintenanceSql: string):
 
 async function execPostgresMaintenance(
     sql: SqlDatabase,
-    maintenanceSql: string,
-    indexNames: readonly string[]
+    statements: readonly MaintenanceStatement[],
+    label: string
 ): Promise<void> {
     const drops: string[] = []
-    for (const name of indexNames) {
-        if ((await concurrentIndexValidity(sql, name)) === false) {
+    for (const statement of statements) {
+        if (statement.kind !== 'create-index') continue
+        const validity = await concurrentIndexValidity(sql, statement.name)
+        if (validity === false) {
             // An interrupted concurrent build leaves an invalid index
             // behind; IF NOT EXISTS would keep it, so drop and rebuild.
-            drops.push(`drop index concurrently if exists "${name}"`)
+            drops.push(`drop index concurrently if exists "${statement.name}"`)
+        } else if (validity === true) {
+            await assertIndexDefinitionMatches(sql, statement, label)
         }
     }
     // One statement per call: a multi-statement simple query runs in an
@@ -303,13 +351,13 @@ async function execPostgresMaintenance(
     // Sequential calls usually reuse the idle pooled connection, so the
     // lock_timeout bound normally applies to the builds; the reset keeps
     // that connection clean for application work afterwards.
-    const statements = [
-        `set lock_timeout = '${postgresMigrationLockTimeout}'`,
+    const execStatements = [
+        `set lock_timeout = '${postgresMaintenanceLockTimeout}'`,
         ...drops,
-        ...splitSqlStatements(maintenanceSql),
+        ...statements.map(statement => statement.sql),
         `set lock_timeout = '0'`,
     ]
-    for (const statement of statements) await sql.exec(statement)
+    for (const statement of execStatements) await sql.exec(statement)
 }
 
 /** True when every named index exists and is valid; null when it is absent. */
@@ -402,13 +450,201 @@ function splitSqlStatements(sqlText: string): string[] {
     return statements
 }
 
-function concurrentlyIndexNames(maintenanceSql: string): string[] {
-    const names = new Set<string>()
-    for (const match of maintenanceSql.matchAll(
-        /create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?:"([^"]+)"|([\w]+))/gi
-    )) {
-        const name = match[1] ?? match[2]!
-        if (/^\w+$/.test(name)) names.add(name)
+type MaintenanceStatement =
+    | {
+          readonly kind: 'create-index'
+          readonly unique: boolean
+          readonly name: string
+          readonly table: string
+          readonly columns: readonly string[]
+          readonly predicate: string | null
+          readonly sql: string
+      }
+    | { readonly kind: 'drop-index'; readonly name: string; readonly sql: string }
+    | { readonly kind: 'other'; readonly sql: string }
+
+function parseMaintenanceStatements(maintenanceSql: string, label: string): MaintenanceStatement[] {
+    return splitSqlStatements(maintenanceSql).map(sqlText =>
+        parseMaintenanceStatement(sqlText, label)
+    )
+}
+
+function parseMaintenanceStatement(sqlText: string, label: string): MaintenanceStatement {
+    const stripped = stripLeadingComments(sqlText)
+    const snippet = sqlText.trim().replace(/\s+/g, ' ').slice(0, 120)
+    const unsupported = () =>
+        new Error(
+            `Migration ${label} maintenance statement is not a supported index build: ${snippet}. ` +
+                'Expected CREATE [UNIQUE] INDEX CONCURRENTLY [IF NOT EXISTS] <name> ON <table> (<columns>) ' +
+                'or DROP INDEX CONCURRENTLY [IF EXISTS] <name> in a postgres-maintenance section.'
+        )
+    const createHead =
+        /^create\s+(unique\s+)?index\s+(concurrently\s+)?(if\s+not\s+exists\s+)?("[^"]+"|[\w]+)/i.exec(
+            stripped
+        )
+    if (/^create\s+(unique\s+)?index\b/i.test(stripped)) {
+        if (createHead === null) throw unsupported()
+        if (createHead[2] === undefined) {
+            throw new Error(
+                `Migration ${label} maintenance statement must build its index CONCURRENTLY on PostgreSQL so writes are not blocked: ${snippet}`
+            )
+        }
+        const name = unquoteIdentifier(createHead[4]!)
+        if (!/^\w+$/.test(name)) throw unsupported()
+        const rest = stripped.slice(createHead[0].length)
+        const onMatch = /^\s*on\s+("[^"]+"|[\w]+)(\s*\.\s*("[^"]+"|[\w]+))?/i.exec(rest)
+        if (onMatch === null) throw unsupported()
+        const table = unquoteIdentifier(onMatch[3] ?? onMatch[1]!).toLowerCase()
+        const afterTable = rest.slice(onMatch[0].length)
+        const openIndex = afterTable.indexOf('(')
+        if (openIndex === -1) throw unsupported()
+        const [columnList, afterColumns] = parenthesizedSpan(afterTable, openIndex)
+        const columns =
+            columnList.trim() === '' ? [] : splitTopLevel(columnList).map(normalizeIndexKey)
+        const tail = afterTable.slice(afterColumns)
+        const whereMatch = /^\s*where\s+([\s\S]+?)\s*$/i.exec(tail)
+        if (whereMatch === null && tail.trim() !== '') throw unsupported()
+        return {
+            kind: 'create-index',
+            unique: createHead[1] !== undefined,
+            name,
+            table,
+            columns,
+            predicate: whereMatch === null ? null : normalizePredicate(whereMatch[1]!),
+            sql: sqlText,
+        }
     }
-    return [...names]
+    const dropHead = /^drop\s+index\s+(concurrently\s+)?(if\s+exists\s+)?("[^"]+"|[\w]+)/i.exec(
+        stripped
+    )
+    if (/^drop\s+index\b/i.test(stripped)) {
+        if (dropHead === null) throw unsupported()
+        if (dropHead[1] === undefined) {
+            throw new Error(
+                `Migration ${label} maintenance statement must drop its index CONCURRENTLY on PostgreSQL so writes are not blocked: ${snippet}`
+            )
+        }
+        const name = unquoteIdentifier(dropHead[3]!)
+        if (!/^\w+$/.test(name)) throw unsupported()
+        return { kind: 'drop-index', name, sql: sqlText }
+    }
+    return { kind: 'other', sql: sqlText }
+}
+
+function stripLeadingComments(sqlText: string): string {
+    let rest = sqlText
+    for (;;) {
+        rest = rest.replace(/^\s+/, '')
+        const lineComment = /^--[^\n]*(?:\n|$)/.exec(rest)
+        if (lineComment !== null) {
+            rest = rest.slice(lineComment[0].length)
+            continue
+        }
+        const blockComment = /^\/\*[\s\S]*?\*\//.exec(rest)
+        if (blockComment !== null) {
+            rest = rest.slice(blockComment[0].length)
+            continue
+        }
+        return rest
+    }
+}
+
+function unquoteIdentifier(token: string): string {
+    return token.startsWith('"') ? token.slice(1, -1) : token
+}
+
+/** [contents, index after the closing paren] for the group opening at `start`. */
+function parenthesizedSpan(text: string, start: number): readonly [string, number] {
+    let depth = 0
+    for (let index = start; index < text.length; index++) {
+        if (text[index] === '(') depth++
+        if (text[index] === ')' && --depth === 0) {
+            return [text.slice(start + 1, index), index + 1] as const
+        }
+    }
+    return [text.slice(start + 1), text.length] as const
+}
+
+function normalizeIndexKey(part: string): string {
+    const trimmed = part.trim()
+    const descending = /\bdesc(\s+nulls\s+(first|last))?$/i.test(trimmed)
+    const bare = trimmed
+        .replace(/\s+(asc|desc)(\s+nulls\s+(first|last))?$/i, '')
+        .replace(/\s+nulls\s+(first|last)$/i, '')
+    const column = /^"?\w+"?$/.test(bare)
+        ? bare.replaceAll('"', '').toLowerCase()
+        : bare.replaceAll('"', '').replace(/\s+/g, ' ').toLowerCase()
+    return descending ? `${column} desc` : column
+}
+
+function normalizePredicate(predicate: string): string {
+    let normalized = predicate.trim().replace(/::[\w[\]]+/g, '')
+    for (;;) {
+        const trimmed = normalized.trim()
+        if (!trimmed.startsWith('(')) break
+        const [, after] = parenthesizedSpan(trimmed, 0)
+        if (after !== trimmed.length) break
+        normalized = trimmed.slice(1, -1)
+    }
+    return normalized.replace(/\s+/g, ' ').trim().toLowerCase()
+}
+
+/**
+ * IF NOT EXISTS keeps whatever index already has the name, including a
+ * divergent one from another migration or a hand-built index. A valid
+ * existing index whose definition differs from this build's is refused
+ * loudly instead of being silently recorded over.
+ */
+async function assertIndexDefinitionMatches(
+    sql: SqlDatabase,
+    statement: Extract<MaintenanceStatement, { kind: 'create-index' }>,
+    label: string
+): Promise<void> {
+    const row = await sql
+        .statement<
+            {
+                readonly definition: string
+                readonly unique: number
+                readonly partial: number
+                readonly tableName: string
+            },
+            [string]
+        >(
+            `select pg_get_indexdef(x.indexrelid) as definition,
+                    x.indisunique::int as unique,
+                    (x.indpred is not null)::int as partial,
+                    t.relname as tableName
+             from pg_index x
+             join pg_class i on i.oid = x.indexrelid
+             join pg_class t on t.oid = x.indrelid
+             join pg_namespace n on n.oid = i.relnamespace and n.nspname = current_schema()
+             where i.relname = ?1`
+        )
+        .get(statement.name)
+    if (row === null) return
+    const actualColumns = splitTopLevel(firstParenthesized(row.definition)).map(normalizeIndexKey)
+    const actualPredicate =
+        row.partial === 1
+            ? normalizePredicate(/where\s+([\s\S]+)$/i.exec(row.definition)?.[1] ?? '')
+            : null
+    const matches =
+        row.tableName.toLowerCase() === statement.table &&
+        (row.unique === 1) === statement.unique &&
+        actualColumns.join(',') === statement.columns.join(',') &&
+        actualPredicate === statement.predicate
+    if (!matches) {
+        const summarize = (
+            unique: boolean,
+            table: string,
+            columns: readonly string[],
+            predicate: string | null
+        ) =>
+            `${unique ? 'unique ' : ''}${table}(${columns.join(', ')})${predicate === null ? '' : ` where ${predicate}`}`
+        throw new Error(
+            `Index "${statement.name}" already exists with a different definition than migration ${label} requires ` +
+                `(existing: ${summarize(row.unique === 1, row.tableName, actualColumns, actualPredicate)}; ` +
+                `required: ${summarize(statement.unique, statement.table, statement.columns, statement.predicate)}). ` +
+                `Drop or fix "${statement.name}" and retry; refusing to record over a divergent index.`
+        )
+    }
 }
