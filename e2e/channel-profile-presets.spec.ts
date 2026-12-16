@@ -589,7 +589,12 @@ test('closes the channel actions menu when its dialogs open and save', async ({ 
     await expect(page.getByRole('menu')).toHaveCount(0)
 
     // 3. The other dialog-opening actions close the menu too.
-    for (const itemName of ['Rename', 'Posting limits…', 'Use in other projects…', 'Archive']) {
+    for (const itemName of [
+        'Rename',
+        'Posting limits…',
+        'Make available in other projects…',
+        'Archive',
+    ]) {
         await xTrigger.click()
         await expect(page.getByRole('menu')).toHaveCount(1)
         await page.getByRole('menuitem', { name: itemName, exact: true }).click()

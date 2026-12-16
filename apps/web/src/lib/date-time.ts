@@ -3,7 +3,14 @@ import { defaultProjectTimeZone, isValidProjectTimeZone } from '@postdot/core'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
-import { clockHourStyle, formatDate, formatDateTime, usesTwelveHourClock } from './format'
+import {
+    clockHourStyle,
+    createDateTimeFormatter,
+    formatDate,
+    formatDateTime,
+    normalizeLocaleDigits,
+    usesTwelveHourClock,
+} from './format'
 
 export type DateTimeLocalError = 'invalid' | 'nonexistent' | 'ambiguous' | 'past'
 export type DateTimeLocalResult = number | null | DateTimeLocalError
@@ -158,8 +165,14 @@ export function dateTimeLocalErrorMessage(
     }
     if (error === 'past') {
         const timeZone = context?.timeZone ?? 'UTC'
+        // The message names the zone once in its own tail; the zone-less shape
+        // keeps the two from doubling into "· UTC (UTC)".
         return m.editor_schedule_past({
-            now: formatProjectDateTime(context?.now ?? Date.now(), timeZone, context?.locale),
+            now: formatDateTime(
+                context?.now ?? Date.now(),
+                timeZone,
+                context?.locale ?? getLocale()
+            ),
             timezone: timeZone,
         })
     }
@@ -313,7 +326,7 @@ export function formatProjectTime(
     }: { readonly weekday?: boolean; readonly viewerTimeZone?: string } = {}
 ): string {
     return (
-        new Intl.DateTimeFormat(locale, {
+        createDateTimeFormatter(locale, {
             ...(weekday ? { weekday: 'short' as const } : {}),
             hour: clockHourStyle(locale),
             minute: '2-digit',
@@ -342,7 +355,7 @@ export function futureScheduleSeed(
 export function formatClockTime(time: string, locale: string): string {
     const match = /^(\d{2}):(\d{2})$/.exec(time)
     if (match === null || !usesTwelveHourClock(locale)) return time
-    return new Intl.DateTimeFormat(locale, {
+    return createDateTimeFormatter(locale, {
         hour: 'numeric',
         minute: '2-digit',
         timeZone: 'UTC',
@@ -354,7 +367,7 @@ export function formatClockTime(time: string, locale: string): string {
  * "1341") and 12-hour input with a day period ("1:41 pm", "1 PM", "12am").
  */
 export function parseClockTime(text: string): string | null {
-    const value = text.trim().toLowerCase().replace(/\s+/g, ' ')
+    const value = normalizeLocaleDigits(text.trim().toLowerCase()).replace(/\s+/g, ' ')
     const twelve = /^(\d{1,2})(?::?(\d{2}))? ?([ap])\.? ?m?\.?$/.exec(value)
     if (twelve !== null) {
         const hour = Number(twelve[1])

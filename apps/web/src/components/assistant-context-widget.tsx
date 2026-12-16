@@ -8,6 +8,7 @@ import { cn } from '@postdot/ui/lib/utils'
 
 import type { AssistantUsage } from '@/lib/assistant-conversation'
 import { formatProjectDateTime, getBrowserTimeZone } from '@/lib/date-time'
+import { createNumberFormatter } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -50,7 +51,7 @@ function toneFillClass(tone: ContextUsageMetrics['tone']): string {
  */
 export function AssistantContextWidget({ usage }: { readonly usage: AssistantUsage }) {
     const { locale } = useLanguage()
-    const formatNumber = new Intl.NumberFormat(locale)
+    const formatNumber = createNumberFormatter(locale)
     const metrics = computeContextUsageMetrics(usage)
     const { contextTokens, contextWindow, compactedAt } = usage
 

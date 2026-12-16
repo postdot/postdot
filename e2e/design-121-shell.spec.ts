@@ -508,8 +508,11 @@ test('keeps navigation entries aligned with their route and context', async ({ p
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
     await page.getByRole('combobox', { name: 'Select workspace', exact: true }).click()
-    await expect(page.locator('a[href*="/settings/workspace/people"]')).toBeVisible()
-    await page.locator('a[href*="/settings/workspace/people"]').click()
+    // QA1B-16: the workspace switcher carries no People shortcut; People is
+    // reached as a settings destination instead.
+    await expect(page.locator('a[href*="/settings/workspace/people"]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.goto(`/dashboard/settings/workspace/people?projectId=${projectId}`)
     await expect(page).toHaveURL(/\/dashboard\/settings\/workspace\/people(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible()
     expect(new URL(page.url()).searchParams.get('projectId')).toBe(projectId)

@@ -68,6 +68,11 @@ export const projectTagSchema = Type.Object({
     archivedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
+    postCount: Type.Integer({
+        minimum: 0,
+        description:
+            'Posts of the project carrying this tag, counted once per post and excluding posts in the trash.',
+    }),
 })
 export const projectCategoriesSchema = Type.Object({
     categories: Type.Array(projectCategorySchema),

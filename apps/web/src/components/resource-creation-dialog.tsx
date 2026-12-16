@@ -96,14 +96,7 @@ export function ResourceCreationDialog({
                     </Field>
                     {children}
                     <DialogFooter>
-                        <Button
-                            disabled={pending}
-                            onClick={() => handleOpenChange(false)}
-                            type="button"
-                            variant="ghost">
-                            {m.common_cancel()}
-                        </Button>
-                        <Button disabled={pending} type="submit">
+                        <Button disabled={pending || value.trim() === ''} type="submit">
                             <AddIcon aria-hidden="true" />
                             {submitLabel}
                         </Button>

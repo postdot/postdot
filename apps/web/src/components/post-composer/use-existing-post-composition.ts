@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PublicationEditorSaveState } from '@/components/publication-editor-status'
 import { api, ApiError, formatApiError, type PublicationEditorState } from '@/lib/api'
 import {
+    formatProjectDateTime,
     parseDateTimeLocal,
-    projectZoneSuffix,
     toDateTimeLocal,
     dateTimeLocalErrorMessage,
 } from '@/lib/date-time'
@@ -1025,15 +1025,7 @@ export function useExistingPostComposition({
                                   ? m.publication_new_automatic_publication()
                                   : m.publication_new_manual_publication()
                               : m.editor_scheduled_for({
-                                    date:
-                                        new Intl.DateTimeFormat(locale, {
-                                            weekday: 'short',
-                                            day: 'numeric',
-                                            month: 'short',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                            timeZone,
-                                        }).format(at) + projectZoneSuffix(timeZone, undefined, at),
+                                    date: formatProjectDateTime(at, timeZone, locale),
                                 }),
                     type: 'success',
                     timeout: 10_000,

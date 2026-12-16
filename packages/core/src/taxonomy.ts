@@ -61,6 +61,12 @@ export interface ProjectTag {
     readonly archivedAt: Timestamp | null
     readonly createdAt: Timestamp
     readonly updatedAt: Timestamp
+    /**
+     * How many posts of the project carry this tag, counted once per post even
+     * when several of its channel versions do. Read with the tag, so a list
+     * states the impact of archiving it without a second question.
+     */
+    readonly postCount: number
 }
 
 export interface PublicationTagFilter {
@@ -118,6 +124,8 @@ export function createProjectTag(input: {
         archivedAt: null,
         createdAt: requireTimestamp(input.now, 'now'),
         updatedAt: requireTimestamp(input.now, 'now'),
+        // A new tag carries no post until someone assigns it.
+        postCount: 0,
     }
 }
 

@@ -8,6 +8,7 @@ import type { MediaAssetReference } from './media-asset-store'
 import { createTaxonomyStore } from './taxonomy-store'
 import {
     closeTestDatabase,
+    countingDatabaseHandle,
     dropRejectingTrigger,
     fromDbRow,
     insertRow,
@@ -674,6 +675,177 @@ describe('manual workflow store', () => {
                     cancelled: 0,
                 },
             })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('states how many posts carry each tag in the tag list itself, once per post', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const taxonomy = createTaxonomyStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Tag Usage Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const firstChannel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'First destination',
+            })
+            const secondChannel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Second destination',
+            })
+            // One post fanned out to two channels that both carry the tag, and a
+            // second post carrying it on one channel: two posts, three assignments.
+            const fanOut = await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Fanned out',
+                sourceContent: sourceContent('Fanned out'),
+                publications: [
+                    {
+                        channelId: firstChannel?.id ?? '',
+                        targetContent: { body: 'First destination', media: [] },
+                    },
+                    {
+                        channelId: secondChannel?.id ?? '',
+                        targetContent: { body: 'Second destination', media: [] },
+                    },
+                ],
+            })
+            const single = await store.createPost({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                title: 'Single channel',
+                sourceContent: sourceContent('Single channel'),
+                publications: [
+                    {
+                        channelId: firstChannel?.id ?? '',
+                        targetContent: { body: 'Only here', media: [] },
+                    },
+                ],
+            })
+            const shared = await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Shared',
+            })
+            // A tag nothing carries is still on the list, and states that.
+            await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Unused',
+            })
+            for (const publication of [
+                fanOut?.publications[0],
+                fanOut?.publications[1],
+                single?.publications[0],
+            ]) {
+                await taxonomy.replacePublicationTags({
+                    projectId: project.project.id,
+                    publicationId: publication?.id ?? '',
+                    subjectId: 'user-1',
+                    tagIds: [shared?.id ?? ''],
+                })
+            }
+
+            const tagCounts = async () =>
+                (
+                    await taxonomy.listProjectTags({
+                        projectId: project.project.id,
+                        subjectId: 'user-1',
+                        includeArchived: true,
+                    })
+                )?.map(tag => [tag.name, tag.postCount])
+
+            expect(await tagCounts()).toEqual([
+                ['Shared', 2],
+                ['Unused', 0],
+            ])
+            // A publication's own tag list states the same count.
+            expect(
+                (
+                    await taxonomy.listPublicationTags({
+                        projectId: project.project.id,
+                        publicationId: single?.publications[0]?.id ?? '',
+                        subjectId: 'user-1',
+                    })
+                )?.map(tag => [tag.name, tag.postCount])
+            ).toEqual([['Shared', 2]])
+
+            // Archiving keeps the work the tag covers visible while it is out of the way.
+            await taxonomy.archiveTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                tagId: shared?.id ?? '',
+            })
+            expect(await tagCounts()).toEqual([
+                ['Shared', 2],
+                ['Unused', 0],
+            ])
+
+            // A post in the trash stops counting, and its assignment waits for a restore.
+            expect(
+                (
+                    await store.deletePost({
+                        projectId: project.project.id,
+                        postId: single?.post.id ?? '',
+                        subjectId: 'user-1',
+                        actorRole: 'editor',
+                    })
+                ).kind
+            ).toBe('deleted')
+            expect(await tagCounts()).toEqual([
+                ['Shared', 1],
+                ['Unused', 0],
+            ])
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('states every tag count in one statement, however many tags the project has', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const seedingStore = createManualStore(database, { now: () => now })
+            const project = await seedingStore.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Tag Count Statement Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const seedingTaxonomy = createTaxonomyStore(database, { now: () => now })
+            for (const name of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta']) {
+                await seedingTaxonomy.createTag({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    name,
+                })
+            }
+
+            const { counter, handle } = countingDatabaseHandle(database)
+            const taxonomy = createTaxonomyStore(handle, { now: () => now })
+            counter.statements = 0
+            const tags = await taxonomy.listProjectTags({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                includeArchived: true,
+            })
+
+            expect(tags).toHaveLength(6)
+            expect(tags?.map(tag => tag.postCount)).toEqual([0, 0, 0, 0, 0, 0])
+            // The authorization read, then one grouped listing: never one read per tag.
+            expect(counter.statements).toBe(2)
         } finally {
             await closeTestDatabase(database)
         }

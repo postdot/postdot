@@ -36,6 +36,7 @@ import type {
     EventCalendarOccurrence,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { localizeDigits } from '@/lib/format'
 
 /** Event color presets; each stays legible on light and dark surfaces. */
 const EVENT_CALENDAR_COLORS: Array<{ name: string; value: string }> = [
@@ -252,19 +253,25 @@ function EventCalendarEvent<TData = unknown>({
         if (startsBefore && endsAfter) return settings.i18n.labels.allDay
         if (endsAfter) {
             return settings.i18n.labels.timeFrom(
-                format(
-                    toZoned(occurrence.start, settings.timeZone),
-                    settings.i18n.formats.eventTime,
-                    { locale: settings.locale }
+                localizeDigits(
+                    format(
+                        toZoned(occurrence.start, settings.timeZone),
+                        settings.i18n.formats.eventTime,
+                        { locale: settings.locale }
+                    ),
+                    settings.locale?.code ?? 'en'
                 )
             )
         }
         if (startsBefore) {
             return settings.i18n.labels.timeUntil(
-                format(
-                    toZoned(occurrence.end, settings.timeZone),
-                    settings.i18n.formats.eventTime,
-                    { locale: settings.locale }
+                localizeDigits(
+                    format(
+                        toZoned(occurrence.end, settings.timeZone),
+                        settings.i18n.formats.eventTime,
+                        { locale: settings.locale }
+                    ),
+                    settings.locale?.code ?? 'en'
                 )
             )
         }

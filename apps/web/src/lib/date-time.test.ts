@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from 'bun:test'
 
 import {
+    dateTimeLocalErrorMessage,
     detectDefaultProjectTimeZone,
     formatClockTime,
     parseClockTime,
@@ -194,5 +195,14 @@ describe('clock time in the reader’s format', () => {
         expect(parseClockTime('9:5')).toBeNull()
         expect(parseClockTime('13 pm')).toBeNull()
         expect(parseClockTime('24:00')).toBeNull()
+    })
+
+    test('names the zone once in the past-time message', () => {
+        const message = dateTimeLocalErrorMessage('past', {
+            now: Date.UTC(2026, 11, 16, 11, 31),
+            timeZone: 'UTC',
+            locale: 'en',
+        })
+        expect(message.match(/UTC/g)).toHaveLength(1)
     })
 })

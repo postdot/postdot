@@ -1,5 +1,6 @@
 import type { Notification } from './api'
 import { formatProjectDate, getZonedDateTimeParts } from './date-time'
+import { numberingSystemForLocale } from './format'
 import { notificationOutcome } from './notification-content'
 
 export interface NotificationGroup {
@@ -64,7 +65,13 @@ export function notificationTime(
 ) {
     const seconds = Math.round((timestamp - now) / 1_000)
     if (now - timestamp > 7 * 86_400_000) return formatProjectDate(timestamp, timeZone, locale)
-    const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' })
+    // The pinned digits ride along even where the lib types predate the option.
+    const relativeOptions: Intl.RelativeTimeFormatOptions & { numberingSystem?: string } = {
+        numeric: 'auto',
+        numberingSystem: numberingSystemForLocale(locale),
+        style: 'short',
+    }
+    const formatter = new Intl.RelativeTimeFormat(locale, relativeOptions)
     if (Math.abs(seconds) < 60) return formatter.format(seconds, 'second')
     if (Math.abs(seconds) < 3_600) return formatter.format(Math.round(seconds / 60), 'minute')
     if (Math.abs(seconds) < 86_400) return formatter.format(Math.round(seconds / 3_600), 'hour')
