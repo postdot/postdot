@@ -50,6 +50,7 @@ import {
     formatCharacterCounter,
     composeSubmitDisabled,
     formatScheduleSummary,
+    resolvePreselectChannelIds,
     seedScheduleFromDay,
     tightestChannelLimit,
 } from '../lib/compose-helpers'
@@ -67,6 +68,7 @@ import {
 } from '../lib/media-attachments'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
+import { tokenStorage } from '../lib/storage'
 import {
     countGraphemes,
     findGraphemeViolation,
@@ -98,15 +100,20 @@ function nativeHaptic(run: () => Promise<void>) {
     }
 }
 
+const LAST_CHANNELS_KEY = 'postdot.compose.lastChannelIds'
+
 export function ComposeScreen({
     onCreated,
     onClose,
     initialDate = null,
+    initialChannelId = null,
 }: {
     readonly onCreated: () => void
     readonly onClose: () => void
     /** `YYYY-MM-DD` sent by Calendar: the day the composer opens on. */
     readonly initialDate?: string | null
+    /** The channel the composer was opened from, when the caller has one. */
+    readonly initialChannelId?: string | null
 }) {
     const { t, locale, client, projectId, theme, connection, projectTimeZone, expireSession } =
         useApp()
@@ -189,16 +196,65 @@ export function ComposeScreen({
               ? t('request_timeout')
               : t('compose_load_failed')
 
-    // Seed the selection once per project. A background revalidation must not
-    // undo a choice the person made, including deselecting every channel.
+    // The last-used selection, read once at mount. A corrupt or foreign
+    // value reads as no stored selection.
+    const [storedPreselect, setStoredPreselect] = useState<{
+        readonly projectId: string
+        readonly channelIds: readonly string[]
+    } | null>(null)
+    const [storedLoaded, setStoredLoaded] = useState(false)
+    useEffect(() => {
+        let live = true
+        void (async () => {
+            try {
+                const raw = await tokenStorage.getItem(LAST_CHANNELS_KEY)
+                if (live && raw !== null) {
+                    const parsed = JSON.parse(raw) as {
+                        readonly projectId?: unknown
+                        readonly channelIds?: unknown
+                    }
+                    if (typeof parsed.projectId === 'string' && Array.isArray(parsed.channelIds)) {
+                        setStoredPreselect({
+                            projectId: parsed.projectId,
+                            channelIds: parsed.channelIds.filter(
+                                (id): id is string => typeof id === 'string'
+                            ),
+                        })
+                    }
+                }
+            } catch {
+                // Corrupt storage reads as no preselect.
+            }
+            if (live) setStoredLoaded(true)
+        })()
+        return () => {
+            live = false
+        }
+    }, [])
+
+    // Seed the selection once per project: the origin channel when named,
+    // else the last-used selection for this project, else none. A
+    // background revalidation must not undo a choice the person made,
+    // including deselecting every channel.
     const seededProject = useRef<string | null>(null)
     useEffect(() => {
         const loaded = catalog.data
-        if (loaded === undefined || projectId === null) return
+        if (loaded === undefined || projectId === null || !storedLoaded) return
         if (seededProject.current === projectId) return
         seededProject.current = projectId
-        setSelected(new Set(loaded.channels.map(channel => channel.id)))
-    }, [catalog.data, projectId])
+        setSelected(
+            new Set(
+                resolvePreselectChannelIds({
+                    availableIds: loaded.channels.map(channel => channel.id),
+                    initialChannelId,
+                    storedChannelIds:
+                        storedPreselect?.projectId === projectId
+                            ? storedPreselect.channelIds
+                            : null,
+                })
+            )
+        )
+    }, [catalog.data, projectId, storedLoaded, storedPreselect, initialChannelId])
 
     useEffect(() => {
         if (isAuthenticationError(catalog.error)) void expireSession()
@@ -294,6 +350,14 @@ export function ComposeScreen({
             // A new post changes the queue, the calendar and the approvals
             // list, so the project scope goes stale for every reader.
             invalidateProjectQueries(projectId)
+            // Remember the selection that was actually used; the next
+            // composer in this project opens on it.
+            void tokenStorage
+                .setItem(
+                    LAST_CHANNELS_KEY,
+                    JSON.stringify({ projectId, channelIds: [...selected] })
+                )
+                .catch(() => undefined)
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
             setCadence(null)
             setDone(intent.kind === 'draft' ? 'draft' : 'posted')
@@ -623,54 +687,43 @@ export function ComposeScreen({
                                             accessibilityState={{ checked: isSelected }}
                                             onPress={() => toggleChannel(channel.id)}
                                             style={({ pressed }) => ({
-                                                width: 44,
-                                                height: 44,
+                                                minWidth: 44,
+                                                minHeight: 44,
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                                 opacity: isSelected
                                                     ? pressed
-                                                        ? 0.8
+                                                        ? 0.85
                                                         : 1
                                                     : pressed
-                                                      ? 0.6
-                                                      : 0.45,
+                                                      ? 0.55
+                                                      : 0.4,
                                             })}>
-                                            <ChannelAvatar
-                                                name={channel.name}
-                                                imageSource={channelAvatarSource({
-                                                    channelId: channel.id,
-                                                    imageUrl: channelImageUrl(channel),
-                                                    serverUrl: connection?.serverUrl ?? null,
-                                                    credentials: connection?.credentials ?? null,
-                                                })}
-                                                profileId={channel.profileId}
-                                                size={40}
-                                                showBadge
-                                                backgroundColor={theme.recessed}
-                                                foregroundColor={theme.ink}
-                                            />
-                                            {isSelected ? (
-                                                <View
-                                                    style={{
-                                                        position: 'absolute',
-                                                        top: -2,
-                                                        end: -2,
-                                                        width: 16,
-                                                        height: 16,
-                                                        borderRadius: 3,
-                                                        backgroundColor: theme.action,
-                                                        borderWidth: 1.5,
-                                                        borderColor: theme.background,
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                    }}>
-                                                    <SolarIcon
-                                                        name="check"
-                                                        color={theme.actionInk}
-                                                        size={10}
-                                                    />
-                                                </View>
-                                            ) : null}
+                                            <View
+                                                style={{
+                                                    padding: 2,
+                                                    borderWidth: 2,
+                                                    borderColor: isSelected
+                                                        ? theme.accent
+                                                        : 'transparent',
+                                                    borderRadius: RADIUS_SM + 4,
+                                                }}>
+                                                <ChannelAvatar
+                                                    name={channel.name}
+                                                    imageSource={channelAvatarSource({
+                                                        channelId: channel.id,
+                                                        imageUrl: channelImageUrl(channel),
+                                                        serverUrl: connection?.serverUrl ?? null,
+                                                        credentials:
+                                                            connection?.credentials ?? null,
+                                                    })}
+                                                    profileId={channel.profileId}
+                                                    size={40}
+                                                    showBadge
+                                                    backgroundColor={theme.recessed}
+                                                    foregroundColor={theme.ink}
+                                                />
+                                            </View>
                                         </Pressable>
                                     )
                                 })}

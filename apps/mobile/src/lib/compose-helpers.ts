@@ -70,6 +70,24 @@ export function composeSecondaryAction(scheduled: boolean): ComposeAction {
 }
 
 /**
+ * The channels a fresh composer opens with: the channel the person came
+ * from when one is named and still exists, else the last-used selection
+ * limited to channels that still exist, else none. Never every channel.
+ */
+export function resolvePreselectChannelIds(input: {
+    readonly availableIds: readonly string[]
+    readonly initialChannelId: string | null
+    readonly storedChannelIds: readonly string[] | null
+}): string[] {
+    const available = new Set(input.availableIds)
+    if (input.initialChannelId !== null && available.has(input.initialChannelId)) {
+        return [input.initialChannelId]
+    }
+    if (input.storedChannelIds === null) return []
+    return [...new Set(input.storedChannelIds)].filter(channelId => available.has(channelId))
+}
+
+/**
  * Whether the toolbar submit buttons are disabled: while work is in
  * flight, with no text, with no channel selected, or past the tightest
  * selected limit. The screen still guards every path in its submit

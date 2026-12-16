@@ -7,6 +7,7 @@ import {
     composeSubmitDisabled,
     formatCharacterCounter,
     formatScheduleSummary,
+    resolvePreselectChannelIds,
     seedScheduleFromDay,
     tightestChannelLimit,
 } from './compose-helpers'
@@ -134,5 +135,53 @@ describe('seedScheduleFromDay', () => {
         expect(seedScheduleFromDay('', now, 'UTC')).toBeNull()
         expect(seedScheduleFromDay('2026-02-30', now, 'UTC')).toBeNull()
         expect(seedScheduleFromDay('tomorrow', now, 'UTC')).toBeNull()
+    })
+})
+
+describe('resolvePreselectChannelIds', () => {
+    const available = ['ch-a', 'ch-b', 'ch-c']
+
+    it('preselects the channel the composer was opened from', () => {
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: 'ch-b',
+                storedChannelIds: ['ch-a'],
+            })
+        ).toEqual(['ch-b'])
+    })
+
+    it('falls back to the last-used selection that still exists', () => {
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: null,
+                storedChannelIds: ['ch-a', 'ch-gone', 'ch-a', 'ch-c'],
+            })
+        ).toEqual(['ch-a', 'ch-c'])
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: 'ch-gone',
+                storedChannelIds: ['ch-b'],
+            })
+        ).toEqual(['ch-b'])
+    })
+
+    it('preselects nothing without an origin channel or a stored selection', () => {
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: null,
+                storedChannelIds: null,
+            })
+        ).toEqual([])
+        expect(
+            resolvePreselectChannelIds({
+                availableIds: available,
+                initialChannelId: null,
+                storedChannelIds: [],
+            })
+        ).toEqual([])
     })
 })
