@@ -5363,5 +5363,14 @@
     "publication_preview_linkedin_repost": "फिर से पोस्ट करें",
     "publication_preview_linkedin_send": "भेजें",
     "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "सर्वर से विवरण",
+    "api_error_unavailable": "Postdot की अपनी ओर त्रुटि हुई। बाद में फिर कोशिश करें। व्यवस्थापक इसे निदान में पा सकता है।",
+    "api_error_unexpected_message": "Postdot यह क्रिया पूरी नहीं कर सका। फिर कोशिश करें। बार-बार विफल होने पर व्यवस्थापक से संपर्क करें।",
+    "personal_notifications_saved": "सहेजा गया।",
+    "personal_notifications_test_failed": "परीक्षण संदेश सर्वर तक नहीं पहुँचा। पता, विषय और एक्सेस टोकन जाँचें।",
+    "personal_notifications_test_next_hint": "एक मिनट में कुछ न आए तो ऊपर के मान जाँचें और फिर परीक्षण भेजें।",
+    "personal_notifications_test_proven_message": "परीक्षण संदेश {where} पर भेजा गया।",
+    "personal_notifications_test_unsaved": "यह सेटअप रखने के लिए सहेजें।",
+    "personal_notifications_events_empty": "नीचे एक चैनल सेट करें और चुनें कि कौन-सी घटनाएँ आपको पहुँचें।",
     "calendar_marks_heading": "चिह्न"
 }

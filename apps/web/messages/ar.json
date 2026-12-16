@@ -5727,5 +5727,14 @@
     "publication_preview_linkedin_repost": "إعادة نشر",
     "publication_preview_linkedin_send": "إرسال",
     "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "تفاصيل من الخادم",
+    "api_error_unavailable": "حدث خطأ في Postdot. حاول لاحقًا. يمكن للمسؤول العثور عليه في التشخيص.",
+    "api_error_unexpected_message": "تعذّر على Postdot إكمال هذا الإجراء. حاول مرة أخرى. إذا استمر الفشل، تواصل مع المسؤول.",
+    "personal_notifications_saved": "تم الحفظ.",
+    "personal_notifications_test_failed": "لم تصل رسالة الاختبار إلى الخادم. تحقّق من العنوان والموضوع ورمز الوصول.",
+    "personal_notifications_test_next_hint": "إذا لم يصل شيء خلال دقيقة، تحقّق من القيم أعلاه وأرسل اختبارًا آخر.",
+    "personal_notifications_test_proven_message": "أُرسلت رسالة الاختبار إلى {where}.",
+    "personal_notifications_test_unsaved": "احفظ للاحتفاظ بهذا الإعداد.",
+    "personal_notifications_events_empty": "أعدّ قناة أدناه لاختيار الأحداث التي تصلك.",
     "calendar_marks_heading": "العلامات"
 }

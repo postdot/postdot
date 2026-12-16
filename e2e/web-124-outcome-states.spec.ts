@@ -1248,8 +1248,13 @@ test('resolves an ambiguous publication without retrying the provider', async ({
         ).toBeVisible()
 
         await page.getByRole('button', { name: 'Mark as failed', exact: true }).click()
-        // A declared outage says why and invites a retry, without blaming the connection.
-        await expect(page.getByRole('alert')).toContainText(/temporary/i)
+        // A declared outage reads in the catalog and invites a retry, without blaming the
+        // connection and without splicing the server's sentence or its code into the line
+        // (QA2A-15).
+        const outage = page.getByRole('alert')
+        await expect(outage).toContainText(en.api_error_unavailable)
+        await expect(outage).not.toContainText('Temporary test failure')
+        await expect(outage).not.toContainText('request_failed')
         await expect(
             page.getByRole('button', { name: 'Mark as published', exact: true })
         ).toBeVisible()

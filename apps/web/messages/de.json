@@ -5365,5 +5365,14 @@
     "publication_preview_linkedin_repost": "Reposten",
     "publication_preview_linkedin_send": "Senden",
     "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Details vom Server",
+    "api_error_unavailable": "Bei Postdot ist ein Fehler aufgetreten. Versuchen Sie es später erneut. Eine Administration findet ihn unter Diagnose.",
+    "api_error_unexpected_message": "Postdot konnte diese Aktion nicht abschließen. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.",
+    "personal_notifications_saved": "Gespeichert.",
+    "personal_notifications_test_failed": "Die Testnachricht hat den Server nicht erreicht. Prüfen Sie Adresse, Thema und Zugriffstoken.",
+    "personal_notifications_test_next_hint": "Wenn in einer Minute nichts ankommt, prüfen Sie die Werte oben und senden Sie einen weiteren Test.",
+    "personal_notifications_test_proven_message": "Testnachricht an {where} gesendet.",
+    "personal_notifications_test_unsaved": "Speichern, um diese Einrichtung zu behalten.",
+    "personal_notifications_events_empty": "Richten Sie unten einen Kanal ein, um zu wählen, welche Ereignisse Sie erreichen.",
     "calendar_marks_heading": "Markierungen"
 }

@@ -5454,5 +5454,14 @@
     "publication_preview_linkedin_repost": "Republicar",
     "publication_preview_linkedin_send": "Enviar",
     "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Detalhes do servidor",
+    "api_error_unavailable": "O Postdot teve um erro do seu lado. Tente mais tarde. Um administrador encontra em Diagnóstico.",
+    "api_error_unexpected_message": "O Postdot não conseguiu concluir esta ação. Tente de novo. Se continuar falhando, fale com seu administrador.",
+    "personal_notifications_saved": "Salvo.",
+    "personal_notifications_test_failed": "A mensagem de teste não chegou ao servidor. Verifique o endereço, o tópico e o token de acesso.",
+    "personal_notifications_test_next_hint": "Se nada chegar em um minuto, verifique os valores acima e envie outro teste.",
+    "personal_notifications_test_proven_message": "Mensagem de teste enviada para {where}.",
+    "personal_notifications_test_unsaved": "Salve para manter esta configuração.",
+    "personal_notifications_events_empty": "Configure um canal abaixo para escolher que eventos o alcançam.",
     "calendar_marks_heading": "Marcadores"
 }

@@ -5363,5 +5363,14 @@
     "publication_preview_linkedin_repost": "转发",
     "publication_preview_linkedin_send": "发送",
     "publication_activity_channel_title": "{channel}：{title}",
+    "api_error_details_summary": "服务器返回的详情",
+    "api_error_unavailable": "Postdot 内部出现错误。请稍后再试，管理员可在诊断中找到它。",
+    "api_error_unexpected_message": "Postdot 无法完成此操作。请重试。如果持续失败，请联系管理员。",
+    "personal_notifications_saved": "已保存。",
+    "personal_notifications_test_failed": "测试消息未送达服务器。请检查地址、主题和访问令牌。",
+    "personal_notifications_test_next_hint": "如果一分钟后仍未收到，请检查上面的值并再次发送测试。",
+    "personal_notifications_test_proven_message": "测试消息已发送到 {where}。",
+    "personal_notifications_test_unsaved": "保存后即可保留此设置。",
+    "personal_notifications_events_empty": "在下方设置一个渠道，以选择哪些事件会通知你。",
     "calendar_marks_heading": "标记"
 }
