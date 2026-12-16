@@ -544,15 +544,18 @@ export function CalendarScreen() {
                     }}
                     style={({ pressed }) => ({
                         alignSelf: 'flex-start',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
                         minHeight: 44,
                         justifyContent: 'center',
-                        paddingHorizontal: 2,
                         opacity: pressed ? 0.7 : 1,
                     })}>
+                    <SolarIcon name="plus" color={theme.accent} size={16} />
                     <Text
                         style={{
-                            color: theme.ink,
-                            fontFamily: fontFor(500),
+                            color: theme.accent,
+                            fontFamily: fontFor(600),
                             fontSize: 15,
                         }}>
                         {t('calendar_schedule_post')}

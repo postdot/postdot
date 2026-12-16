@@ -24,6 +24,7 @@ export type IconName =
     | 'undoLeft'
     | 'restart'
     | 'dots'
+    | 'plus'
 
 interface IconGlyph {
     readonly paths?: readonly string[]
@@ -137,6 +138,9 @@ const glyphs: Record<IconName, IconGlyph> = {
             { cx: 12, cy: 12, r: 1.7 },
             { cx: 19, cy: 12, r: 1.7 },
         ],
+    },
+    plus: {
+        paths: ['M12 4.75V19.25', 'M4.75 12H19.25'],
     },
     restart: {
         paths: [
