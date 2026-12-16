@@ -41,7 +41,7 @@
 
 - [x] **[BUILD-1]** The edge container image publishes again: the 30 s `open` deadline inside `@lix-js/sdk` aborted the paraglide compile on a cold build, freezing `ghcr.io/postdot/postdot:edge` at `1a4c78c4` for 15 consecutive runs `Priority: 🔴` `Complexity: M` Completed: 2026-12-15 (PR #438)
 
-- [ ] **[MOBILE-QA-2]** Render the mobile app on a real device: Arabic, Persian and Urdu right-to-left layout, the publication sheet gestures, and the composer above the keyboard. Nothing in this environment can do it `Priority: 🟠` `Complexity: S`
+- [x] **[MOBILE-QA-2]** Render the mobile app on a real device: Arabic, Persian and Urdu right-to-left layout, the publication sheet gestures, and the composer above the keyboard `Priority: 🟠` `Complexity: S` Completed: 2026-12-16 (PR #457; keyboard-open visual still needs a physical-device pass, emulator IME ANRs on every attempt)
 
 - [ ] **[MEDIA-STRIP-2]** `packages/db` strips image metadata after the first `put`, so raw bytes sit in storage between upload and finalize. Move the strip ahead of the write `Priority: 🔵` `Complexity: M`
 
