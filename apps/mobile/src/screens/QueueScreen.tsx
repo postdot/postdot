@@ -477,7 +477,10 @@ export function QueueScreen() {
                         )}
                     </View>
                 ) : (
+                    // Recycled cells keep headers worded in the first-render
+                    // locale; remount the list per locale.
                     <LegendList
+                        key={locale}
                         data={rows}
                         keyExtractor={(row: QueueRow) => row.key}
                         getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}

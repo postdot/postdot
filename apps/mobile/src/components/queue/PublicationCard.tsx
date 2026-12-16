@@ -11,6 +11,7 @@ import Animated, {
 
 import { formatDateTime, formatLocaleNumber, formatTimeOnly } from '../../lib/dates'
 import type { MessageKey } from '../../lib/i18n'
+import { localizedPublicationFailure } from '../../lib/publication-failure'
 import { deliveredAt, type QueuePublication } from '../../lib/queue'
 import { SHOWCASE_ENABLED } from '../../lib/showcase'
 import { useApp } from '../../lib/state'
@@ -28,8 +29,6 @@ import {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
-/** Start-edge state bar, the row's only colour chrome. */
-const ACCENT_BAR_WIDTH = 3
 const AVATAR_SIZE = 32
 const THUMBNAIL_SIZE = 44
 
@@ -38,8 +37,9 @@ const THUMBNAIL_SIZE = 44
  * the raised surface rather than a rounded card. The channel and its time
  * head the row, the title and excerpt carry the content, and a thumbnail
  * appears only when the publication has media. Failed, review and due
- * manual work add a 3 px start bar and a colored state word; a healthy
- * scheduled or draft row carries no decoration beyond its hairline.
+ * manual work add a muted state word; a failure reason line is the only
+ * colored signal. A healthy scheduled or draft row carries no decoration
+ * beyond its hairline.
  */
 export const PublicationCard = memo(function PublicationCard({
     item,
@@ -58,13 +58,11 @@ export const PublicationCard = memo(function PublicationCard({
     const [failedThumbnailKey, setFailedThumbnailKey] = useState<string | null>(null)
 
     const attention = publicationAttention(item)
-    const toneColor =
-        attention === null ? null : attention.tone === 'failed' ? theme.danger : theme.attention
     const { title, excerpt } = publicationCardText(item)
     const headline = title ?? excerpt
     const errorText =
-        attention?.showsError === true && item.errorMessage !== null && item.errorMessage.length > 0
-            ? item.errorMessage
+        attention?.showsError === true
+            ? localizedPublicationFailure(locale, item.errorMessage)
             : null
     const detail = errorText ?? (title === null ? null : excerpt)
     const thumbnail = publicationThumbnail(item)
@@ -132,14 +130,6 @@ export const PublicationCard = memo(function PublicationCard({
                 },
                 animatedStyle,
             ]}>
-            {/* Always present so a state never shifts the row; transparent
-                unless the publication waits on a person. */}
-            <View
-                style={{
-                    width: ACCENT_BAR_WIDTH,
-                    backgroundColor: toneColor ?? 'transparent',
-                }}
-            />
             <View
                 style={{
                     flex: 1,
@@ -148,7 +138,7 @@ export const PublicationCard = memo(function PublicationCard({
                     alignItems: 'center',
                     gap: 12,
                     paddingVertical: 12,
-                    paddingStart: 13,
+                    paddingStart: 16,
                     paddingEnd: 16,
                 }}>
                 <ChannelAvatar
@@ -172,11 +162,11 @@ export const PublicationCard = memo(function PublicationCard({
                             }}>
                             {item.channelName}
                         </Text>
-                        {attention !== null && toneColor !== null ? (
+                        {attention !== null ? (
                             <Text
                                 numberOfLines={1}
                                 style={{
-                                    color: toneColor,
+                                    color: theme.muted,
                                     fontFamily: fontFor(600),
                                     fontSize: 12,
                                 }}>
