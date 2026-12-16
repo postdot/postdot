@@ -339,6 +339,7 @@ describe('push relay', () => {
             installation: '99999999-8888-4777-8666-555555555555',
         })
         expect(unknown.status).toBe(401)
+        expect(await unknown.json()).toEqual({ error: 'unknown_installation' })
         // Signature from a different key.
         const other = (await crypto.subtle.generateKey('Ed25519', true, [
             'sign',
@@ -346,15 +347,19 @@ describe('push relay', () => {
         ])) as CryptoKeyPair
         const forged = await pushRequest(androidBody(), { key: other.privateKey })
         expect(forged.status).toBe(401)
+        expect(await forged.json()).toEqual({ error: 'invalid_signature' })
         // Stale timestamp.
         const stale = await pushRequest(androidBody(), {
             timestamp: String(Math.floor(Date.now() / 1000) - 3600),
         })
         expect(stale.status).toBe(401)
+        expect(await stale.json()).toEqual({ error: 'stale_timestamp' })
         // Replay: same nonce twice, second use refused.
         const nonce = nextNonce()
         expect((await pushRequest(androidBody(), { nonce })).status).toBe(200)
-        expect((await pushRequest(androidBody(), { nonce })).status).toBe(401)
+        const replay = await pushRequest(androidBody(), { nonce })
+        expect(replay.status).toBe(401)
+        expect(await replay.json()).toEqual({ error: 'replay_detected' })
     })
 
     it('maps FCM and APNs invalid-token answers to 410', async () => {
@@ -503,7 +508,7 @@ describe('push relay', () => {
         expect(response.status).toBe(429)
     })
 
-    it('binds a token to its first installation and refuses others', async () => {
+    it('lets a second installation push to a seen token (no binding)', async () => {
         await registerInstallation()
         expect((await pushRequest(androidBody())).status).toBe(200)
         // A second installation entirely: own key pair, own id, same token.
@@ -536,20 +541,47 @@ describe('push relay', () => {
             key: otherPair.privateKey,
             installation: otherId,
         })
-        expect(foreign.status).toBe(409)
-        expect(await foreign.json()).toEqual({ error: 'device_bound_elsewhere' })
-        // The owning installation keeps working.
+        // No binding: a second installation may push to the same token.
+        // The per-token rate limit below is the abuse brake instead.
+        expect(foreign.status).toBe(200)
         expect((await pushRequest(androidBody())).status).toBe(200)
     })
 
-    it('prunes installations unused for 90 days and stale nonces on register', async () => {
+    it('prunes installations unused for 90 days only after authentication', async () => {
         await registerInstallation()
         const day = 24 * 60 * 60 * 1000
+        const staleTime = Date.now() - 91 * day
+        const otherId = '33333333-4444-4555-8666-777777777777'
         database.exec(
-            `update installations set last_seen_at = ${Date.now() - 91 * day}, created_at = ${Date.now() - 91 * day}`
+            `insert into installations (installation_id, public_key, created_at, last_seen_at) values ('${otherId}', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', ${staleTime}, ${staleTime})`
         )
-        // A push now sees the installation as expired.
-        expect((await pushRequest(androidBody())).status).toBe(401)
+        const countOther = () =>
+            (
+                database
+                    .query('select count(*) as n from installations where installation_id = ?')
+                    .get(otherId) as { n: number }
+            ).n
+        // An unauthenticated push must not prune anything.
+        const stranger = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
+        expect((await pushRequest(androidBody(), { key: stranger.privateKey })).status).toBe(401)
+        expect(countOther()).toBe(1)
+        // An authenticated push prunes the stale installation.
+        expect((await pushRequest(androidBody())).status).toBe(200)
+        expect(countOther()).toBe(0)
+        database.exec(
+            `update installations set last_seen_at = ${staleTime}, created_at = ${staleTime}`
+        )
+        // The expired installation's own authenticated push still succeeds
+        // once; pruning after it makes the next push unknown.
+        expect((await pushRequest(androidBody())).status).toBe(200)
+        const afterPrune = await pushRequest(androidBody())
+        expect(afterPrune.status).toBe(401)
+        expect(await afterPrune.json()).toEqual({ error: 'unknown_installation' })
+        // Re-register so the nonce-prune tail below has a live installation.
+        expect((await registerInstallation()).status).toBe(200)
         database.exec(
             `insert into installation_nonces (installation_id, nonce, created_at) values ('${installationId}', 'stale-nonce-0001', ${Date.now() - 3600_000})`
         )
@@ -615,9 +647,9 @@ describe('push relay', () => {
         expect((await pushRequest(androidBody(), { key: nextPair.privateKey })).status).toBe(200)
     })
 
-    it('rejects ciphertext over the 3 KiB cap and invalid base64url lengths', async () => {
+    it('rejects ciphertext over the 2800-byte cap and invalid base64url lengths', async () => {
         await registerInstallation()
-        const huge = encodeBase64Url(new Uint8Array(3 * 1024 + 1))
+        const huge = encodeBase64Url(new Uint8Array(2800 + 1))
         expect((await pushRequest({ ...androidBody(), ciphertext: huge })).status).toBe(400)
         expect((await pushRequest({ ...androidBody(), ciphertext: 'abcde' })).status).toBe(400)
     })

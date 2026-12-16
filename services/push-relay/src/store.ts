@@ -102,38 +102,8 @@ export async function pruneExpiredInstallations(db: D1Database, cutoff: number):
             .bind(row.installationId)
             .run()
         await db
-            .prepare('delete from device_bindings where installation_id = ?1')
-            .bind(row.installationId)
-            .run()
-        await db
             .prepare('delete from installations where installation_id = ?1')
             .bind(row.installationId)
             .run()
     }
-}
-
-/**
- * Pins a device token hash to its first sending installation.
- * Returns 'bound' when this installation now owns (or already owned) the
- * token, 'conflict' when another installation owns it.
- */
-export async function bindDeviceToken(
-    db: D1Database,
-    tokenHash: string,
-    installationId: string,
-    now: number
-): Promise<'bound' | 'conflict'> {
-    await db
-        .prepare(
-            'insert into device_bindings (token_hash, installation_id, created_at) values (?1, ?2, ?3) on conflict(token_hash) do nothing'
-        )
-        .bind(tokenHash, installationId, now)
-        .run()
-    const row = await db
-        .prepare(
-            'select installation_id as installationId from device_bindings where token_hash = ?1'
-        )
-        .bind(tokenHash)
-        .first<{ installationId: string }>()
-    return row !== null && row.installationId === installationId ? 'bound' : 'conflict'
 }

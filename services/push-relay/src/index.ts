@@ -8,7 +8,6 @@ import {
     type PushUrgency,
 } from './providers.ts'
 import {
-    bindDeviceToken,
     consumeNonce,
     deleteExpiredNonces,
     getInstallation,
@@ -40,7 +39,14 @@ export interface Env {
 }
 
 export const maxPushBodyBytes = 8 * 1024
-const maxCiphertextBytes = 3 * 1024
+/**
+ * One ciphertext cap for adapter and relay, in decoded envelope bytes
+ * (GCM tag included). Derived from the tighter provider limit: APNs caps
+ * the whole JSON payload at 4096 bytes; the envelope adds base64 expansion
+ * (4/3) plus about 145 bytes of keys, IV, separators and APNs wrapper, so
+ * 2800 decoded bytes keeps every payload under both provider limits.
+ */
+export const maxPushCiphertextBytes = 2800
 const maxTokenLength = 512
 const timestampSkewSeconds = 300
 /** Installations unused for 90 days are pruned with nonces and bindings. */
@@ -185,8 +191,11 @@ async function handleRegisterInstallation(
     now: number
 ): Promise<Response> {
     const headers = readSignedHeaders(request)
-    if (headers === null || !timestampInWindow(headers.timestamp, now)) {
-        return json({ error: 'unauthorized' }, 401)
+    if (headers === null) {
+        return json({ error: 'malformed_signature_headers' }, 401)
+    }
+    if (!timestampInWindow(headers.timestamp, now)) {
+        return json({ error: 'stale_timestamp' }, 401)
     }
     const body = parseJson(bodyBytes)
     const publicKey = typeof body?.publicKey === 'string' ? body.publicKey : ''
@@ -204,10 +213,10 @@ async function handleRegisterInstallation(
         return json({ error: 'rate_limited' }, 429, { 'retry-after': '60' })
     }
     if (!(await verifySignature(headers, publicKey, bodyBytes))) {
-        return json({ error: 'unauthorized' }, 401)
+        return json({ error: 'invalid_signature' }, 401)
     }
     const fresh = await consumeNonce(env.DB, headers.installationId, headers.nonce, now)
-    if (!fresh) return json({ error: 'unauthorized' }, 401)
+    if (!fresh) return json({ error: 'replay_detected' }, 401)
     await deleteExpiredNonces(env.DB, now - timestampSkewSeconds * 1000)
     await pruneExpiredInstallations(env.DB, now - installationExpiryMs)
     const existing = await getInstallation(env.DB, headers.installationId)
@@ -261,7 +270,7 @@ function parsePushBody(body: Record<string, unknown>): PushBody | null {
     } catch {
         return null
     }
-    if (ciphertextBytes.byteLength > maxCiphertextBytes) return null
+    if (ciphertextBytes.byteLength > maxPushCiphertextBytes) return null
     const urgencyRaw = body.urgency
     let urgency: PushUrgency = 'high'
     if (urgencyRaw !== undefined) {
@@ -291,34 +300,33 @@ async function handlePush(
     fetchFn: FetchFn
 ): Promise<Response> {
     const headers = readSignedHeaders(request)
-    if (headers === null || !timestampInWindow(headers.timestamp, now)) {
-        return json({ error: 'unauthorized' }, 401)
+    if (headers === null) {
+        return json({ error: 'malformed_signature_headers' }, 401)
     }
-    await pruneExpiredInstallations(env.DB, now - installationExpiryMs)
+    if (!timestampInWindow(headers.timestamp, now)) {
+        return json({ error: 'stale_timestamp' }, 401)
+    }
     const installation = await getInstallation(env.DB, headers.installationId)
-    if (installation === null) return json({ error: 'unauthorized' }, 401)
+    if (installation === null) return json({ error: 'unknown_installation' }, 401)
     if (!(await verifySignature(headers, installation.publicKey, bodyBytes))) {
-        return json({ error: 'unauthorized' }, 401)
+        return json({ error: 'invalid_signature' }, 401)
     }
     const fresh = await consumeNonce(env.DB, headers.installationId, headers.nonce, now)
-    if (!fresh) return json({ error: 'unauthorized' }, 401)
+    if (!fresh) return json({ error: 'replay_detected' }, 401)
     await deleteExpiredNonces(env.DB, now - timestampSkewSeconds * 1000)
+    // Pruning runs only after successful authentication: an unauthenticated
+    // caller must never be able to trigger deletions.
+    await pruneExpiredInstallations(env.DB, now - installationExpiryMs)
     await touchInstallation(env.DB, headers.installationId, now)
 
     const body = parseJson(bodyBytes)
     const push = body === null ? null : parsePushBody(body)
     if (push === null) return json({ error: 'invalid_request' }, 400)
 
-    // A device token belongs to the first installation that pushes to it.
-    // Another installation sending to the same token is refused, so one
-    // installation cannot probe or spam another installation's devices.
-    const binding = await bindDeviceToken(
-        env.DB,
-        await sha256Hex(push.token),
-        headers.installationId,
-        now
-    )
-    if (binding === 'conflict') return json({ error: 'device_bound_elsewhere' }, 409)
+    // No token-to-installation binding (removed in review round 2): a
+    // binding turns one installation's spam into unrecoverable silence for
+    // the real owner when a token changes hands. The per-token rate limit
+    // across all installations below is the abuse brake instead.
 
     if (env.INSTALLATION_RATE_LIMIT !== undefined) {
         const outcome = await env.INSTALLATION_RATE_LIMIT.limit({

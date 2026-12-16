@@ -23,20 +23,25 @@ the app decrypts on the device.
 
 Every `/v1/*` request is signed by the installation (timestamp, single-use
 nonce, SHA-256 of the body; Ed25519). The relay verifies the signature,
-rejects replays and stale timestamps, prunes expired nonces, and
-rate-limits per source address (registration), per installation, and per
-device token (keyed by token hash). Payloads are capped at 8 KiB and
-ciphertext at 3 KiB. Installations unused for 90 days are pruned with
-their nonces and token bindings. A device token is bound to the first
-installation that pushes to it; other installations get `409`. APNs sends
-carry a 28-day `apns-expiration`. Observability and request logs stay off:
-bodies carry device tokens and ciphertext, which must never be kept.
+rejects replays and stale timestamps, and rate-limits per source address
+(registration), per installation, and per device token (keyed by token
+hash, shared across installations). Expired nonces and installations
+unused for 90 days are pruned only on a schedule or after a request passes
+authentication, never on an unauthenticated request. Device tokens are
+not bound to any installation: the shared per-token rate limit is the
+abuse brake instead (see ADR-115 section 6 for the trade-off). Request
+bodies are capped at 8 KiB and ciphertext at 2800 decoded bytes, the same
+cap the server adapter enforces. APNs sends carry a 28-day
+`apns-expiration`. Observability and request logs stay off: bodies carry
+device tokens and ciphertext, which must never be kept.
 
 Responses: `200 { ok, provider, messageId }`, `410 invalid_token` for dead
 devices (the server deletes those device rows), `409
-device_bound_elsewhere` or `installation_conflict`, `429 rate_limited`,
-`502 provider_unavailable` or `provider_rejected`, `503
-provider_not_configured`, `401 unauthorized`.
+installation_conflict`, `429 rate_limited`, `502 provider_unavailable` or
+`provider_rejected`, `503 provider_not_configured`, and `401` with a
+specific error naming the failed check: `malformed_signature_headers`,
+`stale_timestamp`, `unknown_installation`, `invalid_signature`, or
+`replay_detected`.
 
 ## What the relay sees
 
