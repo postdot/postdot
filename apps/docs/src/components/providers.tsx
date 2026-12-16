@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useMemo } from 'react'
 import {
     i18n as siteI18n,
     languageNames,
-    localizePath,
+    languageSwitchNavigation,
     localeDir,
     localeFromPathname,
     parseLocale,
@@ -51,7 +51,7 @@ export function Providers({ children }: { children: ReactNode }) {
             const target = parseLocale(next)
             if (!target) return
             rememberLocale(target)
-            void router.navigate({ href: localizePath(href, target) })
+            void router.navigate(languageSwitchNavigation(href, target))
         },
         [href, router]
     )

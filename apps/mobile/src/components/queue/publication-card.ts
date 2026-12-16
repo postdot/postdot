@@ -12,11 +12,8 @@ import { SHOWCASE_ENABLED } from '../../lib/showcase'
  * status word, the headline split and the thumbnail choice stay unit-testable.
  */
 
-export type PublicationAttentionTone = 'failed' | 'attention'
-
 export interface PublicationAttention {
     readonly labelKey: MessageKey
-    readonly tone: PublicationAttentionTone
     /** The row shows the failure message instead of the excerpt. */
     readonly showsError: boolean
 }
@@ -25,27 +22,27 @@ export interface PublicationAttention {
  * What the row says beyond its channel and time: only work that waits on a
  * person. A scheduled or draft row carries no status word at all, because
  * the section it sits in and its time already say where it stands. The
- * colored word turns on the row's 3 px start bar, so one state has one
- * marker instead of a dot inside a capsule.
+ * state word stays muted; the failure reason line is the row's only
+ * colored signal.
  */
 export function publicationAttention(
     item: QueuePublication,
     now: number = Date.now()
 ): PublicationAttention | null {
     if (item.state === 'failed') {
-        return { labelKey: 'state_failed', tone: 'failed', showsError: true }
+        return { labelKey: 'state_failed', showsError: true }
     }
     // An uncertain outcome is not a failure: the word stays precise, the
-    // marker still says a person has to look.
+    // reason line still says a person has to look.
     if (item.state === 'ambiguous') {
-        return { labelKey: 'state_ambiguous', tone: 'failed', showsError: true }
+        return { labelKey: 'state_ambiguous', showsError: true }
     }
     if (
         item.draftReviewState === 'review_required' &&
         item.state !== 'published' &&
         item.state !== 'cancelled'
     ) {
-        return { labelKey: 'review_required', tone: 'attention', showsError: false }
+        return { labelKey: 'review_required', showsError: false }
     }
     if (
         item.deliveryMode === 'manual' &&
@@ -53,7 +50,7 @@ export function publicationAttention(
         item.scheduledAt !== null &&
         item.scheduledAt <= now
     ) {
-        return { labelKey: 'queue_manual_due', tone: 'attention', showsError: false }
+        return { labelKey: 'queue_manual_due', showsError: false }
     }
     return null
 }

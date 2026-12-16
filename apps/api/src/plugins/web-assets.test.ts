@@ -2,6 +2,13 @@ import { describe, expect, it } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import {
+    brotliCompressSync,
+    brotliDecompressSync,
+    constants,
+    gunzipSync,
+    gzipSync,
+} from 'node:zlib'
 
 import { createInstallationErrorReportingStore } from '@postdot/db'
 import { openTestDatabase } from '@postdot/db/testing'
@@ -198,6 +205,208 @@ describe('Postdot web assets', () => {
         } finally {
             await rm(directory, { force: true, recursive: true })
         }
+    })
+    it('serves the accepted precompressed sibling, Brotli before gzip', async () => {
+        await withAssetFixture(async directory => {
+            const source = 'console.log("fixture")\n'.repeat(200)
+            await writeFile(join(directory, 'assets/app.js'), source)
+            await writeFile(
+                join(directory, 'assets/app.js.br'),
+                brotliCompressSync(source, {
+                    params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+                })
+            )
+            await writeFile(join(directory, 'assets/app.js.gz'), gzipSync(source, { level: 9 }))
+            const app = await createWebAssets(directory)
+
+            const brotli = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    headers: { 'accept-encoding': 'gzip, br' },
+                })
+            )
+            expect(brotli.headers.get('content-encoding')).toBe('br')
+            expect(brotli.headers.get('etag')).toContain('-br"')
+            expect(brotli.headers.get('vary')).toContain('Accept-Encoding')
+            const brotliBody = Buffer.from(await brotli.arrayBuffer())
+            expect(brotli.headers.get('content-length')).toBe(String(brotliBody.byteLength))
+            expect(brotliDecompressSync(brotliBody).toString()).toBe(source)
+
+            const gzipped = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    headers: { 'accept-encoding': 'gzip' },
+                })
+            )
+            expect(gzipped.headers.get('content-encoding')).toBe('gzip')
+            expect(gzipped.headers.get('etag')).toContain('-gzip"')
+            expect(gunzipSync(Buffer.from(await gzipped.arrayBuffer())).toString()).toBe(source)
+
+            const identity = await app.handle(new Request('http://localhost/assets/app.js'))
+            expect(identity.headers.get('content-encoding')).toBeNull()
+            expect(identity.headers.get('vary')).toContain('Accept-Encoding')
+            expect(await identity.text()).toBe(source)
+        })
+    })
+
+    it('honours q=0 refusals and wildcard acceptance', async () => {
+        await withAssetFixture(async directory => {
+            const source = 'console.log("fixture")\n'.repeat(200)
+            await writeFile(join(directory, 'assets/app.js'), source)
+            await writeFile(join(directory, 'assets/app.js.br'), brotliCompressSync(source))
+            await writeFile(join(directory, 'assets/app.js.gz'), gzipSync(source))
+            const app = await createWebAssets(directory)
+            const get = async (acceptEncoding: string) =>
+                app.handle(
+                    new Request('http://localhost/assets/app.js', {
+                        headers: { 'accept-encoding': acceptEncoding },
+                    })
+                )
+
+            expect((await get('br;q=0, gzip')).headers.get('content-encoding')).toBe('gzip')
+            expect((await get('gzip;q=0, *;q=0.5')).headers.get('content-encoding')).toBe('br')
+            expect((await get('br;q=0, gzip;q=0')).headers.get('content-encoding')).toBeNull()
+            expect((await get('*')).headers.get('content-encoding')).toBe('br')
+        })
+    })
+
+    it('answers 304 for the validator of each variant', async () => {
+        await withAssetFixture(async directory => {
+            const source = 'console.log("fixture")\n'.repeat(200)
+            await writeFile(join(directory, 'assets/app.js'), source)
+            await writeFile(join(directory, 'assets/app.js.br'), brotliCompressSync(source))
+            await writeFile(join(directory, 'assets/app.js.gz'), gzipSync(source))
+            const app = await createWebAssets(directory)
+
+            for (const acceptEncoding of ['br', 'gzip', undefined]) {
+                const first = await app.handle(
+                    new Request('http://localhost/assets/app.js', {
+                        headers:
+                            acceptEncoding === undefined
+                                ? {}
+                                : { 'accept-encoding': acceptEncoding },
+                    })
+                )
+                const etag = first.headers.get('etag')
+                expect(etag).not.toBeNull()
+                await first.arrayBuffer()
+
+                const revalidated = await app.handle(
+                    new Request('http://localhost/assets/app.js', {
+                        headers: {
+                            ...(acceptEncoding === undefined
+                                ? {}
+                                : { 'accept-encoding': acceptEncoding }),
+                            'if-none-match': etag!,
+                        },
+                    })
+                )
+                expect(revalidated.status).toBe(304)
+                expect(revalidated.headers.get('etag')).toBe(etag)
+                expect(revalidated.headers.get('vary')).toContain('Accept-Encoding')
+                expect(await revalidated.text()).toBe('')
+            }
+        })
+    })
+
+    it('keeps document security headers on a compressed Studio document', async () => {
+        await withAssetFixture(async directory => {
+            const source = `<!doctype html><html><head><title>Postdot fixture</title></head><body>${'fixture '.repeat(300)}</body></html>`
+            await writeFile(join(directory, 'index.html'), source)
+            await writeFile(
+                join(directory, 'index.html.br'),
+                brotliCompressSync(source, {
+                    params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
+                })
+            )
+            const app = await createWebAssets(directory)
+
+            const response = await app.handle(
+                new Request('http://localhost/dashboard', {
+                    headers: { 'accept-encoding': 'br' },
+                })
+            )
+            expect(response.status).toBe(200)
+            expect(response.headers.get('content-encoding')).toBe('br')
+            expect(response.headers.get('cache-control')).toBe('no-store')
+            expect(response.headers.get('content-security-policy')).toBe(
+                "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; connect-src 'self'"
+            )
+            expect(response.headers.get('vary')).toContain('Accept-Encoding')
+            expect(brotliDecompressSync(Buffer.from(await response.arrayBuffer())).toString()).toBe(
+                source
+            )
+        })
+    })
+
+    it('serves emoji picker datasets compressed', async () => {
+        await withAssetFixture(async directory => {
+            const source = JSON.stringify({ fixture: 'x'.repeat(4096) })
+            await mkdir(join(directory, 'emoji-data/17.0.0/en'), { recursive: true })
+            await writeFile(join(directory, 'emoji-data/17.0.0/en/data.json'), source)
+            await writeFile(
+                join(directory, 'emoji-data/17.0.0/en/data.json.gz'),
+                gzipSync(source, { level: 9 })
+            )
+            const app = await createWebAssets(directory)
+
+            const response = await app.handle(
+                new Request('http://localhost/emoji-data/17.0.0/en/data.json', {
+                    headers: { 'accept-encoding': 'gzip' },
+                })
+            )
+            expect(response.status).toBe(200)
+            expect(response.headers.get('content-encoding')).toBe('gzip')
+            expect(gunzipSync(Buffer.from(await response.arrayBuffer())).toString()).toBe(source)
+        })
+    })
+
+    it('matches GET headers on HEAD for a compressed asset', async () => {
+        await withAssetFixture(async directory => {
+            const source = 'console.log("fixture")\n'.repeat(200)
+            await writeFile(join(directory, 'assets/app.js'), source)
+            await writeFile(join(directory, 'assets/app.js.gz'), gzipSync(source, { level: 9 }))
+            const app = new Elysia()
+                .use(createHttpPolicy(async (request): Promise<Response> => app.handle(request)))
+                .use(await createWebAssets(directory))
+
+            const get = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    headers: { 'accept-encoding': 'gzip' },
+                })
+            )
+            const head = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    method: 'HEAD',
+                    headers: { 'accept-encoding': 'gzip' },
+                })
+            )
+            expect(head.status).toBe(get.status)
+            for (const name of [
+                'content-type',
+                'content-encoding',
+                'content-length',
+                'etag',
+                'cache-control',
+                'vary',
+            ]) {
+                expect(head.headers.get(name)).toBe(get.headers.get(name))
+            }
+            expect(await head.text()).toBe('')
+        })
+    })
+
+    it('leaves small assets without siblings uncompressed but varied', async () => {
+        await withAssetFixture(async directory => {
+            const app = await createWebAssets(directory)
+            const response = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    headers: { 'accept-encoding': 'br, gzip' },
+                })
+            )
+            expect(response.status).toBe(200)
+            expect(response.headers.get('content-encoding')).toBeNull()
+            expect(response.headers.get('vary')).toContain('Accept-Encoding')
+            expect(await response.text()).toBe('console.log("fixture")')
+        })
     })
 })
 

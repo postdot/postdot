@@ -43,6 +43,10 @@ const webComposition = new Set([
     'providers/dispatch-example.ts',
     'providers/editor-dialects.ts',
     'providers/identity-logos.ts',
+    // The lightweight identity table is composition data like the registry:
+    // it names providers in one owned place while shared modules only call
+    // the neutral lookup functions.
+    'providers/meta.ts',
     'providers/registry.ts',
 ])
 

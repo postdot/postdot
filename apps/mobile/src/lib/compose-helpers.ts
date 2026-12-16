@@ -2,6 +2,7 @@ import {
     civilFromTimestamp,
     formatCivilDate,
     formatCivilTime,
+    formatLocaleNumber,
     formatScheduledDateTime,
     timestampFromCivil,
     type CivilDateTime,
@@ -37,8 +38,13 @@ export function tightestChannelLimit(
 }
 
 /** The toolbar counter text: the count alone, or against the tightest limit. */
-export function formatCharacterCounter(count: number, limit: number | null): string {
-    return limit === null ? `${count}` : `${count} / ${limit}`
+export function formatCharacterCounter(
+    count: number,
+    limit: number | null,
+    locale: MobileLocale
+): string {
+    const shown = formatLocaleNumber(locale, count)
+    return limit === null ? shown : `${shown} / ${formatLocaleNumber(locale, limit)}`
 }
 
 export type CharacterCounterState = 'ok' | 'warning' | 'over'

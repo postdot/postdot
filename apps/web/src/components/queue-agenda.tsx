@@ -416,9 +416,11 @@ const AgendaRow = memo(function AgendaRow({
                     </TooltipTrigger>
                     <TooltipContent>{time}</TooltipContent>
                 </Tooltip>
+                {/* A page gives the cover a fixed slot, empty when the post has no media,
+                    so the title column starts at one x on every row (QA batch C follow-up). */}
                 <div
                     className={cn(
-                        'shrink-0 page-sm:size-8 page-sm:block',
+                        'shrink-0 page-sm:block page-sm:size-8',
                         lead.mediaCount > 0 ? undefined : 'hidden'
                     )}>
                     {lead.mediaCount > 0 ? <RowThumbnail publication={lead} /> : null}
@@ -615,7 +617,9 @@ function ComposerDraftRow({
                         className="hidden shrink-0 page-sm:block page-sm:size-8"
                     />
                 )}
-                <div className="flex min-w-0 items-center gap-2" data-queue-channels>
+                <div
+                    className="flex min-w-0 items-center gap-2 page-sm:w-52 page-sm:shrink-0"
+                    data-queue-channels>
                     {channels.map(channel => (
                         <span key={channel.id} className="flex min-w-0 items-center gap-2">
                             <ChannelAvatar
@@ -738,11 +742,20 @@ function ChannelMarks({
      */
     readonly withName: boolean
 }) {
-    const shown = publications.slice(0, 6)
+    // A page reserves one mark column, so the title starts at the same x whether the post
+    // went to one channel or four; the rest stay counted as a numeral (QA batch C follow-up).
+    const limit = withName ? 6 : 4
+    const shown = publications.slice(0, limit)
     return (
         // The title link's overlay covers the row so a click anywhere opens the item; the
         // marks stay above it, or their own link to one channel version is unreachable.
-        <div className="relative z-10 flex min-w-0 items-center" data-queue-channels>
+        <div
+            className={cn(
+                'relative z-10 flex min-w-0 items-center',
+                // A named row is one mark and its channel name; a mark row is the stack.
+                withName ? 'page-sm:w-52 page-sm:shrink-0' : 'page-sm:w-[8.75rem] page-sm:shrink-0'
+            )}
+            data-queue-channels>
             <div className="flex min-w-0 items-center gap-1.5">
                 {shown.map(publication => {
                     const due = duePublicationIds.has(publication.id)

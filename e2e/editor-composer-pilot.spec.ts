@@ -13,6 +13,7 @@ import {
     openChannel,
     openContentOptions,
     openMediaDescription,
+    replaceComposerText,
     saveButton,
 } from './support/post-editor'
 import { createAuthenticatedProject } from './support/session'
@@ -41,7 +42,7 @@ test('recovers composition text, target formatting and media through the existin
         'inert',
         ''
     )
-    await common.fill('Shared 👋')
+    await replaceComposerText(page, 'Shared 👋')
     await common.press('End')
     await common.pressSequentially(' draft')
     await expect(common).toHaveText('Shared 👋 draft')
@@ -118,7 +119,7 @@ test('recovers composition text, target formatting and media through the existin
     await expect(target.locator('h2')).toHaveText('Shared 👋 draft')
     await page.getByRole('button', { name: 'Add Pilot X', exact: true }).click()
     await page.getByRole('button', { name: 'Pilot X', exact: true }).click()
-    await target.fill('日'.repeat(141))
+    await replaceComposerText(page, '日'.repeat(141))
     await expect(target).toHaveAttribute('aria-invalid', 'true')
     await expect(page.locator('[data-weighted-count="true"]')).toHaveText('282 / 280 characters')
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
@@ -135,7 +136,7 @@ test('recovers composition text, target formatting and media through the existin
         await captureEvidenceScreenshot(page, info, `composer-pilot-${width}.png`)
     }
     await page.getByRole('button', { name: 'Pilot X', exact: true }).click()
-    await target.fill('X copy')
+    await replaceComposerText(page, 'X copy')
     await expect(target).not.toHaveAttribute('aria-invalid', 'true')
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
     const createdResponse = page.waitForResponse(
@@ -211,16 +212,14 @@ test('recovers composition text, target formatting and media through the existin
     // The post text is plain: it offers no markup mode.
     await expect(activeScope.getByRole('button', { name: 'Markup', exact: true })).toHaveCount(0)
     const sourceSaved = compositionSaved(page)
-    // This editor was hidden until the tab opened; selecting inside it first replaces the
-    // text it holds instead of relying on a browser-wide select-all it has not synced yet.
-    await sourceBody.press('Control+a')
-    await sourceBody.fill('Updated common copy')
-    await expect(sourceBody).toHaveText('Updated common copy')
+    // This editor was hidden until the tab opened: replacing through the keyboard keeps
+    // ProseMirror's selection authoritative instead of the DOM's stale one.
+    await replaceComposerText(page, 'Updated common copy')
     await sourceSaved
     const articleBody = await openChannel(page, 'Pilot article')
     await expect(articleBody.locator('h2')).toHaveText('Shared 👋 draft')
     const targetSaved = compositionSaved(page)
-    await articleBody.fill('Updated article')
+    await replaceComposerText(page, 'Updated article')
     await articleBody.press('Control+a')
     await activeScope.getByRole('button', { name: 'Strikethrough', exact: true }).click()
     await expect(
@@ -351,7 +350,9 @@ test('keeps a native editor draft byte-for-byte across navigation and reload', a
             response.request().method() === 'PUT' &&
             response.ok()
     )
-    await page.getByRole('textbox', { name: 'Content', exact: true }).fill(text)
+    // The exact draft bytes are the contract here, and the helper's text assertion
+    // normalizes whitespace: `assertRestored` compares the stored draft instead.
+    await replaceComposerText(page, text, { assertText: false })
     await saved
     await page.goto(`${base}?editor=tiptap`)
     await expect(page.locator('[data-new-publication-restored="true"]')).toBeVisible()
@@ -423,7 +424,7 @@ test('corrects destination attachments without changing shared media or another 
     await page.goto(`/dashboard/projects/${id}/publications/new`)
     await page.getByRole('button', { name: 'Add Media discord', exact: true }).click()
     await page.getByRole('button', { name: 'All channels', exact: true }).click()
-    await page.getByRole('textbox', { name: 'Content', exact: true }).fill('Shared images')
+    await replaceComposerText(page, 'Shared images')
     await page.getByRole('button', { name: 'Add media', exact: true }).click()
     const library = page.locator('[data-media-library="true"]')
     await library.getByRole('button', { name: 'Import', exact: true }).first().click()

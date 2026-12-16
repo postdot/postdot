@@ -20,13 +20,21 @@ export function composerText(page: Page): Locator {
  * whether ProseMirror had synced the DOM selection yet. Clicking first, selecting
  * all through the keymap and inserting through the keyboard keeps the editor's
  * selection authoritative, so the document is replaced.
+ *
+ * `assertText` is off only where a journey compares the exact stored bytes: this
+ * assertion normalizes whitespace, so a text whose own whitespace is the contract
+ * checks the draft through the API instead.
  */
-export async function replaceComposerText(page: Page, text: string): Promise<Locator> {
+export async function replaceComposerText(
+    page: Page,
+    text: string,
+    { assertText = true }: { readonly assertText?: boolean } = {}
+): Promise<Locator> {
     const editor = composerText(page)
     await editor.click()
     await page.keyboard.press('ControlOrMeta+a')
     await page.keyboard.insertText(text)
-    await expect(editor).toHaveText(text)
+    if (assertText) await expect(editor).toHaveText(text)
     return editor
 }
 

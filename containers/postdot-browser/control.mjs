@@ -2,6 +2,14 @@ import { randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const defaultLeaseTimeoutMs = 120_000
 export const defaultConversationLockTimeoutMs = 5 * 60_000
+/**
+ * Control states kept at most. States are created by ordinary commands
+ * and deleted on stream teardown or profile delete, but a state for a
+ * profile id that is never torn down would otherwise live forever
+ * (issue #394). Eviction only removes idle states: no lease, no
+ * conversation lock, not paused.
+ */
+export const defaultMaxControlStates = 512
 
 export class ControlConflictError extends Error {
     constructor(status, message, code) {
@@ -46,12 +54,28 @@ export function createProfileControl(options = {}) {
     const leaseTimeoutMs = options.leaseTimeoutMs ?? defaultLeaseTimeoutMs
     const conversationLockTimeoutMs =
         options.conversationLockTimeoutMs ?? defaultConversationLockTimeoutMs
+    const maxStates = options.maxStates ?? defaultMaxControlStates
 
     const states = new Map()
 
     function getState(id) {
         let state = states.get(id)
         if (!state) {
+            while (states.size >= maxStates) {
+                let evicted = false
+                for (const [candidateId, candidate] of states) {
+                    // Reconcile first: a lapsed lease or lock must count
+                    // as absent here, or expired states would block
+                    // eviction forever while idle ones take the fall.
+                    reconcile(candidateId)
+                    if (!candidate.lease && !candidate.conversationLock && !candidate.paused) {
+                        states.delete(candidateId)
+                        evicted = true
+                        break
+                    }
+                }
+                if (!evicted) break
+            }
             state = {
                 lease: null,
                 paused: false,

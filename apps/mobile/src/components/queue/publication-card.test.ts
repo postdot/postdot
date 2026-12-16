@@ -38,12 +38,10 @@ describe('publicationAttention', () => {
     it('flags failures before every other state and shows the error', () => {
         expect(publicationAttention(publication({ state: 'failed' }), now)).toEqual({
             labelKey: 'state_failed',
-            tone: 'failed',
             showsError: true,
         })
         expect(publicationAttention(publication({ state: 'ambiguous' }), now)).toEqual({
             labelKey: 'state_ambiguous',
-            tone: 'failed',
             showsError: true,
         })
     })
@@ -54,7 +52,7 @@ describe('publicationAttention', () => {
                 publication({ state: 'draft', draftReviewState: 'review_required' }),
                 now
             )
-        ).toEqual({ labelKey: 'review_required', tone: 'attention', showsError: false })
+        ).toEqual({ labelKey: 'review_required', showsError: false })
     })
 
     it('flags a due manual publication and not an upcoming one', () => {
@@ -66,7 +64,7 @@ describe('publicationAttention', () => {
                 }),
                 now
             )
-        ).toEqual({ labelKey: 'queue_manual_due', tone: 'attention', showsError: false })
+        ).toEqual({ labelKey: 'queue_manual_due', showsError: false })
         expect(
             publicationAttention(
                 publication({

@@ -20,7 +20,7 @@ import {
     type PublicationsPage,
 } from '../lib/api'
 import { parseDateTimeLocal } from '../lib/date-time'
-import { formatDay } from '../lib/dates'
+import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
@@ -71,11 +71,12 @@ function FilterTab({
     readonly selected: boolean
     readonly onPress: () => void
 }) {
-    const { theme } = useApp()
+    const { theme, locale } = useApp()
+    const shownCount = formatLocaleNumber(locale, count)
     return (
         <Pressable
             accessibilityRole="tab"
-            accessibilityLabel={count > 0 ? `${label} ${count}` : label}
+            accessibilityLabel={count > 0 ? `${label} ${shownCount}` : label}
             accessibilityState={{ selected }}
             onPress={() => {
                 if (process.env.EXPO_OS !== 'web') {
@@ -107,7 +108,7 @@ function FilterTab({
                         fontSize: 13,
                         fontVariant: ['tabular-nums'],
                     }}>
-                    {count}
+                    {shownCount}
                 </Text>
             ) : null}
             <View
@@ -234,7 +235,10 @@ export function QueueScreen() {
         }
     }, [client, projectId, queue.data, mutate, expireSession])
 
-    const groups = items === null ? null : groupQueue(items, Date.now(), projectTimeZone)
+    const groups = useMemo(
+        () => (items === null ? null : groupQueue(items, Date.now(), projectTimeZone)),
+        [items, projectTimeZone]
+    )
     const counts = useMemo(
         () =>
             groups === null
@@ -473,7 +477,10 @@ export function QueueScreen() {
                         )}
                     </View>
                 ) : (
+                    // Recycled cells keep headers worded in the first-render
+                    // locale; remount the list per locale.
                     <LegendList
+                        key={locale}
                         data={rows}
                         keyExtractor={(row: QueueRow) => row.key}
                         getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}
