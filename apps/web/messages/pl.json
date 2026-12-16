@@ -5544,5 +5544,14 @@
     "publication_preview_linkedin_comment": "Komentuj",
     "publication_preview_linkedin_repost": "Udostępnij ponownie",
     "publication_preview_linkedin_send": "Wyślij",
-    "publication_activity_channel_title": "{channel}: {title}"
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Szczegóły od serwera",
+    "api_error_unavailable": "Po stronie Postdota wystąpił błąd. Spróbuj ponownie później. Administrator znajdzie go w Diagnostyce.",
+    "api_error_unexpected_message": "Postdot nie mógł ukończyć tej czynności. Spróbuj ponownie. Jeśli błąd się powtarza, skontaktuj się z administratorem.",
+    "personal_notifications_saved": "Zapisano.",
+    "personal_notifications_test_failed": "Wiadomość testowa nie dotarła do serwera. Sprawdź adres, temat i token dostępu.",
+    "personal_notifications_test_next_hint": "Jeśli nic nie dotrze w ciągu minuty, sprawdź wartości powyżej i wyślij kolejny test.",
+    "personal_notifications_test_proven_message": "Wiadomość testowa wysłana do {where}.",
+    "personal_notifications_test_unsaved": "Zapisz, aby zachować tę konfigurację.",
+    "personal_notifications_events_empty": "Skonfiguruj kanał poniżej, aby wybrać, które zdarzenia mają do Ciebie trafiać."
 }

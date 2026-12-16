@@ -5362,5 +5362,14 @@
     "publication_preview_linkedin_comment": "コメント",
     "publication_preview_linkedin_repost": "リポスト",
     "publication_preview_linkedin_send": "送信",
-    "publication_activity_channel_title": "{channel}：{title}"
+    "publication_activity_channel_title": "{channel}：{title}",
+    "api_error_details_summary": "サーバーからの詳細",
+    "api_error_unavailable": "Postdot側でエラーが発生しました。後でもう一度お試しください。管理者は診断で確認できます。",
+    "api_error_unexpected_message": "この操作を完了できませんでした。もう一度お試しください。解決しない場合は管理者に連絡してください。",
+    "personal_notifications_saved": "保存しました。",
+    "personal_notifications_test_failed": "テストメッセージがサーバーに届きませんでした。アドレス、トピック、アクセストークンを確認してください。",
+    "personal_notifications_test_next_hint": "1分たっても届かない場合は、上の値を確認して、もう一度テストを送信してください。",
+    "personal_notifications_test_proven_message": "テストメッセージを {where} に送信しました。",
+    "personal_notifications_test_unsaved": "保存するとこの設定が残ります。",
+    "personal_notifications_events_empty": "下でチャンネルを設定すると、どのイベントを通知するか選べます。"
 }

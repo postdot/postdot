@@ -5362,5 +5362,14 @@
     "publication_preview_linkedin_comment": "Comment",
     "publication_preview_linkedin_repost": "Repost",
     "publication_preview_linkedin_send": "Send",
-    "publication_activity_channel_title": "{channel}: {title}"
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Details from the server",
+    "api_error_unavailable": "Postdot hit an error on its side. Try again later. Your administrator can find it in Diagnostics.",
+    "api_error_unexpected_message": "Postdot could not complete this action. Try again. If it keeps failing, ask your administrator.",
+    "personal_notifications_saved": "Saved.",
+    "personal_notifications_test_failed": "The test message did not reach the server. Check the address, topic and access token.",
+    "personal_notifications_test_next_hint": "If nothing arrives in a minute, check the values above and send another test.",
+    "personal_notifications_test_proven_message": "Test message sent to {where}.",
+    "personal_notifications_test_unsaved": "Save to keep this setup.",
+    "personal_notifications_events_empty": "Set up a channel below to choose which events reach you."
 }

@@ -5362,5 +5362,14 @@
     "publication_preview_linkedin_comment": "نظر دادن",
     "publication_preview_linkedin_repost": "بازانتشار",
     "publication_preview_linkedin_send": "ارسال",
-    "publication_activity_channel_title": "{channel}: {title}"
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "جزئیات از سرور",
+    "api_error_unavailable": "Postdot در سمت خود به خطا خورد. بعدا دوباره تلاش کنید. مدیر می‌تواند آن را در عیب‌یابی پیدا کند.",
+    "api_error_unexpected_message": "Postdot نتوانست این کار را کامل کند. دوباره تلاش کنید. اگر ادامه داشت، با مدیر تماس بگیرید.",
+    "personal_notifications_saved": "ذخیره شد.",
+    "personal_notifications_test_failed": "پیام آزمایش به سرور نرسید. نشانی، موضوع و توکن دسترسی را بررسی کنید.",
+    "personal_notifications_test_next_hint": "اگر تا یک دقیقه چیزی نرسید، مقادیر بالا را بررسی کنید و دوباره آزمایش بفرستید.",
+    "personal_notifications_test_proven_message": "پیام آزمایش به {where} فرستاده شد.",
+    "personal_notifications_test_unsaved": "برای نگه داشتن این تنظیمات ذخیره کنید.",
+    "personal_notifications_events_empty": "برای انتخاب رویدادهایی که به شما میرسد، کانالی را در پایین تنظیم کنید."
 }

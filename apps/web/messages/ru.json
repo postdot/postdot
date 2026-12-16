@@ -5544,5 +5544,14 @@
     "publication_preview_linkedin_comment": "Комментировать",
     "publication_preview_linkedin_repost": "Репост",
     "publication_preview_linkedin_send": "Отправить",
-    "publication_activity_channel_title": "{channel}: {title}"
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Подробности от сервера",
+    "api_error_unavailable": "На стороне Postdot произошла ошибка. Попробуйте позже. Администратор найдёт её в «Диагностике».",
+    "api_error_unexpected_message": "Postdot не смог выполнить это действие. Попробуйте ещё раз. Если ошибка повторяется, обратитесь к администратору.",
+    "personal_notifications_saved": "Сохранено.",
+    "personal_notifications_test_failed": "Тестовое сообщение не дошло до сервера. Проверьте адрес, тему и токен доступа.",
+    "personal_notifications_test_next_hint": "Если за минуту ничего не придёт, проверьте значения выше и отправьте тест ещё раз.",
+    "personal_notifications_test_proven_message": "Тестовое сообщение отправлено на {where}.",
+    "personal_notifications_test_unsaved": "Сохраните, чтобы оставить эту настройку.",
+    "personal_notifications_events_empty": "Настройте канал ниже, чтобы выбрать, о каких событиях вы будете получать уведомления."
 }
