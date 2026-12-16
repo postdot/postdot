@@ -371,15 +371,23 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
         .locator('[data-performance-publication]')
         .filter({ has: page.getByRole('link', { name: 'Bluesky primary', exact: true }) })
     await expect(first.getByText('0', { exact: true })).toBeVisible()
-    // The one row without a reading says so itself; measured rows list only values.
+    // The secondary Bluesky destination was never read: its row says so itself
+    // and lists no metric names, while measured rows list only their values.
+    const secondary = page
+        .locator('[data-performance-publication]')
+        .filter({ has: page.getByRole('link', { name: 'Bluesky secondary', exact: true }) })
+    await expect(secondary.getByText(en.performance_no_reading_yet, { exact: true })).toBeVisible()
+    await expect(secondary).not.toContainText('Likes')
     await expect(page.getByText(en.performance_no_reading_yet, { exact: true })).toHaveCount(1)
     expect(requested.map(ids => ids.length).sort()).toEqual([1, 1, 2])
     const mastodon = page
         .locator('[data-performance-publication]')
         .filter({ has: page.getByRole('link', { name: 'Mastodon', exact: true }) })
+    // A real zero is a value: Favourites shows its 0, and a measure with no
+    // reading (Boosts) is absent from the row rather than dashed.
     await expect(mastodon.getByText('0', { exact: true })).toBeVisible()
     await expect(mastodon).toContainText('Favourites')
-    await expect(mastodon).toContainText('Boosts')
+    await expect(mastodon).not.toContainText('Boosts')
     await mastodon.getByRole('button', { name: 'Refresh: Mastodon', exact: true }).click()
     await expect(mastodon.getByText('8', { exact: true })).toBeVisible()
     expect(collectCalls).toBe(1)
@@ -399,6 +407,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
     await captureEvidenceScreenshot(page, testInfo, 'grouped-performance-fr.png', {
         animations: 'disabled',
     })
+    // Failed reads still say so, and never masquerade as missing readings.
     failReads = true
     await page.reload()
     await expect(
