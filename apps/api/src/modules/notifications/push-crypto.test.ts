@@ -5,6 +5,7 @@ import {
     encryptPushNotification,
     encodeBase64Url,
     padPushPlaintext,
+    truncateByBytes,
     type PushNotificationPlaintext,
 } from './push-crypto'
 
@@ -90,6 +91,26 @@ describe('push notification encryption', () => {
         }
         expect(() => padPushPlaintext('x'.repeat(5000))).toThrow('largest bucket')
         expect(() => decodeBase64Url('abcde')).toThrow('invalid base64url')
+        // Multibyte text pads by UTF-8 bytes, not UTF-16 units: Arabic
+        // (2 bytes), Japanese (3 bytes) and emoji (4 bytes) all land on
+        // bucket boundaries in bytes even where UTF-16 length differs.
+        for (const title of [
+            '\u0633\u0644\u0627\u0645'.repeat(40),
+            '\u3053\u3093\u306b\u3061\u306f'.repeat(30),
+            '\u{1f600}'.repeat(40),
+        ]) {
+            const json = JSON.stringify({ title, body: 'x' })
+            const jsonBytes = encoder.encode(json).byteLength
+            const bucket = jsonBytes <= 256 ? 256 : 512
+            const padded = padPushPlaintext(json)
+            expect(encoder.encode(padded).byteLength).toBe(bucket)
+            expect(JSON.parse(padded)).toEqual({ title, body: 'x' })
+        }
+        // Byte truncation never splits a code point.
+        const emojiTitle = '\u{1f600}'.repeat(100)
+        const truncated = truncateByBytes(emojiTitle, 241)
+        expect(encoder.encode(truncated).byteLength).toBe(240)
+        expect(Array.from(truncated)).toHaveLength(60)
     })
     it('round-trips title, body, link, severity and kind', async () => {
         const device = await makeDeviceKeyPair()

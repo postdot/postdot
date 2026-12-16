@@ -226,6 +226,48 @@ describe('mobile channel adapter', () => {
         expect(fixture.calls).toHaveLength(0)
     })
 
+    it('truncates multibyte titles by bytes and keeps them decryptable', async () => {
+        const fixture = await createFixture(['android'])
+        const outcome = await fixture.adapter.send({
+            ...sendInput(fixture),
+            message: {
+                ...message,
+                // Arabic: 2 UTF-8 bytes per character, 200 characters.
+                title: '\u0633'.repeat(200),
+                body: '\u3053'.repeat(400),
+            },
+        })
+        expect(outcome.type).toBe('published')
+        const push = fixture.calls.find(call => call.url.endsWith('/v1/push'))!
+        const parsed = JSON.parse(push.body) as Record<string, unknown>
+        const keys = fixture.deviceKeys.get('device-1')!
+        const decrypted = await decryptForDevice(
+            keys.privateKey,
+            keys.publicBytes,
+            String(parsed.ciphertext)
+        )
+        const encoder = new TextEncoder()
+        expect(encoder.encode(decrypted.title).byteLength).toBeLessThanOrEqual(240)
+        expect(encoder.encode(decrypted.body).byteLength).toBeLessThanOrEqual(900)
+        expect(decrypted.title).toBe('\u0633'.repeat(120))
+    })
+
+    it('falls back to the event id for the collapse id, never the bare kind', async () => {
+        const fixture = await createFixture(['android'])
+        const outcome = await fixture.adapter.send({
+            ...sendInput(fixture),
+            message: {
+                ...message,
+                url: 'https://example.test/dashboard/projects/project-1',
+                eventId: 'evt-42',
+            },
+        })
+        expect(outcome.type).toBe('published')
+        const push = fixture.calls.find(call => call.url.endsWith('/v1/push'))!
+        const parsed = JSON.parse(push.body) as Record<string, unknown>
+        expect(parsed.collapseId).toBe('publication_failed:evt-42')
+    })
+
     it('re-registers and retries once after a 401 from the relay', async () => {
         const fixture = await createFixture(['android'])
         let pushes = 0
@@ -274,8 +316,9 @@ describe('mobile channel adapter', () => {
             keys.publicBytes,
             String(parsed.ciphertext)
         )
-        expect(decrypted.title).toHaveLength(120)
-        expect(decrypted.body).toHaveLength(400)
+        expect(new TextEncoder().encode(decrypted.title).byteLength).toBeLessThanOrEqual(240)
+        expect(new TextEncoder().encode(decrypted.body).byteLength).toBeLessThanOrEqual(900)
+        expect(decrypted.title).toBe('t'.repeat(240))
     })
 
     it('rotates the installation key with an old-key proof at the relay', async () => {

@@ -1180,6 +1180,7 @@ async function startServerWithRuntimeLock(
             emailChannelId: 'email',
             emailAvailable: () => emailSettings.current() !== undefined,
             pushDevices: pushDeviceStore,
+            isInstanceAdmin: userId => access.isInstanceAdmin(userId),
         },
         projectChanges: {
             ...realtime.hub,

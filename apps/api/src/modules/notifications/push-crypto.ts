@@ -74,16 +74,42 @@ async function deriveMessageKey(
 export const pushPlaintextBuckets = [256, 512, 1024, 2048, 4096] as const
 
 /**
- * Pads a JSON plaintext string with trailing spaces (valid JSON whitespace)
- * up to the smallest bucket that fits its UTF-8 byte length. Readers parse
- * the JSON and ignore the padding. Throws when even the largest bucket is
- * too small; the adapter truncates title and body long before that.
+ * Pads a JSON plaintext with trailing spaces (valid JSON whitespace) up to
+ * the smallest bucket that fits its UTF-8 byte length: padding is counted
+ * in bytes, not UTF-16 units, so multibyte text (Arabic, CJK, emoji) lands
+ * on the same bucket boundaries. Readers parse the JSON and ignore the
+ * padding. Throws when even the largest bucket is too small; the adapter
+ * truncates title and body long before that.
  */
 export function padPushPlaintext(json: string): string {
     const byteLength = new TextEncoder().encode(json).byteLength
     const bucket = pushPlaintextBuckets.find(size => size >= byteLength)
     if (bucket === undefined) throw new Error('push plaintext exceeds the largest bucket')
-    return json.padEnd(bucket, ' ')
+    return json + ' '.repeat(bucket - byteLength)
+}
+
+/**
+ * One ciphertext cap for the adapter and the relay, in decoded envelope
+ * bytes (GCM tag included). Derived from the tighter provider limit: APNs
+ * caps the whole JSON payload at 4096 bytes; the envelope adds base64
+ * expansion (4/3) plus about 145 bytes of keys, IV, separators and APNs
+ * wrapper, so 2800 decoded bytes keeps every payload under both limits.
+ */
+export const maxPushCiphertextBytes = 2800
+
+/** Truncates text to at most `maxBytes` UTF-8 bytes on a code-point boundary. */
+export function truncateByBytes(text: string, maxBytes: number): string {
+    if (maxBytes <= 0) return ''
+    const encoder = new TextEncoder()
+    let bytes = 0
+    let result = ''
+    for (const character of text) {
+        const characterBytes = encoder.encode(character).byteLength
+        if (bytes + characterBytes > maxBytes) break
+        bytes += characterBytes
+        result += character
+    }
+    return result
 }
 
 /** Encrypts one notification plaintext to a device P-256 public key (SPKI, base64url). */

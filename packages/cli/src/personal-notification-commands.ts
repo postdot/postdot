@@ -237,6 +237,17 @@ export function registerPersonalNotificationCommands(program: Command) {
         })
 
     notifications
+        .command('rotate-push-key')
+        .description('Rotate the installation push signing key (instance administrators).')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(
+                connection(options).api.instance['push-identity'].rotate.post()
+            )
+            output(body, 'Push installation key rotated.', options)
+        })
+
+    notifications
         .command('remove-device <deviceId>')
         .description('Remove one registered mobile push device.')
         .action(async (deviceId: string, _options, command: Command) => {

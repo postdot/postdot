@@ -7,6 +7,8 @@ export interface PersonalNotificationMessage {
     readonly severity: 'success' | 'warning' | 'error'
     /** Personal event kind (`approval_waiting`, ...), or `test` for test sends. */
     readonly kind?: string
+    /** Source event id for stable collapse ids; `test` for test sends. */
+    readonly eventId?: string
 }
 
 export interface PersonalChannelHttpResult {

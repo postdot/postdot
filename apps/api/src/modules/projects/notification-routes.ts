@@ -51,6 +51,8 @@ export interface PersonalNotificationRoutesOptions {
     readonly emailAvailable: boolean | (() => boolean)
     /** Mobile push devices (ADR-115); absent hides the mobile channel. */
     readonly pushDevices?: PushDeviceStore
+    /** Instance-admin check for push key rotation (ADR-115 review L4). */
+    readonly isInstanceAdmin?: (userId: string) => Promise<boolean>
 }
 
 const pushDeviceSchema = Type.Object({
@@ -884,7 +886,55 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 return removed ? { ok: true as const } : status(404, globalNotFoundResponse)
             }
         )
+        .post(
+            '/api/instance/push-identity/rotate',
+            {
+                auth: true,
+                response: {
+                    200: Type.Object({ rotated: Type.Literal(true) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    502: errorResponse,
+                },
+                detail: {
+                    operationId: 'rotatePushInstallationKey',
+                    summary: 'Rotate the installation push signing key at the relay',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ status, user }) => {
+                if (
+                    personalNotifications?.isInstanceAdmin === undefined ||
+                    personalNotifications.sender === undefined
+                ) {
+                    return status(404, globalNotFoundResponse)
+                }
+                if (!(await personalNotifications.isInstanceAdmin(user.id))) {
+                    return status(403, pushRotationForbiddenResponse)
+                }
+                const rotated =
+                    await personalNotifications.sender.rotateMobileInstallationIdentity()
+                return rotated
+                    ? { rotated: true as const }
+                    : status(502, pushRotationRefusedResponse)
+            }
+        )
 }
+
+const pushRotationRefusedResponse = {
+    error: {
+        code: 'push_rotation_refused',
+        message: 'The push relay refused the rotated installation key',
+    },
+} as const
+const pushRotationForbiddenResponse = {
+    error: {
+        code: 'forbidden',
+        message: 'Only instance administrators can rotate the push installation key',
+    },
+} as const
 
 function toPushDeviceResponse(device: PushDevice) {
     return {

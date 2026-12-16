@@ -169,7 +169,7 @@ async function createFixture(
 ) {
     const database = (await openTestDatabase()).database
     const personalTestCalls: string[] = []
-    const personalTestState = { fail: false }
+    const personalTestState = { fail: false, pushAdmin: true, pushRotateRefused: false }
     const publisher = createPublisherRuntime(database, {
         apiOrigin: options.apiOrigin ?? baseURL,
         webOrigin: options.webOrigin ?? 'http://localhost:5173',
@@ -193,6 +193,7 @@ async function createFixture(
     const notifications = createNotificationStore(database, { now: () => now + 1_000 })
     const personalTestSender: PersonalNotificationSender = {
         deliver: async () => ({ type: 'published' }),
+        rotateMobileInstallationIdentity: async () => !personalTestState.pushRotateRefused,
         sendTest: async (_userId, channel) => {
             personalTestCalls.push(channel)
             if (personalTestState.fail) {
@@ -233,6 +234,7 @@ async function createFixture(
                                   : ['email', 'ntfy', 'telegram'],
                           emailChannelId: 'email',
                       }),
+                      isInstanceAdmin: async () => personalTestState.pushAdmin,
                       pushDevices:
                           options.mobilePush === true
                               ? createPushDeviceStore(database, {
@@ -1849,6 +1851,7 @@ describe('Postdot API', () => {
                 '/api/user/notification-settings/channels/{channel}/test',
                 '/api/user/push-devices',
                 '/api/user/push-devices/{deviceId}',
+                '/api/instance/push-identity/rotate',
                 '/api/projects/{projectId}/analytics',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
@@ -2801,7 +2804,7 @@ describe('Postdot API', () => {
     })
 
     it('registers mobile push devices and shows the mobile column only with a device', async () => {
-        const { app, database } = await createFixture({
+        const { app, database, personalTestState } = await createFixture({
             personalNotifications: true,
             mobilePush: true,
             allowAdditionalSignups: true,
@@ -2928,6 +2931,32 @@ describe('Postdot API', () => {
                 }),
             })
             expect(restrictedPost.status).toBe(403)
+
+            // Rotation is an instance-admin action: refused for non-admins,
+            // refused when the relay rejects, and works for admins.
+            personalTestState.pushAdmin = false
+            const forbiddenRotate = await jsonRequest(
+                app,
+                '/api/instance/push-identity/rotate',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(forbiddenRotate.status).toBe(403)
+            personalTestState.pushAdmin = true
+            personalTestState.pushRotateRefused = true
+            const refusedRotate = await jsonRequest(
+                app,
+                '/api/instance/push-identity/rotate',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(refusedRotate.status).toBe(502)
+            personalTestState.pushRotateRefused = false
+            const rotated = await jsonRequest(app, '/api/instance/push-identity/rotate', cookie, {
+                method: 'POST',
+            })
+            expect(rotated.status).toBe(200)
+            expect(await rotated.json()).toEqual({ rotated: true })
         } finally {
             await closeTestDatabase(database)
         }

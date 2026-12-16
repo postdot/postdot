@@ -31,6 +31,8 @@ export type { PersonalNotificationMessage }
 
 export interface PersonalNotificationSender {
     deliver(delivery: PersonalNotificationDelivery): Promise<ExternalEffectOutcome>
+    /** Rotates the installation push signing key at the relay (ADR-115 L4). */
+    rotateMobileInstallationIdentity(): Promise<boolean>
     sendTest(
         userId: string,
         channel: string,
@@ -180,6 +182,7 @@ export function createPersonalNotificationSender(
                 url: new URL(delivery.urlPath, options.webOrigin).toString(),
                 severity: delivery.severity,
                 kind: delivery.eventKind,
+                eventId: delivery.sourceEventId,
             }
             return adapter.send({
                 configuration: stringConfiguration(delivery.configuration),
@@ -250,6 +253,7 @@ export function createPersonalNotificationSender(
                     ).toString(),
                     severity: 'warning',
                     kind: 'test',
+                    eventId: 'test',
                 },
                 resolveEmail: () => store.resolveAccountEmail(userId),
                 http,
@@ -275,6 +279,15 @@ export function createPersonalNotificationSender(
                     `Test failed for ${channelId}. ${outcome.errorMessage}${hint}`
                 )
             }
+        },
+        async rotateMobileInstallationIdentity(): Promise<boolean> {
+            const adapter = adapters.get('mobile') as
+                | (PersonalChannelAdapter & {
+                      readonly rotateInstallation?: (http: PersonalChannelHttp) => Promise<boolean>
+                  })
+                | undefined
+            if (adapter?.rotateInstallation === undefined) return false
+            return adapter.rotateInstallation(http)
         },
     }
 }

@@ -389,6 +389,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance: 'Removes one registered mobile push device; later alerts skip it.',
     },
+    {
+        operationId: 'rotatePushInstallationKey',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Instance administrators only. Rotates the installation push signing key at the relay; the old key stops working and the new key is proven with an old-key signature.',
+    },
     { operationId: 'getTranscriptionSettings' },
     {
         operationId: 'saveTranscriptionSettings',

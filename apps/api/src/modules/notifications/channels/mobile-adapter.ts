@@ -1,6 +1,13 @@
 import type { InstallationPushIdentity } from '@postdot/db'
 
-import { decodeBase64Url, encryptPushNotification, encodeBase64Url } from '../push-crypto'
+import {
+    decodeBase64Url,
+    encryptPushNotification,
+    encodeBase64Url,
+    maxPushCiphertextBytes,
+    truncateByBytes,
+    type PushNotificationPlaintext,
+} from '../push-crypto'
 import type { PersonalChannelAdapter, PersonalChannelHttp, PushDeviceTarget } from './adapter'
 
 /**
@@ -14,14 +21,8 @@ import type { PersonalChannelAdapter, PersonalChannelHttp, PushDeviceTarget } fr
 
 export const mobileChannelId = 'mobile'
 
-const maxTitleCharacters = 120
-const maxBodyCharacters = 400
-const maxCiphertextBytes = 3 * 1024
-
-function truncateCharacters(text: string, maximum: number): string {
-    const characters = Array.from(text)
-    return characters.length <= maximum ? text : characters.slice(0, maximum).join('')
-}
+const maxTitleBytes = 240
+const maxBodyBytes = 900
 
 /**
  * Stable per-event collapse id (`kind:publicationId`) so FCM/APNs replace
@@ -31,6 +32,7 @@ function truncateCharacters(text: string, maximum: number): string {
 export function mobileCollapseId(message: {
     readonly kind?: string
     readonly url: string
+    readonly eventId?: string
 }): string {
     const kind = (message.kind ?? 'unknown').replaceAll(/[^A-Za-z0-9_-]/g, '-')
     let pathname = message.url
@@ -40,9 +42,10 @@ export function mobileCollapseId(message: {
         // Keep the raw value; the pattern below simply will not match.
     }
     const publication = /\/publications\/([^/]+)/.exec(pathname)
-    if (publication === null) return kind.slice(0, 64)
-    const publicationId = decodeURIComponent(publication[1]!).replaceAll(/[^A-Za-z0-9_-]/g, '-')
-    return `${kind}:${publicationId}`.slice(0, 64)
+    const subject =
+        publication !== null ? decodeURIComponent(publication[1]!) : (message.eventId ?? 'test')
+    const sanitized = subject.replaceAll(/[^A-Za-z0-9_-]/g, '-')
+    return `${kind}:${sanitized}`.slice(0, 64)
 }
 
 export type RotateInstallationIdentityFn = (
@@ -187,12 +190,35 @@ export function createMobileChannelAdapter(input: {
             }
 
             const collapseId = mobileCollapseId(message)
-            const plaintext = {
-                title: truncateCharacters(message.title, maxTitleCharacters),
-                body: truncateCharacters(message.body, maxBodyCharacters),
+            const plaintext: PushNotificationPlaintext = {
+                title: truncateByBytes(message.title, maxTitleBytes),
+                body: truncateByBytes(message.body, maxBodyBytes),
                 url: message.url,
                 severity: message.severity,
                 kind: message.kind ?? 'unknown',
+            }
+            // Encryption that fits the one decoded-byte cap, shrinking the
+            // body if an unusually long URL still overflows a bucket, so
+            // size alone never silently skips a device.
+            const encryptForDevice = async (publicKey: string): Promise<string | null> => {
+                let bodyBytes = maxBodyBytes
+                for (let attempt = 0; attempt < 6; attempt++) {
+                    const candidate: PushNotificationPlaintext = {
+                        ...plaintext,
+                        body: truncateByBytes(message.body, bodyBytes),
+                    }
+                    try {
+                        const envelope = await encryptPushNotification(publicKey, candidate)
+                        const ciphertextPart = envelope.split('.')[3] ?? ''
+                        if (decodeBase64Url(ciphertextPart).byteLength <= maxPushCiphertextBytes) {
+                            return envelope
+                        }
+                    } catch {
+                        // Fall through to a smaller body below.
+                    }
+                    bodyBytes = Math.floor(bodyBytes / 2)
+                }
+                return null
             }
             const pushToDevice = async (
                 device: PushDeviceTarget,
@@ -222,13 +248,8 @@ export function createMobileChannelAdapter(input: {
             let permanentDetail: string | null = null
             let firstExternalId: string | undefined
             for (const device of devices) {
-                let ciphertext: string
-                try {
-                    ciphertext = await encryptPushNotification(device.publicKey, plaintext)
-                } catch {
-                    continue
-                }
-                if (new TextEncoder().encode(ciphertext).byteLength > maxCiphertextBytes) {
+                const ciphertext = await encryptForDevice(device.publicKey)
+                if (ciphertext === null) {
                     continue
                 }
                 let result = await pushToDevice(device, ciphertext)
