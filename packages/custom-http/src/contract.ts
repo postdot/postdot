@@ -84,6 +84,12 @@ export interface CustomHttpRequest {
     readonly method: string
     readonly url: URL
     readonly address: ResolvedNetworkAddress
+    /**
+     * Every verified address for the host, first is `address`. A pinned
+     * lookup returns them all so a dead first address falls back to the
+     * next without resolving the name again.
+     */
+    readonly addresses?: readonly ResolvedNetworkAddress[]
     /** Skip HTTP tracing for a request with authentication in its path. */
     readonly sensitivePath?: true
     readonly headers: Readonly<Record<string, string>>

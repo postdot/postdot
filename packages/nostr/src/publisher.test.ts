@@ -931,6 +931,35 @@ describe('Nostr relay destination rule', () => {
         // so a rebinding answer cannot move it.
         expect(resolutions).toBe(1)
     })
+
+    it('falls back to the next verified address when the first is dead', async () => {
+        const relay = startRelay('accept')
+        const port = new URL(relay.url).port
+        const outcome = await publishNostrEventToRelay(
+            `ws://relay.example:${port}`,
+            createNostrTextNoteEvent({
+                privateKey: PRIVATE_KEY_HEX,
+                text: 'Second address answers',
+                createdAt: CREATED_AT,
+            }),
+            {
+                timeoutMs: 2_000,
+                maxMessageBytes: 16_384,
+                // Nothing listens on 127.0.0.2 at this port; the relay is
+                // the second verified address.
+                resolveHostname: async () => [
+                    { address: '127.0.0.2', family: 4 as const },
+                    { address: '127.0.0.1', family: 4 as const },
+                ],
+                privateDestinations: [
+                    { kind: 'cidr', cidr: '127.0.0.0/8', port: Number(port), schemes: ['http'] },
+                ],
+            }
+        )
+
+        expect(outcome).toMatchObject({ kind: 'published', duplicate: false })
+        expect(relay.received).toHaveLength(1)
+    })
 })
 
 describe('Nostr relay frame handling', () => {

@@ -79,6 +79,7 @@ function createControlledRequest(options: NetworkControlledFetcherOptions) {
                 method: request.method,
                 url,
                 address: endpoint.selectedAddress,
+                addresses: endpoint.addresses,
                 headers: Object.fromEntries(request.headers.entries()),
                 body,
                 maxResponseBytes: Math.min(

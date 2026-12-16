@@ -306,6 +306,7 @@ async function buildWebhookRequest(
         method: 'POST',
         url: endpoint.url,
         address: endpoint.selectedAddress,
+        addresses: endpoint.addresses,
         headers: {
             'content-type': 'application/json',
             'x-postdot-webhook-version': POSTDOT_WEBHOOK_VERSION,
@@ -351,6 +352,7 @@ async function buildMappedRequest(
             ? { sensitivePath: true as const }
             : {}),
         address: endpoint.selectedAddress,
+        addresses: endpoint.addresses,
         headers,
         body,
         maxResponseBytes,

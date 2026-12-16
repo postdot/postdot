@@ -107,20 +107,25 @@ function parseMessageFrame(
 }
 
 /**
- * The `ws` client options that pin the socket to the address the
- * destination rule verified. The lookup answers every resolution with the
- * one selected address, so the name is never resolved twice: a DNS answer
- * that changes between the check and the connect (rebinding) cannot move
- * the socket, and a refused destination never reaches the connect at all.
- * The TLS server name stays the configured host, so a `wss:` relay still
- * proves its certificate for the name it was configured with.
+ * The lookup that pins the socket to the addresses the destination rule
+ * verified. It answers every resolution from that verified set — all of
+ * them when the caller asks for every result, so a dead first address
+ * falls back to the next — and the name is never resolved twice: a DNS
+ * answer that changes between the check and the connect (rebinding)
+ * cannot move the socket, and a refused destination never reaches the
+ * connect at all. The TLS server name stays the configured host, so a
+ * `wss:` relay still proves its certificate for the name it was
+ * configured with.
  */
-function pinnedLookup(selected: ResolvedNetworkAddress): LookupFunction {
+function pinnedLookup(addresses: readonly ResolvedNetworkAddress[]): LookupFunction {
     return (_hostname, options, callback) => {
         if (options.all === true) {
-            callback(null, [{ address: selected.address, family: selected.family }])
+            callback(
+                null,
+                addresses.map(address => ({ address: address.address, family: address.family }))
+            )
         } else {
-            callback(null, selected.address, selected.family)
+            callback(null, addresses[0]!.address, addresses[0]!.family)
         }
     }
 }
@@ -141,7 +146,7 @@ function relaySocketOptions(
     maxMessageBytes: number
 ): RelaySocketClientOptions {
     return {
-        lookup: pinnedLookup(verdict.selectedAddress),
+        lookup: pinnedLookup(verdict.addresses),
         servername: verdict.endpoint.hostname,
         perMessageDeflate: false,
         maxPayload: maxMessageBytes,
