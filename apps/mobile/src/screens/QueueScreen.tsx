@@ -235,7 +235,10 @@ export function QueueScreen() {
         }
     }, [client, projectId, queue.data, mutate, expireSession])
 
-    const groups = items === null ? null : groupQueue(items, Date.now(), projectTimeZone)
+    const groups = useMemo(
+        () => (items === null ? null : groupQueue(items, Date.now(), projectTimeZone)),
+        [items, projectTimeZone]
+    )
     const counts = useMemo(
         () =>
             groups === null
@@ -479,7 +482,7 @@ export function QueueScreen() {
                         keyExtractor={(row: QueueRow) => row.key}
                         getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}
                         recycleItems
-                        estimatedItemSize={68}
+                        estimatedItemSize={100}
                         renderItem={renderRow}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}

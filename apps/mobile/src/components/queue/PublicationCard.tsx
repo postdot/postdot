@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
-import { memo, useEffect, useState } from 'react'
+import { memo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
     useAnimatedStyle,
@@ -55,7 +55,7 @@ export const PublicationCard = memo(function PublicationCard({
     const reducedMotion = useReducedMotion()
     const scale = useSharedValue(1)
     const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
-    const [imageFailed, setImageFailed] = useState(false)
+    const [failedThumbnailKey, setFailedThumbnailKey] = useState<string | null>(null)
 
     const attention = publicationAttention(item)
     const toneColor =
@@ -75,14 +75,12 @@ export const PublicationCard = memo(function PublicationCard({
         (connection !== null && projectId !== null
             ? cardThumbnailSource(item, connection.serverUrl, connection.credentials, projectId)
             : null)
-    const showImage = thumbnailSource !== null && !imageFailed
+    // LegendList recycles rows: key the failure to this row's thumbnail so
+    // a recycled slot never inherits the previous publication's failure.
+    const thumbnailKey = `${item.id}|${thumbnail?.assetId ?? ''}`
+    const showImage = thumbnailSource !== null && failedThumbnailKey !== thumbnailKey
     const mediaCount = item.mediaCount > 0 ? item.mediaCount : item.mediaAssetIds.length
 
-    // LegendList recycles rows: a thumbnail failure from the previous
-    // publication must never poison the next row in this slot.
-    useEffect(() => {
-        setImageFailed(false)
-    }, [item.id, thumbnail?.assetId ?? null])
     const when = deliveredAt(item)
     // Day-headed lists already carry the date, so rows show the time only;
     // published work keeps its full date under the plain Published heading.
@@ -243,7 +241,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 source={thumbnailSource}
                                 contentFit="cover"
                                 cachePolicy="memory-disk"
-                                onError={() => setImageFailed(true)}
+                                onError={() => setFailedThumbnailKey(thumbnailKey)}
                                 style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
                             />
                         ) : (
