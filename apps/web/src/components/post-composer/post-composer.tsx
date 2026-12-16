@@ -44,6 +44,7 @@ import { countComposerText, getComposerTextFields } from '@/lib/composer-text-co
 import { formatCivilSchedule, parseDateTimeLocal, projectZoneSuffix } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { getNativeEditorProfile } from '@/lib/native-presentation'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -675,7 +676,11 @@ export function PostComposer({
                                     onChange={onPublicationTagIdsChange}
                                     onCreateTag={onCreateProjectTag}
                                     selectedTagIds={publicationTagIds}
-                                    selectedLabel={count => m.taxonomy_selected_tags({ count })}
+                                    selectedLabel={count =>
+                                        m.taxonomy_selected_tags({
+                                            count: formatMessageNumber(count),
+                                        })
+                                    }
                                     showSelectedTags
                                     tags={pickerTags}
                                 />

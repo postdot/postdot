@@ -18,6 +18,7 @@ import {
     toDateTimeLocal,
 } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationBulkScheduleDialog({
@@ -79,7 +80,8 @@ export function PublicationBulkScheduleDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {title ?? m.queue_reschedule_title({ count: selectedCount })}
+                        {title ??
+                            m.queue_reschedule_title({ count: formatMessageNumber(selectedCount) })}
                     </DialogTitle>
                 </DialogHeader>
 

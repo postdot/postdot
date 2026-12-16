@@ -33,6 +33,7 @@ import { useProjectDashboard } from '@/lib/dashboard-context'
 import { getBrowserTimeZone } from '@/lib/date-time'
 import { formatDate as formatLocalizedDate, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { sortProjectTags, useProjectTagCatalog } from '@/lib/project-tags'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
@@ -461,7 +462,7 @@ export function PublicationPerformancePage({
         label: m.taxonomy_tags(),
         limit: performanceTagSelectionLimit,
         limitNote: m.performance_tag_filter_limit_reached({
-            count: performanceTagSelectionLimit,
+            count: formatMessageNumber(performanceTagSelectionLimit),
         }),
         multiple: true,
         onChange: handleTagChange,

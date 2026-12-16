@@ -30,6 +30,7 @@ import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { loadPostPublications } from '@/lib/post-publications'
 import {
     useProjectPostPolicy,
@@ -216,7 +217,9 @@ export function PublicationQueuePage({
                       : bodyText.trim() !== ''
                         ? shortExcerpt(bodyText, 90)
                         : content.sourceMedia.length > 0
-                          ? m.publication_media_count({ count: content.sourceMedia.length })
+                          ? m.publication_media_count({
+                                count: formatMessageNumber(content.sourceMedia.length),
+                            })
                           : m.publication_untitled()
               return {
                   id: composerDraft.id,
@@ -756,10 +759,16 @@ export function PublicationQueuePage({
                                     // Named for what was ticked: posts in By post, publications
                                     // in By channel (QA1A-13).
                                     composerDraftSelected
-                                        ? m.queue_selected_items({ count: selectionCount })
+                                        ? m.queue_selected_items({
+                                              count: formatMessageNumber(selectionCount),
+                                          })
                                         : view === 'posts'
-                                          ? m.queue_selected_posts({ count: selectionCount })
-                                          : m.queue_selected_publications({ count: selectionCount })
+                                          ? m.queue_selected_posts({
+                                                count: formatMessageNumber(selectionCount),
+                                            })
+                                          : m.queue_selected_publications({
+                                                count: formatMessageNumber(selectionCount),
+                                            })
                                 }
                             />
                         </div>

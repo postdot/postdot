@@ -27,6 +27,7 @@ import {
 } from '@/lib/delivery-analytics'
 import { createDateTimeFormatter, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
     deliveryAnalyticsPeriods,
@@ -165,7 +166,7 @@ export function DeliveryAnalyticsDashboard({
                         })
                     }}
                     options={deliveryAnalyticsPeriods.map(period => ({
-                        label: m.delivery_period_days({ days: period }),
+                        label: m.delivery_period_days({ days: formatMessageNumber(period) }),
                         value: String(period),
                     }))}
                     value={String(days)}
@@ -294,8 +295,10 @@ export function DeliveryAnalyticsDashboard({
                                                     }
                                                     aria-label={m.delivery_day_label({
                                                         date: dayLabel(day.date),
-                                                        published: day.published,
-                                                        failed: day.failed,
+                                                        published: formatMessageNumber(
+                                                            day.published
+                                                        ),
+                                                        failed: formatMessageNumber(day.failed),
                                                         ambiguous: day.ambiguous,
                                                     })}
                                                     ref={node => {
@@ -361,8 +364,10 @@ export function DeliveryAnalyticsDashboard({
                                         {displayDay
                                             ? m.delivery_day_label({
                                                   date: dayLabel(displayDay.date),
-                                                  published: displayDay.published,
-                                                  failed: displayDay.failed,
+                                                  published: formatMessageNumber(
+                                                      displayDay.published
+                                                  ),
+                                                  failed: formatMessageNumber(displayDay.failed),
                                                   ambiguous: displayDay.ambiguous,
                                               })
                                             : ''}

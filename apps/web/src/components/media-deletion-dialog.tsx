@@ -16,6 +16,7 @@ import { useLanguage } from '@/lib/i18n'
 import { mediaCanBeDeleted } from '@/lib/media-deletion-policy'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMediaRetentionDuration } from '@/lib/media-retention'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaDeletionDialog({
@@ -179,16 +180,16 @@ function mediaUsageDescription(usage: MediaAssetUsage | null): string {
         reference => reference.kind === 'publication'
     ).length
     if (activePublications > 0) {
-        labels.push(m.media_usage_active({ count: activePublications }))
+        labels.push(m.media_usage_active({ count: formatMessageNumber(activePublications) }))
     }
     const historyPublications = usage.history.filter(
         reference => reference.kind === 'publication'
     ).length
     if (historyPublications > 0) {
-        labels.push(m.media_usage_history({ count: historyPublications }))
+        labels.push(m.media_usage_history({ count: formatMessageNumber(historyPublications) }))
     }
     if (usage.auditEventCount > 0) {
-        labels.push(m.media_usage_audit({ count: usage.auditEventCount }))
+        labels.push(m.media_usage_audit({ count: formatMessageNumber(usage.auditEventCount) }))
     }
     return labels.join(' · ')
 }
