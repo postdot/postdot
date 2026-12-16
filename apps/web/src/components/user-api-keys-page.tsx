@@ -81,6 +81,7 @@ import {
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const keyExpirationDays = [30, 90, 180, 365] as const
@@ -128,9 +129,11 @@ export function ApiKeyDetails({
             <ChipWithTip label={m.api_keys_scope_all()} />
         ) : (
             <ChipWithTip
-                label={m.api_keys_scope_selected_chip({ count: apiKey.projectAccess.length })}
+                label={m.api_keys_scope_selected_chip({
+                    count: formatMessageNumber(apiKey.projectAccess.length),
+                })}
                 tip={m.api_keys_scope_selected({
-                    count: apiKey.projectAccess.length,
+                    count: formatMessageNumber(apiKey.projectAccess.length),
                     projects: apiKey.projectAccess.map(id => projectNames.get(id) ?? id).join(', '),
                 })}
             />
@@ -140,7 +143,9 @@ export function ApiKeyDetails({
             <ChipWithTip label={m.api_keys_capability_all_chip()} />
         ) : (
             <ChipWithTip
-                label={m.api_keys_capability_limited_chip({ count: apiKey.actionAccess.length })}
+                label={m.api_keys_capability_limited_chip({
+                    count: formatMessageNumber(apiKey.actionAccess.length),
+                })}
                 tip={m.api_keys_action_access_summary({
                     actions: apiKey.actionAccess.map(capabilityLabel).join(', '),
                 })}
@@ -189,12 +194,14 @@ export function GrantDetails({
         <span className="grid gap-1">
             <span className="flex flex-wrap items-center gap-1.5">
                 <ChipWithTip
-                    label={m.api_keys_scope_selected_chip({ count: grant.projectIds.length })}
+                    label={m.api_keys_scope_selected_chip({
+                        count: formatMessageNumber(grant.projectIds.length),
+                    })}
                     tip={grant.projectIds.map(id => projectNames.get(id) ?? id).join(', ')}
                 />
                 <ChipWithTip
                     label={m.api_keys_capability_limited_chip({
-                        count: grant.capabilities.length,
+                        count: formatMessageNumber(grant.capabilities.length),
                     })}
                     tip={grant.capabilities
                         .map(capability => capabilityLabel(capability as UserApiKeyCapability))
@@ -723,7 +730,9 @@ export function UserApiKeysPage() {
                                                             : items.length === 1
                                                               ? items[0]?.name
                                                               : m.api_keys_projects_selected({
-                                                                    count: items.length,
+                                                                    count: formatMessageNumber(
+                                                                        items.length
+                                                                    ),
                                                                 })}
                                                     </span>
                                                 )}

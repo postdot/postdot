@@ -10,6 +10,7 @@ import {
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { cadencePrompts } from '@/lib/cadence-confirmation'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function CadenceConfirmationDialog({
@@ -40,13 +41,13 @@ export function CadenceConfirmationDialog({
                             {warning.rule === 'daily_max'
                                 ? m.cadence_daily_warning({
                                       period: warning.period,
-                                      count: warning.count,
-                                      maximum: warning.maximum,
+                                      count: formatMessageNumber(warning.count),
+                                      maximum: formatMessageNumber(warning.maximum),
                                   })
                                 : m.cadence_weekly_warning({
                                       period: warning.period,
-                                      count: warning.count,
-                                      maximum: warning.maximum,
+                                      count: formatMessageNumber(warning.count),
+                                      maximum: formatMessageNumber(warning.maximum),
                                   })}
                         </li>
                     ))}

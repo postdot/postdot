@@ -31,6 +31,7 @@ import {
     type ProviderApplication,
     type ProviderApplicationUsage,
 } from '@/lib/api'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { defaultHandleResolver, readApplicationCallbacks } from '@/providers/application-settings'
@@ -43,7 +44,7 @@ function formatDisableImpact(usage: ProviderApplicationUsage, locale: string): s
     if (usage.projectCount === 0) {
         return one
             ? m.provider_apps_disable_impact_one()
-            : m.provider_apps_disable_impact_other({ count: String(count) })
+            : m.provider_apps_disable_impact_other({ count: formatNumber(count, locale) })
     }
     const list =
         usage.projectCount <= 3 && usage.projectNames.length === usage.projectCount
@@ -55,22 +56,24 @@ function formatDisableImpact(usage: ProviderApplicationUsage, locale: string): s
         return one
             ? m.provider_apps_disable_impact_one_named({ projects: list })
             : m.provider_apps_disable_impact_other_named({
-                  count: String(count),
+                  count: formatNumber(count, locale),
                   projects: list,
               })
     }
     if (usage.projectCount === 1) {
         return one
             ? m.provider_apps_disable_impact_one_project_one()
-            : m.provider_apps_disable_impact_other_project_one({ count: String(count) })
+            : m.provider_apps_disable_impact_other_project_one({
+                  count: formatNumber(count, locale),
+              })
     }
     return one
         ? m.provider_apps_disable_impact_one_projects({
-              projectCount: String(usage.projectCount),
+              projectCount: formatNumber(usage.projectCount, locale),
           })
         : m.provider_apps_disable_impact_other_projects({
-              count: String(count),
-              projectCount: String(usage.projectCount),
+              count: formatNumber(count, locale),
+              projectCount: formatNumber(usage.projectCount, locale),
           })
 }
 

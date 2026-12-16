@@ -5,6 +5,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 
 import { CopyableText } from '@/components/preview-copy'
 import { api } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 
@@ -105,7 +106,7 @@ export function PostPendingQuotes({
             className="mt-5 space-y-4">
             <div className="space-y-1">
                 <h2 id="post-pending-quotes-title" className="text-sm font-medium">
-                    {m.pending_quote_title({ count: items.length })}
+                    {m.pending_quote_title({ count: formatMessageNumber(items.length) })}
                 </h2>
                 <p className="text-xs text-muted-foreground">
                     {links.length > 0 ? m.pending_quote_ready() : m.pending_quote_waiting()}

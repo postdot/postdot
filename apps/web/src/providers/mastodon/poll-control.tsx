@@ -14,6 +14,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import { mastodonPollDuration } from './poll-format'
@@ -73,7 +74,7 @@ export function MastodonPollControl({
                         {options.map((option, index) => (
                             <div key={index} className="space-y-1">
                                 <label htmlFor={`${fieldId}-option-${index}`} className="text-xs">
-                                    {m.poll_option({ number: index + 1 })}
+                                    {m.poll_option({ number: formatMessageNumber(index + 1) })}
                                 </label>
                                 <div className="flex items-center gap-2">
                                     <Input
@@ -98,7 +99,9 @@ export function MastodonPollControl({
                                             type="button"
                                             size="sm"
                                             variant="ghost"
-                                            aria-label={m.poll_remove_option({ number: index + 1 })}
+                                            aria-label={m.poll_remove_option({
+                                                number: formatMessageNumber(index + 1),
+                                            })}
                                             onClick={() =>
                                                 patch({
                                                     options: options.filter(

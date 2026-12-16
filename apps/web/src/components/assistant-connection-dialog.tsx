@@ -23,6 +23,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { api, ApiError } from '@/lib/api'
 import { assistantProviderDisplayName, type AssistantProviderKind } from '@/lib/assistant-history'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export type AssistantSettings = Awaited<ReturnType<typeof api.getAssistantSettings>>
@@ -236,7 +237,10 @@ export function AssistantConnectionDialog({
             if (result.ok) {
                 setNotice(
                     m.assistant_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
+                        seconds: formatMessageNumber(result.latencyMs / 1000, undefined, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                        }),
                     })
                 )
             } else {

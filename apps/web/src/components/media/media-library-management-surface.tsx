@@ -17,6 +17,7 @@ import type {
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import type { MediaLibraryViewMode } from '@/lib/media-library-view'
+import { formatMessageNumber } from '@/lib/message-number'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 
@@ -254,7 +255,9 @@ export function MediaLibraryManagementSurface({
                             visibleReadyAssetCount > 0 ? onToggleVisibleBulkSelection : undefined
                         }
                         selectedCount={bulkSelectedCount}
-                        selectionSummary={m.media_bulk_selected({ count: bulkSelectedCount })}
+                        selectionSummary={m.media_bulk_selected({
+                            count: formatMessageNumber(bulkSelectedCount),
+                        })}
                         toggleAllLabel={
                             visibleReadyAssetCount > 0 ? m.media_bulk_select_visible() : undefined
                         }

@@ -9,17 +9,22 @@ import {
     type ActivityView,
     type ToolRowStatus,
 } from '@/lib/assistant-conversation'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const ELAPSED_THRESHOLD_SECONDS = 3
 
 export function formatActivityDuration(totalSeconds: number): string {
     const seconds = Math.max(0, Math.floor(totalSeconds))
-    if (seconds < 60) return m.assistant_duration_seconds({ seconds })
+    if (seconds < 60) return m.assistant_duration_seconds({ seconds: formatMessageNumber(seconds) })
     const minutes = Math.floor(seconds / 60)
     const remainder = seconds % 60
-    if (remainder === 0) return m.assistant_duration_minutes({ minutes })
-    return m.assistant_duration_minutes_seconds({ minutes, seconds: remainder })
+    if (remainder === 0)
+        return m.assistant_duration_minutes({ minutes: formatMessageNumber(minutes) })
+    return m.assistant_duration_minutes_seconds({
+        minutes: formatMessageNumber(minutes),
+        seconds: formatMessageNumber(remainder),
+    })
 }
 
 function elapsedSecondsSince(startedAt: number): number {

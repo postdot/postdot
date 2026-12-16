@@ -46,6 +46,7 @@ import {
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProviderSetup } from '@/lib/use-provider-setup'
 import * as m from '@/paraglide/messages.js'
 
@@ -399,7 +400,11 @@ function WorkspaceChannelContent({
                                         ? []
                                         : [m.channels_used_by({ projects: usedBy[0]! })]
                                     : usedBy.length > 1
-                                      ? [m.channels_used_by_count({ count: usedBy.length })]
+                                      ? [
+                                            m.channels_used_by_count({
+                                                count: formatMessageNumber(usedBy.length),
+                                            }),
+                                        ]
                                       : []
                             return (
                                 <ChannelRow
@@ -499,7 +504,9 @@ function WorkspaceChannelContent({
                         onClick={() => setIncludeArchived(value => !value)}>
                         {includeArchived
                             ? m.workspace_channels_hide_archived()
-                            : m.workspace_channels_show_archived({ count: archivedCount })}
+                            : m.workspace_channels_show_archived({
+                                  count: formatMessageNumber(archivedCount),
+                              })}
                     </Button>
                 ) : null}
             </div>

@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { formatApiError, type Publication } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export interface PublicationOutcomeResolutionInput {
@@ -80,7 +81,9 @@ export function PublicationOutcomePanel({
             <AlertDescription>
                 <p>
                     {threadMessage
-                        ? m.thread_review_help({ number: threadMessage.position + 1 })
+                        ? m.thread_review_help({
+                              number: formatMessageNumber(threadMessage.position + 1),
+                          })
                         : m.publication_outcome_ambiguous_description()}
                 </p>
                 {publication.errorMessage ? (

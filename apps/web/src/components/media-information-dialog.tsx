@@ -24,6 +24,7 @@ import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaInformationDialog({
@@ -228,7 +229,7 @@ function VideoRetention({
     const { temporary, retentionMs, expiresAt } = policy.data
     const fieldId = `video-retention-${assetId}`
 
-    const days = formatNumber(Math.max(1, Math.round(retentionMs / 86_400_000)), locale)
+    const days = Math.max(1, Math.round(retentionMs / 86_400_000))
 
     return (
         <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
@@ -248,7 +249,9 @@ function VideoRetention({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-foreground" data-video-retention-notice="true">
                         {expiresAt === null
-                            ? m.media_video_retention_scheduled({ days })
+                            ? m.media_video_retention_scheduled({
+                                  days: formatNumber(days, locale),
+                              })
                             : m.media_video_retention_date({
                                   date: formatDateTime(expiresAt, timeZone, locale),
                               })}
@@ -265,7 +268,7 @@ function VideoRetention({
                 </div>
             ) : (
                 <p className="text-sm text-muted-foreground">
-                    {m.media_video_retention_hint({ days })}
+                    {m.media_video_retention_hint({ days: formatNumber(days, locale) })}
                 </p>
             )}
             {update.isError ? (
@@ -371,7 +374,9 @@ function MediaUsageSection({
                     ) : null}
                     {usage.auditEventCount > 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            {m.media_usage_audit({ count: usage.auditEventCount })}
+                            {m.media_usage_audit({
+                                count: formatMessageNumber(usage.auditEventCount),
+                            })}
                         </p>
                     ) : null}
                 </div>
