@@ -129,6 +129,7 @@ export function PublicationSheet({
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
+    const [overflowOpen, setOverflowOpen] = useState(false)
     const [cadence, setCadence] = useState<{
         readonly kind: 'retry' | 'reschedule'
         readonly conflict: CadenceConflictError
@@ -159,6 +160,7 @@ export function PublicationSheet({
                 if (controller.signal.aborted) return
                 setEditor(loaded)
                 setCopied(null)
+                setOverflowOpen(false)
                 setLoadState('ready')
             } catch (caught) {
                 if (controller.signal.aborted || isQueryCanceled(caught)) return
@@ -211,6 +213,8 @@ export function PublicationSheet({
 
     const text = useMemo(() => (editor === null ? null : channelVersionText(editor)), [editor])
     const textBlocks = useMemo(() => (text === null ? [] : channelTextBlocks(text)), [text])
+    const headlineBlock = textBlocks.find(block => block.kind === 'headline') ?? null
+    const bodyBlock = textBlocks.find(block => block.kind === 'body') ?? null
     const mediaIds = useMemo(() => (editor === null ? [] : channelMediaAssetIds(editor)), [editor])
     const flags = publicationActionFlags(item, textBlocks.length > 0)
 
@@ -794,18 +798,56 @@ export function PublicationSheet({
                             style={{ flex: 1, minHeight: 44 }}
                         />
                     ) : null}
-                    {textBlocks.map(block => (
+                    {bodyBlock !== null ? (
                         <IconButton
-                            key={block.kind}
-                            icon={copied === block.kind ? 'check' : 'copy'}
-                            label={t(
-                                block.kind === 'headline' ? 'pub_copy_title' : 'pub_copy_text'
-                            )}
+                            icon={copied === 'body' ? 'check' : 'copy'}
+                            label={t('pub_copy_text')}
                             disabled={busy !== null}
-                            onPress={() => void copyBlock(block)}
+                            onPress={() => void copyBlock(bodyBlock)}
                         />
-                    ))}
+                    ) : null}
+                    {headlineBlock !== null ? (
+                        <IconButton
+                            icon="dots"
+                            label={t('pub_more_actions')}
+                            disabled={busy !== null}
+                            onPress={() => setOverflowOpen(open => !open)}
+                        />
+                    ) : null}
                 </View>
+
+                {overflowOpen && headlineBlock !== null ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('pub_copy_title')}
+                        accessibilityState={{ disabled: busy !== null }}
+                        disabled={busy !== null}
+                        onPress={() => {
+                            setOverflowOpen(false)
+                            void copyBlock(headlineBlock)
+                        }}
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 10,
+                            minHeight: 44,
+                            opacity: busy !== null ? 0.5 : 1,
+                        }}>
+                        <SolarIcon
+                            name={copied === 'headline' ? 'check' : 'copy'}
+                            color={theme.ink}
+                            size={18}
+                        />
+                        <Text
+                            style={{
+                                color: theme.ink,
+                                fontFamily: fontFor(500),
+                                fontSize: 15,
+                            }}>
+                            {t('pub_copy_title')}
+                        </Text>
+                    </Pressable>
+                ) : null}
 
                 {cadence?.kind === 'retry' ? (
                     <CadenceConfirm
