@@ -50,5 +50,12 @@ no-op. To enable:
 
 The JavaScript foreground path (`src/lib/push.ts` + `push-crypto.ts`) and
 the native handlers share one envelope format; both test suites cover it.
-Nothing in this directory is compiled by the JS test/typecheck passes:
-native compilation needs a dev build, which needs the owner accounts.
+
+Android proof status: the module is packaged (Gradle dependencies,
+manifest service and permission, iOS podspec) and a debug build compiles
+without `google-services.json`, Firebase gracefully disabled. On the
+emulator, the debug receiver fed a server-produced envelope into the
+shared handler with the app process killed, and the decrypted
+notification appeared. iOS cannot be built in this environment (no
+macOS/Xcode); the extension and entitlement fixes are unit-tested where
+possible, and the extension target still needs its manual Xcode step.

@@ -222,11 +222,13 @@ The Android half ships as a real Expo module (`modules/postdot-push`):
 messaging service and permission in its manifest, and one shared
 decrypt-and-notify handler used by the FCM service and by a debug-only
 broadcast receiver (compiled under `src/debug`, so release builds never
-contain it) that accepts an envelope from adb. The build must succeed
-without `google-services.json`, with Firebase gracefully disabled; the
-debug receiver then feeds a server-produced envelope into the same
-handler while the app process is killed, proving short-of-transport
-delivery on the emulator.
+contain it) that accepts an envelope from adb. Proven on the emulator
+(API 36): `expo prebuild` plus a Gradle debug build succeeds without
+`google-services.json`, with Firebase gracefully disabled; the debug
+receiver then fed a server-produced envelope into the same shared
+handler while the app process was killed, and the decrypted, localized
+notification appeared on the high-importance channel. The only untested
+link is FCM transport itself, which needs the owner's Firebase project.
 
 iOS cannot be built in the development environment used for this lot
 (no macOS/Xcode): the notification service extension, the 91-byte SPKI
