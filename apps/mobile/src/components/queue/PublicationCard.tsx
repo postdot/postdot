@@ -9,7 +9,7 @@ import Animated, {
     withSpring,
 } from 'react-native-reanimated'
 
-import { formatDateTime, formatTimeOnly } from '../../lib/dates'
+import { formatDateTime, formatLocaleNumber, formatTimeOnly } from '../../lib/dates'
 import type { MessageKey } from '../../lib/i18n'
 import { deliveredAt, type QueuePublication } from '../../lib/queue'
 import { SHOWCASE_ENABLED } from '../../lib/showcase'
@@ -96,7 +96,8 @@ export const PublicationCard = memo(function PublicationCard({
     const labelParts: string[] = [item.channelName]
     if (headline !== null) labelParts.push(headline)
     if (attention !== null) labelParts.push(t(attention.labelKey satisfies MessageKey))
-    if (mediaCount > 0) labelParts.push(`${t('media_label')} ${mediaCount}`)
+    if (mediaCount > 0)
+        labelParts.push(`${t('media_label')} ${formatLocaleNumber(locale, mediaCount)}`)
     if (timeText !== null) labelParts.push(timeText)
 
     function pressIn() {
@@ -227,7 +228,7 @@ export const PublicationCard = memo(function PublicationCard({
                 {thumbnail !== null ? (
                     <View
                         accessible
-                        accessibilityLabel={`${t('media_label')} ${mediaCount}`}
+                        accessibilityLabel={`${t('media_label')} ${formatLocaleNumber(locale, mediaCount)}`}
                         style={{
                             width: THUMBNAIL_SIZE,
                             height: THUMBNAIL_SIZE,
@@ -265,7 +266,7 @@ export const PublicationCard = memo(function PublicationCard({
                                         fontFamily: fontFor(600),
                                         fontSize: 10,
                                     }}>
-                                    {`+${thumbnail.extraCount}`}
+                                    {`+${formatLocaleNumber(locale, thumbnail.extraCount)}`}
                                 </Text>
                             </View>
                         ) : null}

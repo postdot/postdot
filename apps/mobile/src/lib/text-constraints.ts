@@ -33,12 +33,23 @@ export function getBodyTextConstraint(profile: unknown): BodyTextConstraint | nu
     }
 }
 
+let cachedSegmenter: Intl.Segmenter | null | undefined
+
 export function countGraphemes(text: string): number {
     if (text.length === 0) return 0
-    const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter
-    if (typeof Segmenter === 'function') {
-        return Array.from(new Segmenter(undefined, { granularity: 'grapheme' }).segment(text))
-            .length
+    if (cachedSegmenter === undefined) {
+        const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter
+        cachedSegmenter =
+            typeof Segmenter === 'function'
+                ? new Segmenter(undefined, { granularity: 'grapheme' })
+                : null
+    }
+    if (cachedSegmenter !== null) {
+        let count = 0
+        for (const _segment of cachedSegmenter.segment(text)) {
+            count += 1
+        }
+        return count
     }
     return Array.from(text).length
 }

@@ -27,7 +27,8 @@ import {
     type DayMark,
 } from '../lib/calendar'
 import { parseDateTimeLocal } from '../lib/date-time'
-import { formatDay, formatMonth, weekdayLabels } from '../lib/dates'
+import { formatDay, formatLocaleNumber, formatMonth, weekdayLabels } from '../lib/dates'
+import type { MobileLocale } from '../lib/i18n'
 import { queryKeys } from '../lib/query-cache'
 import { buildMonthGrid, groupByDay, type MonthCell, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
@@ -234,6 +235,7 @@ function ViewModeToggle({
 function DayCell({
     cell,
     theme,
+    locale,
     selected,
     isToday,
     mark,
@@ -245,6 +247,7 @@ function DayCell({
 }: {
     readonly cell: MonthCell
     readonly theme: MobileTheme
+    readonly locale: MobileLocale
     readonly selected: boolean
     readonly isToday: boolean
     readonly mark: DayMark | null
@@ -295,7 +298,7 @@ function DayCell({
                         fontSize: 14,
                         fontVariant: ['tabular-nums'],
                     }}>
-                    {cell.day}
+                    {formatLocaleNumber(locale, cell.day)}
                 </Text>
             </View>
             <View
@@ -656,6 +659,7 @@ export function CalendarScreen() {
                                     key={`${cell.key}-${index}`}
                                     cell={cell}
                                     theme={theme}
+                                    locale={locale}
                                     selected={isSelected}
                                     isToday={cell.key === todayKey}
                                     mark={marks.get(cell.key) ?? null}

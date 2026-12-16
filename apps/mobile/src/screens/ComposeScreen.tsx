@@ -502,7 +502,7 @@ export function ComposeScreen({
     const tightestLimit = tightestChannelLimit(selected, constraints)
     const counterState = characterCounterState(graphemeCount, tightestLimit)
     const counterColor = counterState === 'over' ? theme.danger : theme.muted
-    const counterText = formatCharacterCounter(graphemeCount, tightestLimit)
+    const counterText = formatCharacterCounter(graphemeCount, tightestLimit, locale)
     const submitDisabled = composeSubmitDisabled({
         busy,
         graphemeCount,

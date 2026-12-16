@@ -7,6 +7,7 @@ import {
     formatCivilDate,
     formatCivilTime,
     formatDay,
+    formatLocaleNumber,
     formatMonth,
     formatScheduledDateTime,
     localeTag,
@@ -153,5 +154,21 @@ describe('projectZoneSuffix', () => {
     it('stays unlabelled for the same zone and for equal offsets under another name', () => {
         expect(projectZoneSuffix('en', winter, 'Europe/Paris', 'Europe/Paris')).toBe('')
         expect(projectZoneSuffix('en', winter, 'Europe/Paris', 'Europe/Berlin')).toBe('')
+    })
+    it('joins Arabic-script locales with their own comma', () => {
+        for (const locale of ['ar', 'fa', 'ur'] as const) {
+            const suffix = projectZoneSuffix(locale, winter, 'Europe/Paris', 'UTC')
+            expect(suffix.startsWith('، ')).toBe(true)
+            expect(suffix).toContain('Paris')
+            expect(suffix).not.toContain(', ')
+        }
+    })
+})
+
+describe('formatLocaleNumber', () => {
+    it('formats counts in the locale digits', () => {
+        expect(formatLocaleNumber('en', 200)).toBe('200')
+        expect(formatLocaleNumber('fa', 200)).toBe('۲۰۰')
+        expect(formatLocaleNumber('fa', 16)).toBe('۱۶')
     })
 })
