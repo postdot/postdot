@@ -27,7 +27,8 @@ import {
     type DayMark,
 } from '../lib/calendar'
 import { parseDateTimeLocal } from '../lib/date-time'
-import { formatDay, formatMonth, weekdayLabels } from '../lib/dates'
+import { formatDay, formatLocaleNumber, formatMonth, weekdayLabels } from '../lib/dates'
+import type { MobileLocale } from '../lib/i18n'
 import { queryKeys } from '../lib/query-cache'
 import { buildMonthGrid, groupByDay, type MonthCell, type QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
@@ -42,6 +43,8 @@ type AgendaRow = {
     readonly key: string
     readonly item: QueuePublication
 }
+
+const EMPTY_ITEMS: readonly QueuePublication[] = []
 
 const DAY_SQUARE = 32
 const MONTH_DAY_SQUARE = 30
@@ -234,6 +237,7 @@ function ViewModeToggle({
 function DayCell({
     cell,
     theme,
+    locale,
     selected,
     isToday,
     mark,
@@ -245,6 +249,7 @@ function DayCell({
 }: {
     readonly cell: MonthCell
     readonly theme: MobileTheme
+    readonly locale: MobileLocale
     readonly selected: boolean
     readonly isToday: boolean
     readonly mark: DayMark | null
@@ -295,7 +300,7 @@ function DayCell({
                         fontSize: 14,
                         fontVariant: ['tabular-nums'],
                     }}>
-                    {cell.day}
+                    {formatLocaleNumber(locale, cell.day)}
                 </Text>
             </View>
             <View
@@ -341,27 +346,25 @@ export function CalendarScreen() {
         [selectedKey, projectTimeZone]
     )
     const visibleCells = viewMode === 'week' ? weekCells : monthCells
+    // One ranged read covers the grid, the week strip overflow (up to six
+    // days past either grid edge), and the selected-day agenda: the pad is
+    // wider than any cell the views can show, so no second full-project
+    // load is needed to fill marks outside the visible month.
     const monthRange = useMemo(() => {
         const first = monthCells[0]?.timestamp ?? Date.now()
         const last = monthCells[monthCells.length - 1]?.timestamp ?? first
-        return { from: first - 86_400_000, to: last + 86_400_000 }
+        return { from: first - 8 * 86_400_000, to: last + 8 * 86_400_000 }
     }, [monthCells])
 
     const loadMonth = useCallback(
         async (signal: AbortSignal): Promise<readonly QueuePublication[]> => {
             if (client === null || projectId === null) return []
-            const [ranged, all] = await Promise.all([
-                listAllPublications(client, projectId, {
-                    from: monthRange.from,
-                    to: monthRange.to,
-                    sort: 'scheduled_asc',
-                    signal,
-                }),
-                listAllPublications(client, projectId, { signal }),
-            ])
-            const merged = new Map<string, QueuePublication>()
-            for (const item of [...ranged, ...all]) merged.set(item.id, item)
-            return [...merged.values()]
+            return listAllPublications(client, projectId, {
+                from: monthRange.from,
+                to: monthRange.to,
+                sort: 'scheduled_asc',
+                signal,
+            })
         },
         [client, projectId, monthRange]
     )
@@ -416,7 +419,7 @@ export function CalendarScreen() {
         [items, projectTimeZone]
     )
     const marks = useMemo(() => dayMarksForCells(visibleCells, byDay), [visibleCells, byDay])
-    const selectedItems = byDay.get(selectedKey) ?? []
+    const selectedItems = byDay.get(selectedKey) ?? EMPTY_ITEMS
     const selectedDate = useMemo(() => {
         const parsed = parseDateTimeLocal(`${selectedKey}T12:00`, projectTimeZone)
         return typeof parsed === 'number' ? parsed : (visibleCells[0]?.timestamp ?? Date.now())
@@ -656,6 +659,7 @@ export function CalendarScreen() {
                                     key={`${cell.key}-${index}`}
                                     cell={cell}
                                     theme={theme}
+                                    locale={locale}
                                     selected={isSelected}
                                     isToday={cell.key === todayKey}
                                     mark={marks.get(cell.key) ?? null}

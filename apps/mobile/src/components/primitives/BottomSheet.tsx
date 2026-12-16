@@ -56,7 +56,7 @@ export function BottomSheet({
     const reducedMotion = useReducedMotion()
     const translateY = useSharedValue(HIDDEN_OFFSET)
     const backdropOpacity = useSharedValue(0)
-    const sheetHeight = useRef(0)
+    const sheetHeight = useSharedValue(0)
     const sheetNodeRef = useRef<number | null>(null)
     const entered = useRef(false)
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -121,7 +121,7 @@ export function BottomSheet({
             onClose()
             return
         }
-        translateY.set(withSpring(sheetHeight.current + 48, sheetSpring))
+        translateY.set(withSpring(sheetHeight.value + 48, sheetSpring))
         backdropOpacity.set(withTiming(0, { duration: 180 }))
         closeTimer.current = setTimeout(onClose, 240)
     }
@@ -140,7 +140,7 @@ export function BottomSheet({
         })
         .onEnd(event => {
             if (shouldDismissSheet(event.translationY, event.velocityY)) {
-                translateY.set(withSpring(sheetHeight.current + 48, sheetSpring))
+                translateY.set(withSpring(sheetHeight.value + 48, sheetSpring))
                 backdropOpacity.set(withTiming(0, { duration: 180 }))
                 scheduleOnRN(finishDismiss)
             } else {
@@ -190,10 +190,10 @@ export function BottomSheet({
                         }}
                         accessibilityViewIsModal
                         onLayout={event => {
-                            sheetHeight.current = event.nativeEvent.layout.height
+                            sheetHeight.set(event.nativeEvent.layout.height)
                             if (visible && !entered.current && !reducedMotion) {
                                 entered.current = true
-                                translateY.set(sheetHeight.current + 48)
+                                translateY.set(sheetHeight.value + 48)
                                 backdropOpacity.set(withTiming(0.45, { duration: 200 }))
                                 translateY.set(withSpring(0, sheetSpring))
                                 focusSheet()
@@ -216,7 +216,12 @@ export function BottomSheet({
                             sheetStyle,
                         ]}>
                         <GestureDetector gesture={pan}>
-                            <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
+                            {/* collapsable must stay false or Fabric flattens
+                                this plain header view and the drag handler
+                                never receives touches. */}
+                            <View
+                                collapsable={false}
+                                style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
                                 <View
                                     style={{
                                         width: 36,

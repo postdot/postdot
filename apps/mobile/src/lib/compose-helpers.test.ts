@@ -49,8 +49,11 @@ describe('characterCounterState', () => {
 
 describe('formatCharacterCounter', () => {
     it('shows the count against the tightest selected limit', () => {
-        expect(formatCharacterCounter(36, 300)).toBe('36 / 300')
-        expect(formatCharacterCounter(12, null)).toBe('12')
+        expect(formatCharacterCounter(36, 300, 'en')).toBe('36 / 300')
+        expect(formatCharacterCounter(12, null, 'en')).toBe('12')
+    })
+    it('uses the locale digits for count and limit', () => {
+        expect(formatCharacterCounter(36, 300, 'fa')).toBe('۳۶ / ۳۰۰')
     })
 })
 

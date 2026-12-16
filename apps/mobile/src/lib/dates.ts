@@ -35,14 +35,48 @@ export function localeTag(locale: MobileLocale): string {
     return tags[locale]
 }
 
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function cachedFormatter(
+    cache: Map<string, Intl.DateTimeFormat>,
+    key: string,
+    create: () => Intl.DateTimeFormat
+): Intl.DateTimeFormat {
+    let formatter = cache.get(key)
+    if (formatter === undefined) {
+        formatter = create()
+        cache.set(key, formatter)
+    }
+    return formatter
+}
+
 export function formatDateTime(locale: MobileLocale, timestamp: number, timeZone?: string): string {
-    return new Intl.DateTimeFormat(localeTag(locale), {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: timeZone ?? deviceTimeZone(),
-    }).format(new Date(timestamp))
+    const zone = timeZone ?? deviceTimeZone()
+    return cachedFormatter(
+        dateTimeFormatters,
+        `${localeTag(locale)}|${zone}`,
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: zone,
+            })
+    ).format(new Date(timestamp))
+}
+
+const numberFormatters = new Map<string, Intl.NumberFormat>()
+
+/** A count or day number in the locale's own digits (Persian digits for fa). */
+export function formatLocaleNumber(locale: MobileLocale, value: number): string {
+    const tag = localeTag(locale)
+    let formatter = numberFormatters.get(tag)
+    if (formatter === undefined) {
+        formatter = new Intl.NumberFormat(tag)
+        numberFormatters.set(tag, formatter)
+    }
+    return formatter.format(value)
 }
 
 const offsetFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -78,8 +112,10 @@ export function projectZoneSuffix(
     viewerTimeZone: string = deviceTimeZone()
 ): string {
     if (projectTimeZone === viewerTimeZone) return ''
+    // Arabic-script locales join with their own comma, not a Latin one.
+    const separator = locale === 'ar' || locale === 'fa' || locale === 'ur' ? '، ' : ', '
     return zoneOffsetAt(timestamp, projectTimeZone) !== zoneOffsetAt(timestamp, viewerTimeZone)
-        ? `, ${translate(locale, 'zone_time_label').replace('{city}', cityFromTimeZone(projectTimeZone))}`
+        ? `${separator}${translate(locale, 'zone_time_label').replace('{city}', cityFromTimeZone(projectTimeZone))}`
         : ''
 }
 
@@ -96,43 +132,71 @@ export function formatScheduledDateTime(
     )
 }
 
+const timeFormatters = new Map<string, Intl.DateTimeFormat>()
+const dayFormatters = new Map<string, Intl.DateTimeFormat>()
+const monthFormatters = new Map<string, Intl.DateTimeFormat>()
+const weekdayFormatters = new Map<string, Intl.DateTimeFormat>()
+const weekdayLabelCache = new Map<string, readonly string[]>()
+
 /** The time of day only, for a row whose day heading already carries the date. */
 export function formatTimeOnly(locale: MobileLocale, timestamp: number, timeZone?: string): string {
-    return new Intl.DateTimeFormat(localeTag(locale), {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: timeZone ?? deviceTimeZone(),
-    }).format(new Date(timestamp))
+    const zone = timeZone ?? deviceTimeZone()
+    return cachedFormatter(
+        timeFormatters,
+        `${localeTag(locale)}|${zone}`,
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: zone,
+            })
+    ).format(new Date(timestamp))
 }
 
 export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: string): string {
-    return new Intl.DateTimeFormat(localeTag(locale), {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: timeZone ?? deviceTimeZone(),
-    }).format(new Date(timestamp))
+    const zone = timeZone ?? deviceTimeZone()
+    return cachedFormatter(
+        dayFormatters,
+        `${localeTag(locale)}|${zone}`,
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                timeZone: zone,
+            })
+    ).format(new Date(timestamp))
 }
 
 export function formatMonth(locale: MobileLocale, year: number, month: number): string {
-    return new Intl.DateTimeFormat(localeTag(locale), {
-        month: 'long',
-        year: 'numeric',
-    }).format(new Date(year, month, 1))
+    return cachedFormatter(
+        monthFormatters,
+        localeTag(locale),
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                month: 'long',
+                year: 'numeric',
+            })
+    ).format(new Date(year, month, 1))
 }
 
 export function weekdayLabels(locale: MobileLocale, timeZone?: string): readonly string[] {
     const zone = timeZone ?? deviceTimeZone()
+    const cacheKey = `${localeTag(locale)}|${zone}`
+    const cached = weekdayLabelCache.get(cacheKey)
+    if (cached !== undefined) return cached
+    const formatter = cachedFormatter(
+        weekdayFormatters,
+        cacheKey,
+        () => new Intl.DateTimeFormat(localeTag(locale), { weekday: 'short', timeZone: zone })
+    )
     const mondayNoon = parseDateTimeLocal('2026-12-07T12:00', zone)
     const base = typeof mondayNoon === 'number' ? mondayNoon : Date.UTC(2026, 11, 7, 12)
     const labels: string[] = []
     for (let index = 0; index < 7; index += 1) {
-        labels.push(
-            new Intl.DateTimeFormat(localeTag(locale), { weekday: 'short', timeZone: zone }).format(
-                new Date(base + index * 86_400_000)
-            )
-        )
+        labels.push(formatter.format(new Date(base + index * 86_400_000)))
     }
+    weekdayLabelCache.set(cacheKey, labels)
     return labels
 }
 

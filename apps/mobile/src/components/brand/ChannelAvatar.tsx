@@ -1,5 +1,5 @@
 import { Image, type ImageSource } from 'expo-image'
-import { useEffect, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
@@ -38,11 +38,9 @@ export function ChannelAvatar({
     readonly foregroundColor?: string
 }): ReactElement {
     const { theme } = useApp()
-    const [imageFailed, setImageFailed] = useState(false)
+    const [failedSource, setFailedSource] = useState<string | ImageSource | null>(null)
     const sourceKey = imageSource !== undefined && imageSource !== null ? imageSource : imageUrl
-    useEffect(() => {
-        setImageFailed(false)
-    }, [sourceKey])
+    const imageFailed = failedSource !== null && failedSource === sourceKey
     const remoteSource: ImageSource | undefined =
         imageSource !== undefined && imageSource !== null
             ? imageSource
@@ -73,7 +71,7 @@ export function ChannelAvatar({
                         cachePolicy="memory-disk"
                         contentFit="cover"
                         style={{ width: size, height: size }}
-                        onError={() => setImageFailed(true)}
+                        onError={() => setFailedSource(sourceKey ?? null)}
                         accessibilityLabel={name}
                     />
                 ) : (

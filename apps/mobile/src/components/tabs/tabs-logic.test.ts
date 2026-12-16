@@ -38,4 +38,9 @@ describe('approvalBadgeText', () => {
         expect(approvalBadgeText(99)).toBe('99')
         expect(approvalBadgeText(240)).toBe('99+')
     })
+
+    it('uses the locale numerals', () => {
+        expect(approvalBadgeText(2, 'fa')).toBe('۲')
+        expect(approvalBadgeText(240, 'fa')).toBe('۹۹+')
+    })
 })
