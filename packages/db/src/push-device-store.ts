@@ -54,7 +54,7 @@ export const mobilePushChannelId = 'mobile'
 /** Registered devices kept per user; the least recently seen are dropped. */
 export const maxPushDevicesPerUser = 10
 const identityRowId = 'installation'
-const identityPurpose = ['installation-push-key', '1'] as const
+const identityPurpose = ['installation-push-key'] as const
 
 interface DeviceRow {
     readonly id: string

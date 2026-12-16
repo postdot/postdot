@@ -3523,7 +3523,7 @@
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
     "personal_notifications_channel_mobile": "Mobile app",
-    "personal_notifications_mobile_summary": "Encrypted alerts go to the devices you sign in to with the mobile app.",
+    "personal_notifications_mobile_summary": "Encrypted alerts go to devices signed in with the mobile app.",
     "personal_notifications_alert_by": "{event} by {channel}",
     "personal_notifications_setup_needed_description": "Set up this channel to turn on its alerts.",
     "personal_notifications_email_unverified": "Verify your account email to receive alerts.",
