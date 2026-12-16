@@ -1,0 +1,8 @@
+{
+    "name": "postdot-push",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Local Expo module: device key storage and token capture for encrypted mobile push (ADR-115).",
+    "license": "AGPL-3.0-only",
+    "main": "index.js"
+}

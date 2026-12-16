@@ -115,6 +115,9 @@ const environmentDefinitions = {
     X_CLIENT_ID: env.optionalString({ minLength: 1 }),
     X_CLIENT_SECRET: env.optionalString({ minLength: 1 }),
     POSTDOT_WEB_ORIGIN: env.url({ defaultValue: 'http://localhost:5173' }),
+    // Mobile push relay base URL (ADR-115). Installations send signed
+    // ciphertext here; anyone building their own app can run their own relay.
+    POSTDOT_PUSH_RELAY_URL: env.url({ defaultValue: 'https://push.postdot.app' }),
     POSTDOT_OUTBOUND_PRIVATE_DESTINATIONS: env.optionalString(),
     POSTDOT_TRUSTED_PROXIES: env.optionalString(),
     POSTDOT_METRICS_ENABLED: env.boolean({ defaultValue: false }),
@@ -374,6 +377,10 @@ export interface PostdotConfig {
         readonly origin: string
         readonly assetsDirectory: string
         readonly initialErrorReportingDsn?: string
+    }
+    readonly push: {
+        /** Base URL of the push relay this installation sends through. */
+        readonly relayUrl: string
     }
     readonly logging: PostdotLoggingConfig
     readonly bootstrap: PostdotBootstrapConfig
@@ -742,6 +749,9 @@ export function createPostdotConfig(source: EnvironmentSource = Bun.env): Postdo
             origin: environment.POSTDOT_WEB_ORIGIN,
             assetsDirectory: environment.POSTDOT_WEB_ASSETS_DIR,
             initialErrorReportingDsn: environment.POSTDOT_STUDIO_ERROR_REPORTING_DSN,
+        },
+        push: {
+            relayUrl: environment.POSTDOT_PUSH_RELAY_URL,
         },
         logging: {
             enabled: environment.LOG_LEVEL !== 'silent',
