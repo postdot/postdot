@@ -229,7 +229,7 @@ function VideoRetention({
     const { temporary, retentionMs, expiresAt } = policy.data
     const fieldId = `video-retention-${assetId}`
 
-    const days = formatNumber(Math.max(1, Math.round(retentionMs / 86_400_000)), locale)
+    const days = Math.max(1, Math.round(retentionMs / 86_400_000))
 
     return (
         <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
@@ -249,7 +249,9 @@ function VideoRetention({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-foreground" data-video-retention-notice="true">
                         {expiresAt === null
-                            ? m.media_video_retention_scheduled({ days: formatMessageNumber(days) })
+                            ? m.media_video_retention_scheduled({
+                                  days: formatNumber(days, locale),
+                              })
                             : m.media_video_retention_date({
                                   date: formatDateTime(expiresAt, timeZone, locale),
                               })}
@@ -266,7 +268,7 @@ function VideoRetention({
                 </div>
             ) : (
                 <p className="text-sm text-muted-foreground">
-                    {m.media_video_retention_hint({ days: formatMessageNumber(days) })}
+                    {m.media_video_retention_hint({ days: formatNumber(days, locale) })}
                 </p>
             )}
             {update.isError ? (

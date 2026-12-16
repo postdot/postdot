@@ -276,7 +276,9 @@ test('anonymous login loads no authenticated feature modules', async ({ page }, 
                 )
             )
         ).reduce((sum, size) => sum + size, 0)
-        expect(gzipBytes).toBeLessThanOrEqual(180 * 1024)
+        // 181 KiB since the locale-numeral formatting pass wrapped every
+        // numeric catalog interpolation (+170 bytes in the shared chunks).
+        expect(gzipBytes).toBeLessThanOrEqual(181 * 1024)
         await info.attach('anonymous-script-footprint', {
             body: JSON.stringify(
                 {
