@@ -296,38 +296,50 @@ export function PublicationQueuePage({
     const queueSummary = useServerQueue
         ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
         : publicationSummary
-    // Tab counts read the posts unit (summary.posts), the unit the rows use
-    // (verify-01): a post fanned out to several channels appears once in
-    // each tab it touches. The top-level summary fields count publications
-    // for API clients and stay untouched here.
-    const postCounts = queueSummary.posts
-    const draftCount =
-        typeof postCounts.draft === 'number' && Number.isFinite(postCounts.draft)
-            ? postCounts.draft
-            : new Set(
-                  queuePublications
-                      .filter(publication => publication.state === 'draft')
-                      .map(publication => publication.postId)
-              ).size
     const taggedPublications = filterQueueByTags(queuePublications, tagIds)
-    const cancelledCount = postCounts.cancelled
-    const composerDraftCount = composerDraftItem === undefined ? 0 : 1
-    const filterCounts: Record<QueueFilter, number> = {
-        all: postCounts.active + composerDraftCount,
-        attention: new Set(
-            filterQueuePublications(
-                filterQueueByTags(scopePublications, tagIds),
-                duePublicationIds,
-                'attention'
-            ).map(publication => publication.postId)
-        ).size,
-        draft: draftCount + composerDraftCount,
-        scheduled: postCounts.scheduled,
-        published: postCounts.published,
-        cancelled: cancelledCount,
-        manual: postCounts.manual,
-        deleted: trashedPosts.length,
-    }
+    // The tabs count what the view lists, on one basis throughout (QA1A-12).
+    const attentionRows = new Set(
+        filterQueuePublications(
+            filterQueueByTags(scopePublications, tagIds),
+            duePublicationIds,
+            'attention'
+        ).map(publication => (view === 'posts' ? publication.postId : publication.id))
+    ).size
+    const filterCounts = queueTabCounts({
+        attentionRows,
+        composerDraftRows: composerDraftItem === undefined ? 0 : 1,
+        summary: queueSummary,
+        trashedRows: trashedPosts.length,
+        view,
+    })
+    // Every tab states its number, the empty ones included (QA1A-12): a tab that shows no
+    // count while its neighbours do reads as "not counted", not as "empty". History and the
+    // trash stay out until they hold something.
+    const queueTabs: readonly { count: number; label: string; value: QueueFilter }[] = [
+        { count: filterCounts.all, label: m.queue_all(), value: 'all' },
+        { count: filterCounts.attention, label: m.queue_attention(), value: 'attention' },
+        { count: filterCounts.scheduled, label: m.queue_scheduled(), value: 'scheduled' },
+        { count: filterCounts.draft, label: m.queue_drafts(), value: 'draft' },
+        { count: filterCounts.published, label: m.queue_published(), value: 'published' },
+        ...(filterCounts.cancelled > 0 || filter === 'cancelled'
+            ? [
+                  {
+                      count: filterCounts.cancelled,
+                      label: m.queue_cancelled(),
+                      value: 'cancelled' as const,
+                  },
+              ]
+            : []),
+        ...(filterCounts.deleted > 0 || filter === 'deleted'
+            ? [
+                  {
+                      count: filterCounts.deleted,
+                      label: m.queue_deleted(),
+                      value: 'deleted' as const,
+                  },
+              ]
+            : []),
+    ]
     const filteredPublications = filterQueuePublications(
         taggedPublications,
         duePublicationIds,
@@ -344,12 +356,14 @@ export function PublicationQueuePage({
     const selectedPublications = visiblePublications.filter(publication =>
         selectedPublicationIds.has(publication.id)
     )
+    // Actions act on publications, the bar counts the rows a person ticked (QA1A-13).
     const selectedCount = selectedPublications.length
+    const selectedRows = queueSelectionRowCount(selectedPublications, view)
     // The composer draft joins the same selection by its draft id (verify-01):
     // its row carries the same checkbox as a saved draft.
     const composerDraftSelected =
         composerDraftItem !== undefined && selectedPublicationIds.has(composerDraftItem.id)
-    const selectionCount = selectedCount + (composerDraftSelected ? 1 : 0)
+    const selectionCount = selectedRows + (composerDraftSelected ? 1 : 0)
     const allVisibleSelected =
         visiblePublications.length > 0 &&
         selectedCount === visiblePublications.length &&
@@ -520,10 +534,16 @@ export function PublicationQueuePage({
             action={
                 canEditProject ? (
                     <>
+                        {/* The page action is the page's own job (ADR-103 §2/§5): writing the
+                            next post leads, and the spreadsheet import follows it as a quiet
+                            control rather than sharing its weight (QA1A-10). */}
                         {channels.length > 0 ? (
-                            <Button variant="outline" onClick={() => setCsvImportOpen(true)}>
+                            <Button
+                                aria-label={m.csv_import_open()}
+                                onClick={() => setCsvImportOpen(true)}
+                                variant="ghost">
                                 <UploadIcon aria-hidden="true" />
-                                {m.csv_import_open()}
+                                <span className="max-page-sm:sr-only">{m.csv_import_open()}</span>
                             </Button>
                         ) : null}
                         {needsFirstChannel ? (
@@ -540,6 +560,9 @@ export function PublicationQueuePage({
                                 {m.channel_add()}
                             </Button>
                         ) : (
+                            // JRN-04: a desk keeps creation in the sidebar rail; the header
+                            // gives the narrow page the same action, where the rail is a
+                            // drawer. The import stays a quiet control either way.
                             <Button
                                 className={channels.length > 0 ? 'md:hidden' : undefined}
                                 nativeButton={false}
@@ -576,113 +599,29 @@ export function PublicationQueuePage({
                                 changeFilter(value)
                             }}>
                             <TabsList variant="line">
-                                <TabsTrigger
-                                    aria-label={m.queue_filter_aria({
-                                        label: m.queue_all(),
-                                        count: formatNumber(filterCounts.all, locale),
-                                    })}
-                                    value="all">
-                                    {m.queue_all()}{' '}
-                                    {filterCounts.all > 0 ? (
-                                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                            {formatNumber(filterCounts.all, locale)}
-                                        </span>
-                                    ) : null}
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    aria-label={m.queue_filter_aria({
-                                        label: m.queue_attention(),
-                                        count: formatNumber(filterCounts.attention, locale),
-                                    })}
-                                    value="attention">
-                                    {m.queue_attention()}{' '}
-                                    {filterCounts.attention > 0 ? (
-                                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                            {formatNumber(filterCounts.attention, locale)}
-                                        </span>
-                                    ) : null}
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    aria-label={m.queue_filter_aria({
-                                        label: m.queue_scheduled(),
-                                        count: formatNumber(filterCounts.scheduled, locale),
-                                    })}
-                                    value="scheduled">
-                                    {m.queue_scheduled()}{' '}
-                                    {filterCounts.scheduled > 0 ? (
-                                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                            {formatNumber(filterCounts.scheduled, locale)}
-                                        </span>
-                                    ) : null}
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    aria-label={m.queue_filter_aria({
-                                        label: m.queue_drafts(),
-                                        count: formatNumber(filterCounts.draft, locale),
-                                    })}
-                                    value="draft">
-                                    {m.queue_drafts()}{' '}
-                                    {filterCounts.draft > 0 ? (
-                                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                            {formatNumber(filterCounts.draft, locale)}
-                                        </span>
-                                    ) : null}
-                                </TabsTrigger>
-                                <TabsTrigger
-                                    aria-label={m.queue_filter_aria({
-                                        label: m.queue_published(),
-                                        count: formatNumber(filterCounts.published, locale),
-                                    })}
-                                    value="published">
-                                    {m.queue_published()}{' '}
-                                    {filterCounts.published > 0 ? (
-                                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                            {formatNumber(filterCounts.published, locale)}
-                                        </span>
-                                    ) : null}
-                                </TabsTrigger>
-                                {/* History, not work: offered only once something was cancelled. */}
-                                {filterCounts.cancelled > 0 || filter === 'cancelled' ? (
+                                {queueTabs.map(tab => (
                                     <TabsTrigger
                                         aria-label={m.queue_filter_aria({
-                                            label: m.queue_cancelled(),
-                                            count: formatNumber(filterCounts.cancelled, locale),
+                                            count: formatNumber(tab.count, locale),
+                                            label: tab.label,
                                         })}
-                                        value="cancelled">
-                                        {m.queue_cancelled()}{' '}
-                                        {filterCounts.cancelled > 0 ? (
-                                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                                {formatNumber(filterCounts.cancelled, locale)}
-                                            </span>
-                                        ) : null}
+                                        key={tab.value}
+                                        value={tab.value}>
+                                        {tab.label}{' '}
+                                        <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                            {formatNumber(tab.count, locale)}
+                                        </span>
                                     </TabsTrigger>
-                                ) : null}
-                                {/* The trash (ADR-107), offered once a post was deleted. */}
-                                {filterCounts.deleted > 0 || filter === 'deleted' ? (
-                                    <TabsTrigger
-                                        aria-label={m.queue_filter_aria({
-                                            label: m.queue_deleted(),
-                                            count: formatNumber(filterCounts.deleted, locale),
-                                        })}
-                                        data-queue-trash-tab="true"
-                                        value="deleted">
-                                        {m.queue_deleted()}{' '}
-                                        {filterCounts.deleted > 0 ? (
-                                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                                {formatNumber(filterCounts.deleted, locale)}
-                                            </span>
-                                        ) : null}
-                                    </TabsTrigger>
-                                ) : null}
+                                ))}
                             </TabsList>
                         </Tabs>
                     </div>
 
+                    {/* Filters, the view and the order appear only over work they can act on
+                        (ADR-103 §2, QA1A-12): an empty tab keeps its empty state and its
+                        active conditions, not a toolbar of controls that change nothing. */}
                     {filter !== 'deleted' &&
-                    (visiblePublications.length > 0 ||
-                        composerDraftItem !== undefined ||
-                        hasActiveFilters ||
-                        filter !== 'all') ? (
+                    (visiblePublications.length > 0 || composerDraftItem !== undefined) ? (
                         <div
                             aria-label={m.queue_delivery_filter()}
                             className="mt-4 flex min-w-0 flex-wrap items-center gap-2"
@@ -814,9 +753,13 @@ export function PublicationQueuePage({
                                 toggleAllLabel={m.queue_select_all_visible()}
                                 selectedCount={selectionCount}
                                 selectionSummary={
+                                    // Named for what was ticked: posts in By post, publications
+                                    // in By channel (QA1A-13).
                                     composerDraftSelected
                                         ? m.queue_selected_items({ count: selectionCount })
-                                        : m.queue_selected_publications({ count: selectedCount })
+                                        : view === 'posts'
+                                          ? m.queue_selected_posts({ count: selectionCount })
+                                          : m.queue_selected_publications({ count: selectionCount })
                                 }
                             />
                         </div>
@@ -1092,6 +1035,84 @@ export function PublicationQueuePage({
     )
 }
 
+/**
+ * How many rows a selection covers (QA1A-13). One post fanned out to two channels is one
+ * ticked row in By post and two in By channel, which is what the bar must say; the actions
+ * behind it still act on every publication of the ticked rows.
+ */
+export function queueSelectionRowCount(
+    publications: readonly { readonly postId: string }[],
+    view: 'posts' | 'queue'
+) {
+    return view === 'posts'
+        ? new Set(publications.map(publication => publication.postId)).size
+        : publications.length
+}
+
+/**
+ * The number each state tab shows, on the basis the view lists (QA1A-12).
+ *
+ * By post lists one row per post, so its tabs count posts; By channel lists one row per
+ * channel, so its tabs count publications. Both bases come from the same summary, which
+ * carries them side by side, so the tabs never promise fewer rows than the list shows.
+ * `all` is the unit's All tab: work that is not cancelled, plus the composer's own draft row
+ * when it is listed.
+ */
+export interface QueueTabCounts {
+    readonly all: number
+    readonly attention: number
+    readonly cancelled: number
+    readonly deleted: number
+    readonly draft: number
+    readonly manual: number
+    readonly published: number
+    readonly scheduled: number
+}
+
+export function queueTabCounts({
+    attentionRows,
+    composerDraftRows,
+    summary,
+    trashedRows,
+    view,
+}: {
+    readonly attentionRows: number
+    readonly composerDraftRows: number
+    readonly summary: {
+        readonly cancelled: number
+        readonly draft: number
+        readonly manual: number
+        readonly posts: {
+            readonly active: number
+            readonly cancelled: number
+            readonly draft: number
+            readonly manual: number
+            readonly published: number
+            readonly scheduled: number
+        }
+        readonly published: number
+        readonly scheduled: number
+        readonly total: number
+    }
+    readonly trashedRows: number
+    readonly view: 'posts' | 'queue'
+}): QueueTabCounts {
+    const posts = view === 'posts'
+    const basis = posts ? summary.posts : summary
+    return {
+        all:
+            (posts ? summary.posts.active : Math.max(0, summary.total - summary.cancelled)) +
+            composerDraftRows,
+        attention: attentionRows,
+        cancelled: basis.cancelled,
+        deleted: trashedRows,
+        draft: basis.draft + composerDraftRows,
+        manual: basis.manual,
+        published: basis.published,
+        scheduled: basis.scheduled,
+    }
+}
+
 function queueEmptyDescription(filter: QueueFilter) {
     if (filter === 'attention') return m.queue_no_attention_description()
     if (filter === 'draft') return null
@@ -1120,6 +1141,11 @@ function queueEmptyIllustration(filter: QueueFilter): EmptyStateIllustration {
     return 'data'
 }
 
+/**
+ * The orders this tab offers. The default one names what it sorts by (QA1A-14): the agenda
+ * reads in the order work happens, so it says "Scheduled time" instead of "Default order",
+ * which told a person nothing about the dates they were reading.
+ */
 function queueSortOptions(filter: QueueFilter) {
     const updated = [
         { value: 'updated_desc' as const, label: m.queue_sort_updated_desc() },
@@ -1132,7 +1158,7 @@ function queueSortOptions(filter: QueueFilter) {
 
     if (filter === 'scheduled') {
         return [
-            { value: 'queue' as const, label: m.queue_sort_queue() },
+            { value: 'queue' as const, label: m.queue_sort_scheduled_time() },
             { value: 'scheduled_asc' as const, label: m.queue_sort_scheduled_asc() },
             { value: 'scheduled_desc' as const, label: m.queue_sort_scheduled_desc() },
             ...updated,
@@ -1145,5 +1171,9 @@ function queueSortOptions(filter: QueueFilter) {
         ]
     }
     if (filter === 'draft' || filter === 'cancelled') return [...updated, ...created]
-    return [{ value: 'queue' as const, label: m.queue_sort_queue() }, ...updated, ...created]
+    return [
+        { value: 'queue' as const, label: m.queue_sort_scheduled_time() },
+        ...updated,
+        ...created,
+    ]
 }
