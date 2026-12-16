@@ -18,7 +18,7 @@ import { PaletteIcon } from '@solar-icons/react/linear/palette'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { TranslateIcon } from '@solar-icons/react/linear/translate'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 
 import { useAgentConnect } from '@/components/agent-connect'
@@ -103,6 +103,7 @@ export function DashboardHeader({
     const { locale, setLocale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
     const queryClient = useQueryClient()
+    const navigate = useNavigate()
     const { pathname } = useLocation()
     // On the Projects page the inline guide card is the guide; the header
     // launcher stays mounted in hosted-inline mode so the palette and
@@ -205,9 +206,25 @@ export function DashboardHeader({
                         </DropdownMenuItem>
                         {canUseGuide ? (
                             <DropdownMenuItem
-                                onClick={() =>
-                                    void reopenFirstRunChecklist(queryClient, workspaceId)
-                                }>
+                                onClick={() => {
+                                    void (async () => {
+                                        await reopenFirstRunChecklist(queryClient, workspaceId)
+                                        // The header launcher is not mounted on
+                                        // phones, so the reopen event has no
+                                        // listener there and the tap did nothing
+                                        // (QA1B-25). Go to the Projects page,
+                                        // whose inline card is the checklist.
+                                        if (isMobile) {
+                                            void navigate({
+                                                to: '/dashboard',
+                                                search: {
+                                                    workspaceId: workspaceId ?? undefined,
+                                                    projectId: 'none',
+                                                },
+                                            })
+                                        }
+                                    })()
+                                }}>
                                 <ListIcon aria-hidden="true" />
                                 {m.checklist_title()}
                             </DropdownMenuItem>

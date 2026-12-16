@@ -356,22 +356,26 @@ export function DashboardSearch({
 
     return (
         <>
-            <div className="relative inline-grid grid-cols-[auto_auto] items-center">
-                {/* Hidden while the palette is open: a focused trigger otherwise keeps
-                    its tooltip alive over the palette and the page after (PUB-15). */}
+            {/* The hint overlays the button's inline-end padding zone: it
+                mirrors with the icon and can never overlap it (QA1B-38),
+                while staying outside the button element so the accessible
+                name remains exactly the search label. Hidden while the
+                palette is open: a focused trigger otherwise keeps its
+                tooltip alive over the palette and the page after (PUB-15). */}
+            <div className="relative inline-flex items-center">
                 <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
                     <TooltipTrigger
                         render={
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="col-span-2 col-start-1 row-start-1 justify-start px-2"
+                                className="justify-start px-2 page-sm:pe-16"
                                 aria-label={m.search_open()}
                                 aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
                                 onClick={() => setOpen(true)}
                             />
                         }>
-                        <MagnifierIcon aria-hidden="true" className="size-4" />
+                        <MagnifierIcon aria-hidden="true" className="size-4 shrink-0" />
                     </TooltipTrigger>
                     <TooltipContent className="flex items-center gap-2">
                         {m.search_open()}
@@ -380,7 +384,7 @@ export function DashboardSearch({
                 </Tooltip>
                 <Kbd
                     aria-hidden="true"
-                    className="col-start-2 row-start-1 ms-8 me-2 hidden page-sm:inline-flex">
+                    className="pointer-events-none absolute end-2 hidden page-sm:inline-flex">
                     {isMac() ? '⌘ K' : 'Ctrl K'}
                 </Kbd>
             </div>
