@@ -112,7 +112,7 @@ export function PublicationHoverCard({
     if (lead === undefined) return null
     return (
         <div className="grid gap-2.5" data-calendar-hover-card="true">
-            <p className="line-clamp-2 text-sm font-medium break-words">
+            <p className="line-clamp-2 text-sm font-medium break-words" dir="auto">
                 {publicationIdentityLabel(lead)}
             </p>
             <ul className="grid gap-1.5">
@@ -128,7 +128,9 @@ export function PublicationHoverCard({
                             }
                             size="xs"
                         />
-                        <span className="min-w-0 flex-1 truncate">{item.channelName}</span>
+                        <span className="min-w-0 flex-1 truncate" dir="auto">
+                            {item.channelName}
+                        </span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                             {item.scheduledAt === null
                                 ? null

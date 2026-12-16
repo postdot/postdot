@@ -67,6 +67,15 @@ describe('publication calendar', () => {
         )
     })
 
+    test('bounds the read window by the Persian months in view', () => {
+        expect(
+            getCalendarViewportTimestampRange(new Date(Date.UTC(2035, 2, 1, 12)), 'UTC', 'fa')
+        ).toEqual({
+            from: Date.UTC(2035, 0, 21),
+            to: Date.UTC(2035, 3, 21),
+        })
+    })
+
     test('keeps adjacent months available for bounded multi-view reads', () => {
         expect(
             getCalendarViewportTimestampRange(
@@ -98,6 +107,26 @@ describe('localized calendar period labels', () => {
         expect(formatCalendarTitle('month', instant, range, 'en', 'America/New_York')).toBe(
             'September 2026'
         )
+    })
+    test('names the Persian months a range crosses, Nowruz included', () => {
+        const nowruz = {
+            start: new Date('2026-03-20T00:00:00Z'),
+            end: new Date('2026-03-22T00:00:00Z'),
+        }
+        const title = formatCalendarTitle('week', nowruz.start, nowruz, 'fa', 'UTC')
+        expect(title).toContain('اسفند')
+        expect(title).toContain('فروردین')
+        expect(title).toContain('۱۴۰۴')
+        expect(title).toContain('۱۴۰۵')
+        const month = formatCalendarTitle(
+            'month',
+            new Date('2035-03-10T12:00:00Z'),
+            range,
+            'fa',
+            'UTC'
+        )
+        expect(month).toContain('اسفند')
+        expect(month).toContain('۱۴۱۳')
     })
     test('shows both years when a period crosses the year boundary', () => {
         const years = {

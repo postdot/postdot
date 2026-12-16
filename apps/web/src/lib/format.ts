@@ -1,3 +1,5 @@
+import { TZDate } from '@date-fns/tz'
+
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 const instantFormatters = new Map<string, Intl.DateTimeFormat>()
 const yearFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -323,4 +325,205 @@ export function localizeDigits(text: string, locale: string): string {
     if (system === 'latn') return text
     const zero = system === 'arab' ? 0x0660 : 0x06f0
     return text.replace(/[0-9]/g, digit => String.fromCodePoint(zero + Number(digit)))
+}
+
+export interface CivilCalendarParts {
+    readonly day: number
+    readonly month: number
+    readonly year: number
+}
+
+const civilPartsFormatters = new Map<string, Intl.DateTimeFormat>()
+const civilDateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * The one calendar system a locale reads: the calendar Intl itself assigns
+ * to the locale (Persian for `fa`, Buddhist for `th`, Gregorian elsewhere).
+ * Calendar screens follow it whole — month boundaries, day numbers and
+ * month stepping — so a title can never name a month the grid below shows
+ * in another calendar.
+ */
+export function calendarForLocale(locale: string): string {
+    try {
+        return new Intl.DateTimeFormat(locale).resolvedOptions().calendar ?? 'gregory'
+    } catch {
+        return 'gregory'
+    }
+}
+
+/** Civil year, month and day of an instant in one calendar system and zone. */
+export function getCivilCalendarParts(
+    date: Date,
+    timeZone: string,
+    calendar: string
+): CivilCalendarParts {
+    const key = `${calendar}:${timeZone}`
+    let formatter = civilPartsFormatters.get(key)
+    if (formatter === undefined) {
+        formatter = new Intl.DateTimeFormat('en-US', {
+            calendar,
+            day: 'numeric',
+            month: 'numeric',
+            numberingSystem: 'latn',
+            timeZone,
+            year: 'numeric',
+        })
+        civilPartsFormatters.set(key, formatter)
+    }
+    const values = new Map(formatter.formatToParts(date).map(part => [part.type, part.value]))
+    return {
+        day: readCivilPart(values, 'day'),
+        month: readCivilPart(values, 'month'),
+        year: readCivilPart(values, 'year'),
+    }
+}
+
+function readCivilPart(parts: ReadonlyMap<string, string>, name: string): number {
+    const value = parts.get(name)
+    const parsed = value === undefined ? Number.NaN : Number(value)
+    if (!Number.isSafeInteger(parsed)) throw new Error(`Missing civil calendar part: ${name}`)
+    return parsed
+}
+
+function zonedDayStart(timestamp: number, timeZone: string): TZDate {
+    const zoned = new TZDate(timestamp, timeZone)
+    zoned.setHours(0, 0, 0, 0)
+    return zoned
+}
+
+function addZonedDays(dayStart: TZDate, amount: number, timeZone: string): TZDate {
+    const shifted = new TZDate(dayStart.getTime(), timeZone)
+    shifted.setDate(shifted.getDate() + amount)
+    shifted.setHours(0, 0, 0, 0)
+    return shifted
+}
+
+/** Midnight in the zone on day 1 of the civil month containing the instant. */
+export function civilMonthStart(date: Date, timeZone: string, calendar: string): Date {
+    const parts = getCivilCalendarParts(date, timeZone, calendar)
+    let cursor = zonedDayStart(date.getTime(), timeZone)
+    for (let step = 1; step < parts.day; step += 1) {
+        cursor = addZonedDays(cursor, -1, timeZone)
+    }
+    return cursor
+}
+
+/** Days in the civil month containing the instant, found by stepping days. */
+export function civilMonthLength(date: Date, timeZone: string, calendar: string): number {
+    const start = civilMonthStart(date, timeZone, calendar)
+    const startParts = getCivilCalendarParts(start, timeZone, calendar)
+    let cursor = new TZDate(start.getTime(), timeZone)
+    let days = 0
+    for (let step = 0; step < 400; step += 1) {
+        const parts = getCivilCalendarParts(cursor, timeZone, calendar)
+        if (parts.year !== startParts.year || parts.month !== startParts.month) break
+        days += 1
+        cursor = addZonedDays(cursor, 1, timeZone)
+    }
+    if (days === 0) throw new Error('Civil month length could not be found')
+    return days
+}
+
+function nextCivilMonthStart(monthStart: Date, timeZone: string, calendar: string): TZDate {
+    const startParts = getCivilCalendarParts(monthStart, timeZone, calendar)
+    let cursor = new TZDate(monthStart.getTime(), timeZone)
+    for (let step = 0; step < 400; step += 1) {
+        cursor = addZonedDays(cursor, 1, timeZone)
+        const parts = getCivilCalendarParts(cursor, timeZone, calendar)
+        if (parts.year !== startParts.year || parts.month !== startParts.month) return cursor
+    }
+    throw new Error('Next civil month could not be found')
+}
+
+function previousCivilMonthStart(monthStart: Date, timeZone: string, calendar: string): Date {
+    return civilMonthStart(
+        addZonedDays(new TZDate(monthStart.getTime(), timeZone), -1, timeZone),
+        timeZone,
+        calendar
+    )
+}
+
+/**
+ * The instant stepped by whole civil months, keeping its day of month and
+ * wall-clock time in the zone. A month-end anchor sticks to the target
+ * month's end, so stepping forth and back restores the starting day.
+ */
+export function addCivilMonths(
+    date: Date,
+    offset: number,
+    timeZone: string,
+    calendar: string
+): Date {
+    const zoned = new TZDate(date.getTime(), timeZone)
+    if (offset === 0) return zoned
+    const parts = getCivilCalendarParts(zoned, timeZone, calendar)
+    const start = civilMonthStart(zoned, timeZone, calendar)
+    const sourceLength = civilMonthLength(start, timeZone, calendar)
+    let targetStart = start
+    if (offset > 0) {
+        for (let step = 0; step < offset; step += 1) {
+            targetStart = nextCivilMonthStart(targetStart, timeZone, calendar)
+        }
+    } else {
+        for (let step = 0; step < -offset; step += 1) {
+            targetStart = previousCivilMonthStart(targetStart, timeZone, calendar)
+        }
+    }
+    const targetLength = civilMonthLength(targetStart, timeZone, calendar)
+    const targetDay = parts.day >= sourceLength ? targetLength : Math.min(parts.day, targetLength)
+    const result = addZonedDays(
+        new TZDate(targetStart.getTime(), timeZone),
+        targetDay - 1,
+        timeZone
+    )
+    result.setHours(
+        zoned.getHours(),
+        zoned.getMinutes(),
+        zoned.getSeconds(),
+        zoned.getMilliseconds()
+    )
+    return result
+}
+
+/** Noon in the zone on day 1 of one civil year-month, reached by stepping months from an anchor. */
+export function civilMonthCursor(
+    year: number,
+    month: number,
+    anchor: Date,
+    timeZone: string,
+    calendar: string
+): Date {
+    const anchorStart = civilMonthStart(anchor, timeZone, calendar)
+    const anchorParts = getCivilCalendarParts(anchorStart, timeZone, calendar)
+    const offset = (year - anchorParts.year) * 12 + (month - anchorParts.month)
+    let start = anchorStart
+    if (offset > 0) {
+        for (let step = 0; step < offset; step += 1) {
+            start = nextCivilMonthStart(start, timeZone, calendar)
+        }
+    } else {
+        for (let step = 0; step < -offset; step += 1) {
+            start = previousCivilMonthStart(start, timeZone, calendar)
+        }
+    }
+    const cursor = new TZDate(start.getTime(), timeZone)
+    cursor.setHours(12, 0, 0, 0)
+    return cursor
+}
+
+/** A civil-calendar date label in one explicit calendar system, with the locale's pinned digits. */
+export function formatCivilCalendarDate(
+    date: Date,
+    timeZone: string,
+    locale: string,
+    calendar: string,
+    options: Intl.DateTimeFormatOptions = {}
+): string {
+    const key = `${locale}:${timeZone}:${calendar}:${JSON.stringify(options)}`
+    let formatter = civilDateFormatters.get(key)
+    if (formatter === undefined) {
+        formatter = createDateTimeFormatter(locale, { ...options, calendar, timeZone })
+        civilDateFormatters.set(key, formatter)
+    }
+    return formatter.format(date)
 }

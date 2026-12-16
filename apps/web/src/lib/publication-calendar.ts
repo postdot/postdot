@@ -2,7 +2,14 @@ import { TZDate } from '@date-fns/tz'
 
 import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '@/lib/date-time'
-import { formatDateRange, formatDayTitle, formatMonthTitle } from '@/lib/format'
+import {
+    addCivilMonths,
+    calendarForLocale,
+    civilMonthStart,
+    formatDateRange,
+    formatDayTitle,
+    formatMonthTitle,
+} from '@/lib/format'
 
 interface CalendarTimestampRange {
     readonly from: number
@@ -25,8 +32,26 @@ function shiftCalendarMonth(cursor: Date, offset: number) {
  */
 export function getCalendarViewportTimestampRange(
     cursor: Date,
-    timeZone = 'UTC'
+    timeZone = 'UTC',
+    locale?: string
 ): CalendarTimestampRange {
+    const calendar = locale === undefined ? 'gregory' : calendarForLocale(locale)
+    if (calendar !== 'gregory') {
+        // The read window follows the locale's months, so the Persian month
+        // in view and its neighbors load whole, leading days included.
+        const from = civilMonthStart(
+            addCivilMonths(cursor, -1, timeZone, calendar),
+            timeZone,
+            calendar
+        ).getTime()
+        const to = civilMonthStart(
+            addCivilMonths(cursor, 2, timeZone, calendar),
+            timeZone,
+            calendar
+        ).getTime()
+        if (to <= from) throw new Error('Calendar viewport range is invalid')
+        return { from, to }
+    }
     const from = calendarBoundary(shiftCalendarMonth(cursor, -1), timeZone)
     const to = calendarBoundary(shiftCalendarMonth(cursor, 2), timeZone)
     if (to <= from) throw new Error('Calendar viewport range is invalid')

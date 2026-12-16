@@ -64,8 +64,12 @@ import { defaultTimeOn } from '@/lib/calendar-default-time'
 import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import {
+    calendarForLocale,
+    civilMonthCursor,
     createDateTimeFormatter,
+    formatCivilCalendarDate,
     formatNumber,
+    getCivilCalendarParts,
     usesTwelveHourClock,
     WEEKDAY_LABEL_FORMAT,
 } from '@/lib/format'
@@ -248,6 +252,7 @@ export function PublicationCalendar({
         [channelsById, occupancy]
     )
     const activeDateLocale = calendarLocale(locale)
+    const calendarSystem = calendarForLocale(locale)
     // Seed synchronously from the already-loaded locale (the loader preloads
     // at module load), so a French reader never sees an English calendar frame.
     const [dateFnsLocale, setDateFnsLocale] = useState<Locale>(
@@ -651,6 +656,7 @@ export function PublicationCalendar({
                 onEventUpdate={moveEntry}
                 canDropEvent={canDropEntry}
                 loading={loading}
+                calendarSystem={calendarSystem}
                 locale={dateFnsLocale}
                 apiRef={calendarApiRef}
                 selection={{ eventKeys: selectedEventKeys, slot: null }}
@@ -718,10 +724,12 @@ export function PublicationCalendar({
                             if (!enabled) onSelectedPublicationIdsChange([])
                         }}
                         filterControl={filterControl}
+                        locale={locale}
                         selectionAvailable={!readOnly}
                         selectionMode={selectionMode}
                         selectLabel={m.calendar_select()}
                         shortcutsEnabled={previewPublicationId === null}
+                        timeZone={timeZone}
                     />
                 ) : null}
                 <div className="mb-3 empty:hidden">{filterSummary}</div>
@@ -781,18 +789,22 @@ export function PublicationCalendar({
 
 function EventCalendarToolbar({
     filterControl,
+    locale,
     onSelectionModeChange,
     selectLabel,
     selectionAvailable,
     selectionMode,
     shortcutsEnabled,
+    timeZone,
 }: {
     readonly filterControl?: React.ReactNode
+    readonly locale: string
     readonly onSelectionModeChange: (enabled: boolean) => void
     readonly selectLabel: string
     readonly selectionAvailable: boolean
     readonly selectionMode: boolean
     readonly shortcutsEnabled: boolean
+    readonly timeZone: string
 }) {
     const { title, prev, next, today, isToday, date, goTo } = useEventCalendarNavigation()
     const { view, availableViews, setView, dayCount } = useEventCalendarView()
@@ -808,27 +820,76 @@ function EventCalendarToolbar({
     // Read in the project's zone, like the title and the grid: the browser's own
     // calendar day is a different day for part of every day (QA2A-1).
     const viewMonth = getZonedDateTimeParts(date.getTime(), settings.timeZone)
-    const stepperYear = jumpYear ?? viewMonth.year
+    // The jump panel names months in the locale's own calendar system, so a
+    // Persian year steps by Persian years and a chosen month opens on its own
+    // first day. The Gregorian panel keeps its existing shape and range.
+    const calendarSystem = calendarForLocale(locale)
+    const civilDate =
+        calendarSystem === 'gregory' ? null : getCivilCalendarParts(date, timeZone, calendarSystem)
+    const stepperYear = jumpYear ?? civilDate?.year ?? viewMonth.year
+    const jumpYearRange =
+        civilDate === null
+            ? { max: 2200, min: 1900 }
+            : {
+                  max: getCivilCalendarParts(
+                      monthJumpCursor(2200, 11, timeZone),
+                      timeZone,
+                      calendarSystem
+                  ).year,
+                  min: getCivilCalendarParts(
+                      monthJumpCursor(1900, 0, timeZone),
+                      timeZone,
+                      calendarSystem
+                  ).year,
+              }
     const commitYear = (value: string) => {
         setYearDraft(value)
         const year = Number.parseInt(value, 10)
-        if (Number.isFinite(year) && year >= 1900 && year <= 2200) setJumpYear(year)
+        if (Number.isFinite(year) && year >= jumpYearRange.min && year <= jumpYearRange.max) {
+            setJumpYear(year)
+        }
     }
     const monthNames = useMemo(
         () =>
-            Array.from({ length: 12 }, (_, month) =>
-                format(monthJumpCursor(2024, month, settings.timeZone), 'LLLL', {
-                    locale: settings.locale,
-                })
-            ),
-        [settings.locale, settings.timeZone]
+            civilDate === null
+                ? Array.from({ length: 12 }, (_, month) =>
+                      format(monthJumpCursor(2024, month, settings.timeZone), 'LLLL', {
+                          locale: settings.locale,
+                      })
+                  )
+                : Array.from({ length: 12 }, (_, month) =>
+                      formatCivilCalendarDate(
+                          civilMonthCursor(
+                              civilDate.year,
+                              month + 1,
+                              date,
+                              timeZone,
+                              calendarSystem
+                          ),
+                          timeZone,
+                          locale,
+                          calendarSystem,
+                          { month: 'long' }
+                      )
+                  ),
+        // civilDate is the anchor's civil year-month; recompute when it moves.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [settings.locale, settings.timeZone, locale, timeZone, calendarSystem, civilDate?.year]
     )
     const jumpToMonth = (month: number) => {
-        goTo(monthJumpCursor(stepperYear, month, settings.timeZone))
+        goTo(
+            civilDate === null
+                ? monthJumpCursor(stepperYear, month, settings.timeZone)
+                : civilMonthCursor(stepperYear, month + 1, date, timeZone, calendarSystem)
+        )
         setJumpOpen(false)
         setJumpYear(null)
         setYearDraft(null)
     }
+    const isJumpMonth = (month: number, year: number | null) =>
+        civilDate === null
+            ? month === viewMonth.month - 1 && year === viewMonth.year
+            : month + 1 === civilDate.month && year === civilDate.year
 
     useHotkeys(
         [
@@ -958,17 +1019,11 @@ function EventCalendarToolbar({
                     <div className="mt-2 grid grid-cols-3 gap-1">
                         {monthNames.map((month, index) => (
                             <Button
-                                aria-pressed={
-                                    index === viewMonth.month - 1 && jumpYear === viewMonth.year
-                                }
+                                aria-pressed={isJumpMonth(index, jumpYear)}
                                 key={month}
                                 onClick={() => jumpToMonth(index)}
                                 size="sm"
-                                variant={
-                                    index === viewMonth.month - 1 && stepperYear === viewMonth.year
-                                        ? 'secondary'
-                                        : 'ghost'
-                                }>
+                                variant={isJumpMonth(index, stepperYear) ? 'secondary' : 'ghost'}>
                                 {month}
                             </Button>
                         ))}
@@ -1274,7 +1329,7 @@ function PublicationCalendarAgenda({
                                             aria-hidden="true"
                                             className="h-5 w-px shrink-0 bg-current"
                                         />
-                                        <span className="min-w-0 truncate text-sm">
+                                        <span className="min-w-0 truncate text-sm" dir="auto">
                                             {occurrence.event.title}
                                         </span>
                                         <span className="ms-auto shrink-0 text-xs">
@@ -1326,7 +1381,9 @@ function PublicationCalendarAgenda({
                                             publications={members}
                                             size="sm"
                                         />
-                                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                        <span
+                                            className="min-w-0 flex-1 truncate text-sm font-medium"
+                                            dir="auto">
                                             {occurrence.event.title}
                                         </span>
                                         <span className="sr-only page-sm:hidden">
@@ -1334,7 +1391,8 @@ function PublicationCalendarAgenda({
                                         </span>
                                         <span
                                             className="hidden min-w-0 max-w-[35%] truncate text-xs text-muted-foreground page-sm:inline"
-                                            data-agenda-channel="true">
+                                            data-agenda-channel="true"
+                                            dir="auto">
                                             {channelLabel}
                                         </span>
                                     </PublicationEntryMenu>
@@ -1372,7 +1430,9 @@ function PublicationEventContent({
                 className="flex min-w-0 items-center gap-1.5 text-muted-foreground italic"
                 data-occupancy="true">
                 <span aria-hidden="true" className="h-3 w-px shrink-0 self-center bg-current" />
-                <span className="min-w-0 truncate">{occurrence.event.title}</span>
+                <span className="min-w-0 truncate" dir="auto">
+                    {occurrence.event.title}
+                </span>
                 <span className="hidden shrink-0 @[12rem]:inline">
                     {formatProjectTime(occurrence.event.data.occupancy.at, timeZone, locale)}
                 </span>
@@ -1426,14 +1486,17 @@ function PublicationEventContent({
                     // A month title takes the row below its marks: the column's whole width, with
                     // a leading that keeps both rows inside the one lane the month measures.
                     className={cn('min-w-0 truncate font-medium', month && 'leading-[1.1]')}
-                    data-calendar-entry-title="true">
+                    data-calendar-entry-title="true"
+                    dir="auto">
                     {occurrence.event.title}
                 </span>
                 <span className={cn('sr-only', view === 'day' && '@[24rem]:hidden')}>
                     {channelNames}
                 </span>
                 {view === 'day' ? (
-                    <span className="hidden min-w-0 truncate text-muted-foreground @[24rem]:inline">
+                    <span
+                        className="hidden min-w-0 truncate text-muted-foreground @[24rem]:inline"
+                        dir="auto">
                         {channelNames}
                     </span>
                 ) : null}

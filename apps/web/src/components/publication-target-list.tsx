@@ -114,7 +114,9 @@ export function PublicationChannelRail({
                                 size="sm"
                                 className={cn('rounded-full', !selected && 'opacity-70')}
                             />
-                            <span className="min-w-0 truncate">{channel.name}</span>
+                            <span className="min-w-0 truncate" dir="auto">
+                                {channel.name}
+                            </span>
                         </Button>
                     )
                 })}
@@ -278,7 +280,7 @@ export function PublicationChannelTabs({
                                         size="sm"
                                         className="rounded-full"
                                     />
-                                    <span className="min-w-0 truncate">
+                                    <span className="min-w-0 truncate" dir="auto">
                                         {channelLabel(channel)}
                                     </span>
                                 </Button>
@@ -332,7 +334,7 @@ export function PublicationChannelTabs({
                                         size="xs"
                                         className="size-6 rounded-full opacity-80"
                                     />
-                                    <span className="min-w-0 truncate">
+                                    <span className="min-w-0 truncate" dir="auto">
                                         {channelLabel(channel)}
                                     </span>
                                     <AddIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -528,7 +530,9 @@ export function PublicationChannelSettings({
                         <div className="flex min-w-0 items-center gap-3">
                             <ChannelAvatar channel={activeChannel} size="md" />
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-medium">{activeChannel.name}</p>
+                                <p className="truncate text-sm font-medium" dir="auto">
+                                    {activeChannel.name}
+                                </p>
                                 {activeStatus ? (
                                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                         <span className={activeStatus.className}>

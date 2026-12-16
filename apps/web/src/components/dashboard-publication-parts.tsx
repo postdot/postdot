@@ -297,7 +297,7 @@ export function PublicationRow({
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
-                                        <h2 className="truncate text-sm font-medium">
+                                        <h2 className="truncate text-sm font-medium" dir="auto">
                                             {identityLabel}
                                         </h2>
                                     }
@@ -317,7 +317,9 @@ export function PublicationRow({
                             <Tooltip>
                                 <TooltipTrigger
                                     render={
-                                        <span className="min-w-0 truncate text-sm font-medium">
+                                        <span
+                                            className="min-w-0 truncate text-sm font-medium"
+                                            dir="auto">
                                             {publication.channelName}
                                         </span>
                                     }

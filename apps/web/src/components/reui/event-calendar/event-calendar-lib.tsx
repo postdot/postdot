@@ -24,6 +24,7 @@ import type {
     EventCalendarResource,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { addCivilMonths, civilMonthStart } from '@/lib/format'
 
 type WeekStartsOn = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
@@ -61,6 +62,8 @@ interface ViewRangeOptions {
     dayCount: number
     agendaDayCount: number
     fixedWeeks: boolean
+    /** Intl calendar system (for example `persian`); Gregorian when omitted. */
+    calendar?: string
 }
 
 interface ViewDateRanges {
@@ -69,12 +72,20 @@ interface ViewDateRanges {
 }
 
 function getViewDateRange(view: CalendarView, date: Date, opts: ViewRangeOptions): ViewDateRanges {
-    const { timeZone, weekStartsOn, dayCount, agendaDayCount, fixedWeeks } = opts
+    const { timeZone, weekStartsOn, dayCount, agendaDayCount, fixedWeeks, calendar } = opts
     const zoned = toZoned(date, timeZone)
 
     if (view === 'month') {
-        const activeStart = startOfMonth(zoned)
-        const activeEnd = startOfMonth(addMonths(zoned, 1))
+        // One calendar system per locale: a Persian or Buddhist month starts
+        // on its own first day, never on the Gregorian boundary inside it.
+        const activeStart =
+            calendar !== undefined && calendar !== 'gregory'
+                ? civilMonthStart(zoned, timeZone, calendar)
+                : startOfMonth(zoned)
+        const activeEnd =
+            calendar !== undefined && calendar !== 'gregory'
+                ? addCivilMonths(activeStart, 1, timeZone, calendar)
+                : startOfMonth(addMonths(zoned, 1))
         const visibleStart = startOfWeek(activeStart, { weekStartsOn })
         let visibleEnd: Date
         if (fixedWeeks) {
@@ -123,10 +134,13 @@ function stepDate(
     view: CalendarView,
     date: Date,
     direction: 1 | -1,
-    opts: Pick<ViewRangeOptions, 'timeZone' | 'dayCount' | 'agendaDayCount'>
+    opts: Pick<ViewRangeOptions, 'timeZone' | 'dayCount' | 'agendaDayCount' | 'calendar'>
 ): Date {
     const zoned = toZoned(date, opts.timeZone)
     if (view === 'month') {
+        if (opts.calendar !== undefined && opts.calendar !== 'gregory') {
+            return addCivilMonths(zoned, direction, opts.timeZone, opts.calendar)
+        }
         const stepped = addMonths(zoned, direction)
         // addMonths clamps the day down into a shorter month and never restores
         // it, so next-then-prev from the 31st would leave the anchor on the 28th.

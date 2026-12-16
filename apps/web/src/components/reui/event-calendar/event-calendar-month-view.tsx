@@ -56,7 +56,7 @@ import type {
     EventCalendarEventId,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
-import { localizeDigits } from '@/lib/format'
+import { formatCivilCalendarDate, localizeDigits } from '@/lib/format'
 
 // Layout-effect on the client (measure before paint, no flash), plain effect on
 // the server (never runs there) to avoid the SSR useLayoutEffect warning.
@@ -124,6 +124,33 @@ interface EventCalendarMonthViewProps extends useRender.ComponentProps<'div'> {
     maxEventsPerCell?: number | 'auto'
     /** Day whose cell should reveal its complete timed event list in place. */
     expandedDay?: Date | null
+}
+
+/**
+ * One date label in the calendar's own system: date-fns patterns in the
+ * Gregorian path, the same label from Intl in the locale's calendar
+ * (Persian, Buddhist, …) so day numbers never contradict the month title.
+ */
+function formatMonthDate(
+    day: Date,
+    settings: ReturnType<typeof useEventCalendarSettings>,
+    pattern: string,
+    civilOptions: Intl.DateTimeFormatOptions
+): string {
+    const localeCode = settings.locale?.code ?? 'en'
+    if (settings.calendarSystem !== 'gregory') {
+        return formatCivilCalendarDate(
+            day,
+            settings.timeZone,
+            localeCode,
+            settings.calendarSystem,
+            civilOptions
+        )
+    }
+    return localizeDigits(
+        format(toZoned(day, settings.timeZone), pattern, { locale: settings.locale }),
+        localeCode
+    )
 }
 
 function EventCalendarMonthView({
@@ -892,28 +919,17 @@ function EventCalendarMonthCell({
                         isToday && 'bg-primary text-primary-foreground font-light',
                         viewConfig.classNames?.monthDayNumber
                     )}>
-                    {localizeDigits(
-                        format(
-                            toZoned(day, settings.timeZone),
-                            settings.i18n.formats.monthCellDay,
-                            {
-                                locale: settings.locale,
-                            }
-                        ),
-                        settings.locale?.code ?? 'en'
-                    )}
+                    {formatMonthDate(day, settings, settings.i18n.formats.monthCellDay, {
+                        day: 'numeric',
+                    })}
                 </span>
                 <span className="sr-only">
-                    {localizeDigits(
-                        format(
-                            toZoned(day, settings.timeZone),
-                            settings.i18n.formats.monthCellAriaLabel,
-                            {
-                                locale: settings.locale,
-                            }
-                        ),
-                        settings.locale?.code ?? 'en'
-                    )}
+                    {formatMonthDate(day, settings, settings.i18n.formats.monthCellAriaLabel, {
+                        day: 'numeric',
+                        month: 'long',
+                        weekday: 'long',
+                        year: 'numeric',
+                    })}
                 </span>
                 {viewConfig.showDayAddButton && !isInteracting && (
                     <IconButton
@@ -1202,16 +1218,11 @@ function EventCalendarMoreIndicator({
                 aria-labelledby={viewConfig.renderMoreContent ? undefined : headerId}
                 aria-label={
                     viewConfig.renderMoreContent
-                        ? localizeDigits(
-                              format(
-                                  toZoned(day, settings.timeZone),
-                                  settings.i18n.formats.moreDayHeader,
-                                  {
-                                      locale: settings.locale,
-                                  }
-                              ),
-                              settings.locale?.code ?? 'en'
-                          )
+                        ? formatMonthDate(day, settings, settings.i18n.formats.moreDayHeader, {
+                              day: 'numeric',
+                              month: 'long',
+                              weekday: 'long',
+                          })
                         : undefined
                 }
                 // text-xs re-establishes the calendar's base type here because this
@@ -1257,12 +1268,11 @@ function EventCalendarMoreDefaultContent({
                     'text-muted-foreground px-1 py-1 text-xs font-medium',
                     viewConfig.classNames?.morePopoverHeader
                 )}>
-                {localizeDigits(
-                    format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
-                        locale: settings.locale,
-                    }),
-                    settings.locale?.code ?? 'en'
-                )}
+                {formatMonthDate(day, settings, settings.i18n.formats.moreDayHeader, {
+                    day: 'numeric',
+                    month: 'long',
+                    weekday: 'long',
+                })}
             </div>
             {/* The scroll region breaks out of the popover's right padding (-me-2)
             so the scrollbar sits flush in the gutter; the list then pads itself

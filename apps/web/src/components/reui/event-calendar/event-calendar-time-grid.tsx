@@ -52,7 +52,7 @@ import {
     getFirstVisibleTimedOccurrence,
     getInitialTimeGridAnchor,
 } from '@/lib/event-calendar-time-anchor'
-import { createDateTimeFormatter, localizeDigits } from '@/lib/format'
+import { createDateTimeFormatter, formatCivilCalendarDate, localizeDigits } from '@/lib/format'
 
 // ADR-103 §7: a timeline's axis is linear, so every hour has the same height.
 const SLOT_HEIGHT = '3.5rem'
@@ -754,12 +754,21 @@ function EventCalendarTimeGridSlot<TData>({
     )
     const offClassName =
         (typeof viewConfig.offDays === 'object' && viewConfig.offDays.className) || 'bg-muted/25'
-    const dayLabel = localizeDigits(
-        format(toZoned(dayStart, settings.timeZone), settings.i18n.formats.dayAria, {
-            locale: settings.locale,
-        }),
-        settings.locale?.code ?? 'en'
-    )
+    const dayLabel =
+        settings.calendarSystem === 'gregory'
+            ? localizeDigits(
+                  format(toZoned(dayStart, settings.timeZone), settings.i18n.formats.dayAria, {
+                      locale: settings.locale,
+                  }),
+                  settings.locale?.code ?? 'en'
+              )
+            : formatCivilCalendarDate(
+                  dayStart,
+                  settings.timeZone,
+                  settings.locale?.code ?? 'en',
+                  settings.calendarSystem,
+                  { day: 'numeric', month: 'long', weekday: 'long', year: 'numeric' }
+              )
     const addLabel = `${settings.i18n.labels.addEvent} · ${dayLabel} · ${timeLabel}`
     const handleSlotClick = (event: MouseEvent<HTMLDivElement>) => {
         if (

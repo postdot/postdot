@@ -489,6 +489,7 @@ const AgendaRow = memo(function AgendaRow({
                             <Link
                                 {...linkProps}
                                 data-queue-row-link
+                                dir="auto"
                                 className="block min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
                             />
                         }>
@@ -507,7 +508,8 @@ const AgendaRow = memo(function AgendaRow({
                 {excerpt ? (
                     <span
                         className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground page-sm:block"
-                        data-queue-row-excerpt="true">
+                        data-queue-row-excerpt="true"
+                        dir="auto">
                         {excerpt}
                     </span>
                 ) : null}
@@ -673,7 +675,8 @@ function ComposerDraftRow({
                                 className={cn(
                                     'min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-40',
                                     view === 'posts' && 'hidden page-sm:block'
-                                )}>
+                                )}
+                                dir="auto">
                                 {channel.name}
                             </span>
                         </span>
@@ -689,6 +692,7 @@ function ComposerDraftRow({
                                 params={{ projectId: composerDraft.projectId }}
                                 search={{ date: undefined }}
                                 data-queue-row-link
+                                dir="auto"
                                 className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
                             />
                         }>
@@ -855,7 +859,9 @@ function ChannelMarks({
                                             />
                                         </span>
                                         {withName ? (
-                                            <span className="min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56">
+                                            <span
+                                                className="min-w-0 truncate text-sm text-muted-foreground page-sm:max-w-56"
+                                                dir="auto">
                                                 {publication.channelName}
                                             </span>
                                         ) : null}
@@ -931,7 +937,9 @@ function RowWork({
             )}
             <span>{label}</span>
             {many ? (
-                <span className="hidden max-w-40 truncate align-middle page-sm:inline-block">
+                <span
+                    className="hidden max-w-40 truncate align-middle page-sm:inline-block"
+                    dir="auto">
                     {' · '}
                     {publication.channelName}
                 </span>

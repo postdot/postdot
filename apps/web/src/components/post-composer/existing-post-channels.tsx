@@ -135,7 +135,9 @@ export function ExistingPostChannels({
                                 aria-pressed={composition.activeContentScopeId === target.id}
                                 onClick={() => onSelect(target.id)}>
                                 <ChannelAvatar channel={editor.channel} size="sm" />
-                                <span className="truncate">{editor.channel.name}</span>
+                                <span className="truncate" dir="auto">
+                                    {editor.channel.name}
+                                </span>
                             </Button>
                             {/* The chip keeps the channel's state (Scheduled, Cancelled...): a
                                 successful save is told under the editor, a failed one here.

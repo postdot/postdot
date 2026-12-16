@@ -10,6 +10,11 @@ import { getLocale, overwriteGetLocale } from '@/paraglide/runtime.js'
 
 import { formatProjectDateTime, formatViewerDateTime, parseClockTime } from './date-time'
 import {
+    addCivilMonths,
+    calendarForLocale,
+    civilMonthCursor,
+    civilMonthLength,
+    civilMonthStart,
     clockHourStyle,
     formatBytes,
     formatDate,
@@ -17,6 +22,7 @@ import {
     formatInstant,
     formatNumber,
     formatTime,
+    getCivilCalendarParts,
     isZoneAbbreviation,
     localizeDigits,
     numberingSystemForLocale,
@@ -228,6 +234,96 @@ describe('one date-time shape per locale', () => {
             expect(viewer).not.toContain('heure')
             expect(viewer).not.toContain('بتوقيت')
         }
+    })
+})
+
+describe('the locale calendar system', () => {
+    const noonUtc = (isoDay: string) => new Date(`${isoDay}T12:00:00Z`)
+
+    test('reads the calendar Intl assigns to each locale', () => {
+        expect(calendarForLocale('fa')).toBe('persian')
+        expect(calendarForLocale('th')).toBe('buddhist')
+        expect(calendarForLocale('en')).toBe('gregory')
+        expect(calendarForLocale('fr')).toBe('gregory')
+        expect(calendarForLocale('ar')).toBe('gregory')
+    })
+
+    test('Esfand 1413 starts on 20 February 2035 and has 29 days', () => {
+        const inside = noonUtc('2035-03-01')
+        expect(civilMonthStart(inside, 'UTC', 'persian').getTime()).toBe(Date.UTC(2035, 1, 20))
+        expect(civilMonthLength(inside, 'UTC', 'persian')).toBe(29)
+        expect(getCivilCalendarParts(noonUtc('2035-02-19'), 'UTC', 'persian')).toEqual({
+            year: 1413,
+            month: 11,
+            day: 30,
+        })
+    })
+
+    test('steps across Nowruz and across a Persian year', () => {
+        const esfand1404 = noonUtc('2026-02-20')
+        const farvardin1405 = addCivilMonths(esfand1404, 1, 'UTC', 'persian')
+        expect(farvardin1405.getTime()).toBe(noonUtc('2026-03-21').getTime())
+        expect(getCivilCalendarParts(farvardin1405, 'UTC', 'persian')).toEqual({
+            year: 1405,
+            month: 1,
+            day: 1,
+        })
+        expect(addCivilMonths(farvardin1405, -1, 'UTC', 'persian').getTime()).toBe(
+            esfand1404.getTime()
+        )
+        const farvardin1414 = noonUtc('2035-03-21')
+        expect(addCivilMonths(farvardin1414, -1, 'UTC', 'persian').getTime()).toBe(
+            noonUtc('2035-02-20').getTime()
+        )
+    })
+
+    test('keeps a month-end anchor on the target month end', () => {
+        const lastEsfand = noonUtc('2035-03-20')
+        const farvardin = addCivilMonths(lastEsfand, 1, 'UTC', 'persian')
+        expect(getCivilCalendarParts(farvardin, 'UTC', 'persian')).toEqual({
+            year: 1414,
+            month: 1,
+            day: 31,
+        })
+        expect(addCivilMonths(farvardin, -1, 'UTC', 'persian').getTime()).toBe(lastEsfand.getTime())
+    })
+
+    test('applies the same rule to the Buddhist calendar in Thai', () => {
+        expect(getCivilCalendarParts(noonUtc('2035-03-01'), 'UTC', 'buddhist')).toEqual({
+            year: 2578,
+            month: 3,
+            day: 1,
+        })
+        expect(civilMonthLength(noonUtc('2035-03-15'), 'UTC', 'buddhist')).toBe(31)
+        const january = addCivilMonths(noonUtc('2035-12-15'), 1, 'UTC', 'buddhist')
+        expect(getCivilCalendarParts(january, 'UTC', 'buddhist')).toEqual({
+            year: 2579,
+            month: 1,
+            day: 15,
+        })
+    })
+
+    test('builds a month cursor at noon in the project zone', () => {
+        const cursor = civilMonthCursor(
+            1413,
+            12,
+            noonUtc('2035-03-01'),
+            'America/New_York',
+            'persian'
+        )
+        expect(cursor.getTime()).toBe(Date.UTC(2035, 1, 20, 17))
+        expect(getCivilCalendarParts(cursor, 'America/New_York', 'persian')).toEqual({
+            year: 1413,
+            month: 12,
+            day: 1,
+        })
+        const farvardin = civilMonthCursor(1414, 1, noonUtc('2035-03-01'), 'UTC', 'persian')
+        expect(farvardin.getTime()).toBe(Date.UTC(2035, 2, 21, 12))
+    })
+
+    test('finds the month start in the project zone, not the host zone', () => {
+        const start = civilMonthStart(noonUtc('2035-02-20'), 'Pacific/Kiritimati', 'persian')
+        expect(start.getTime()).toBe(Date.UTC(2035, 1, 19, 10))
     })
 })
 
