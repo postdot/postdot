@@ -62,7 +62,6 @@ import { createMastodonThreadReader, createMastodonAnalyticsReader } from '@post
 import { MEDIUM_MAX_RESPONSE_BYTES } from '@postdot/medium'
 import { MICROPUB_MAX_RESPONSE_BYTES } from '@postdot/micropub'
 import { MISSKEY_MAX_RESPONSE_BYTES } from '@postdot/misskey'
-import type { NostrPublisherOptions } from '@postdot/nostr'
 import { PINTEREST_MAX_RESPONSE_BYTES } from '@postdot/pinterest'
 import { PIXELFED_MAX_RESPONSE_BYTES } from '@postdot/pixelfed'
 import { THREADS_MAX_RESPONSE_BYTES } from '@postdot/threads'
@@ -122,6 +121,7 @@ import {
 import { createBuiltInProviderRegistry } from './modules/workflow/providers/registry'
 import { createPublicationWorker } from './modules/workflow/worker'
 import { createWebAssets } from './plugins/web-assets'
+import { createNostrPublisherOptions } from './providers/nostr/options'
 import {
     providerPostPublishCheckFactories,
     providerWorkerFactories,
@@ -845,14 +845,7 @@ async function startServerWithRuntimeLock(
         // the 64 KiB default.
         maxResponseBytes: LEMMY_MAX_RESPONSE_BYTES,
     })
-    // A relay is a socket rather than an HTTP request, but it reaches the
-    // same networks, so it is governed by the same operator rules: a relay
-    // on a private address opens only when a rule matches its host, port
-    // and scheme (ws against http rules, wss against https rules), and
-    // every other installation opens no loopback or private socket at all.
-    const nostrPublisherOptions: NostrPublisherOptions = {
-        privateDestinations: config.network.privateDestinations,
-    }
+    const nostrPublisherOptions = createNostrPublisherOptions(config.network.privateDestinations)
     const threadsFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
         maxResponseBytes: THREADS_MAX_RESPONSE_BYTES,
