@@ -264,7 +264,9 @@ export function ConnectScreen() {
                                     fontSize: 14,
                                 }}>
                                 {serverHostLabel(serverUrl)}
-                                {serverVersion !== null ? ` · ${serverVersion}` : ''}
+                                {serverVersion !== null
+                                    ? ` (${t('server_version')} ${serverVersion})`
+                                    : ''}
                             </Text>
                             <Pressable
                                 accessibilityRole="button"
