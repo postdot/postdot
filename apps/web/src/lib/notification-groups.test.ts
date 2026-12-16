@@ -110,10 +110,10 @@ describe('notification groups', () => {
     test('formats outcome and bounded channel names in all four locales', () => {
         // cspell:disable
         const expected = {
-            en: 'Published on Alpha, Beta, and 2 more',
-            fr: 'Publié sur Alpha, Beta et 2 autres',
-            es: 'Publicado en Alpha, Beta y 2 más',
-            de: 'Veröffentlicht auf Alpha, Beta und 2 weiteren',
+            en: 'Published: Alpha, Beta, and 2 more',
+            fr: 'Publié : Alpha, Beta et 2 autres',
+            es: 'Publicado: Alpha, Beta y 2 más',
+            de: 'Veröffentlicht: Alpha, Beta und 2 weiteren',
         }
         // cspell:enable
         for (const locale of ['en', 'fr', 'es', 'de'] as const) {

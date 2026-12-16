@@ -94,7 +94,7 @@ test('keeps publication detail actions aligned with the scheduled lifecycle', as
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByRole('link', { name: 'Back to queue' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Back to Queue' })).toBeVisible()
     const detailWidth = await page.locator('[data-dashboard-scroll]').evaluate(region => ({
         client: region.clientWidth,
         scroll: region.scrollWidth,
