@@ -130,6 +130,16 @@ export function zonePlace(timeZone: string): string {
     return (timeZone.split('/').pop() ?? timeZone).replaceAll('_', ' ')
 }
 
+/**
+ * Whether a place part names its zone with an abbreviation or an offset (`UTC`,
+ * `GMT+3`, `EST5EDT`) rather than with a city (`Paris`, `New York`). A grammar
+ * that joins a city with a preposition drops it for an abbreviation, so the two
+ * shapes are separate catalog keys rather than one template.
+ */
+export function isZoneAbbreviation(place: string): boolean {
+    return /^[A-Z0-9+-]+$/.test(place) && /[A-Z]/.test(place)
+}
+
 function zoneOffsetAt(timestamp: number, timeZone: string): string {
     let formatter = zoneOffsetFormatters.get(timeZone)
     if (formatter === undefined) {

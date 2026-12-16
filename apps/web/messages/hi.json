@@ -92,6 +92,7 @@
     "date_time_picker_time": "समय",
     "date_time_picker_placeholder": "तारीख़ चुनें",
     "date_time_zone_label": "{city} समय",
+    "date_time_zone_abbreviation_label": "{zone} समय",
     "common_never_expires": "कभी समाप्त नहीं होता",
     "common_expires_on": "{date} को समाप्त होता है",
     "common_created_on": "{date} को बनाया गया",

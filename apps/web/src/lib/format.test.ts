@@ -1,6 +1,6 @@
 // The tables below hold the labels the product prints, spelled as each locale
 // spells them, so their zone words are allowed to be non-English.
-// cspell:ignore heure ديسمبر بتوقيت
+// cspell:ignore heure tijd ديسمبر بتوقيت
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { format } from 'date-fns'
@@ -17,8 +17,10 @@ import {
     formatInstant,
     formatNumber,
     formatTime,
+    isZoneAbbreviation,
     localizeDigits,
     numberingSystemForLocale,
+    zonePlace,
 } from './format'
 import { loadLocale } from './i18n-store.js'
 import { parseLocalizedNumber } from './localized-number'
@@ -154,7 +156,7 @@ describe('one date-time shape per locale', () => {
         const instant = Date.UTC(2035, 11, 16, 18, 0)
         const printed = [
             { label: 'Dec 16, 2035, 6:00 PM, UTC time', locale: 'en' },
-            { label: '16 déc. 2035, 18:00, heure de UTC', locale: 'fr' },
+            { label: '16 déc. 2035, 18:00, heure UTC', locale: 'fr' },
             { label: '١٦ ديسمبر ٢٠٣٥، ٦:٠٠ م، بتوقيت UTC', locale: 'ar' },
             { label: '۲۵ آذر ۱۴۱۴، ۱۸:۰۰، به وقت UTC', locale: 'fa' },
             { label: '16. Dez. 2035, 18:00, Zeit in UTC', locale: 'de' },
@@ -168,6 +170,53 @@ describe('one date-time shape per locale', () => {
             expect(project.match(/UTC/g)).toHaveLength(1)
             expect(project).not.toContain('·')
         }
+    })
+
+    test('an abbreviation drops the preposition a city keeps', async () => {
+        for (const locale of ['fr', 'es', 'it', 'pt', 'nl', 'de'] as const) await loadLocale(locale)
+        const instant = Date.UTC(2035, 11, 16, 18, 0)
+        // `UTC` is the abbreviation and `Europe/Paris` the city; the two viewer zones
+        // differ in offset from both, so each label is printed.
+        const shapes = [
+            { city: 'heure de Paris', locale: 'fr', zone: 'heure UTC' },
+            { city: 'hora de Paris', locale: 'es', zone: 'hora UTC' },
+            { city: 'ora di Paris', locale: 'it', zone: 'ora UTC' },
+            { city: 'hora de Paris', locale: 'pt', zone: 'hora UTC' },
+            { city: 'tijd in Paris', locale: 'nl', zone: 'UTC-tijd' },
+            { city: 'Zeit in Paris', locale: 'de', zone: 'Zeit in UTC' },
+        ] as const
+
+        for (const { city, locale, zone } of shapes) {
+            expect(
+                formatProjectDateTime(instant, 'UTC', locale, undefined, 'Europe/Paris')
+            ).toEndWith(`, ${zone}`)
+            expect(
+                formatProjectDateTime(
+                    instant,
+                    'Europe/Paris',
+                    locale,
+                    undefined,
+                    'America/New_York'
+                )
+            ).toEndWith(`, ${city}`)
+        }
+        // The wording the review rejected.
+        expect(
+            formatProjectDateTime(instant, 'UTC', 'fr', undefined, 'Europe/Paris')
+        ).not.toContain('heure de UTC')
+    })
+
+    test('the zone place is an abbreviation or a city, never a guess', () => {
+        for (const place of ['UTC', 'GMT', 'GMT+3', 'EST5EDT', 'CET']) {
+            expect(isZoneAbbreviation(place)).toBe(true)
+        }
+        for (const place of ['Paris', 'New York', 'Buenos Aires', 'Kolkata', 'São Paulo']) {
+            expect(isZoneAbbreviation(place)).toBe(false)
+        }
+        expect(zonePlace('Europe/Paris')).toBe('Paris')
+        expect(zonePlace('America/New_York')).toBe('New York')
+        expect(zonePlace('UTC')).toBe('UTC')
+        expect(zonePlace('Etc/GMT+3')).toBe('GMT+3')
     })
 
     test("a time shown in the reader's own zone carries no label", () => {

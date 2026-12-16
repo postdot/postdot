@@ -9,6 +9,7 @@ import {
     formatDate,
     formatDateTime,
     formatInstant,
+    isZoneAbbreviation,
     normalizeLocaleDigits,
     usesTwelveHourClock,
     zoneSuffix,
@@ -101,9 +102,17 @@ function catalogLocale(locale: string): MessageLocale {
     return (locales as readonly string[]).includes(locale) ? (locale as MessageLocale) : baseLocale
 }
 
-/** The localized words that name a zone after a comma, in the catalog's locale. */
-const zoneWords: ZoneName = (place, locale) =>
-    m.date_time_zone_label({ city: place }, { locale: catalogLocale(locale) })
+/**
+ * The localized words that name a zone after a comma, in the catalog's locale.
+ * A city keeps its preposition and an abbreviation drops it, so the two shapes
+ * are two catalog keys: `date_time_zone_label` and its abbreviation twin.
+ */
+const zoneWords: ZoneName = (place, locale) => {
+    const messageLocale = catalogLocale(locale)
+    return isZoneAbbreviation(place)
+        ? m.date_time_zone_abbreviation_label({ zone: place }, { locale: messageLocale })
+        : m.date_time_zone_label({ city: place }, { locale: messageLocale })
+}
 
 export function formatProjectDateTime(
     timestamp: number | null,
