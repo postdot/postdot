@@ -6,6 +6,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { createAuthenticatedProject } from './support/session'
 
@@ -407,9 +408,10 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(cards.locator('[data-publication-action="review-outcome"]')).toHaveCount(1)
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         const attention = page.getByRole('tab', {
-            name: copy.queue_filter_aria
-                .replace('{label}', copy.queue_attention)
-                .replace('{count}', '3'),
+            name: renderCatalogMessage(copy.queue_filter_aria, variant.locale, {
+                label: copy.queue_attention,
+                count: 3,
+            }),
             exact: true,
         })
         await attention.focus()
@@ -524,7 +526,9 @@ test('keeps draft content truthful in destination-specific preview compositions'
         if ((await selected.count()) === 0) {
             await page
                 .getByRole('button', {
-                    name: en.publication_new_add_channel_named.replace('{channel}', name),
+                    name: renderCatalogMessage(en.publication_new_add_channel_named, 'en', {
+                        channel: name,
+                    }),
                     exact: true,
                 })
                 .click()

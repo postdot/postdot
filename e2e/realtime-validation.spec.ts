@@ -9,6 +9,7 @@ import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { calendarLocales } from '../packages/ui/src/components/calendar'
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { createAuthenticatedProject } from './support/session'
 /**
@@ -22,52 +23,6 @@ async function isNotificationListRequest(route: Route): Promise<boolean> {
     if (new URL(route.request().url()).pathname === '/api/notifications') return true
     await route.continue()
     return false
-}
-
-/**
- * Renders one structured plural catalog entry the way the compiled runtime
- * does: `Intl.PluralRules` selects the branch from the numeric value, and
- * `:number` locals format the displayed digits in the locale's numbering
- * system. Specs must not read plural entries as plain strings.
- */
-function renderCatalogPlural(
-    entry: unknown,
-    locale: string,
-    values: Readonly<Record<string, number>>
-): string {
-    if (!Array.isArray(entry) || entry.length !== 1 || typeof entry[0] !== 'object') {
-        throw new Error('Expected a structured plural catalog entry')
-    }
-    const { declarations, match } = entry[0] as {
-        declarations: string[]
-        match: Record<string, string>
-    }
-    const selector = declarations
-        .map(declaration => declaration.match(/^local (\w+) = (\w+): plural/))
-        .find(Boolean)
-    if (!selector) throw new Error('Plural catalog entry has no selector declaration')
-    const [, selectorName, selectorInput] = selector
-    const category = new Intl.PluralRules(locale).select(values[selectorInput!]!)
-    const template = match[`${selectorName}=${category}`] ?? match[`${selectorName}=other`]
-    if (template === undefined) throw new Error(`No ${category} branch for ${selectorName}`)
-    const displayLocals = new Map<string, string>()
-    for (const declaration of declarations) {
-        const local = declaration.match(/^local (\w+) = (\w+): number(?: numberingSystem=(\w+))?/)
-        if (!local) continue
-        const [, localName, inputName, numberingSystem] = local
-        displayLocals.set(
-            localName!,
-            new Intl.NumberFormat(locale, {
-                numberingSystem: numberingSystem ?? undefined,
-            }).format(values[inputName!]!)
-        )
-    }
-    return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
-        const display = displayLocals.get(name)
-        if (display !== undefined) return display
-        const numeric = values[name]
-        return numeric === undefined ? placeholder : new Intl.NumberFormat(locale).format(numeric)
-    })
 }
 
 type TestEventSourceController = {
@@ -548,7 +503,7 @@ test('keeps operational labels localized without changing custom notification co
         await page.setViewportSize({ width: locale === 'fr' ? 390 : 1280, height: 844 })
         await page
             .getByRole('button', {
-                name: copy.notifications_open_unread.replace('{count}', '4'),
+                name: renderCatalogMessage(copy.notifications_open_unread, locale, { count: 4 }),
                 exact: true,
             })
             .click()
@@ -566,25 +521,22 @@ test('keeps operational labels localized without changing custom notification co
         await expect(page.locator('[data-notification-row] time')).toHaveCount(4)
         await expect(
             page.getByRole('button', {
-                name: copy.notifications_mark_as_read.replace(
-                    '{title}',
-                    copy.notification_delivered_title
-                ),
+                name: renderCatalogMessage(copy.notifications_mark_as_read, locale, {
+                    title: copy.notification_delivered_title,
+                }),
                 exact: true,
             })
         ).toBeVisible()
         const readAction = page.getByRole('button', {
-            name: copy.notifications_mark_as_read.replace(
-                '{title}',
-                copy.notification_delivered_title
-            ),
+            name: renderCatalogMessage(copy.notifications_mark_as_read, locale, {
+                title: copy.notification_delivered_title,
+            }),
             exact: true,
         })
         const archiveAction = page.getByRole('button', {
-            name: copy.notifications_archive_item.replace(
-                '{title}',
-                copy.notification_delivered_title
-            ),
+            name: renderCatalogMessage(copy.notifications_archive_item, locale, {
+                title: copy.notification_delivered_title,
+            }),
             exact: true,
         })
         await expect(readAction).toBeVisible()
@@ -985,7 +937,9 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
             await switchTheme(page, theme)
             await page
                 .getByRole('button', {
-                    name: copy.notifications_open_unread.replace('{count}', '5'),
+                    name: renderCatalogMessage(copy.notifications_open_unread, locale, {
+                        count: 5,
+                    }),
                     exact: true,
                 })
                 .click()
@@ -1000,12 +954,17 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                 type: 'conjunction',
             }).format([
                 ...names.slice(0, 2),
-                renderCatalogPlural(copy.notifications_more_channels, locale, { count: 2 }),
+                renderCatalogMessage(copy.notifications_more_channels, locale, { count: 2 }),
             ])
             await expect(
-                group.getByText(copy.notifications_published_on.replace('{channels}', channels), {
-                    exact: true,
-                })
+                group.getByText(
+                    renderCatalogMessage(copy.notifications_published_on, locale, {
+                        channels: channels,
+                    }),
+                    {
+                        exact: true,
+                    }
+                )
             ).toBeVisible()
             await expect(
                 page.getByRole('heading', { name: copy.notifications_today, exact: true })
@@ -1055,7 +1014,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
     await page.getByRole('menuitem', { name: 'English', exact: true }).click()
     await page
         .getByRole('button', {
-            name: en.notifications_open_unread.replace('{count}', '5'),
+            name: renderCatalogMessage(en.notifications_open_unread, 'en', { count: 5 }),
             exact: true,
         })
         .click()
@@ -1064,14 +1023,14 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
         .filter({ has: page.getByText(title, { exact: true }) })
     await group
         .getByRole('button', {
-            name: en.notifications_mark_as_read.replace('{title}', title),
+            name: renderCatalogMessage(en.notifications_mark_as_read, 'en', { title: title }),
             exact: true,
         })
         .click()
     await expect.poll(() => readIds).toEqual(['grouped-0', 'grouped-1', 'grouped-2', 'grouped-3'])
     await expect(
         group.getByRole('button', {
-            name: en.notifications_mark_as_read.replace('{title}', title),
+            name: renderCatalogMessage(en.notifications_mark_as_read, 'en', { title: title }),
             exact: true,
         })
     ).toHaveCount(0)
@@ -1081,7 +1040,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
     )
     await expect(
         page.getByRole('button', {
-            name: en.notifications_open_unread.replace('{count}', '1'),
+            name: renderCatalogMessage(en.notifications_open_unread, 'en', { count: 1 }),
             exact: true,
         })
     ).toBeVisible()
@@ -1089,7 +1048,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
     await expect.poll(() => retries).toBe(1)
     await group
         .getByRole('button', {
-            name: en.notifications_archive_item.replace('{title}', title),
+            name: renderCatalogMessage(en.notifications_archive_item, 'en', { title: title }),
             exact: true,
         })
         .click()
@@ -1179,7 +1138,7 @@ test('opens notification subjects without acknowledgement and handles unavailabl
     const openInbox = async () => {
         await page
             .getByRole('button', {
-                name: en.notifications_open_unread.replace('{count}', '4'),
+                name: renderCatalogMessage(en.notifications_open_unread, 'en', { count: 4 }),
                 exact: true,
             })
             .click()
@@ -1189,7 +1148,7 @@ test('opens notification subjects without acknowledgement and handles unavailabl
         await openInbox()
         await page
             .getByRole('link', {
-                name: en.notifications_open_subject.replace('{title}', title),
+                name: renderCatalogMessage(en.notifications_open_subject, 'en', { title: title }),
                 exact: true,
             })
             .focus()
@@ -1232,12 +1191,14 @@ test('opens notification subjects without acknowledgement and handles unavailabl
     await openInbox()
     await expect(
         page.getByRole('link', {
-            name: en.notifications_open_subject.replace('{title}', 'Unknown subject'),
+            name: renderCatalogMessage(en.notifications_open_subject, 'en', {
+                title: 'Unknown subject',
+            }),
             exact: true,
         })
     ).toHaveCount(0)
     const subject = page.getByRole('link', {
-        name: en.notifications_open_subject.replace('{title}', titles[1]!),
+        name: renderCatalogMessage(en.notifications_open_subject, 'en', { title: titles[1]! }),
         exact: true,
     })
     for (const nextMode of ['missing', 'forbidden', 'temporary'] as const) {

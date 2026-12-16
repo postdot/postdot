@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
 import { createAuthenticatedProject } from './support/session'
@@ -311,7 +312,9 @@ test('explains profile errors by field and preserves work until a valid draft is
     await page.getByRole('menuitem', { name: 'Français', exact: true }).click()
     await page
         .getByRole('button', {
-            name: frenchTranslation('channel_manage').replace('{channel}', 'Validation channel'),
+            name: renderCatalogMessage(frenchTranslation('channel_manage'), 'fr', {
+                channel: 'Validation channel',
+            }),
             exact: true,
         })
         .click()
