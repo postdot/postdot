@@ -517,9 +517,9 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
         'UTC',
         'en'
     )
-    await expect(page.getByLabel('Schedule', { exact: true }).first()).toContainText(
-        expectedScheduleDate
-    )
+    await expect(
+        page.getByLabel('When to publish by hand', { exact: true })
+    ).toContainText(expectedScheduleDate)
 })
 
 test('preserves day view and opens dense month days in an anchored popover', async ({ page }) => {

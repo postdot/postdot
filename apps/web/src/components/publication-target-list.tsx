@@ -33,6 +33,7 @@ import { useLanguage } from '@/lib/i18n'
 import {
     createPublicationTarget,
     type DeliveryMode,
+    isPastSchedule,
     type PublicationTargetDraft,
 } from '@/lib/publication-authoring'
 import * as m from '@/paraglide/messages.js'
@@ -352,6 +353,8 @@ export interface PublicationChannelSettingsProps {
     readonly connections: readonly PublisherConnection[]
     readonly customizedTargetIds: ReadonlySet<string>
     readonly defaultDeliveryMode: DeliveryMode
+    /** No channel here publishes itself: the time is when Postdot reminds the person. */
+    readonly defaultPublishesByHand: boolean
     readonly defaultScheduledAt: string
     readonly disabled: boolean
     readonly onDefaultDeliveryModeChange: (deliveryMode: DeliveryMode) => void
@@ -369,6 +372,7 @@ export function PublicationChannelSettings({
     connections,
     customizedTargetIds,
     defaultDeliveryMode,
+    defaultPublishesByHand,
     defaultScheduledAt,
     disabled,
     onDefaultDeliveryModeChange,
@@ -402,6 +406,15 @@ export function PublicationChannelSettings({
         supportsAutomaticDelivery(channels.find(channel => channel.id === target.channelId))
     )
     const automaticDeliveryAllowedForActiveTarget = supportsAutomaticDelivery(activeChannel)
+    // ADR-103 §6: the picker never accepts a time that already passed. Days in the past are
+    // disabled; a past clock time today is named at the field (QA1A-18).
+    const defaultSchedulePast = isPastSchedule(defaultScheduledAt, timeZone)
+    const defaultScheduleDescriptionIds = [
+        defaultPublishesByHand ? 'publication-default-schedule-hint' : null,
+        defaultSchedulePast ? 'publication-default-schedule-error' : null,
+    ].filter((id): id is string => id !== null)
+    const activeTargetSchedulePast =
+        activeTarget !== undefined && isPastSchedule(activeTarget.scheduledAt, timeZone)
 
     function updateTarget(id: string, patch: Partial<PublicationTargetDraft>) {
         onChange(currentTargets =>
@@ -451,9 +464,15 @@ export function PublicationChannelSettings({
                     )}
                     <TargetField
                         htmlFor="publication-default-schedule"
-                        label={m.publication_new_default_schedule()}>
+                        label={
+                            defaultPublishesByHand
+                                ? m.composer_manual_schedule_label()
+                                : m.publication_new_default_schedule()
+                        }>
                         <DateTimePicker
                             id="publication-default-schedule"
+                            ariaDescribedBy={defaultScheduleDescriptionIds.join(' ') || undefined}
+                            ariaInvalid={defaultSchedulePast}
                             value={defaultScheduledAt}
                             disabled={disabled}
                             onChange={onDefaultScheduledAtChange}
@@ -464,6 +483,21 @@ export function PublicationChannelSettings({
                             timeLabel={m.date_time_picker_time()}
                             timeZone={timeZone}
                         />
+                        {defaultPublishesByHand ? (
+                            <p
+                                id="publication-default-schedule-hint"
+                                className="text-xs text-muted-foreground">
+                                {m.composer_manual_schedule_hint({ timezone: timeZone })}
+                            </p>
+                        ) : null}
+                        {defaultSchedulePast ? (
+                            <p
+                                id="publication-default-schedule-error"
+                                role="alert"
+                                className="text-xs text-destructive">
+                                {m.composer_schedule_past()}
+                            </p>
+                        ) : null}
                     </TargetField>
                 </div>
             </section>
@@ -559,6 +593,12 @@ export function PublicationChannelSettings({
                                 label={m.publication_new_scheduled_for()}>
                                 <DateTimePicker
                                     id={`publication-target-${activeTarget.id}-schedule`}
+                                    ariaDescribedBy={
+                                        activeTargetSchedulePast
+                                            ? `publication-target-${activeTarget.id}-schedule-error`
+                                            : undefined
+                                    }
+                                    ariaInvalid={activeTargetSchedulePast}
                                     required
                                     value={activeTarget.scheduledAt}
                                     disabled={disabled}
@@ -572,6 +612,14 @@ export function PublicationChannelSettings({
                                     timeLabel={m.date_time_picker_time()}
                                     timeZone={timeZone}
                                 />
+                                {activeTargetSchedulePast ? (
+                                    <p
+                                        id={`publication-target-${activeTarget.id}-schedule-error`}
+                                        role="alert"
+                                        className="text-xs text-destructive">
+                                        {m.composer_schedule_past()}
+                                    </p>
+                                ) : null}
                             </TargetField>
                             <div className="page-sm:col-span-2 flex justify-end">
                                 <Button
