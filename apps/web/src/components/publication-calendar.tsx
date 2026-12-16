@@ -56,12 +56,7 @@ import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
 import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
-import {
-    createDateTimeFormatter,
-    formatNumber,
-    localizeDigits,
-    usesTwelveHourClock,
-} from '@/lib/format'
+import { createDateTimeFormatter, formatNumber, usesTwelveHourClock } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -1478,13 +1473,13 @@ function createCalendarI18n(locale: string, timeZone: string) {
             event: m.calendar_event({}, messageOptions),
             eventDetails: (title: string) => title,
             events: (count: number) =>
-                localizeDigits(m.calendar_events({ count }, messageOptions), locale),
+                m.calendar_events({ count: formatNumber(count, locale) }, messageOptions),
             goToDate: m.calendar_go_to_date({}, messageOptions),
             jumpNextYear: m.calendar_jump_next_year_label({}, messageOptions),
             jumpPreviousYear: m.calendar_jump_previous_year_label({}, messageOptions),
             loading: m.calendar_loading({}, messageOptions),
             more: (count: number) =>
-                localizeDigits(m.calendar_more({ count }, messageOptions), locale),
+                m.calendar_more({ count: formatNumber(count, locale) }, messageOptions),
             moreCompact: (count: number) => `+${formatNumber(count, locale)}`,
             next: m.calendar_next({}, messageOptions),
             noEvents: m.calendar_no_events({}, messageOptions),
@@ -1502,12 +1497,17 @@ function createCalendarI18n(locale: string, timeZone: string) {
             viewShortcuts: {
                 ...CALENDAR_VIEW_SHORTCUTS,
             },
-            week: (weekNumber: number) => m.calendar_week_short({ weekNumber }, messageOptions),
+            week: (weekNumber: number) =>
+                m.calendar_week_short(
+                    { weekNumber: formatNumber(weekNumber, locale) },
+                    messageOptions
+                ),
         },
         viewNames: {
             agenda: m.calendar_view_agenda({}, messageOptions),
             day: m.calendar_view_day({}, messageOptions),
-            days: (count: number) => m.calendar_view_days({ count }, messageOptions),
+            days: (count: number) =>
+                m.calendar_view_days({ count: formatNumber(count, locale) }, messageOptions),
             month: m.calendar_view_month({}, messageOptions),
             resource: m.calendar_view_resource({}, messageOptions),
             week: m.calendar_view_week({}, messageOptions),

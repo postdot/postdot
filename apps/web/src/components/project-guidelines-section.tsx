@@ -33,6 +33,7 @@ import { guidelineTopicLabel } from '@/lib/assistant-memory'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export const projectGuidelinesKey = (projectId: string) =>
@@ -134,7 +135,9 @@ export function GuidelineForm({
                     summary={
                         <>
                             {selected.length
-                                ? m.guideline_selected_channels({ count: selected.length })
+                                ? m.guideline_selected_channels({
+                                      count: formatMessageNumber(selected.length),
+                                  })
                                 : m.guideline_all_channels()}
                         </>
                     }

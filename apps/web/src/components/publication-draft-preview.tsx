@@ -16,6 +16,7 @@ import { PublicationArticleBody } from '@/components/publication-article-body'
 import type { Channel, ChannelListItem, MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
+import { formatMessageNumber } from '@/lib/message-number'
 import { getNativePlatform } from '@/lib/native-presentation'
 import { getDraftPreviewModel } from '@/lib/publication-preview'
 import type { MediaSelection } from '@/lib/target-media'
@@ -246,7 +247,7 @@ export function PublicationDraftPreview({
                     action={threadLayout ? 'copy-message-1' : 'copy-text'}
                     label={
                         threadLayout
-                            ? m.preview_copy_message({ number: 1 })
+                            ? m.preview_copy_message({ number: formatMessageNumber(1) })
                             : m.manual_kit_copy_text()
                     }
                     text={copyable ? preview.body : undefined}>
@@ -368,7 +369,9 @@ export function PublicationDraftPreview({
                                     <ThreadAuthor name={authorName} menu={headerMenu} />
                                     <CopyableText
                                         action={`copy-message-${index + 2}`}
-                                        label={m.preview_copy_message({ number: index + 2 })}
+                                        label={m.preview_copy_message({
+                                            number: formatMessageNumber(index + 2),
+                                        })}
                                         text={copyable ? reply.text : undefined}>
                                         <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
                                             {reply.text}

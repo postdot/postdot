@@ -12,6 +12,7 @@ import {
 } from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const minimumDays = 1
@@ -211,7 +212,10 @@ function ProjectVideoRetentionForm({
             </SettingsCard>
             {enabled && !daysValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
-                    {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
+                    {m.trash_settings_invalid({
+                        min: formatMessageNumber(minimumDays),
+                        max: formatMessageNumber(maximumDays),
+                    })}
                 </p>
             ) : null}
             {error ? (

@@ -356,20 +356,22 @@ export function DashboardSearch({
 
     return (
         <>
-            {/* The hint overlays the button's inline-end padding zone: it
-                mirrors with the icon and can never overlap it (QA1B-38),
-                while staying outside the button element so the accessible
-                name remains exactly the search label. Hidden while the
-                palette is open: a focused trigger otherwise keeps its
-                tooltip alive over the palette and the page after (PUB-15). */}
-            <div className="relative inline-flex items-center">
+            {/* The hint is a flex sibling of the button: outside the button
+                element the accessible name stays exactly the search label,
+                and in flow it mirrors with the icon and can never overlap
+                it in either direction (QA1B-38; the earlier absolute overlay
+                on the button's inline-end padding still crowded the icon in
+                RTL). Hidden while the palette is open: a focused trigger
+                otherwise keeps its tooltip alive over the palette and the
+                page after (PUB-15). */}
+            <div className="inline-flex items-center gap-1.5">
                 <Tooltip open={tooltipOpen && !open} onOpenChange={setTooltipOpen}>
                     <TooltipTrigger
                         render={
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="justify-start px-2 page-sm:pe-16"
+                                className="px-2"
                                 aria-label={m.search_open()}
                                 aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
                                 onClick={() => setOpen(true)}
@@ -382,9 +384,7 @@ export function DashboardSearch({
                         <Kbd>{isMac() ? '⌘ K' : 'Ctrl K'}</Kbd>
                     </TooltipContent>
                 </Tooltip>
-                <Kbd
-                    aria-hidden="true"
-                    className="pointer-events-none absolute end-2 hidden page-sm:inline-flex">
+                <Kbd aria-hidden="true" className="hidden page-sm:inline-flex">
                     {isMac() ? '⌘ K' : 'Ctrl K'}
                 </Kbd>
             </div>

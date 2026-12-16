@@ -22,6 +22,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectResourceQueries } from '@/lib/project-resources'
 import { scopeProjects, type SharedScope } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
@@ -69,7 +70,9 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
                         label()
                     )
                 ) : (
-                    m.shared_pill_project_count({ count: scope.projectIds.length })
+                    m.shared_pill_project_count({
+                        count: formatMessageNumber(scope.projectIds.length),
+                    })
                 )}
             </span>
         </span>
@@ -192,7 +195,9 @@ export function SharedScopePill({
               ? (projectName(scope.projectId) ?? scopes.project.label())
               : scope.kind === 'channel'
                 ? (scopeChannelName ?? scopes.channel.label())
-                : m.shared_pill_project_count({ count: scope.projectIds.length })
+                : m.shared_pill_project_count({
+                      count: formatMessageNumber(scope.projectIds.length),
+                  })
     const TriggerIcon = scopes[scope.kind].Icon
 
     const query = search.trim().toLowerCase()
@@ -335,8 +340,8 @@ export function SharedScopePill({
             : (invalidReason ??
               (staged.kind === 'cross_project'
                   ? `${visibleLines.cross_project()} ${m.shared_project_cap({
-                        count: staged.projectIds.length,
-                        max: sharedAssistantMaxProjects,
+                        count: formatMessageNumber(staged.projectIds.length),
+                        max: formatMessageNumber(sharedAssistantMaxProjects),
                     })}`
                   : visibleLines[staged.kind]()))
 
