@@ -5532,5 +5532,6 @@
     "composer_title_too_long_message": "{channel} допускает заголовок до {limit} символов. Сократите заголовок.",
     "composer_schedule_past": "Это время уже прошло. Выберите более позднее время.",
     "composer_manual_schedule_label": "Когда опубликовать вручную",
-    "composer_manual_schedule_hint": "Postdot напомнит в это время ({timezone}), а опубликуете вы сами."
+    "composer_manual_schedule_hint": "Postdot напомнит в это время ({timezone}), а опубликуете вы сами.",
+    "calendar_marks_heading": "Обозначения"
 }

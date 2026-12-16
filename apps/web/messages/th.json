@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel} รับหัวข้อได้ถึง {limit} ตัวอักษร ย่อหัวข้อ",
     "composer_schedule_past": "เวลานี้ผ่านไปแล้ว เลือกเวลาที่หลังจากนี้",
     "composer_manual_schedule_label": "เวลาเผยแพร่ด้วยตัวเอง",
-    "composer_manual_schedule_hint": "Postdot เตือนตามเวลานี้ ({timezone}) และคุณเผยแพร่เอง"
+    "composer_manual_schedule_hint": "Postdot เตือนตามเวลานี้ ({timezone}) และคุณเผยแพร่เอง",
+    "calendar_marks_heading": "เครื่องหมาย"
 }

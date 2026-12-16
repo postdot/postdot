@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel} staat een titel van maximaal {limit} tekens toe. Maak de titel korter.",
     "composer_schedule_past": "Dat tijdstip is verstreken. Kies een later tijdstip.",
     "composer_manual_schedule_label": "Wanneer je zelf publiceert",
-    "composer_manual_schedule_hint": "Postdot herinnert je op dit tijdstip ({timezone}) en je publiceert het zelf."
+    "composer_manual_schedule_hint": "Postdot herinnert je op dit tijdstip ({timezone}) en je publiceert het zelf.",
+    "calendar_marks_heading": "Markeringen"
 }

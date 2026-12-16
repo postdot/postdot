@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel} allows a title of up to {limit} characters. Shorten the title.",
     "composer_schedule_past": "That time has passed. Choose a later time.",
     "composer_manual_schedule_label": "When to publish by hand",
-    "composer_manual_schedule_hint": "Postdot reminds you at this time in {timezone}, and you publish it yourself."
+    "composer_manual_schedule_hint": "Postdot reminds you at this time in {timezone}, and you publish it yourself.",
+    "calendar_marks_heading": "Marks"
 }

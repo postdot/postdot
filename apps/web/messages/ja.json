@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel}のタイトルは{limit}文字までです。タイトルを短くしてください。",
     "composer_schedule_past": "その時刻は過ぎています。あとの時刻を選んでください。",
     "composer_manual_schedule_label": "手動で公開する時刻",
-    "composer_manual_schedule_hint": "{timezone}のこの時刻にPostdotが通知し、ご自身で公開します。"
+    "composer_manual_schedule_hint": "{timezone}のこの時刻にPostdotが通知し、ご自身で公開します。",
+    "calendar_marks_heading": "マーク"
 }

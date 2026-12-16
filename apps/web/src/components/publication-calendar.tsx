@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz'
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Kbd } from '@postdot/ui/components/kbd'
@@ -7,6 +8,8 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { CheckIcon } from '@solar-icons/react/linear/check'
+import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
+import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
@@ -25,6 +28,10 @@ import {
     type RefObject,
 } from 'react'
 
+import {
+    publicationStateLabel,
+    type PublicationState,
+} from '@/components/dashboard-publication-parts'
 import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
@@ -56,7 +63,12 @@ import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
 import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
-import { createDateTimeFormatter, formatNumber, usesTwelveHourClock } from '@/lib/format'
+import {
+    createDateTimeFormatter,
+    formatNumber,
+    usesTwelveHourClock,
+    WEEKDAY_LABEL_FORMAT,
+} from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -113,6 +125,55 @@ type ChannelIdentity = Pick<Channel, 'id' | 'name' | 'profileId'>
 
 function entryPublications(data: PublicationCalendarEventData | undefined) {
     return data?.occupancy === undefined ? (data?.publications ?? []) : []
+}
+
+/**
+ * The cursor a month-jump lands on: noon on the first day of the month, built in
+ * the project's zone, the same civil shape a calendar URL date carries. The grid
+ * reads its month in that zone, so a cursor built anywhere else is read back one
+ * month off — midnight of the 1st in a browser east of the project is still the
+ * previous month there, which is how picking one month opened the one before it
+ * (QA2A-1). Noon keeps the civil day stable through a zone that moves its clocks
+ * at midnight.
+ */
+export function monthJumpCursor(year: number, month: number, timeZone: string): Date {
+    return new TZDate(year, month, 1, 12, timeZone)
+}
+
+type EntryMark = 'due' | 'failed' | 'published'
+
+/**
+ * The marks an entry can carry, in the urgency order `calendarEntryStatus` picks
+ * one by, each with the state word its glyph already gives screen readers, so the
+ * legend under the grid and the marks in it say the same thing (QA1A-28).
+ */
+const CALENDAR_MARKS: readonly {
+    readonly Icon: typeof CheckIcon
+    readonly state: PublicationState
+    readonly status: EntryMark
+    readonly tone: string
+}[] = [
+    { Icon: DangerTriangleIcon, state: 'failed', status: 'failed', tone: 'text-state-failed' },
+    { Icon: ClipboardCheckIcon, state: 'scheduled', status: 'due', tone: 'text-state-attention' },
+    { Icon: CheckIcon, state: 'published', status: 'published', tone: 'text-state-published' },
+]
+
+/** What the marks in a month cell mean, named once under the grid. */
+function CalendarMarksLegend({ marks }: { readonly marks: ReadonlySet<EntryMark> }) {
+    if (marks.size === 0) return null
+    return (
+        <div
+            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground"
+            data-calendar-marks="true">
+            <span className="font-medium">{m.calendar_marks_heading()}</span>
+            {CALENDAR_MARKS.filter(mark => marks.has(mark.status)).map(mark => (
+                <span className="inline-flex items-center gap-1" key={mark.status}>
+                    <mark.Icon aria-hidden="true" className={cn('size-3.5', mark.tone)} />
+                    {publicationStateLabel(mark.state)}
+                </span>
+            ))}
+        </div>
+    )
 }
 
 export function PublicationCalendar({
@@ -360,6 +421,18 @@ export function PublicationCalendar({
                 .map(calendarEventKey),
         [publicationEvents, selectedPublicationIds]
     )
+    // QA1A-28: a month chip carries a mark and no word beside it, so the calendar
+    // names each mark it is showing, once, under the grid.
+    const entryMarks = useMemo(() => {
+        const marks = new Set<EntryMark>()
+        for (const event of publicationEvents) {
+            const members = entryPublications(event.data)
+            if (members.length === 0) continue
+            const status = calendarEntryStatus(members, duePublicationIds)
+            if (status !== null) marks.add(status)
+        }
+        return marks
+    }, [duePublicationIds, publicationEvents])
 
     const previewGroup = useMemo(() => {
         if (previewPublicationId === null) return []
@@ -553,7 +626,11 @@ export function PublicationCalendar({
         [channelsById, duePublicationIds, locale, timeZone]
     )
 
-    return (
+    // The month grid is measured against the window (C3), so anything rendered inside
+    // this surface takes its height from the day cells: a legend row there shortened
+    // every cell until its entries fell into "+N more" (web-122). The marks are named
+    // under the surface instead, beside the occupied-time note.
+    const surface = (
         <div className="min-w-0" data-calendar="reui" ref={calendarShellRef} tabIndex={-1}>
             <EventCalendar<PublicationCalendarEventData>
                 date={calendarDate}
@@ -693,6 +770,13 @@ export function PublicationCalendar({
             })()}
         </div>
     )
+
+    return (
+        <div className="min-w-0">
+            {surface}
+            <CalendarMarksLegend marks={entryMarks} />
+        </div>
+    )
 }
 
 function EventCalendarToolbar({
@@ -721,7 +805,10 @@ function EventCalendarToolbar({
     // The year field keeps what is being typed, so a far year is typed once instead of
     // stepped through (QA1A-15).
     const [yearDraft, setYearDraft] = useState<string | null>(null)
-    const stepperYear = jumpYear ?? date.getFullYear()
+    // Read in the project's zone, like the title and the grid: the browser's own
+    // calendar day is a different day for part of every day (QA2A-1).
+    const viewMonth = getZonedDateTimeParts(date.getTime(), settings.timeZone)
+    const stepperYear = jumpYear ?? viewMonth.year
     const commitYear = (value: string) => {
         setYearDraft(value)
         const year = Number.parseInt(value, 10)
@@ -730,12 +817,14 @@ function EventCalendarToolbar({
     const monthNames = useMemo(
         () =>
             Array.from({ length: 12 }, (_, month) =>
-                format(new Date(2024, month, 1), 'LLLL', { locale: settings.locale })
+                format(monthJumpCursor(2024, month, settings.timeZone), 'LLLL', {
+                    locale: settings.locale,
+                })
             ),
-        [settings.locale]
+        [settings.locale, settings.timeZone]
     )
     const jumpToMonth = (month: number) => {
-        goTo(new Date(stepperYear, month, 1))
+        goTo(monthJumpCursor(stepperYear, month, settings.timeZone))
         setJumpOpen(false)
         setJumpYear(null)
         setYearDraft(null)
@@ -870,13 +959,13 @@ function EventCalendarToolbar({
                         {monthNames.map((month, index) => (
                             <Button
                                 aria-pressed={
-                                    index === date.getMonth() && jumpYear === date.getFullYear()
+                                    index === viewMonth.month - 1 && jumpYear === viewMonth.year
                                 }
                                 key={month}
                                 onClick={() => jumpToMonth(index)}
                                 size="sm"
                                 variant={
-                                    index === date.getMonth() && stepperYear === date.getFullYear()
+                                    index === viewMonth.month - 1 && stepperYear === viewMonth.year
                                         ? 'secondary'
                                         : 'ghost'
                                 }>
@@ -1460,7 +1549,8 @@ function calendarLocale(locale: string): DateFnsLocaleKey {
         : 'en'
 }
 
-function createCalendarI18n(locale: string, timeZone: string) {
+/** The words and date shapes the project calendar draws with. Exported for its tests. */
+export function createCalendarI18n(locale: string, timeZone: string) {
     const messageLocale = calendarLocale(locale)
     const messageOptions = { locale: messageLocale } as const
     const calendarClockFormat = usesTwelveHourClock(locale) ? 'h:mm a' : 'HH:mm'
@@ -1522,6 +1612,11 @@ function createCalendarI18n(locale: string, timeZone: string) {
             eventTime: calendarClockFormat,
             timeGutter: calendarClockFormat,
             timeGutterMinute: calendarClockFormat,
+            // One weekday name per locale, in this grid's header and in the picker's
+            // weekday row (QA1A-16), and at every column width: the narrow form wraps
+            // Persian weekdays into `۱ش`, which reads as a day number (QA2B-2).
+            monthDayHeader: WEEKDAY_LABEL_FORMAT,
+            monthDayHeaderNarrow: WEEKDAY_LABEL_FORMAT,
         },
         functions: {
             formatTitle: (

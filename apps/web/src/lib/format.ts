@@ -91,6 +91,17 @@ export function clockHourStyle(locale: string): 'numeric' | '2-digit' {
     return usesTwelveHourClock(locale) ? 'numeric' : '2-digit'
 }
 
+/**
+ * The one weekday abbreviation Studio prints, in the month grid's header row and
+ * in the picker's weekday row (ADR-103 §7): the locale's short form, the first
+ * letters of its weekday name. Never the narrow form, which shortens Persian
+ * weekdays to a letter and a digit, and a reader then takes the header for a row
+ * of day numbers instead of the weekday above each column (QA1A-16, QA2B-2). A
+ * date library that prints a weekday for a person formats with this, so the two
+ * rows cannot drift apart.
+ */
+export const WEEKDAY_LABEL_FORMAT = 'EEE'
+
 /** The Gregorian year a timestamp falls in for one zone, used only to decide the year's display. */
 function yearInTimeZone(timestamp: number, timeZone: string) {
     let formatter = yearFormatters.get(timeZone)

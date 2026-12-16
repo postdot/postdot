@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel} میں {limit} حروف تک عنوان کی اجازت ہے۔ عنوان مختصر کریں۔",
     "composer_schedule_past": "یہ وقت گزر چکا ہے۔ بعد کا وقت منتخب کریں۔",
     "composer_manual_schedule_label": "ہاتھ سے کب شائع کریں",
-    "composer_manual_schedule_hint": "Postdot اس وقت ({timezone}) پر یاد دلاتا ہے اور آپ خود شائع کرتے ہیں۔"
+    "composer_manual_schedule_hint": "Postdot اس وقت ({timezone}) پر یاد دلاتا ہے اور آپ خود شائع کرتے ہیں۔",
+    "calendar_marks_heading": "نشانات"
 }

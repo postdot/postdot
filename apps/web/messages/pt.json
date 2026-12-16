@@ -5441,5 +5441,6 @@
     "composer_title_too_long_message": "{channel} aceita um título de até {limit} caracteres. Encurte o título.",
     "composer_schedule_past": "Esse horário já passou. Escolha um horário posterior.",
     "composer_manual_schedule_label": "Quando publicar manualmente",
-    "composer_manual_schedule_hint": "O Postdot lembra neste horário ({timezone}) e você publica manualmente."
+    "composer_manual_schedule_hint": "O Postdot lembra neste horário ({timezone}) e você publica manualmente.",
+    "calendar_marks_heading": "Marcadores"
 }

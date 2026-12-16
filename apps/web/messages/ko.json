@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel}은(는) 제목을 {limit}자까지 허용합니다. 제목을 줄이세요.",
     "composer_schedule_past": "지난 시간입니다. 더 늦은 시간을 선택하세요.",
     "composer_manual_schedule_label": "직접 게시할 때",
-    "composer_manual_schedule_hint": "{timezone} 기준 이 시간에 Postdot이 알려 드리면 직접 게시합니다."
+    "composer_manual_schedule_hint": "{timezone} 기준 이 시간에 Postdot이 알려 드리면 직접 게시합니다.",
+    "calendar_marks_heading": "표시"
 }

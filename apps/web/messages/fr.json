@@ -5441,5 +5441,6 @@
     "composer_title_too_long_message": "{channel} accepte un titre de {limit} caractères au plus. Raccourcissez le titre.",
     "composer_schedule_past": "Cette heure est passée. Choisissez une heure plus tardive.",
     "composer_manual_schedule_label": "Quand publier à la main",
-    "composer_manual_schedule_hint": "Postdot vous prévient à cette heure ({timezone}) et vous publiez vous-même."
+    "composer_manual_schedule_hint": "Postdot vous prévient à cette heure ({timezone}) et vous publiez vous-même.",
+    "calendar_marks_heading": "Repères"
 }

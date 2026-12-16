@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel} menerima judul hingga {limit} karakter. Pendekkan judulnya.",
     "composer_schedule_past": "Waktu itu sudah lewat. Pilih waktu yang lebih lambat.",
     "composer_manual_schedule_label": "Kapan memublikasikan manual",
-    "composer_manual_schedule_hint": "Postdot mengingatkan pada waktu ini ({timezone}), lalu Anda memublikasikannya sendiri."
+    "composer_manual_schedule_hint": "Postdot mengingatkan pada waktu ini ({timezone}), lalu Anda memublikasikannya sendiri.",
+    "calendar_marks_heading": "Penanda"
 }

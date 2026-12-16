@@ -5350,5 +5350,6 @@
     "composer_title_too_long_message": "{channel} cho phép tiêu đề tối đa {limit} ký tự. Hãy rút ngắn tiêu đề.",
     "composer_schedule_past": "Thời điểm này đã qua. Hãy chọn thời điểm muộn hơn.",
     "composer_manual_schedule_label": "Khi nào tự đăng",
-    "composer_manual_schedule_hint": "Postdot nhắc bạn vào thời điểm này ({timezone}) và bạn tự đăng."
+    "composer_manual_schedule_hint": "Postdot nhắc bạn vào thời điểm này ({timezone}) và bạn tự đăng.",
+    "calendar_marks_heading": "Dấu hiệu"
 }

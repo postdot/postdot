@@ -5714,5 +5714,6 @@
     "composer_title_too_long_message": "يسمح {channel} بعنوان حتى {limit} حرف. اختصر العنوان.",
     "composer_schedule_past": "هذا الوقت مضى. اختر وقتًا لاحقًا.",
     "composer_manual_schedule_label": "موعد النشر يدويًا",
-    "composer_manual_schedule_hint": "يذكّرك Postdot في هذا الوقت ({timezone})، وتنشره أنت بنفسك."
+    "composer_manual_schedule_hint": "يذكّرك Postdot في هذا الوقت ({timezone})، وتنشره أنت بنفسك.",
+    "calendar_marks_heading": "العلامات"
 }
