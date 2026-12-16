@@ -1,7 +1,7 @@
 // cspell:ignore frontmost
 'use client'
 
-import { Toast as ToastPrimitive } from '@base-ui/react/toast'
+import { Toast as ToastPrimitive, type ToastManagerAddOptions } from '@base-ui/react/toast'
 import { CloseIcon as BoldCloseIcon } from '@solar-icons/react/bold/close'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
@@ -13,7 +13,36 @@ import { cn } from '../lib/utils'
 import { Button } from './button'
 import { IconButton } from './icon-button'
 
-const toast = ToastPrimitive.createToastManager()
+const toastManager = ToastPrimitive.createToastManager()
+
+/**
+ * The identifier a message is filed under (QA1A-29). Saying the same thing twice is one
+ * message, not two: it takes the place of the toast already on screen and restarts its timer.
+ * A toast that carries an action is an offer about one object, so it keeps its own place.
+ * Messages the manager cannot read as text are left to it.
+ */
+function toastMessageId(options: {
+    readonly actionProps?: unknown
+    readonly description?: React.ReactNode
+    readonly title?: React.ReactNode
+    readonly type?: string
+}) {
+    if (options.actionProps !== undefined) return null
+    const { description, title, type } = options
+    if (typeof title !== 'string') return null
+    if (description !== undefined && description !== null && typeof description !== 'string') {
+        return null
+    }
+    return ['toast', type ?? '', title, description ?? ''].join('\u0000')
+}
+
+const toast = {
+    ...toastManager,
+    add: <Data extends object = object>(options: ToastManagerAddOptions<Data>) => {
+        const id = options.id ?? toastMessageId(options)
+        return toastManager.add<Data>(id === null ? options : { ...options, id })
+    },
+}
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
     return <ToastPrimitive.Provider {...props} />
@@ -28,7 +57,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
         <ToastPrimitive.Viewport
             data-slot="toast-viewport"
             className={cn(
-                'pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full',
+                'pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-md outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full',
                 className
             )}
             {...props}
@@ -42,10 +71,8 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
             data-slot="toast"
             className={cn(
                 'group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-lg bg-foreground text-background shadow-overlay will-change-transform outline-none select-none focus-visible:outline-2 focus-visible:outline-ring',
-                '[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]',
-                'h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]',
-                "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
-                'data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]',
+                '[--gap:0.5rem] [--height:var(--toast-height)] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))]',
+                'h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]',
                 'data-limited:pointer-events-none data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]',
                 '[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]',
                 'data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]',
@@ -67,10 +94,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
     return (
         <ToastPrimitive.Content
             data-slot="toast-content"
-            className={cn(
-                'flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100',
-                className
-            )}
+            className={cn('flex h-full items-center gap-3 overflow-hidden p-4', className)}
             {...props}
         />
     )
@@ -80,7 +104,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
     return (
         <ToastPrimitive.Title
             data-slot="toast-title"
-            className={cn('text-sm font-medium', className)}
+            className={cn('text-sm font-medium text-pretty', className)}
             {...props}
         />
     )
@@ -90,7 +114,7 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
     return (
         <ToastPrimitive.Description
             data-slot="toast-description"
-            className={cn('text-sm text-background/75', className)}
+            className={cn('text-sm text-background/75 text-pretty', className)}
             {...props}
         />
     )
@@ -192,15 +216,24 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
     ))
 }
 
+/**
+ * One stack, next to the corner the actions live in, and three messages at most: each one is
+ * read in full, the newest nearest the corner, and a fourth replaces the oldest (QA1A-29).
+ */
 function Toaster({
     children,
     toastManager = toast,
     closeLabel = 'Dismiss message',
+    limit = 3,
     viewportLabel = 'Transient messages',
     ...props
-}: ToastPrimitive.Provider.Props & { closeLabel?: string; viewportLabel?: string }) {
+}: ToastPrimitive.Provider.Props & {
+    closeLabel?: string
+    limit?: number
+    viewportLabel?: string
+}) {
     return (
-        <ToastProvider toastManager={toastManager} {...props}>
+        <ToastProvider limit={limit} toastManager={toastManager} {...props}>
             {children}
             <ToastPortal>
                 <ToastViewport aria-label={viewportLabel}>
