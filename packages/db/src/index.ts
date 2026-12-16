@@ -57,7 +57,7 @@ export type {
     PostgresCoordination,
 } from './coordination'
 export type { RuntimeQuiescenceLock, RuntimeQuiescenceOwner } from './runtime-quiescence'
-export { defaultMigrationsFolder, runMigrations } from './migrations'
+export { analyzePostgresStatistics, defaultMigrationsFolder, runMigrations } from './migrations'
 export { createWorkflowStore, type ReadConfirmedPublicationReceipt } from './workflow-store'
 export {
     createEventJournalStore,

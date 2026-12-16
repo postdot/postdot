@@ -8,6 +8,7 @@ import { defaultMigrationsFolder, runMigrations } from './migrations'
 import { applyLegacyChain, legacyChainEnd } from './sql/legacy-chain'
 import { loadPortableMigrations, runPortableMigrations } from './sql/migrator'
 import { describeSchema } from './sql/schema-introspection'
+import { testEngines } from './sql/test-engines'
 
 function tables(database: PostdotDatabase): string[] {
     return database.$client
@@ -396,5 +397,26 @@ describe('database migrations', () => {
                 database.$client.query('select count(*) as n from project_browser_sessions').get()
             ).toEqual({ n: 0 })
         })
+    })
+
+    it('refreshes PostgreSQL planner statistics when migrations apply', async () => {
+        const engine = testEngines.find(candidate => candidate.name === 'postgres')
+        if (engine === undefined) return
+        const opened = await engine.open()
+        try {
+            // A fresh database migrated through runMigrations must carry
+            // planner statistics, or reads plan from empty stats until
+            // autovacuum runs (server-performance-2026-12-16).
+            await runMigrations(opened.database)
+            const analyzed = await opened.database.sql
+                .statement<{ readonly count: number }>(
+                    `select count(*) as count from pg_stat_user_tables
+                     where relname = 'publications' and last_analyze is not null`
+                )
+                .get()
+            expect(Number(analyzed?.count ?? 0)).toBe(1)
+        } finally {
+            await opened.close()
+        }
     })
 })

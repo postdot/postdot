@@ -473,6 +473,7 @@ export function createPostdotMaintenanceConfig(
         throw new Error(
             'This maintenance command works on the SQLite profile. With PostgreSQL ' +
                 '(POSTDOT_DATABASE_URL), back up and restore the database with pg_dump/pg_restore ' +
+                '(run ANALYZE on the restored database before starting the server) ' +
                 'and the media with the storage tooling.'
         )
     }

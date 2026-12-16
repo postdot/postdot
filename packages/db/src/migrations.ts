@@ -26,7 +26,26 @@ export async function runMigrations(
 ): Promise<PortableMigrationResult> {
     const migrations = loadPortableMigrations(migrationsFolder)
     if (database.sql.dialect === 'sqlite') await adoptLegacyDatabase(database, migrations)
-    return runPortableMigrations(database, migrations)
+    const result = await runPortableMigrations(database, migrations)
+    // PostgreSQL plans from planner statistics: a database that just gained
+    // tables, columns or rows by migration has none worth the name until the
+    // autovacuum daemon gets to it, and several reads collapse in the
+    // meantime (measured in server-performance-2026-12-16). Refresh them now
+    // so a migrated installation never serves on empty statistics. SQLite's
+    // planner does not need this.
+    if (result.applied.length > 0) await analyzePostgresStatistics(database)
+    return result
+}
+
+/**
+ * Refreshes PostgreSQL planner statistics for every table. Needed after
+ * bulk loads that bypass the planner's usual diet, above all a restore:
+ * a freshly restored database otherwise plans tag and media reads from
+ * empty statistics until autovacuum catches up.
+ */
+export async function analyzePostgresStatistics(database: DatabaseHandle): Promise<void> {
+    if (database.sql.dialect !== 'postgres') return
+    await database.sql.exec('analyze')
 }
 
 async function tableExists(database: DatabaseHandle, name: string): Promise<boolean> {

@@ -212,6 +212,17 @@ for (const [from, to] of pairs) {
 
             const target = await open(to)
             await importDatabase(target, join(exports, 'export'))
+            if (to.name === 'postgres') {
+                // A restored database must not serve its first reads from
+                // empty planner statistics (server-performance-2026-12-16).
+                const analyzed = await target.sql
+                    .statement<{ readonly count: number }>(
+                        `select count(*) as count from pg_stat_user_tables
+                         where relname = 'publications' and last_analyze is not null`
+                    )
+                    .get()
+                expect(Number(analyzed?.count ?? 0)).toBe(1)
+            }
             expect(
                 await createAssistantConversationStore(target).read(actor.userId, 'legacy')
             ).toEqual(legacyRow)

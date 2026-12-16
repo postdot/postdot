@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
 import type { DatabaseHandle } from '../client'
-import { defaultMigrationsFolder, runMigrations } from '../migrations'
+import { analyzePostgresStatistics, defaultMigrationsFolder, runMigrations } from '../migrations'
 import { loadPortableMigrations } from '../sql/migrator'
 import type { SqlDatabase, SqlValue } from '../sql/port'
 import { describeSchema, type ColumnDescription } from '../sql/schema-introspection'
@@ -225,6 +225,10 @@ export async function importDatabase(
             await sql.exec(`pragma foreign_keys = ${foreignKeysWereEnabled ? 'on' : 'off'}`)
         }
     }
+    // The import just loaded every table in one transaction: refresh planner
+    // statistics now so the restored installation does not plan its first
+    // reads from empty statistics (see runMigrations).
+    await analyzePostgresStatistics(database)
     return manifest
 }
 

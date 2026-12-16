@@ -31,7 +31,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { Link } from '@tanstack/react-router'
-import { memo, useMemo, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import {
     PublicationStatus,
@@ -148,70 +148,202 @@ export function QueueAgenda({
         [publications, view, sort, duePublicationIds, timeZone, composerDraft]
     )
     const selecting = selectedPublicationIds.size > 0
+    // Windowing: with 1,000+ loaded rows the DOM itself is the cost (mount,
+    // unmount and layout of every row on any structural change), so off-screen
+    // sections collapse to height placeholders and visible sections render only
+    // the items near the viewport, with li spacers keeping total height (and
+    // therefore scroll position and restoration) intact. Until the viewport is
+    // measured — first paint, and non-browser renderers — everything renders.
+    const rootRef = useRef<HTMLDivElement>(null)
+    const [viewport, setViewport] = useState<{ top: number; bottom: number } | null>(null)
+    const [rowHeights, setRowHeights] = useState<ReadonlyMap<string, number>>(new Map())
+    useEffect(() => {
+        const root = rootRef.current
+        if (root === null) return
+        let frame = 0
+        const update = () => {
+            frame = 0
+            const scroller = root.closest<HTMLElement>('[data-dashboard-scroll]')
+            const rootRect = root.getBoundingClientRect()
+            if (
+                scroller !== null &&
+                (scroller.style.overflowY === 'auto' ||
+                    scroller.style.overflowY === 'scroll' ||
+                    getComputedStyle(scroller).overflowY === 'auto' ||
+                    getComputedStyle(scroller).overflowY === 'scroll')
+            ) {
+                const box = scroller.getBoundingClientRect()
+                setViewport({ top: box.top - rootRect.top, bottom: box.bottom - rootRect.top })
+            } else {
+                setViewport({
+                    top: -rootRect.top,
+                    bottom: -rootRect.top + window.innerHeight,
+                })
+            }
+        }
+        const schedule = () => {
+            if (frame === 0) frame = requestAnimationFrame(update)
+        }
+        update()
+        window.addEventListener('scroll', schedule, true)
+        window.addEventListener('resize', schedule)
+        return () => {
+            window.removeEventListener('scroll', schedule, true)
+            window.removeEventListener('resize', schedule)
+            if (frame !== 0) cancelAnimationFrame(frame)
+        }
+    }, [])
+    useEffect(() => {
+        if (viewport === null) return
+        const root = rootRef.current
+        if (root === null) return
+        const measured = new Map<string, number>()
+        for (const row of root.querySelectorAll<HTMLElement>('[data-queue-row]')) {
+            measured.set(row.dataset.queueRowKey ?? '', row.offsetHeight)
+        }
+        for (const heading of root.querySelectorAll<HTMLElement>('[data-queue-section-heading]')) {
+            measured.set(`header:${heading.dataset.queueSectionHeading}`, heading.offsetHeight)
+        }
+        let changed = false
+        for (const [key, height] of measured) {
+            if (key !== '' && Math.abs((rowHeights.get(key) ?? -1) - height) > 1) changed = true
+        }
+        if (changed) {
+            setRowHeights(previous => {
+                const next = new Map(previous)
+                for (const [key, height] of measured) {
+                    if (key !== '') next.set(key, height)
+                }
+                return next
+            })
+        }
+    })
+    const renderItem = (section: (typeof sections)[number], item: AgendaItem) => (
+        <AgendaRow
+            key={item.key}
+            actions={actions}
+            channelsById={channelsById}
+            error={error}
+            timeStyle={
+                clockSections.has(section.id) ? 'clock' : section.id === 'week' ? 'weekday' : 'date'
+            }
+            browserSignedOutPublicationIds={browserSignedOutPublicationIds}
+            duePublicationIds={duePublicationIds}
+            item={item}
+            locale={locale}
+            pending={pending}
+            readOnly={readOnly}
+            selected={
+                item.composerDraft !== undefined
+                    ? composerDraftSelected
+                    : item.publications.every(publication =>
+                          selectedPublicationIds.has(publication.id)
+                      )
+            }
+            partlySelected={item.publications.some(publication =>
+                selectedPublicationIds.has(publication.id)
+            )}
+            onToggleSelection={onToggleSelection}
+            onToggleComposerDraft={onToggleComposerDraft}
+            timeZone={timeZone}
+            view={view}
+        />
+    )
+    const overscan = 600
+    const windowTop = viewport === null ? null : viewport.top - overscan
+    const windowBottom = viewport === null ? null : viewport.bottom + overscan
+    let sectionCursor = 0
     return (
         <TooltipProvider delay={350}>
-            <div className="mt-4 space-y-6" data-publication-list="true" data-queue-agenda>
-                {sections.map(section => (
-                    <section
-                        key={section.id}
-                        aria-labelledby={`queue-section-${section.id}`}
-                        data-queue-section={section.id}
-                        // Long lists stay fast: sections off screen skip layout and paint.
-                        className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
-                        {section.id === 'all' ? null : (
-                            <h2
-                                id={`queue-section-${section.id}`}
-                                className={cn(
-                                    'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
-                                    section.id === 'attention' && 'text-state-attention'
-                                )}>
-                                {sectionLabel(section.id)}
-                                {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
-                                <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                    {formatNumber(section.items.length, locale)}
-                                </span>
-                            </h2>
-                        )}
-                        <ul className="overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
-                            {section.items.map(item => (
-                                <AgendaRow
-                                    key={item.key}
-                                    actions={actions}
-                                    channelsById={channelsById}
-                                    error={error}
-                                    timeStyle={
-                                        clockSections.has(section.id)
-                                            ? 'clock'
-                                            : section.id === 'week'
-                                              ? 'weekday'
-                                              : 'date'
-                                    }
-                                    browserSignedOutPublicationIds={browserSignedOutPublicationIds}
-                                    duePublicationIds={duePublicationIds}
-                                    item={item}
-                                    locale={locale}
-                                    pending={pending}
-                                    readOnly={readOnly}
-                                    selected={
-                                        item.composerDraft !== undefined
-                                            ? composerDraftSelected
-                                            : item.publications.every(publication =>
-                                                  selectedPublicationIds.has(publication.id)
-                                              )
-                                    }
-                                    partlySelected={item.publications.some(publication =>
-                                        selectedPublicationIds.has(publication.id)
-                                    )}
-                                    selecting={selecting}
-                                    onToggleSelection={onToggleSelection}
-                                    onToggleComposerDraft={onToggleComposerDraft}
-                                    timeZone={timeZone}
-                                    view={view}
-                                />
-                            ))}
-                        </ul>
-                    </section>
-                ))}
+            {/* Selection visibility rides a data attribute + group-data CSS, not a
+                per-row prop: flipping `selecting` must not re-render every row. */}
+            <div
+                ref={rootRef}
+                className="group mt-4 space-y-6"
+                data-publication-list="true"
+                data-queue-agenda
+                data-selecting={selecting ? 'true' : undefined}>
+                {sections.map((section, sectionIndex) => {
+                    const gap = sectionIndex === 0 ? 0 : 24
+                    const headerHeight =
+                        section.id === 'all'
+                            ? 0
+                            : (rowHeights.get(`header:${section.id}`) ?? 22) + 8
+                    const itemHeights = section.items.map(item => rowHeights.get(item.key) ?? 44)
+                    const itemsHeight = itemHeights.reduce((sum, height) => sum + height, 0)
+                    const sectionHeight = headerHeight + itemsHeight + 8
+                    const sectionTop = sectionCursor + gap
+                    sectionCursor = sectionTop + sectionHeight
+                    if (
+                        windowTop !== null &&
+                        windowBottom !== null &&
+                        (sectionTop + sectionHeight <= windowTop || sectionTop >= windowBottom)
+                    ) {
+                        return (
+                            <div
+                                key={section.id}
+                                aria-hidden="true"
+                                style={{ height: sectionHeight }}
+                            />
+                        )
+                    }
+                    let itemTop = sectionTop + headerHeight + 4
+                    let rangeStart = 0
+                    let rangeEnd = section.items.length
+                    if (windowTop !== null && windowBottom !== null) {
+                        rangeStart = section.items.length
+                        rangeEnd = 0
+                        section.items.forEach((item, index) => {
+                            const top = itemTop
+                            itemTop += itemHeights[index]!
+                            if (top + itemHeights[index]! > windowTop && top < windowBottom) {
+                                rangeStart = Math.min(rangeStart, index)
+                                rangeEnd = Math.max(rangeEnd, index + 1)
+                            }
+                        })
+                        if (rangeEnd === 0) {
+                            rangeStart = 0
+                            rangeEnd = section.items.length
+                        }
+                    }
+                    const topSpacer = itemHeights.slice(0, rangeStart).reduce((a, b) => a + b, 0)
+                    const bottomSpacer = itemHeights.slice(rangeEnd).reduce((a, b) => a + b, 0)
+                    return (
+                        <section
+                            key={section.id}
+                            aria-labelledby={`queue-section-${section.id}`}
+                            data-queue-section={section.id}
+                            // Long lists stay fast: sections off screen skip layout and paint.
+                            className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
+                            {section.id === 'all' ? null : (
+                                <h2
+                                    id={`queue-section-${section.id}`}
+                                    data-queue-section-heading={section.id}
+                                    className={cn(
+                                        'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
+                                        section.id === 'attention' && 'text-state-attention'
+                                    )}>
+                                    {sectionLabel(section.id)}
+                                    {/* Posts, like the tab counts: one row per post however many channels it carries (verify-01). */}
+                                    <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                        {formatNumber(section.items.length, locale)}
+                                    </span>
+                                </h2>
+                            )}
+                            <ul className="overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
+                                {topSpacer > 0 ? (
+                                    <li aria-hidden="true" style={{ height: topSpacer }} />
+                                ) : null}
+                                {section.items
+                                    .slice(rangeStart, rangeEnd)
+                                    .map(item => renderItem(section, item))}
+                                {bottomSpacer > 0 ? (
+                                    <li aria-hidden="true" style={{ height: bottomSpacer }} />
+                                ) : null}
+                            </ul>
+                        </section>
+                    )
+                })}
             </div>
         </TooltipProvider>
     )
@@ -296,7 +428,6 @@ const AgendaRow = memo(function AgendaRow({
     pending,
     readOnly,
     selected,
-    selecting,
     timeZone,
     view,
 }: {
@@ -317,7 +448,6 @@ const AgendaRow = memo(function AgendaRow({
     readonly pending: boolean
     readonly readOnly: boolean
     readonly selected: boolean
-    readonly selecting: boolean
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
@@ -331,7 +461,6 @@ const AgendaRow = memo(function AgendaRow({
                 onToggleComposerDraft={onToggleComposerDraft}
                 readOnly={readOnly}
                 selected={selected}
-                selecting={selecting}
                 timeZone={timeZone}
                 view={view}
             />
@@ -365,6 +494,7 @@ const AgendaRow = memo(function AgendaRow({
             data-publication-selection-active={selected || undefined}
             data-queue-post-group={view === 'posts' ? item.postId : undefined}
             data-queue-row={view === 'posts' ? 'post' : 'channel'}
+            data-queue-row-key={item.key}
             data-queue-row-state={rowState ?? undefined}
             className={cn(
                 // Audit Q2: one line on a page and two on a phone, each opening the item.
@@ -381,11 +511,7 @@ const AgendaRow = memo(function AgendaRow({
                         checked={selected}
                         indeterminate={!selected && partlySelected}
                         dataPublicationSelectionToggle
-                        className={cn(
-                            selecting
-                                ? undefined
-                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
-                        )}
+                        className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-data-[selecting=true]:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                         label={
                             selected
                                 ? m.queue_deselect_publication({ title })
@@ -549,7 +675,6 @@ function ComposerDraftRow({
     onToggleComposerDraft,
     readOnly,
     selected,
-    selecting,
     timeZone,
     view,
 }: {
@@ -560,7 +685,6 @@ function ComposerDraftRow({
     readonly onToggleComposerDraft?: (selected: boolean) => void
     readonly readOnly: boolean
     readonly selected: boolean
-    readonly selecting: boolean
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
@@ -583,11 +707,7 @@ function ComposerDraftRow({
                     <SelectionCheckbox
                         checked={selected}
                         dataPublicationSelectionToggle
-                        className={cn(
-                            selecting
-                                ? undefined
-                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
-                        )}
+                        className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-data-[selecting=true]:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                         label={
                             selected
                                 ? m.queue_deselect_publication({ title })

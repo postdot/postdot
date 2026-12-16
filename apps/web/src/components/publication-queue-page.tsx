@@ -9,7 +9,7 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
@@ -25,7 +25,7 @@ import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-sch
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
 import { QueryErrorState } from '@/components/query-error-state'
-import { QueueAgenda } from '@/components/queue-agenda'
+import { QueueAgenda, type QueueAgendaActions } from '@/components/queue-agenda'
 import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
@@ -131,37 +131,49 @@ export function PublicationQueuePage({
         readonly error?: string
     } | null>(null)
     // Deleting acts on the whole post, so the confirmation reads every channel, not the group's.
-    async function openPostDeletion(postId: string, visible: readonly PublicationSummary[]) {
-        setPostToDelete({ postId, publications: visible, complete: false })
-        try {
-            const all = await loadPostPublications(project.id, postId)
-            setPostToDelete(current =>
-                current?.postId === postId ? { postId, publications: all, complete: true } : current
-            )
-        } catch (error) {
-            setPostToDelete(current =>
-                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
-            )
-        }
-    }
+    const openPostDeletion = useCallback(
+        async (postId: string, visible: readonly PublicationSummary[]) => {
+            setPostToDelete({ postId, publications: visible, complete: false })
+            try {
+                const all = await loadPostPublications(project.id, postId)
+                setPostToDelete(current =>
+                    current?.postId === postId
+                        ? { postId, publications: all, complete: true }
+                        : current
+                )
+            } catch (error) {
+                setPostToDelete(current =>
+                    current?.postId === postId
+                        ? { ...current, error: formatApiError(error) }
+                        : current
+                )
+            }
+        },
+        [project.id]
+    )
     // A group shows only the loaded, filtered channels; "Cancel all" confirms the whole post.
-    async function openPostCancellation(postId: string, visible: readonly PublicationSummary[]) {
-        setPostToCancel({ postId, publications: visible, complete: false })
-        try {
-            const scheduled = (await loadPostPublications(project.id, postId)).filter(
-                publication => publication.state === 'scheduled'
-            )
-            setPostToCancel(current =>
-                current?.postId === postId
-                    ? { postId, publications: scheduled, complete: true }
-                    : current
-            )
-        } catch (error) {
-            setPostToCancel(current =>
-                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
-            )
-        }
-    }
+    const openPostCancellation = useCallback(
+        async (postId: string, visible: readonly PublicationSummary[]) => {
+            setPostToCancel({ postId, publications: visible, complete: false })
+            try {
+                const scheduled = (await loadPostPublications(project.id, postId)).filter(
+                    publication => publication.state === 'scheduled'
+                )
+                setPostToCancel(current =>
+                    current?.postId === postId
+                        ? { postId, publications: scheduled, complete: true }
+                        : current
+                )
+            } catch (error) {
+                setPostToCancel(current =>
+                    current?.postId === postId
+                        ? { ...current, error: formatApiError(error) }
+                        : current
+                )
+            }
+        },
+        [project.id]
+    )
     useEffect(() => {
         setFilter(initialFilter)
         setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
@@ -203,44 +215,49 @@ export function PublicationQueuePage({
         (filter === 'all' || filter === 'draft') &&
         channelId === undefined &&
         tagIds.length === 0
-    const composerDraftItem = composerDraftVisible
-        ? (() => {
-              const content = composerDraft.content
-              const targetText =
-                  content.publicationTargets.find(target => target.content.trim() !== '')
-                      ?.content ?? ''
-              const bodyText = content.postContent.trim() !== '' ? content.postContent : targetText
-              const labelled = content.postTitle.trim() !== '' || bodyText.trim() !== ''
-              const title =
-                  content.postTitle.trim() !== ''
-                      ? content.postTitle.trim()
-                      : bodyText.trim() !== ''
-                        ? shortExcerpt(bodyText, 90)
-                        : content.sourceMedia.length > 0
-                          ? m.publication_media_count({
-                                count: formatMessageNumber(content.sourceMedia.length),
-                            })
-                          : m.publication_untitled()
-              return {
-                  id: composerDraft.id,
-                  projectId: project.id,
-                  updatedAt: composerDraft.updatedAt,
-                  title,
-                  excerpt:
-                      labelled && content.postTitle.trim() !== '' && bodyText.trim() !== ''
-                          ? shortExcerpt(bodyText, 140)
-                          : null,
-                  channelIds: [
-                      ...new Set(
-                          content.publicationTargets
-                              .map(target => target.channelId)
-                              .filter(channelId => channelId !== '')
-                      ),
-                  ],
-                  hasMedia: content.sourceMedia.length > 0,
-              }
-          })()
-        : undefined
+    const composerDraftItem = useMemo(
+        () =>
+            composerDraftVisible
+                ? (() => {
+                      const content = composerDraft.content
+                      const targetText =
+                          content.publicationTargets.find(target => target.content.trim() !== '')
+                              ?.content ?? ''
+                      const bodyText =
+                          content.postContent.trim() !== '' ? content.postContent : targetText
+                      const labelled = content.postTitle.trim() !== '' || bodyText.trim() !== ''
+                      const title =
+                          content.postTitle.trim() !== ''
+                              ? content.postTitle.trim()
+                              : bodyText.trim() !== ''
+                                ? shortExcerpt(bodyText, 90)
+                                : content.sourceMedia.length > 0
+                                  ? m.publication_media_count({
+                                        count: formatMessageNumber(content.sourceMedia.length),
+                                    })
+                                  : m.publication_untitled()
+                      return {
+                          id: composerDraft.id,
+                          projectId: project.id,
+                          updatedAt: composerDraft.updatedAt,
+                          title,
+                          excerpt:
+                              labelled && content.postTitle.trim() !== '' && bodyText.trim() !== ''
+                                  ? shortExcerpt(bodyText, 140)
+                                  : null,
+                          channelIds: [
+                              ...new Set(
+                                  content.publicationTargets
+                                      .map(target => target.channelId)
+                                      .filter(channelId => channelId !== '')
+                              ),
+                          ],
+                          hasMedia: content.sourceMedia.length > 0,
+                      }
+                  })()
+                : undefined,
+        [composerDraft, composerDraftVisible, project.id]
+    )
     const queueHasWork =
         publicationSummary.total > 0 ||
         composerDraft !== null ||
@@ -287,27 +304,44 @@ export function PublicationQueuePage({
     const scopeQuery = useInfiniteQuery(
         publicationQueueQuery(undefined, serverState !== undefined && scopeUsesServer)
     )
-    const queuePublications = useServerQueue
-        ? (queueQuery.data?.pages.flatMap(page => page.publications) ?? [])
-        : publications
-    const scopePublications =
-        serverState === undefined
-            ? queuePublications
-            : scopeUsesServer
-              ? (scopeQuery.data?.pages.flatMap(page => page.publications) ?? [])
-              : publications
+    // Memoized derivations: with 1,000+ loaded rows these arrays feed the
+    // agenda's section memo, so a fresh array per render would re-render
+    // every row on any page-local state change (selection, search typing).
+    const queuePublications = useMemo(
+        () =>
+            useServerQueue
+                ? (queueQuery.data?.pages.flatMap(page => page.publications) ?? [])
+                : publications,
+        [publications, queueQuery.data, useServerQueue]
+    )
+    const scopePublications = useMemo(
+        () =>
+            serverState === undefined
+                ? queuePublications
+                : scopeUsesServer
+                  ? (scopeQuery.data?.pages.flatMap(page => page.publications) ?? [])
+                  : publications,
+        [publications, queuePublications, scopeQuery.data, scopeUsesServer, serverState]
+    )
     const queueSummary = useServerQueue
         ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
         : publicationSummary
-    const taggedPublications = filterQueueByTags(queuePublications, tagIds)
+    const taggedPublications = useMemo(
+        () => filterQueueByTags(queuePublications, tagIds),
+        [queuePublications, tagIds]
+    )
     // The tabs count what the view lists, on one basis throughout (QA1A-12).
-    const attentionRows = new Set(
-        filterQueuePublications(
-            filterQueueByTags(scopePublications, tagIds),
-            duePublicationIds,
-            'attention'
-        ).map(publication => (view === 'posts' ? publication.postId : publication.id))
-    ).size
+    const attentionRows = useMemo(
+        () =>
+            new Set(
+                filterQueuePublications(
+                    filterQueueByTags(scopePublications, tagIds),
+                    duePublicationIds,
+                    'attention'
+                ).map(publication => (view === 'posts' ? publication.postId : publication.id))
+            ).size,
+        [duePublicationIds, scopePublications, tagIds, view]
+    )
     const filterCounts = queueTabCounts({
         attentionRows,
         composerDraftRows: composerDraftItem === undefined ? 0 : 1,
@@ -343,21 +377,24 @@ export function PublicationQueuePage({
               ]
             : []),
     ]
-    const filteredPublications = filterQueuePublications(
-        taggedPublications,
-        duePublicationIds,
-        filter
+    const filteredPublications = useMemo(
+        () => filterQueuePublications(taggedPublications, duePublicationIds, filter),
+        [duePublicationIds, filter, taggedPublications]
     )
-    const visiblePublications =
-        sort === 'queue'
-            ? prioritizeQueuePublications(filteredPublications, duePublicationIds)
-            : filteredPublications
+    const visiblePublications = useMemo(
+        () =>
+            sort === 'queue'
+                ? prioritizeQueuePublications(filteredPublications, duePublicationIds)
+                : filteredPublications,
+        [duePublicationIds, filteredPublications, sort]
+    )
     // Only a first read has nothing to keep on screen. A refetch of a list that is
     // already shown keeps its rows, so it never falls back to a placeholder.
     const queueFirstRead = useServerQueue && queueQuery.isPending
     const loadingMore = useServerQueue ? queueQuery.isFetchingNextPage : loadingMorePublications
-    const selectedPublications = visiblePublications.filter(publication =>
-        selectedPublicationIds.has(publication.id)
+    const selectedPublications = useMemo(
+        () => visiblePublications.filter(publication => selectedPublicationIds.has(publication.id)),
+        [selectedPublicationIds, visiblePublications]
     )
     // Actions act on publications, the bar counts the rows a person ticked (QA1A-13).
     const selectedCount = selectedPublications.length
@@ -377,26 +414,31 @@ export function PublicationQueuePage({
     const canCancelSelection = canRescheduleSelection
 
     /** A row is a post (every visible channel of it) or one channel. */
-    function changeRowSelection(rows: readonly PublicationSummary[], selected: boolean) {
-        setSelectedPublicationIds(current => {
-            const next = new Set(current)
-            for (const publication of rows) {
-                if (selected) next.add(publication.id)
-                else next.delete(publication.id)
-            }
-            return next
-        })
-    }
-
-    function toggleComposerDraftSelection(selected: boolean) {
-        if (composerDraftItem === undefined) return
-        setSelectedPublicationIds(current => {
-            const next = new Set(current)
-            if (selected) next.add(composerDraftItem.id)
-            else next.delete(composerDraftItem.id)
-            return next
-        })
-    }
+    const changeRowSelection = useCallback(
+        (rows: readonly PublicationSummary[], selected: boolean) => {
+            setSelectedPublicationIds(current => {
+                const next = new Set(current)
+                for (const publication of rows) {
+                    if (selected) next.add(publication.id)
+                    else next.delete(publication.id)
+                }
+                return next
+            })
+        },
+        []
+    )
+    const toggleComposerDraftSelection = useCallback(
+        (selected: boolean) => {
+            if (composerDraftItem === undefined) return
+            setSelectedPublicationIds(current => {
+                const next = new Set(current)
+                if (selected) next.add(composerDraftItem.id)
+                else next.delete(composerDraftItem.id)
+                return next
+            })
+        },
+        [composerDraftItem]
+    )
 
     function toggleAllVisiblePublications() {
         setSelectedPublicationIds(current => {
@@ -466,28 +508,79 @@ export function PublicationQueuePage({
         }
     }
 
-    function duplicatePost(postId: string) {
-        void onDuplicatePost(postId).then(copy => {
-            if (copy === null) return
-            void navigate({
-                to: '/dashboard/projects/$projectId/posts/$postId',
-                params: { projectId: project.id, postId: copy },
+    const duplicatePost = useCallback(
+        (postId: string) => {
+            void onDuplicatePost(postId).then(copy => {
+                if (copy === null) return
+                void navigate({
+                    to: '/dashboard/projects/$projectId/posts/$postId',
+                    params: { projectId: project.id, postId: copy },
+                })
             })
-        })
-    }
+        },
+        [navigate, onDuplicatePost, project.id]
+    )
+    const duplicateDraft = useCallback(
+        (publicationId: string) => {
+            void onDuplicateDraftPublication(publicationId).then(publication => {
+                if (publication === null) return
+                void navigate({
+                    to: '/dashboard/projects/$projectId/publications/$publicationId',
+                    params: {
+                        projectId: project.id,
+                        publicationId: publication.id,
+                    },
+                })
+            })
+        },
+        [navigate, onDuplicateDraftPublication, project.id]
+    )
 
-    function duplicateDraft(publicationId: string) {
-        void onDuplicateDraftPublication(publicationId).then(publication => {
-            if (publication === null) return
-            void navigate({
-                to: '/dashboard/projects/$projectId/publications/$publicationId',
-                params: {
-                    projectId: project.id,
-                    publicationId: publication.id,
-                },
-            })
-        })
-    }
+    const askDeleteDraft = useCallback((publication: PublicationSummary) => {
+        setDraftToDelete(publication.id)
+    }, [])
+    const askCancelPost = useCallback(
+        (postId: string, visible: readonly PublicationSummary[]) => {
+            void openPostCancellation(postId, visible)
+        },
+        [openPostCancellation]
+    )
+    const askDeletePost = useCallback(
+        (postId: string, visible: readonly PublicationSummary[]) => {
+            void openPostDeletion(postId, visible)
+        },
+        [openPostDeletion]
+    )
+    const askDiscardComposerDraft = useCallback(() => {
+        setComposerDiscardOpen(true)
+    }, [])
+    // Stable identity so memoized agenda rows skip re-rendering when only
+    // selection or another page-local state changes (1000+ loaded rows).
+    const agendaActions = useMemo<QueueAgendaActions>(
+        () => ({
+            onPublish: canEditProject ? onPublish : undefined,
+            onUndoPublish: canEditProject ? onUndoPublish : undefined,
+            onRetry: canEditProject ? onRetryPublication : undefined,
+            onDeleteDraft: canEditProject ? askDeleteDraft : undefined,
+            onDuplicateDraft: canEditProject ? duplicateDraft : undefined,
+            onDuplicatePost: canEditProject ? duplicatePost : undefined,
+            onCancelPost: canEditProject ? askCancelPost : undefined,
+            onDeletePost: canEditProject ? askDeletePost : undefined,
+            onDiscardComposerDraft: canEditProject ? askDiscardComposerDraft : undefined,
+        }),
+        [
+            askCancelPost,
+            askDeleteDraft,
+            askDeletePost,
+            askDiscardComposerDraft,
+            canEditProject,
+            duplicateDraft,
+            duplicatePost,
+            onPublish,
+            onRetryPublication,
+            onUndoPublish,
+        ]
+    )
 
     function changeTags(nextTagIds: string[]) {
         setTagIds(nextTagIds)
@@ -884,26 +977,7 @@ export function PublicationQueuePage({
                 ) : (
                     <QueueAgenda
                         error={actionError}
-                        actions={{
-                            onPublish: canEditProject ? onPublish : undefined,
-                            onUndoPublish: canEditProject ? onUndoPublish : undefined,
-                            onRetry: canEditProject ? onRetryPublication : undefined,
-                            onDeleteDraft: canEditProject
-                                ? publication => setDraftToDelete(publication.id)
-                                : undefined,
-                            onDuplicateDraft: canEditProject ? duplicateDraft : undefined,
-                            onDuplicatePost: canEditProject ? duplicatePost : undefined,
-                            onCancelPost: canEditProject
-                                ? (postId, scheduled) =>
-                                      void openPostCancellation(postId, scheduled)
-                                : undefined,
-                            onDeletePost: canEditProject
-                                ? (postId, visible) => void openPostDeletion(postId, visible)
-                                : undefined,
-                            onDiscardComposerDraft: canEditProject
-                                ? () => setComposerDiscardOpen(true)
-                                : undefined,
-                        }}
+                        actions={agendaActions}
                         channelsById={channelsById}
                         composerDraft={composerDraftItem}
                         browserSignedOutPublicationIds={browserSignedOutPublicationIds}

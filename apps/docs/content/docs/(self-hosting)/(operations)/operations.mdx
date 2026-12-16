@@ -166,7 +166,14 @@ in one transaction and stop on any error:
 ```sh
 pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
   --dbname='service=postdot-drill' "$stage/recovered/postdot.dump"
+psql 'service=postdot-drill' -c 'ANALYZE'
 ```
+
+The `ANALYZE` matters: a restored database has no planner statistics until
+autovacuum runs, and Postdot's queue, tag and media reads plan badly from
+empty statistics. The server runs `ANALYZE` itself after applying migrations
+and after an engine transfer import; a `pg_dump`/`pg_restore` recovery is the
+one path Postdot cannot hook, so run it by hand before starting the server.
 
 For PostgreSQL with local media, create the destination directory and unpack its contents
 into the fresh volume:

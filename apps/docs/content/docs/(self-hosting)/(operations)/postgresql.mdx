@@ -65,7 +65,12 @@ server. Sticky sessions are not needed.
 Follow [Upgrade Postdot](/docs/upgrade) for the release notes, backup and rollback sequence.
 
 Postdot applies its migrations at startup. Migrations are serialized by a database
-lock, so several servers starting together apply each one exactly once.
+lock, so several servers starting together apply each one exactly once. After a
+startup applies migrations, it refreshes planner statistics (`ANALYZE`) so the
+upgraded database never serves reads from empty statistics; an engine transfer
+import does the same after loading its rows. A `pg_dump`/`pg_restore` recovery
+is the exception: run `ANALYZE` on the restored database yourself before
+starting the server. See [the restore drill](/docs/operations#capture-the-database-and-media).
 
 With several servers, you can update one server at a time. Postdot's migrations
 follow an **expand then contract** policy: a release only adds to the schema
