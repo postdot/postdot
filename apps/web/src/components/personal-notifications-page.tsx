@@ -2,6 +2,7 @@ import { Button } from '@postdot/ui/components/button'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
@@ -162,25 +163,33 @@ function EventsGrid({
         const descriptor = descriptorFor(channel.channel)
         const configured = channelConfigured(settings, channel)
         return (
-            <span
-                className={
-                    configured
-                        ? 'flex justify-center'
-                        : 'flex cursor-not-allowed justify-center opacity-50'
-                }
-                title={
-                    configured ? undefined : m.personal_notifications_setup_needed_description()
-                }>
-                <Switch
-                    aria-label={m.personal_notifications_alert_by({
-                        event: eventLabel,
-                        channel: descriptor.label(),
-                    })}
-                    checked={enabled(eventKind, channel.channel)}
-                    disabled={working !== null || !configured}
-                    onCheckedChange={next => void toggle(eventKind, channel.channel, next)}
+            <Tooltip disabled={configured}>
+                <TooltipTrigger
+                    render={
+                        <span
+                            className={
+                                configured
+                                    ? 'flex justify-center'
+                                    : 'flex cursor-not-allowed justify-center opacity-50'
+                            }>
+                            <Switch
+                                aria-label={m.personal_notifications_alert_by({
+                                    event: eventLabel,
+                                    channel: descriptor.label(),
+                                })}
+                                checked={enabled(eventKind, channel.channel)}
+                                disabled={working !== null || !configured}
+                                onCheckedChange={next =>
+                                    void toggle(eventKind, channel.channel, next)
+                                }
+                            />
+                        </span>
+                    }
                 />
-            </span>
+                <TooltipContent>
+                    {m.personal_notifications_setup_needed_description()}
+                </TooltipContent>
+            </Tooltip>
         )
     }
     const columns = `minmax(0,1fr) repeat(${settings.channels.length}, 3.5rem)`

@@ -1,23 +1,23 @@
 import type { LocaleText } from '../messages'
 
 export const catalogFr: LocaleText = {
-    "approval_waiting": {
-        "title": "Approbation demandée",
-        "body": "{post} sur {channel} attend votre approbation.",
-        "genericBody": "Une publication attend votre approbation."
+    approval_waiting: {
+        title: 'Approbation demandée',
+        body: '{post} sur {channel} attend votre approbation.',
+        genericBody: 'Une publication attend votre approbation.',
     },
-    "publication_failed": {
-        "title": "Publication échouée",
-        "body": "{post} sur {channel} n’a pas pu être publiée.",
-        "genericBody": "Une publication n’a pas pu être publiée."
+    publication_failed: {
+        title: 'Publication échouée',
+        body: '{post} sur {channel} n’a pas pu être publiée.',
+        genericBody: 'Une publication n’a pas pu être publiée.',
     },
-    "manual_due": {
-        "title": "Publication due",
-        "body": "{post} sur {channel} est due. Publiez-la à la main maintenant.",
-        "genericBody": "Une publication manuelle est due. Publiez-la à la main maintenant."
+    manual_due: {
+        title: 'Publication due',
+        body: '{post} sur {channel} est due. Publiez-la à la main maintenant.',
+        genericBody: 'Une publication manuelle est due. Publiez-la à la main maintenant.',
     },
-    "test": {
-        "title": "Alerte test Postdot",
-        "body": "Ceci est une alerte test de Postdot."
-    }
+    test: {
+        title: 'Alerte test Postdot',
+        body: 'Ceci est une alerte test de Postdot.',
+    },
 }
