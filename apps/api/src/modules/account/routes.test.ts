@@ -218,7 +218,8 @@ describe('personal account HTTP boundary', () => {
                 truncated
             )
 
-            // The avatar store refuses animated images outright, stripped or not.
+            // Animated avatars are refused before stripping: the avatar store
+            // rejects them outright, so no strip work happens first.
             expect((await upload(cookie, animatedPngWithText(4, 2))).status).toBe(400)
 
             // Metadata that survives a failed strip is refused, never stored.
