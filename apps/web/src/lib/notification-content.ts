@@ -4,6 +4,8 @@ import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { Notification } from './api'
+import { localizeDigits } from './format'
+import { isLocaleLoaded, loadLocale } from './i18n-store'
 
 interface NotificationCopy {
     readonly title: string
@@ -97,10 +99,29 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
     return 'published'
 }
 
+/**
+ * Explicit-locale rendering cannot await a catalog load, and the compiled
+ * messages fall back to the base locale while it is pending. Start the load
+ * so the next render uses the requested locale; the digit conversion in
+ * `notificationChannelSummary` keeps counts in the locale's digits even on
+ * that first fallback render.
+ */
+function ensureLocaleCatalog(locale: Locale): void {
+    if (!isLocaleLoaded(locale)) {
+        void loadLocale(locale).catch(() => undefined)
+    }
+}
+
 export function notificationChannelSummary(names: readonly string[], locale: Locale) {
+    ensureLocaleCatalog(locale)
     const parts = names.slice(0, 2)
     if (names.length > 2)
-        parts.push(m.notifications_more_channels({ count: names.length - 2 }, { locale }))
+        parts.push(
+            localizeDigits(
+                m.notifications_more_channels({ count: names.length - 2 }, { locale }),
+                locale
+            )
+        )
     return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
 }
 
@@ -109,6 +130,7 @@ export function notificationOutcomeCopy(
     channels: string,
     locale: Locale
 ) {
+    ensureLocaleCatalog(locale)
     const messages = {
         published: m.notifications_published_on,
         failed: m.notifications_failed_on,
