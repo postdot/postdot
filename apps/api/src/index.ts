@@ -56,6 +56,7 @@ import {
     acquireRuntimeQuiescenceLock,
     setDatabaseCommitObserver,
     runMigrations,
+    analyzeAppliedMigrationNames,
     type DatabaseHandle,
 } from '@postdot/db'
 import { DISCOURSE_MAX_RESPONSE_BYTES } from '@postdot/discourse'
@@ -1383,6 +1384,38 @@ async function startServerWithRuntimeLock(
         maxRequestBodySize: Math.max(128 * 1024 * 1024, config.media.maxObjectBytes),
     })
     registerServingHandle(app.server)
+    // Planner statistics for tables the startup migrations touched refresh
+    // in the background after listening: never a startup blocker, never a
+    // full-database ANALYZE. Skipped tables (role is not the owner) are
+    // named in warnings so an operator can run ANALYZE as the owner.
+    if (
+        config.database.engine === 'postgres' &&
+        config.database.analyzeAfterMigrations &&
+        migrations.applied.length > 0
+    ) {
+        const analyzeStartedAt = Date.now()
+        void analyzeAppliedMigrationNames(
+            database,
+            migrations.applied,
+            config.database.migrationsDirectory
+        )
+            .then(result => {
+                console.info(
+                    `[postdot-migrations] refreshed planner statistics for ${result.analyzed.length} tables in ${Date.now() - analyzeStartedAt} ms`
+                )
+                for (const skipped of result.skipped) {
+                    console.warn(
+                        `[postdot-migrations] did not analyze ${skipped}: the connecting role is not the table owner; run ANALYZE as the owner`
+                    )
+                }
+            })
+            .catch(error => {
+                console.warn(
+                    `[postdot-migrations] background planner statistics refresh failed after ${Date.now() - analyzeStartedAt} ms`,
+                    error
+                )
+            })
+    }
 }
 
 if (import.meta.main) {

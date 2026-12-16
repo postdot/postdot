@@ -73,6 +73,7 @@ const environmentDefinitions = {
     POSTDOT_MIGRATIONS_DIR: env.string({ defaultValue: defaultMigrationsDirectory }),
     POSTDOT_DATABASE_URL: env.optionalString({ minLength: 1 }),
     POSTDOT_DATABASE_POOL_SIZE: env.integer({ defaultValue: 10, minimum: 1, maximum: 100 }),
+    POSTDOT_ANALYZE_AFTER_MIGRATIONS: env.boolean({ defaultValue: true }),
     POSTDOT_WEB_ASSETS_DIR: env.string({ defaultValue: defaultWebAssetsDirectory }),
     POSTDOT_WEB_ENABLED: env.boolean({ defaultValue: true }),
     POSTDOT_STUDIO_ERROR_REPORTING_DSN: env.optionalString(),
@@ -201,6 +202,8 @@ export type PostdotDatabaseConfig =
           readonly url: string
           readonly poolSize: number
           readonly migrationsDirectory: string
+          /** Refresh planner statistics in the background after startup migrations. */
+          readonly analyzeAfterMigrations: boolean
       }
 
 /**
@@ -213,6 +216,7 @@ export function createDatabaseConfig(values: {
     readonly POSTDOT_DATABASE_URL: string | undefined
     readonly POSTDOT_DATABASE_POOL_SIZE: number
     readonly POSTDOT_MIGRATIONS_DIR: string
+    readonly POSTDOT_ANALYZE_AFTER_MIGRATIONS?: boolean
 }): PostdotDatabaseConfig {
     const url = values.POSTDOT_DATABASE_URL
     if (url === undefined) {
@@ -230,6 +234,7 @@ export function createDatabaseConfig(values: {
         url,
         poolSize: values.POSTDOT_DATABASE_POOL_SIZE,
         migrationsDirectory: values.POSTDOT_MIGRATIONS_DIR,
+        analyzeAfterMigrations: values.POSTDOT_ANALYZE_AFTER_MIGRATIONS ?? true,
     }
 }
 
@@ -425,6 +430,8 @@ export function createPostdotTransferConfig(
             POSTDOT_MIGRATIONS_DIR: environmentDefinitions.POSTDOT_MIGRATIONS_DIR,
             POSTDOT_DATABASE_URL: environmentDefinitions.POSTDOT_DATABASE_URL,
             POSTDOT_DATABASE_POOL_SIZE: environmentDefinitions.POSTDOT_DATABASE_POOL_SIZE,
+            POSTDOT_ANALYZE_AFTER_MIGRATIONS:
+                environmentDefinitions.POSTDOT_ANALYZE_AFTER_MIGRATIONS,
         },
         source
     )
@@ -468,6 +475,8 @@ export function createPostdotBootstrapConfig(source: EnvironmentSource = Bun.env
             POSTDOT_MIGRATIONS_DIR: environmentDefinitions.POSTDOT_MIGRATIONS_DIR,
             POSTDOT_DATABASE_URL: environmentDefinitions.POSTDOT_DATABASE_URL,
             POSTDOT_DATABASE_POOL_SIZE: environmentDefinitions.POSTDOT_DATABASE_POOL_SIZE,
+            POSTDOT_ANALYZE_AFTER_MIGRATIONS:
+                environmentDefinitions.POSTDOT_ANALYZE_AFTER_MIGRATIONS,
         },
         source
     )
@@ -480,6 +489,7 @@ export function createPostdotMaintenanceConfig(
         throw new Error(
             'This maintenance command works on the SQLite profile. With PostgreSQL ' +
                 '(POSTDOT_DATABASE_URL), back up and restore the database with pg_dump/pg_restore ' +
+                '(run ANALYZE on the restored database before starting the server) ' +
                 'and the media with the storage tooling.'
         )
     }
