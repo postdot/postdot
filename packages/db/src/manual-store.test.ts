@@ -496,6 +496,20 @@ describe('manual workflow store', () => {
                 'publication.ready',
             ])
 
+            // The history can name the channel and the person from the record itself (QA2A-3).
+            const publishedEvents =
+                (await store.listAuditEvents(createdProject.project.id, 'user-1'))?.filter(
+                    event => event.action === 'publication.published'
+                ) ?? []
+            expect(publishedEvents.length).toBeGreaterThan(0)
+            for (const event of publishedEvents) {
+                expect(JSON.parse(event.metadataJson ?? '{}')).toMatchObject({
+                    channelId: manualChannel?.id ?? '',
+                    channelName: 'Custom Manual Destination',
+                    actorName: 'Postdot Operator',
+                })
+            }
+
             // Posted by hand ahead of schedule: it can be recorded before its time (ISSUE-220).
             const early = await store.createPost({
                 projectId: createdProject.project.id,
@@ -1079,13 +1093,24 @@ describe('manual workflow store', () => {
                 profile: automaticTestProfile,
             })
             if (channel === null) throw new Error('The tie walk channel was not created')
+            const secondChannel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk second destination',
+                profile: automaticTestProfile,
+            })
+            if (secondChannel === null)
+                throw new Error('The second tie walk channel was not created')
 
             // One fixed instant for every row: created_at and every
-            // updated_at (publication, post, draft) tie across all 30, and
-            // scheduled_at ties in buckets of ten with every fifth
-            // publication unscheduled. Cursor predicates therefore decide
-            // on the id tie-break almost everywhere.
+            // updated_at (publication, post, draft) tie across all 40, and
+            // scheduled_at ties in buckets with every fifth post
+            // unscheduled. Cursor predicates therefore decide on the id
+            // tie-break almost everywhere. The first ten posts also carry a
+            // second publication on the second channel (40 rows in all).
             for (let index = 0; index < 30; index += 1) {
+                const scheduledPart =
+                    index % 5 === 4 ? {} : { scheduledAt: now + (index % 3) * 60_000 }
                 await store.createPost({
                     projectId: project.project.id,
                     subjectId: 'user-1',
@@ -1095,8 +1120,17 @@ describe('manual workflow store', () => {
                         {
                             channelId: channel.id,
                             deliveryMode: 'manual',
-                            ...(index % 5 === 4 ? {} : { scheduledAt: now + (index % 3) * 60_000 }),
+                            ...scheduledPart,
                         },
+                        ...(index < 10
+                            ? [
+                                  {
+                                      channelId: secondChannel.id,
+                                      deliveryMode: 'manual' as const,
+                                      ...scheduledPart,
+                                  },
+                              ]
+                            : []),
                     ],
                 })
             }
@@ -1104,7 +1138,43 @@ describe('manual workflow store', () => {
             const reference = await store.listPublicationSummaries(project.project.id, 'user-1')
             if (reference === null) throw new Error('The reference summaries were not listed')
             const referenceIds = reference.map(publication => publication.id)
-            expect(referenceIds).toHaveLength(30)
+            expect(referenceIds).toHaveLength(40)
+
+            // Tag assignments for the filtered tie walks: one tag on the
+            // first twelve first-channel publications, a second on six.
+            const taxonomy = createTaxonomyStore(database, { now: () => now })
+            const firstTag = await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk tag',
+            })
+            const secondTag = await taxonomy.createTag({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk second tag',
+            })
+            if (firstTag === null || secondTag === null) {
+                throw new Error('The tie walk tags were not created')
+            }
+            const firstChannelPublications = reference.filter(
+                publication => publication.channelId === channel.id
+            )
+            const firstTagIds = new Set(
+                firstChannelPublications.slice(0, 12).map(publication => publication.id)
+            )
+            const secondTagIds = new Set(
+                firstChannelPublications.slice(0, 6).map(publication => publication.id)
+            )
+            for (const publicationId of firstTagIds) {
+                await taxonomy.replacePublicationTags({
+                    projectId: project.project.id,
+                    publicationId,
+                    subjectId: 'user-1',
+                    tagIds: secondTagIds.has(publicationId)
+                        ? [firstTag.id, secondTag.id]
+                        : [firstTag.id],
+                })
+            }
 
             // Exact expected order per sort, computed from the reference rows
             // with the same key definitions the statements use (bucketed
@@ -1181,12 +1251,12 @@ describe('manual workflow store', () => {
                             { cursor, limit, sort }
                         )
                         if (page === null) throw new Error('A tie walk page was not returned')
-                        expect(page.summary.total).toBe(30)
+                        expect(page.summary.total).toBe(40)
                         walked.push(...page.publications.map(publication => publication.id))
                         cursor = page.nextCursor
                     } while (cursor !== null)
-                    expect(walked).toHaveLength(30)
-                    expect(new Set(walked).size).toBe(30)
+                    expect(walked).toHaveLength(40)
+                    expect(new Set(walked).size).toBe(40)
                     expect([...walked].sort()).toEqual([...referenceIds].sort())
                     expect(walked).toEqual(expectedOrder(sort, reference))
                     if (sort === 'queue') expect(walked).toEqual(referenceIds)
@@ -1224,6 +1294,56 @@ describe('manual workflow store', () => {
                 } while (cursor !== null)
                 expect(walked).toEqual(expected)
             }
+
+            // Tag, calendar-range and channel tie walks: the same cursor
+            // walk under each filter, in exact queue order over the
+            // survivors, with the filtered total on every page.
+            const walkFiltered = async (
+                options: {
+                    readonly filter?: { readonly tagIds: readonly string[] }
+                    readonly from?: number
+                    readonly to?: number
+                    readonly channelId?: string
+                },
+                expectedRows: readonly ReferenceRow[]
+            ) => {
+                const expected = expectedOrder('queue', expectedRows)
+                const walked: string[] = []
+                let cursor: string | null = null
+                do {
+                    const page = await store.listPublicationSummaryPage(
+                        project.project.id,
+                        'user-1',
+                        { cursor, limit: 4, sort: 'queue', ...options }
+                    )
+                    if (page === null) throw new Error('A filtered tie walk page was not returned')
+                    expect(page.summary.total).toBe(expected.length)
+                    walked.push(...page.publications.map(publication => publication.id))
+                    cursor = page.nextCursor
+                } while (cursor !== null)
+                expect(walked).toEqual(expected)
+            }
+            await walkFiltered(
+                { filter: { tagIds: [firstTag.id] } },
+                reference.filter(row => firstTagIds.has(row.id))
+            )
+            await walkFiltered(
+                { filter: { tagIds: [firstTag.id, secondTag.id] } },
+                reference.filter(row => secondTagIds.has(row.id))
+            )
+            await walkFiltered(
+                { from: now, to: now + 120_000 },
+                reference.filter(
+                    row =>
+                        row.scheduledAt !== null &&
+                        row.scheduledAt >= now &&
+                        row.scheduledAt < now + 120_000
+                )
+            )
+            await walkFiltered(
+                { channelId: secondChannel.id },
+                reference.filter(row => row.channelId === secondChannel.id)
+            )
 
             // Cursor round-trip: the same cursor returns the same next page,
             // disjoint from the page that produced it.

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api, ApiError, type ProjectMemberRole } from './api'
 import {
@@ -69,18 +69,28 @@ export function useProjectAccess(projectId: string, role: ProjectMemberRole) {
             unsubscribeErrors()
         }
     }, [client, projectId, verify])
-    return {
-        status,
-        revision,
-        verify,
-        canWrite: () => state.current.status === 'confirmed' && state.current.role !== 'viewer',
-        captureEpoch: () => state.current.epoch,
-        isCurrent: (epoch: number) =>
-            state.current.epoch === epoch && state.current.status === 'confirmed',
-        reportRefusal: (error: unknown) => {
+    // Stable identities: consumers (the queue's action objects) memoize on
+    // this value, so a fresh object or fresh callbacks per render would
+    // re-render every row on any provider render.
+    const canWrite = useCallback(
+        () => state.current.status === 'confirmed' && state.current.role !== 'viewer',
+        []
+    )
+    const captureEpoch = useCallback(() => state.current.epoch, [])
+    const isCurrent = useCallback(
+        (epoch: number) => state.current.epoch === epoch && state.current.status === 'confirmed',
+        []
+    )
+    const reportRefusal = useCallback(
+        (error: unknown) => {
             if (isAccessRefusal(error)) void verify()
         },
-    }
+        [verify]
+    )
+    return useMemo(
+        () => ({ status, revision, verify, canWrite, captureEpoch, isCurrent, reportRefusal }),
+        [status, revision, verify, canWrite, captureEpoch, isCurrent, reportRefusal]
+    )
 }
 
 export type ProjectAccess = ReturnType<typeof useProjectAccess>

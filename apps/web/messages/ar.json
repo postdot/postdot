@@ -65,7 +65,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} منشورات",
                 "countPlural=one": "{cA} منشور",
@@ -113,7 +115,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} إصدارات",
                 "countPlural=one": "{cA} إصدار",
@@ -131,7 +135,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} مجدول",
                 "countPlural=one": "{cA} مجدول",
@@ -149,7 +155,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} قنوات",
                 "countPlural=one": "{cA} قناة",
@@ -167,7 +175,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} متصل",
                 "countPlural=one": "{cA} متصل",
@@ -185,7 +195,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} رموز",
                 "countPlural=one": "{cA} رمز",
@@ -203,7 +215,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} مفاتيح API",
                 "countPlural=one": "{cA} مفتاح API",
@@ -221,7 +235,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} محددة",
                 "countPlural=one": "{cA} محدد",
@@ -240,7 +256,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} غير مقروء",
                 "countPlural=one": "{cA} غير مقروء",
@@ -258,7 +276,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} تغييرات في القواعد",
                 "countPlural=one": "{cA} تغيير في القواعد",
@@ -276,7 +296,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} آثار على المسودات العاملة",
                 "countPlural=one": "{cA} أثر على المسودة العاملة",
@@ -294,7 +316,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} نسخ قناة متأثرة",
                 "countPlural=one": "{cA} نسخة قناة متأثرة",
@@ -580,7 +604,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} محددة",
                 "countPlural=one": "{cA} محددة",
@@ -619,7 +645,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "استيراد {cA} منشورات",
                 "countPlural=one": "استيراد {cA} منشور",
@@ -639,7 +667,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "استُوردت {cA} منشورات",
                 "countPlural=one": "استُورد {cA} منشور",
@@ -657,7 +687,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "فشلت {cA} صفوف",
                 "countPlural=one": "فشل {cA} صف",
@@ -718,7 +750,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} محددة",
                 "countPlural=one": "{cA} محددة",
@@ -736,7 +770,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} محددة",
                 "countPlural=one": "{cA} محددة",
@@ -759,7 +795,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "إعادة جدولة {cA} إصدارات",
                 "countPlural=one": "إعادة جدولة {cA} إصدار",
@@ -782,7 +820,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "إلغاء {cA} إصدارات",
                 "countPlural=one": "إلغاء {cA} إصدار",
@@ -890,7 +930,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} قنوات",
                 "countPlural=one": "{cA} قناة",
@@ -1258,7 +1300,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تم استرداد {cA} ملفات.",
                 "countPlural=one": "تم استرداد {cA} ملف.",
@@ -1276,7 +1320,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "يجب اختيار {cA} ملفات مرة أخرى.",
                 "countPlural=one": "يجب اختيار {cA} ملف مرة أخرى.",
@@ -1341,7 +1387,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} إصدارات نشطة",
                 "countPlural=one": "{cA} إصدار نشط",
@@ -1359,7 +1407,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} إصدارات في السجل",
                 "countPlural=one": "{cA} إصدار في السجل",
@@ -1377,7 +1427,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} إدخالات في سجل المشروع",
                 "countPlural=one": "{cA} إدخال في سجل المشروع",
@@ -1409,7 +1461,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} محددة",
                 "countPlural=one": "{cA} محدد",
@@ -1428,7 +1482,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "حذف {cA} ملفات؟",
                 "countPlural=one": "حذف هذا الملف؟",
@@ -1442,8 +1498,14 @@
     "media_bulk_delete_preview_label": "الوسائط المحددة",
     "media_bulk_delete_description": [
         {
-            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "input duration",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تبقى في المهملات لمدة {duration} ثم تُحذف نهائيًا.",
                 "countPlural=one": "يبقى في المهملات لمدة {duration} ثم يُحذف نهائيًا.",
@@ -1461,7 +1523,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تُحذف {cA} ملفات نهائيًا دون إمكانية الاستعادة.",
                 "countPlural=one": "يُحذف نهائيًا دون إمكانية الاستعادة.",
@@ -1479,7 +1543,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "التحقق من مكان استخدام هذه {cA} ملفات…",
                 "countPlural=one": "التحقق من مكان استخدام هذا الملف…",
@@ -1497,7 +1563,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تعذّر التحقق من استخدام {cA} ملفات.",
                 "countPlural=one": "تعذّر التحقق من استخدام ملف واحد.",
@@ -1515,7 +1583,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} ملفات محددة لا تزال مستخدمة.",
                 "countPlural=one": "ملف واحد محدد لا يزال مستخدمًا.",
@@ -1533,7 +1603,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} ملفات أخرى محظورة.",
                 "countPlural=one": "ملف آخر محظور.",
@@ -1553,7 +1625,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تعذّر حذف {cA} ملفات. ربما تغيّر استخدامها.",
                 "countPlural=one": "تعذّر حذف ملف واحد. ربما تغيّر استخدامه.",
@@ -1615,7 +1689,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "نُقلت {cA} ملفات إلى المهملات.",
                 "countPlural=one": "نُقل الملف إلى المهملات.",
@@ -1633,7 +1709,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} ثوانٍ",
                 "countPlural=one": "{cA} ثانية",
@@ -1651,7 +1729,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} دقائق",
                 "countPlural=one": "{cA} دقيقة",
@@ -1669,7 +1749,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} ساعات",
                 "countPlural=one": "{cA} ساعة",
@@ -1687,7 +1769,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} أيام",
                 "countPlural=one": "{cA} يوم",
@@ -1787,7 +1871,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} عمليات رفع فاشلة",
                 "countPlural=one": "{cA} رفع فاشل",
@@ -1837,7 +1923,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} غير مقروء",
                 "countPlural=one": "{cA} غير مقروء",
@@ -1877,7 +1965,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} مشاريع",
                 "countPlural=one": "مشروع واحد",
@@ -1896,7 +1986,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} مشاريع: {projects}",
                 "countPlural=one": "مشروع واحد: {projects}",
@@ -1914,7 +2006,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} مشاريع",
                 "countPlural=one": "مشروع واحد",
@@ -1933,7 +2027,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} إجراءات",
                 "countPlural=one": "إجراء واحد",
@@ -2177,7 +2273,9 @@
                 "countPlural=many": "{tA} دعوة معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة.",
                 "countPlural=other": "{tA} دعوات معلّقة تسمّي هذه المجموعة. ستنضم إلى مساحة العمل دون مجموعة."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "access_workspace_group_delete": "حذف المجموعة",
@@ -2342,7 +2440,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} إصدارات",
                 "countPlural=one": "{cA} إصدار",
@@ -2362,7 +2462,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "+{cA} أخرى",
                 "countPlural=one": "+واحدة أخرى",
@@ -2392,7 +2494,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} أيام",
                 "countPlural=one": "{cA} يوم",
@@ -2455,7 +2559,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} قنوات",
                 "countPlural=one": "{cA} قناة",
@@ -2478,7 +2584,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "جدولة على {cA} قنوات",
                 "countPlural=one": "جدولة",
@@ -2738,7 +2846,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "حدّد {cA} عناصر على الأقل.",
                 "countPlural=one": "حدّد {cA} عنصر على الأقل.",
@@ -2756,7 +2866,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "حدّد {cA} عناصر كحد أقصى.",
                 "countPlural=one": "حدّد {cA} عنصر كحد أقصى.",
@@ -2915,7 +3027,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تغيّر المنشور. ما زالت {cA} قنوات تستخدم النسخة السابقة.",
                 "countPlural=one": "تغيّر المنشور. ما زالت {cA} قناة تستخدم النسخة السابقة.",
@@ -2933,7 +3047,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تحديث {cA} قنوات",
                 "countPlural=one": "تحديث {cA} قناة",
@@ -2962,7 +3078,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} ملفات وسائط",
                 "countPlural=one": "{cA} ملف وسائط",
@@ -2996,7 +3114,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "إلغاء {cA} قنوات مجدولة؟",
                 "countPlural=one": "إلغاء القناة المجدولة؟",
@@ -3009,8 +3129,13 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "لن تُنشر. يبقى المنشور وسجله، ولا تتأثر المسودات.",
                 "countPlural=one": "لن تُنشر. يبقى المنشور وسجله، ولا تتأثر المسودات.",
@@ -3028,7 +3153,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "إلغاء {cA} قنوات",
                 "countPlural=one": "إلغاء {cA} قناة",
@@ -3047,7 +3174,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "أُلغيت {cA} قنوات.",
                 "countPlural=one": "أُلغيت {cA} قناة.",
@@ -3591,8 +3720,13 @@
     "thread_split_clean_post_text": "إزالة العلامات",
     "pending_quote_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "اقتباسات معلّقة",
                 "countPlural=one": "اقتباس معلّق",
@@ -3762,7 +3896,9 @@
                 "countPlural=many": "سيُلغى {tA} إصدار مجدول.",
                 "countPlural=other": "ستُلغى {tA} إصدارات مجدولة."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_scheduled_pending": [
@@ -3781,7 +3917,9 @@
                 "countPlural=many": "يبقى {tA} إصدار مجدول كما هو حتى تحدد المربع أدناه.",
                 "countPlural=other": "تبقى {tA} إصدارات مجدولة كما هي حتى تحدد المربع أدناه."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_removed": [
@@ -3800,7 +3938,9 @@
                 "countPlural=many": "سيُفصل {tA} قناة عن المشروع. تبقى متاحة في مساحة العمل.",
                 "countPlural=other": "ستُفصل {tA} قنوات عن المشروع. تبقى متاحة في مساحة العمل."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
@@ -3819,7 +3959,9 @@
                 "countPlural=many": "سيُحذف {tA} قناة نهائيًا في كل المشاريع.",
                 "countPlural=other": "ستُحذف {tA} قنوات نهائيًا في كل المشاريع."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_stopped": [
@@ -3838,7 +3980,9 @@
                 "countPlural=many": "ستتوقف {tA} قناة عن النشر في هذا المشروع.",
                 "countPlural=other": "ستتوقف {tA} قنوات عن النشر في هذا المشروع."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
@@ -3857,7 +4001,9 @@
                 "countPlural=many": "ستتوقف {tA} قناة عن النشر في كل المشاريع.",
                 "countPlural=other": "ستتوقف {tA} قنوات عن النشر في كل المشاريع."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_deleted": [
@@ -3876,7 +4022,9 @@
                 "countPlural=many": "سيُحذف {tA} ملف وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
                 "countPlural=other": "ستُحذف {tA} ملفات وسائط وكل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_retained": [
@@ -3895,7 +4043,9 @@
                 "countPlural=many": "سيُحتفظ بـ {tA} ملف وسائط وكل المنشورات للاستعادة.",
                 "countPlural=other": "سيُحتفظ بـ {tA} ملفات وسائط وكل المنشورات للاستعادة."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_posts_retained": "تُحتفظ كل المنشورات والوسائط للاستعادة.",
@@ -3964,7 +4114,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} أخرى",
                 "countPlural=one": "واحدة أخرى",
@@ -4278,7 +4430,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "فشلت {cA} فحوص.",
                 "countPlural=one": "فشل {cA} فحص.",
@@ -4296,7 +4450,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تحتاج {cA} فحوص إلى انتباه.",
                 "countPlural=one": "يحتاج {cA} فحص إلى انتباه.",
@@ -4359,7 +4515,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} قنوات تغيّرت",
                 "countPlural=one": "{cA} قناة تغيّرت",
@@ -4606,7 +4764,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} نماذج",
                 "countPlural=one": "{cA} نموذج",
@@ -4628,7 +4788,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تستخدم {cA} محادثات هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
                 "countPlural=one": "تستخدم {cA} محادثة هذا المزوّد. تحتفظ بسجلها وتطلب اختيار نموذج آخر قبل المتابعة. سيُحذف مفتاح API المخزّن.",
@@ -4647,7 +4809,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تستخدم {cA} محادثات هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
                 "countPlural=one": "تستخدم {cA} محادثة هذا المزوّد. ستطلب اختيار نموذج آخر قبل المتابعة. أعد تفعيل هذا المزوّد لاستعادته.",
@@ -4765,7 +4929,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "يحذف هذا {cA} تفضيلات دفعة واحدة. لا يمكن التراجع عنه.",
                 "countPlural=one": "يحذف هذا {cA} تفضيل دفعة واحدة. لا يمكن التراجع عنه.",
@@ -4800,7 +4966,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} تفضيلات محفوظة في هذا التثبيت",
                 "countPlural=one": "{cA} تفضيل محفوظ في هذا التثبيت",
@@ -4820,7 +4988,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "يحذف هذا {cA} تفضيلات محفوظة لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
                 "countPlural=one": "يحذف هذا {cA} تفضيل محفوظ لكل عضو دفعة واحدة. لا يمكن التراجع عنه.",
@@ -4839,7 +5009,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} تفضيلات محفوظة للمساعد",
                 "countPlural=one": "{cA} تفضيل محفوظ للمساعد",
@@ -4859,7 +5031,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "يحذف هذا {cA} تفضيلات محفوظة. لا ترى نصوصها أبدًا.",
                 "countPlural=one": "يحذف هذا {cA} تفضيل محفوظ. لا ترى نصه أبدًا.",
@@ -4910,7 +5084,9 @@
                 "local daysPlural = days: plural",
                 "local dA = days: number numberingSystem=arab"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=zero": "يبقى في المهملات {dA} أيام، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
                 "daysPlural=one": "يبقى في المهملات {dA} يوم، ثم يُحذف نهائيًا. يمكنك استعادته حتى ذلك الحين.",
@@ -4929,7 +5105,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "تُلغى هذه {cA} قنوات المجدولة:",
                 "countPlural=one": "تُلغى هذه القناة المجدولة:",
@@ -4947,7 +5125,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "منشور على هذه {cA} قنوات:",
                 "countPlural=one": "منشور على هذه القناة:",
@@ -4977,7 +5157,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "نُشر على {cA} قنوات: يبقى على تلك المنصات.",
                 "countPlural=one": "نُشر على {cA} قناة: يبقى على تلك المنصة.",
@@ -4998,7 +5180,9 @@
                 "local daysPlural = days: plural",
                 "local dA = days: number numberingSystem=arab"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=zero": "تبقى المنشورات المحذوفة هنا {dA} أيام قبل حذفها نهائيًا.",
                 "daysPlural=one": "تبقى المنشورات المحذوفة هنا {dA} يوم قبل حذفها نهائيًا.",
@@ -5016,7 +5200,9 @@
                 "local daysPlural = days: plural",
                 "local dA = days: number numberingSystem=arab"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=zero": "تبقى المنشورات المحذوفة هنا {dA} أيام. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة.",
                 "daysPlural=one": "تبقى المنشورات المحذوفة هنا {dA} يوم. استعد أحدها لإعادته كما كان. تبقى القنوات الملغاة ملغاة.",
@@ -5525,7 +5711,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} مشاريع",
                 "countPlural=one": "مشروع واحد",
@@ -5557,7 +5745,9 @@
                 "local cA = count: number numberingSystem=arab",
                 "local mA = max: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} من {mA} مشاريع محددة",
                 "countPlural=one": "مشروع واحد من {mA} محدد",
@@ -5688,7 +5878,9 @@
                 "local countPlural = count: plural",
                 "local cA = count: number numberingSystem=arab"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=zero": "{cA} منشور محدد",
                 "countPlural=one": "{cA} منشور محدد",
@@ -5715,6 +5907,18 @@
     "composer_schedule_past": "هذا الوقت مضى. اختر وقتًا لاحقًا.",
     "composer_manual_schedule_label": "موعد النشر يدويًا",
     "composer_manual_schedule_hint": "يذكّرك Postdot في هذا الوقت ({timezone})، وتنشره أنت بنفسك.",
+    "publication_activity_state_change": "تغيّر من {from} إلى {to}",
+    "publication_activity_rescheduled_message": "أعيدت جدولته من {from} إلى {to}",
+    "publication_activity_by": "بواسطة {name}",
+    "publication_activity_manual_delivery": "يدوياً",
+    "publication_activity_delivery_changed": "تغيّر التسليم",
+    "post_channel_schedule_finished_message": "هذه النسخة من القناة منتهية، فلا يمكن تغيير موعدها بعد الآن.",
+    "post_channel_finished_notice": "هذه النسخة من القناة منتهية. لم يعد يمكن تغيير نصها ولا موعدها.",
+    "publication_preview_linkedin_like": "أعجبني",
+    "publication_preview_linkedin_comment": "تعليق",
+    "publication_preview_linkedin_repost": "إعادة نشر",
+    "publication_preview_linkedin_send": "إرسال",
+    "publication_activity_channel_title": "{channel}: {title}",
     "api_error_details_summary": "تفاصيل من الخادم",
     "api_error_unavailable": "حدث خطأ في Postdot. حاول لاحقًا. يمكن للمسؤول العثور عليه في التشخيص.",
     "api_error_unexpected_message": "تعذّر على Postdot إكمال هذا الإجراء. حاول مرة أخرى. إذا استمر الفشل، تواصل مع المسؤول.",

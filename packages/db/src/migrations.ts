@@ -26,6 +26,11 @@ export async function runMigrations(
 ): Promise<PortableMigrationResult> {
     const migrations = loadPortableMigrations(migrationsFolder)
     if (database.sql.dialect === 'sqlite') await adoptLegacyDatabase(database, migrations)
+    // Planner statistics are refreshed by callers, not here: the server
+    // schedules a background analyze of the applied migrations' tables
+    // after it starts listening (see postgres-analyze.ts), and a transfer
+    // import analyzes its loaded tables itself. Migrating must never block
+    // startup on a full-database ANALYZE.
     return runPortableMigrations(database, migrations)
 }
 

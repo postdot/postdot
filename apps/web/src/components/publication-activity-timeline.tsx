@@ -10,7 +10,13 @@ import * as m from '@/paraglide/messages.js'
 
 interface PublicationActivityTimelineProps {
     readonly projectId: string
-    readonly publicationId: string
+    /** One channel version, or every version of a post when `publicationIds` is given. */
+    readonly publicationId?: string
+    readonly publicationIds?: readonly string[]
+    /** The channel this list belongs to, when it is not already in the event metadata. */
+    readonly channelName?: string
+    /** Channel name by publication id, for the post-wide list. */
+    readonly publicationChannels?: ReadonlyMap<string, string>
     readonly refreshKey?: number | string
     readonly timeZone: string
     readonly className?: string
@@ -21,15 +27,153 @@ interface LoadedActivity {
     readonly events: readonly AuditEvent[]
 }
 
+export interface PublicationActivityEntryText {
+    readonly title: string
+    readonly details: readonly string[]
+}
+
+export interface PublicationActivityContext {
+    readonly channelName?: string | null
+    readonly actorName?: string | null
+    readonly timeZone: string
+    readonly locale: string
+}
+
+/**
+ * The events of these publications, newest first, with one record per event: recording a manual
+ * publication writes a "ready" step and the "published" step at the same instant, and the history
+ * shows that one change once, from the state it actually left.
+ */
+export function publicationActivityEvents(
+    events: readonly AuditEvent[],
+    publicationIds: ReadonlySet<string>
+): AuditEvent[] {
+    const sorted = events
+        .filter(event => event.entityType === 'publication' && publicationIds.has(event.entityId))
+        .sort((left, right) => right.createdAt - left.createdAt || right.id.localeCompare(left.id))
+    const publishedAt = new Set(
+        sorted
+            .filter(event => event.action === 'publication.published')
+            .map(event => `${event.entityId}:${event.createdAt}`)
+    )
+    return sorted
+        .flatMap(event => {
+            if (event.action !== 'publication.ready') return [event]
+            const key = `${event.entityId}:${event.createdAt}`
+            if (!publishedAt.has(key)) return [event]
+            return []
+        })
+        .map(event => {
+            if (event.action !== 'publication.published') return event
+            const ready = sorted.find(
+                candidate =>
+                    candidate.action === 'publication.ready' &&
+                    candidate.entityId === event.entityId &&
+                    candidate.createdAt === event.createdAt
+            )
+            const fromState = ready ? readText(parseMetadata(ready.metadataJson).fromState) : null
+            if (!fromState) return event
+            const metadata = parseMetadata(event.metadataJson)
+            return {
+                ...event,
+                metadataJson: JSON.stringify({ ...metadata, fromState }),
+            }
+        })
+}
+
+/**
+ * One history entry as a sentence in the reader's language: the channel it belongs to, what
+ * changed, the old and new value, and who did it when the record names them (QA2A-3, QA1A-23).
+ * A hand publication is a delivery mode, never a "provider" (ADR-103 §1).
+ */
+export function publicationActivityEntry(
+    event: AuditEvent,
+    context: PublicationActivityContext
+): PublicationActivityEntryText {
+    const metadata = parseMetadata(event.metadataJson)
+    const channelName = context.channelName ?? readText(metadata.channelName)
+    const actorName = context.actorName ?? readText(metadata.actorName)
+    const details: string[] = []
+
+    const fromState = readText(metadata.fromState)
+    const toState = readText(metadata.toState)
+    const fromLabel = fromState === null ? null : publicationActivityStateLabel(fromState)
+    const toLabel = toState === null ? null : publicationActivityStateLabel(toState)
+    if (fromLabel !== null && toLabel !== null && fromState !== toState)
+        details.push(m.publication_activity_state_change({ from: fromLabel, to: toLabel }))
+
+    let title: string
+    if (event.action === 'publication.rescheduled') {
+        const from = readFiniteNumber(metadata.fromScheduledAt)
+        const to = readFiniteNumber(metadata.scheduledAt)
+        title =
+            from !== null && to !== null
+                ? m.publication_activity_rescheduled_message({
+                      from: formatProjectDateTime(from, context.timeZone, context.locale),
+                      to: formatProjectDateTime(to, context.timeZone, context.locale),
+                  })
+                : m.publication_activity_updated()
+    } else {
+        title = publicationActivityTitle(event)
+    }
+
+    if (event.action === 'publication.delivery_mode_changed') {
+        const mode = readText(metadata.deliveryMode)
+        if (mode === 'manual') details.push(m.publication_new_manual_publication())
+        if (mode === 'automatic') details.push(m.publication_new_automatic_publication())
+    }
+    const manualDeliveryActions = new Set([
+        'publication.ready',
+        'publication.published',
+        'publication.publish_undone',
+        'publication.reconciled',
+    ])
+    if (
+        readText(metadata.provider) === 'manual' &&
+        manualDeliveryActions.has(event.action) &&
+        details.every(detail => detail !== m.publication_new_manual_publication())
+    )
+        details.push(m.publication_activity_manual_delivery())
+
+    const attempt = readFiniteNumber(metadata.attempt)
+    if (attempt !== null)
+        details.push(m.publication_activity_attempt({ attempt: formatMessageNumber(attempt) }))
+    if (event.action === 'publication.platform_action_reviewed') {
+        if (metadata.observed === 'done') details.push(m.platform_review_done())
+        if (metadata.observed === 'not_done') details.push(m.platform_review_not_done())
+    }
+    const retryAt = readFiniteNumber(metadata.retryAt)
+    if (retryAt !== null)
+        details.push(
+            m.publication_activity_retry_at({
+                date: formatProjectDateTime(retryAt, context.timeZone, context.locale),
+            })
+        )
+    if (actorName !== null) details.push(m.publication_activity_by({ name: actorName }))
+
+    return {
+        title:
+            channelName !== null && channelName !== ''
+                ? m.publication_activity_channel_title({ channel: channelName, title })
+                : title,
+        details,
+    }
+}
+
 export function PublicationActivityTimeline({
     projectId,
     publicationId,
+    publicationIds,
+    channelName,
+    publicationChannels,
     refreshKey,
     timeZone,
     className,
 }: PublicationActivityTimelineProps) {
     const { locale } = useLanguage()
-    const publicationKey = `${projectId}:${publicationId}`
+    const ids = publicationIds ?? (publicationId === undefined ? [] : [publicationId])
+    const idsKey = ids.join(':')
+    const publicationKey = `${projectId}:${idsKey}`
     const [activity, setActivity] = useState<LoadedActivity | null>(null)
 
     useEffect(() => {
@@ -40,9 +184,9 @@ export function PublicationActivityTimeline({
                 if (!active) return
                 setActivity({
                     key: publicationKey,
-                    events: response.events.filter(
-                        event =>
-                            event.entityType === 'publication' && event.entityId === publicationId
+                    events: publicationActivityEvents(
+                        response.events,
+                        new Set(idsKey === '' ? [] : idsKey.split(':'))
                     ),
                 })
             })
@@ -53,11 +197,9 @@ export function PublicationActivityTimeline({
         return () => {
             active = false
         }
-    }, [projectId, publicationId, publicationKey, refreshKey])
+    }, [projectId, publicationKey, idsKey, refreshKey])
 
     if (activity?.key !== publicationKey || activity.events.length === 0) return null
-
-    const events = [...activity.events].sort((left, right) => right.createdAt - left.createdAt)
 
     return (
         <section
@@ -69,34 +211,36 @@ export function PublicationActivityTimeline({
             {/* The disclosure that holds this list already says "Activity": repeating the
                 heading inside it reads as two stacked titles (QA1A-7). */}
             <ol className="space-y-3">
-                {events.map(event => (
-                    <li className="flex min-w-0 gap-3" key={event.id}>
-                        <span
-                            aria-hidden="true"
-                            className={cn(
-                                'mt-1.5 size-2 shrink-0 rounded-full',
-                                activityDotClass(event.action)
-                            )}
-                        />
-                        <div className="min-w-0 flex-1">
-                            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                                <p className="text-sm font-medium">
-                                    {publicationActivityTitle(event)}
-                                </p>
-                                <time
-                                    className="shrink-0 text-xs text-muted-foreground"
-                                    dateTime={new Date(event.createdAt).toISOString()}>
-                                    {formatProjectDateTime(event.createdAt, timeZone, locale)}
-                                </time>
-                            </div>
-                            <PublicationActivityDetails
-                                event={event}
-                                locale={locale}
-                                timeZone={timeZone}
+                {activity.events.map(event => {
+                    const entry = publicationActivityEntry(event, {
+                        channelName:
+                            channelName ?? publicationChannels?.get(event.entityId) ?? null,
+                        timeZone,
+                        locale,
+                    })
+                    return (
+                        <li className="flex min-w-0 gap-3" key={event.id}>
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'mt-1.5 size-2 shrink-0 rounded-full',
+                                    activityDotClass(event.action)
+                                )}
                             />
-                        </div>
-                    </li>
-                ))}
+                            <div className="min-w-0 flex-1">
+                                <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                    <p className="text-sm font-medium">{entry.title}</p>
+                                    <time
+                                        className="shrink-0 text-xs text-muted-foreground"
+                                        dateTime={new Date(event.createdAt).toISOString()}>
+                                        {formatProjectDateTime(event.createdAt, timeZone, locale)}
+                                    </time>
+                                </div>
+                                <PublicationActivityDetails event={event} details={entry.details} />
+                            </div>
+                        </li>
+                    )
+                })}
             </ol>
         </section>
     )
@@ -104,53 +248,19 @@ export function PublicationActivityTimeline({
 
 function PublicationActivityDetails({
     event,
-    locale,
-    timeZone,
+    details,
 }: {
     readonly event: AuditEvent
-    readonly locale: string
-    readonly timeZone: string
+    readonly details: readonly string[]
 }) {
     const metadata = parseMetadata(event.metadataJson)
-    const summary: string[] = []
-    const attempt = readFiniteNumber(metadata.attempt)
-    const provider = readText(metadata.provider)
-    const retryAt = readFiniteNumber(metadata.retryAt)
-    const toState = readText(metadata.toState)
     const errorMessage = readText(metadata.errorMessage)
     const externalUrl = safeExternalUrl(readText(metadata.externalUrl))
 
-    if (attempt !== null)
-        summary.push(m.publication_activity_attempt({ attempt: formatMessageNumber(attempt) }))
-    if (provider !== null)
-        summary.push(
-            m.publication_activity_provider({
-                // The stored provider name for a hand-published channel is the raw enum (PUB-04).
-                provider: provider === 'manual' ? m.publication_manual() : provider,
-            })
-        )
-    if (event.action === 'publication.reconciled' && toState !== null) {
-        const stateLabel = publicationActivityStateLabel(toState)
-        if (stateLabel !== null) {
-            summary.push(m.publication_activity_result({ result: stateLabel }))
-        }
-    }
-    if (event.action === 'publication.platform_action_reviewed') {
-        if (metadata.observed === 'done') summary.push(m.platform_review_done())
-        if (metadata.observed === 'not_done') summary.push(m.platform_review_not_done())
-    }
-    if (retryAt !== null) {
-        summary.push(
-            m.publication_activity_retry_at({
-                date: formatProjectDateTime(retryAt, timeZone, locale),
-            })
-        )
-    }
-
     return (
         <>
-            {summary.length > 0 ? (
-                <p className="mt-0.5 text-xs text-muted-foreground">{summary.join(', ')}</p>
+            {details.length > 0 ? (
+                <p className="mt-0.5 text-xs text-muted-foreground">{details.join(', ')}</p>
             ) : null}
             {errorMessage !== null ? (
                 <p className="mt-1 break-words text-xs text-state-failed">
@@ -186,6 +296,8 @@ function publicationActivityTitle(event: AuditEvent) {
             return m.publication_activity_ready()
         case 'publication.published':
             return m.publication_activity_published()
+        case 'publication.delivery_mode_changed':
+            return m.publication_activity_delivery_changed()
         case 'publication.edit_updated':
             return m.activity_publication_edit_updated()
         case 'publication.edit_failed':
@@ -258,6 +370,9 @@ function publicationActivityStateLabel(state: string) {
     if (state === 'published') return m.publication_state_published()
     if (state === 'failed') return m.publication_state_failed()
     if (state === 'ready') return m.publication_state_ready()
+    if (state === 'scheduled') return m.publication_state_queued()
+    if (state === 'draft') return m.publication_state_draft()
+    if (state === 'publishing') return m.publication_state_publishing()
     if (state === 'ambiguous') return m.publication_state_needs_review()
     if (state === 'cancelled') return m.publication_state_cancelled()
     return null
