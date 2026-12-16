@@ -3522,6 +3522,8 @@
     "personal_notifications_channel_email": "メール",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile": "モバイルアプリ",
+    "personal_notifications_mobile_summary": "暗号化された通知は、モバイルアプリでサインインしたデバイスに届きます。",
     "personal_notifications_alert_by": "{channel}による{event}",
     "personal_notifications_setup_needed_description": "このチャンネルを設定すると通知を有効にできます。",
     "personal_notifications_email_unverified": "通知を受け取るにはアカウントメールを確認してください。",
