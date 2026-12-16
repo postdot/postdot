@@ -4968,5 +4968,17 @@
     "composer_title_too_long_message": "{channel} menerima judul hingga {limit} karakter. Pendekkan judulnya.",
     "composer_schedule_past": "Waktu itu sudah lewat. Pilih waktu yang lebih lambat.",
     "composer_manual_schedule_label": "Kapan memublikasikan manual",
-    "composer_manual_schedule_hint": "Postdot mengingatkan pada waktu ini ({timezone}), lalu Anda memublikasikannya sendiri."
+    "composer_manual_schedule_hint": "Postdot mengingatkan pada waktu ini ({timezone}), lalu Anda memublikasikannya sendiri.",
+    "publication_activity_state_change": "Berubah dari {from} menjadi {to}",
+    "publication_activity_rescheduled": "Dijadwalkan ulang dari {from} menjadi {to}",
+    "publication_activity_by": "oleh {name}",
+    "publication_activity_manual_delivery": "Manual",
+    "publication_activity_delivery_changed": "Pengiriman diubah",
+    "post_channel_schedule_finished": "Versi saluran ini sudah selesai, jadi waktunya tidak dapat diubah lagi.",
+    "post_channel_finished_notice": "Versi saluran ini sudah selesai. Teks dan waktunya tidak dapat diubah lagi.",
+    "publication_preview_linkedin_like": "Suka",
+    "publication_preview_linkedin_comment": "Komentari",
+    "publication_preview_linkedin_repost": "Bagikan ulang",
+    "publication_preview_linkedin_send": "Kirim",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

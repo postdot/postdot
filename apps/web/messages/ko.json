@@ -4968,5 +4968,17 @@
     "composer_title_too_long_message": "{channel}은(는) 제목을 {limit}자까지 허용합니다. 제목을 줄이세요.",
     "composer_schedule_past": "지난 시간입니다. 더 늦은 시간을 선택하세요.",
     "composer_manual_schedule_label": "직접 게시할 때",
-    "composer_manual_schedule_hint": "{timezone} 기준 이 시간에 Postdot이 알려 드리면 직접 게시합니다."
+    "composer_manual_schedule_hint": "{timezone} 기준 이 시간에 Postdot이 알려 드리면 직접 게시합니다.",
+    "publication_activity_state_change": "변경됨 ({from} → {to})",
+    "publication_activity_rescheduled": "재예약됨 ({from} → {to})",
+    "publication_activity_by": "{name}님",
+    "publication_activity_manual_delivery": "직접",
+    "publication_activity_delivery_changed": "전송 방식 변경됨",
+    "post_channel_schedule_finished": "이 채널 버전은 종료되어 시간을 더 이상 변경할 수 없습니다.",
+    "post_channel_finished_notice": "이 채널 버전은 종료되었습니다. 본문과 시간을 변경할 수 없습니다.",
+    "publication_preview_linkedin_like": "좋아요",
+    "publication_preview_linkedin_comment": "댓글",
+    "publication_preview_linkedin_repost": "리포스트",
+    "publication_preview_linkedin_send": "보내기",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

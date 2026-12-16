@@ -4968,5 +4968,17 @@
     "composer_title_too_long_message": "{channel} allows a title of up to {limit} characters. Shorten the title.",
     "composer_schedule_past": "That time has passed. Choose a later time.",
     "composer_manual_schedule_label": "When to publish by hand",
-    "composer_manual_schedule_hint": "Postdot reminds you at this time in {timezone}, and you publish it yourself."
+    "composer_manual_schedule_hint": "Postdot reminds you at this time in {timezone}, and you publish it yourself.",
+    "publication_activity_state_change": "Changed from {from} to {to}",
+    "publication_activity_rescheduled": "Rescheduled from {from} to {to}",
+    "publication_activity_by": "by {name}",
+    "publication_activity_manual_delivery": "By hand",
+    "publication_activity_delivery_changed": "Delivery changed",
+    "post_channel_schedule_finished": "This channel version is finished, so its time can no longer change.",
+    "post_channel_finished_notice": "This channel version is finished. Its text and its schedule can no longer change.",
+    "publication_preview_linkedin_like": "Like",
+    "publication_preview_linkedin_comment": "Comment",
+    "publication_preview_linkedin_repost": "Repost",
+    "publication_preview_linkedin_send": "Send",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

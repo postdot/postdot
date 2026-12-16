@@ -4968,5 +4968,17 @@
     "composer_title_too_long_message": "{channel} รับหัวข้อได้ถึง {limit} ตัวอักษร ย่อหัวข้อ",
     "composer_schedule_past": "เวลานี้ผ่านไปแล้ว เลือกเวลาที่หลังจากนี้",
     "composer_manual_schedule_label": "เวลาเผยแพร่ด้วยตัวเอง",
-    "composer_manual_schedule_hint": "Postdot เตือนตามเวลานี้ ({timezone}) และคุณเผยแพร่เอง"
+    "composer_manual_schedule_hint": "Postdot เตือนตามเวลานี้ ({timezone}) และคุณเผยแพร่เอง",
+    "publication_activity_state_change": "เปลี่ยนจาก {from} เป็น {to}",
+    "publication_activity_rescheduled": "จัดตารางใหม่จาก {from} เป็น {to}",
+    "publication_activity_by": "โดย {name}",
+    "publication_activity_manual_delivery": "ด้วยตนเอง",
+    "publication_activity_delivery_changed": "การส่งเปลี่ยนแปลง",
+    "post_channel_schedule_finished": "เวอร์ชันช่องทางนี้สิ้นสุดแล้ว จึงไม่สามารถเปลี่ยนเวลาได้อีก",
+    "post_channel_finished_notice": "เวอร์ชันช่องทางนี้สิ้นสุดแล้ว ไม่สามารถเปลี่ยนข้อความและเวลาได้อีก",
+    "publication_preview_linkedin_like": "ชอบ",
+    "publication_preview_linkedin_comment": "แสดงความคิดเห็น",
+    "publication_preview_linkedin_repost": "โพสต์ซ้ำ",
+    "publication_preview_linkedin_send": "ส่ง",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

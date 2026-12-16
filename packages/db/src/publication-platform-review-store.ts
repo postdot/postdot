@@ -74,6 +74,8 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
         {
             postId: string
             channelId: string
+            channelName: string | null
+            actorName: string | null
             scheduledAt: number | null
             externalId: string | null
             externalUrl: string | null
@@ -94,7 +96,12 @@ export function createPublicationPlatformReviewStore(database: DatabaseHandle) {
           and not exists (select 1 from resource_lifecycles where kind = 'project'
             and resource_id = ?1 and state <> 'active')
           and exists (select 1 from actors where project_id = ?1 and subject_id = ?3)
-        returning post_id as "postId", channel_id as "channelId", scheduled_at as "scheduledAt",
+        returning post_id as "postId", channel_id as "channelId",
+          (select name from project_channel_contexts c
+            where c.project_id = publications.project_id and c.id = publications.channel_id) as "channelName",
+          (select display_name from actors
+            where project_id = publications.project_id and subject_id = ?3) as "actorName",
+          scheduled_at as "scheduledAt",
           external_id as "externalId", external_url as "externalUrl",
           (select id from actors where project_id = ?1 and subject_id = ?3) as "actorId",
           (select editors_remove_published_posts from projects where id = ?1) as "canRemove"
