@@ -25,10 +25,11 @@ test('walks the first-run checklist, then lands on the all-projects home', async
     const page2 = userPage
     await page2.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
 
-    // A brand-new user sees the checklist with creating a project as the one action.
+    // A brand-new user sees the checklist with creating a project as the one action:
+    // the page header's button (QA1B-26), not a second button inside the checklist.
     const checklist = page2.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(checklist).toBeVisible()
-    await checklist.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
+    await page2.getByRole('button', { name: en.nav_create_project, exact: true }).click()
 
     const dialog = page2.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(dialog).toBeVisible()
@@ -236,7 +237,7 @@ test('walks all five steps in My workspace without jumping context', async ({
     const inline = page.getByRole('region', { name: en.checklist_title, exact: true })
     await expect(inline).toBeVisible()
     await expect(page.getByText(en.overview_no_projects, { exact: true })).toHaveCount(0)
-    await inline.getByRole('button', { name: en.checklist_step_project, exact: true }).click()
+    await page.getByRole('button', { name: en.nav_create_project, exact: true }).click()
     const createDialog = page.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(createDialog).toBeVisible()
     await createDialog.getByPlaceholder(en.nav_project_name, { exact: true }).fill(projectName)
