@@ -419,6 +419,7 @@
     "performance_not_collected": "Toplanmıyor",
     "performance_more_actions": "Diğer eylemler",
     "performance_not_collected_note": "Tire, henüz veri toplanmadığını gösterir.",
+    "performance_no_reading_yet": "Henüz veri yok",
     "performance_refresh": "Yenile",
     "performance_refreshing": "Yenileniyor…",
     "performance_refresh_failed": "Performans verileri yenilenemedi.",

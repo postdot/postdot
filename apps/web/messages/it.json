@@ -419,6 +419,7 @@
     "performance_not_collected": "Non rilevato",
     "performance_more_actions": "Altre azioni",
     "performance_not_collected_note": "Un trattino significa che nessun dato è stato ancora raccolto.",
+    "performance_no_reading_yet": "Nessun dato finora",
     "performance_refresh": "Aggiorna",
     "performance_refreshing": "Aggiornamento…",
     "performance_refresh_failed": "Impossibile aggiornare i dati sulle performance.",

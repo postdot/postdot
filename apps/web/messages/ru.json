@@ -441,6 +441,7 @@
     "performance_not_collected": "Не собирается",
     "performance_more_actions": "Ещё действия",
     "performance_not_collected_note": "Прочерк означает, что показания ещё не собраны.",
+    "performance_no_reading_yet": "Показаний пока нет",
     "performance_refresh": "Обновить",
     "performance_refreshing": "Обновляем…",
     "performance_refresh_failed": "Не удалось обновить данные о результатах.",

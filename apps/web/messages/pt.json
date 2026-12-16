@@ -419,6 +419,7 @@
     "performance_not_collected": "Não coletado",
     "performance_more_actions": "Mais ações",
     "performance_not_collected_note": "Um travessão significa que nenhuma leitura foi coletada ainda.",
+    "performance_no_reading_yet": "Sem leituras ainda",
     "performance_refresh": "Atualizar",
     "performance_refreshing": "Atualizando…",
     "performance_refresh_failed": "Não foi possível atualizar os dados de desempenho.",

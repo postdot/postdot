@@ -358,7 +358,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
     )
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await expect(page.locator('[data-performance-post]')).toHaveCount(1)
-    await expect(page.getByText(en.performance_not_collected_note, { exact: true })).toHaveCount(0)
+    await expect(page.getByText(en.performance_no_reading_yet, { exact: true })).toHaveCount(0)
     releaseReads()
     await expect(page.locator('[data-performance-publication]')).toHaveCount(4)
     await expect(page.getByRole('heading', { name: 'Shared release', exact: true })).toHaveCount(1)
@@ -371,8 +371,8 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
         .locator('[data-performance-publication]')
         .filter({ has: page.getByRole('link', { name: 'Bluesky primary', exact: true }) })
     await expect(first.getByText('0', { exact: true })).toBeVisible()
-    // Rows without a reading show dashes; the explanation is said once for the list.
-    await expect(page.getByText(en.performance_not_collected_note, { exact: true })).toHaveCount(1)
+    // The one row without a reading says so itself; measured rows list only values.
+    await expect(page.getByText(en.performance_no_reading_yet, { exact: true })).toHaveCount(1)
     expect(requested.map(ids => ids.length).sort()).toEqual([1, 1, 2])
     const mastodon = page
         .locator('[data-performance-publication]')
@@ -405,7 +405,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
         page.getByText(frenchTranslation('performance_read_failed'), { exact: true })
     ).toHaveCount(4)
     await expect(
-        page.getByText(frenchTranslation('performance_not_collected_note'), { exact: true })
+        page.getByText(frenchTranslation('performance_no_reading_yet'), { exact: true })
     ).toHaveCount(0)
 })
 test('filters real publication cohorts by current tags and retains selection across reload', async ({

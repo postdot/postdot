@@ -20,7 +20,7 @@ import {
     useQueryClient,
 } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { DeliveryAnalyticsDashboard } from '@/components/delivery-analytics-dashboard'
 import { EmptyState } from '@/components/empty-state'
@@ -339,8 +339,8 @@ export function PublicationPerformancePage({
     const latestObservations = groupLatestObservations(
         analyticsQueries.flatMap(query => query.data?.observations ?? [])
     )
-    // A row with no reading yet shows dashes; the note explaining them is said
-    // once above the list, not on every row.
+    // A row with no reading yet says so once, on that row, instead of listing
+    // every metric name followed by a dash.
     const nothingCollectedPublications = new Set<string>()
     for (const publication of publications) {
         const channel = channelsById.get(publication.channelId)
@@ -554,13 +554,50 @@ export function PublicationPerformancePage({
             observation => observation.availability !== 'measured'
         )
         const showReconnectNotice = needsReconnect || unavailable?.availability === 'not_authorized'
+        const nothingCollected = nothingCollectedPublications.has(publication.id)
+        // Metric names are listed only when a reading exists, and then only the
+        // measures that have a value (a real zero counts).
+        const measuredMetrics = metrics.flatMap(metric => {
+            const observation = metricObservations.get(metric.key)
+            return observation?.availability === 'measured' && observation.value !== null
+                ? [{ key: metric.key, label: metric.label(), value: observation.value }]
+                : []
+        })
+        const status: ReactNode =
+            provider === null ? (
+                m.performance_status_not_supported()
+            ) : showReconnectNotice ? (
+                <>
+                    {m.performance_reconnect_for_insights()}{' '}
+                    <Link
+                        to="/dashboard/projects/$projectId/channels"
+                        params={{ projectId: project.id }}
+                        className="font-medium text-primary hover:underline">
+                        {m.performance_reconnect_action()}
+                    </Link>
+                </>
+            ) : read?.isPending ? (
+                m.common_loading()
+            ) : read?.isError ? (
+                m.performance_read_failed()
+            ) : read?.data?.hasMore ? (
+                m.performance_read_incomplete()
+            ) : unavailable === undefined ? (
+                latestFetch === null ? null : (
+                    m.performance_updated_at({
+                        date: formatDate(latestFetch),
+                    })
+                )
+            ) : (
+                availabilityMessage(unavailable.availability, capability?.disabledHelp)
+            )
         const isRefreshing =
             refreshMutation.isPending && refreshMutation.variables?.publicationId === publication.id
 
         return (
             <article
                 key={publication.id}
-                className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-surface-raised px-3 py-2 hover:bg-surface-hover page-sm:px-3.5"
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-hover"
                 data-performance-publication={publication.id}>
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <Link
@@ -574,61 +611,8 @@ export function PublicationPerformancePage({
                             {formatDate(publication.publishedAt)}
                         </span>
                     )}
-                    {refreshErrors[publication.id] !== undefined ? (
-                        <p role="alert" className="basis-full text-xs leading-5 text-state-failed">
-                            {m.performance_refresh_failed()} {refreshErrors[publication.id]}
-                        </p>
-                    ) : null}
                 </div>
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-                    {metrics.map(metric => {
-                        const observation = metricObservations.get(metric.key)
-                        const value =
-                            observation?.availability === 'measured' && observation.value !== null
-                                ? formatNumber(observation.value, locale)
-                                : '-'
-                        return (
-                            <span
-                                key={metric.key}
-                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-                                <span className="text-xs text-muted-foreground">
-                                    {metric.label()}
-                                </span>
-                                <span className="text-sm font-medium tabular-nums">{value}</span>
-                            </span>
-                        )
-                    })}
-                </div>
-                <div className="ms-auto flex min-w-0 items-center justify-end gap-1">
-                    <p className="min-w-0 text-xs text-muted-foreground">
-                        {provider === null ? (
-                            m.performance_status_not_supported()
-                        ) : showReconnectNotice ? (
-                            <>
-                                {m.performance_reconnect_for_insights()}{' '}
-                                <Link
-                                    to="/dashboard/projects/$projectId/channels"
-                                    params={{ projectId: project.id }}
-                                    className="font-medium text-primary hover:underline">
-                                    {m.performance_reconnect_action()}
-                                </Link>
-                            </>
-                        ) : read?.isPending ? (
-                            m.common_loading()
-                        ) : read?.isError ? (
-                            m.performance_read_failed()
-                        ) : read?.data?.hasMore ? (
-                            m.performance_read_incomplete()
-                        ) : unavailable === undefined ? (
-                            latestFetch === null ? null : (
-                                m.performance_updated_at({
-                                    date: formatDate(latestFetch),
-                                })
-                            )
-                        ) : (
-                            availabilityMessage(unavailable.availability, capability?.disabledHelp)
-                        )}
-                    </p>
+                <div className="flex min-w-0 items-center justify-end gap-1">
                     {provider !== null && !needsReconnect ? (
                         <Button
                             variant="ghost"
@@ -669,8 +653,36 @@ export function PublicationPerformancePage({
                         </IconButton>
                     ) : null}
                 </div>
+                {refreshErrors[publication.id] !== undefined ? (
+                    <p role="alert" className="col-span-2 text-xs leading-5 text-state-failed">
+                        {m.performance_refresh_failed()} {refreshErrors[publication.id]}
+                    </p>
+                ) : null}
+                <div className="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                    {measuredMetrics.length > 0 ? (
+                        measuredMetrics.map(metric => (
+                            <span
+                                key={metric.key}
+                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                <span className="text-xs text-muted-foreground">
+                                    {metric.label}
+                                </span>
+                                <span className="text-sm font-medium tabular-nums">
+                                    {formatNumber(metric.value, locale)}
+                                </span>
+                            </span>
+                        ))
+                    ) : nothingCollected ? (
+                        <span className="text-xs text-muted-foreground">
+                            {m.performance_no_reading_yet()}
+                        </span>
+                    ) : null}
+                    {status === null ? null : (
+                        <span className="min-w-0 text-xs text-muted-foreground">{status}</span>
+                    )}
+                </div>
                 {provider !== null && historyPublicationId === publication.id ? (
-                    <div id={`engagement-history-${publication.id}`} className="min-w-0 basis-full">
+                    <div id={`engagement-history-${publication.id}`} className="min-w-0 col-span-2">
                         <Suspense
                             fallback={
                                 <SkeletonRegion
@@ -719,12 +731,7 @@ export function PublicationPerformancePage({
                             <h2 id="performance-accounts-heading" className="text-lg font-semibold">
                                 {m.performance_accounts_title()}
                             </h2>
-                            {nothingCollectedAccounts.size > 0 ? (
-                                <p className="mt-1.5 text-xs text-muted-foreground">
-                                    {m.performance_not_collected_note()}
-                                </p>
-                            ) : null}
-                            <div className="mt-3 space-y-2">
+                            <div className="mt-3 divide-y divide-border/60">
                                 {accountChannels.map((entry, index) => {
                                     const query = accountQueries[index]
                                     const connection =
@@ -750,6 +757,50 @@ export function PublicationPerformancePage({
                                     const showReconnectNotice =
                                         needsReconnect ||
                                         unavailable?.availability === 'not_authorized'
+                                    const nothingCollected = nothingCollectedAccounts.has(
+                                        entry.channel.id
+                                    )
+                                    const measuredAccountMetrics = (
+                                        entry.capability.accountMetrics ?? []
+                                    ).flatMap(metric => {
+                                        const observation = metricMap.get(metric.key)
+                                        return observation?.availability === 'measured' &&
+                                            observation.value !== null
+                                            ? [
+                                                  {
+                                                      key: metric.key,
+                                                      label: metric.label(),
+                                                      value: observation.value,
+                                                  },
+                                              ]
+                                            : []
+                                    })
+                                    const accountStatus: ReactNode = showReconnectNotice ? (
+                                        <>
+                                            {m.performance_reconnect_for_insights()}{' '}
+                                            <Link
+                                                to="/dashboard/projects/$projectId/channels"
+                                                params={{ projectId: project.id }}
+                                                className="font-medium text-primary hover:underline">
+                                                {m.performance_reconnect_action()}
+                                            </Link>
+                                        </>
+                                    ) : query?.isPending ? (
+                                        m.common_loading()
+                                    ) : query?.isError ? (
+                                        m.performance_read_failed()
+                                    ) : unavailable === undefined ? (
+                                        latestFetch === null ? null : (
+                                            m.performance_updated_at({
+                                                date: formatDate(latestFetch),
+                                            })
+                                        )
+                                    ) : (
+                                        availabilityMessage(
+                                            unavailable.availability,
+                                            entry.capability.disabledHelp
+                                        )
+                                    )
                                     const isRefreshing =
                                         accountRefreshMutation.isPending &&
                                         accountRefreshMutation.variables?.channelId ===
@@ -758,80 +809,13 @@ export function PublicationPerformancePage({
                                         <article
                                             key={entry.channel.id}
                                             data-performance-account={entry.channel.id}
-                                            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-surface-raised px-3 py-2 hover:bg-surface-hover page-sm:px-3.5">
+                                            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-hover">
                                             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                                                 <p className="min-w-0 break-words text-sm font-medium text-foreground">
                                                     {entry.channel.name}
                                                 </p>
-                                                {accountRefreshErrors[entry.channel.id] !==
-                                                undefined ? (
-                                                    <p
-                                                        role="alert"
-                                                        className="basis-full text-xs leading-5 text-state-failed">
-                                                        {m.performance_refresh_failed()}{' '}
-                                                        {accountRefreshErrors[entry.channel.id]}
-                                                    </p>
-                                                ) : null}
                                             </div>
-                                            <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-                                                {(entry.capability.accountMetrics ?? []).map(
-                                                    metric => {
-                                                        const observation = metricMap.get(
-                                                            metric.key
-                                                        )
-                                                        const value =
-                                                            observation?.availability ===
-                                                                'measured' &&
-                                                            observation.value !== null
-                                                                ? formatNumber(
-                                                                      observation.value,
-                                                                      locale
-                                                                  )
-                                                                : '-'
-                                                        return (
-                                                            <span
-                                                                key={metric.key}
-                                                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-                                                                <span className="text-xs text-muted-foreground">
-                                                                    {metric.label()}
-                                                                </span>
-                                                                <span className="text-sm font-medium tabular-nums">
-                                                                    {value}
-                                                                </span>
-                                                            </span>
-                                                        )
-                                                    }
-                                                )}
-                                            </div>
-                                            <div className="ms-auto flex min-w-0 items-center justify-end gap-1">
-                                                <p className="min-w-0 text-xs text-muted-foreground">
-                                                    {showReconnectNotice ? (
-                                                        <>
-                                                            {m.performance_reconnect_for_insights()}{' '}
-                                                            <Link
-                                                                to="/dashboard/projects/$projectId/channels"
-                                                                params={{ projectId: project.id }}
-                                                                className="font-medium text-primary hover:underline">
-                                                                {m.performance_reconnect_action()}
-                                                            </Link>
-                                                        </>
-                                                    ) : query?.isPending ? (
-                                                        m.common_loading()
-                                                    ) : query?.isError ? (
-                                                        m.performance_read_failed()
-                                                    ) : unavailable === undefined ? (
-                                                        latestFetch === null ? null : (
-                                                            m.performance_updated_at({
-                                                                date: formatDate(latestFetch),
-                                                            })
-                                                        )
-                                                    ) : (
-                                                        availabilityMessage(
-                                                            unavailable.availability,
-                                                            entry.capability.disabledHelp
-                                                        )
-                                                    )}
-                                                </p>
+                                            <div className="flex min-w-0 items-center justify-end gap-1">
                                                 {canRefresh && !needsReconnect ? (
                                                     <IconButton
                                                         label={`${m.performance_refresh()}: ${entry.channel.name}`}
@@ -860,6 +844,40 @@ export function PublicationPerformancePage({
                                                         </span>
                                                     </IconButton>
                                                 ) : null}
+                                            </div>
+                                            {accountRefreshErrors[entry.channel.id] !==
+                                            undefined ? (
+                                                <p
+                                                    role="alert"
+                                                    className="col-span-2 text-xs leading-5 text-state-failed">
+                                                    {m.performance_refresh_failed()}{' '}
+                                                    {accountRefreshErrors[entry.channel.id]}
+                                                </p>
+                                            ) : null}
+                                            <div className="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                                                {measuredAccountMetrics.length > 0 ? (
+                                                    measuredAccountMetrics.map(metric => (
+                                                        <span
+                                                            key={metric.key}
+                                                            className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {metric.label}
+                                                            </span>
+                                                            <span className="text-sm font-medium tabular-nums">
+                                                                {formatNumber(metric.value, locale)}
+                                                            </span>
+                                                        </span>
+                                                    ))
+                                                ) : nothingCollected ? (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {m.performance_no_reading_yet()}
+                                                    </span>
+                                                ) : null}
+                                                {accountStatus === null ? null : (
+                                                    <span className="min-w-0 text-xs text-muted-foreground">
+                                                        {accountStatus}
+                                                    </span>
+                                                )}
                                             </div>
                                         </article>
                                     )
@@ -978,16 +996,11 @@ export function PublicationPerformancePage({
                                         }}
                                     />
                                 ) : null}
-                                {nothingCollectedPublications.size > 0 ? (
-                                    <p className="mt-3 text-xs text-muted-foreground">
-                                        {m.performance_not_collected_note()}
-                                    </p>
-                                ) : null}
-                                <div className="mt-4 space-y-1">
+                                <div className="mt-4">
                                     {groups.map(group => (
                                         <section
                                             key={group.postId}
-                                            className="space-y-1.5 pb-5"
+                                            className="pb-6"
                                             aria-labelledby={`performance-post-${group.postId}`}
                                             data-performance-post={group.postId}>
                                             <h3
@@ -1005,7 +1018,9 @@ export function PublicationPerformancePage({
                                                     )}
                                                 </Link>
                                             </h3>
-                                            {group.publications.map(renderPublication)}
+                                            <div className="divide-y divide-border/60">
+                                                {group.publications.map(renderPublication)}
+                                            </div>
                                         </section>
                                     ))}
                                 </div>

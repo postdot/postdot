@@ -419,6 +419,7 @@
     "performance_not_collected": "No recopilado",
     "performance_more_actions": "Más acciones",
     "performance_not_collected_note": "Un guion significa que aún no se recopiló ningún dato.",
+    "performance_no_reading_yet": "Sin lecturas todavía",
     "performance_refresh": "Actualizar",
     "performance_refreshing": "Actualizando…",
     "performance_refresh_failed": "No se pudieron actualizar los datos de rendimiento.",

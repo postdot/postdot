@@ -441,6 +441,7 @@
     "performance_not_collected": "Nie zebrane",
     "performance_more_actions": "Więcej działań",
     "performance_not_collected_note": "Kreska oznacza, że nie zebrano jeszcze żadnego pomiaru.",
+    "performance_no_reading_yet": "Brak jeszcze odczytów",
     "performance_refresh": "Odświeżać",
     "performance_refreshing": "Odświeżanie…",
     "performance_refresh_failed": "Nie można odświeżyć danych dotyczących wydajności.",

@@ -419,6 +419,7 @@
     "performance_not_collected": "جمع‌آوری نشده",
     "performance_more_actions": "اقدام‌های بیشتر",
     "performance_not_collected_note": "خط تیره به معنای آن است که هنوز داده‌ای جمع‌آوری نشده است.",
+    "performance_no_reading_yet": "هنوز داده‌ای نیست",
     "performance_refresh": "به‌روزرسانی",
     "performance_refreshing": "در حال به‌روزرسانی…",
     "performance_refresh_failed": "داده‌های عملکرد به‌روز نشد.",

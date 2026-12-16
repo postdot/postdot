@@ -419,6 +419,7 @@
     "performance_not_collected": "Belum dikumpulkan",
     "performance_more_actions": "Tindakan lainnya",
     "performance_not_collected_note": "Tanda hubung berarti belum ada pembacaan yang terkumpul.",
+    "performance_no_reading_yet": "Belum ada bacaan",
     "performance_refresh": "Muat ulang",
     "performance_refreshing": "Memuat ulang…",
     "performance_refresh_failed": "Data performa tidak dapat dimuat ulang.",
