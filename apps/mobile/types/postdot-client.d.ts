@@ -283,9 +283,29 @@ interface ProjectsRoute {
     (args: { readonly projectId: string }): ProjectRoute
 }
 
+export interface PushDeviceResponse {
+    readonly id: string
+    readonly platform: 'android' | 'ios'
+    readonly publicKey: string
+    readonly createdAt: number
+    readonly updatedAt: number
+    readonly lastSeenAt: number
+}
+
+interface PushDevicesRoute {
+    post(body: {
+        readonly platform: 'android' | 'ios'
+        readonly deviceToken: string
+        readonly publicKey: string
+    }): Promise<TreatyResult<PushDeviceResponse>>
+}
+
 export interface PostdotClient {
     readonly api: {
         readonly projects: ProjectsRoute
+        readonly user: {
+            readonly 'push-devices': PushDevicesRoute
+        }
     }
 }
 

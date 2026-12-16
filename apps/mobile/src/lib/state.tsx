@@ -18,11 +18,13 @@ import {
     isAuthenticationError,
     listProjects,
     signOut as signOutRequest,
+    unwrap,
     validateApiKey,
     type MobileCredentials,
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
+import { syncPushRegistrationAfterSignIn, unconfiguredPushTokenProvider } from './push'
 import { queryCache } from './query-cache'
 import { normalizeServerUrl } from './server-url'
 import { SessionExpiryGate } from './session-expiry'
@@ -241,6 +243,18 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             ])
         })
     }, [])
+
+    // Push registration (ADR-115): a no-op until the build is provisioned
+    // with Firebase/APNs (`EXPO_PUBLIC_PUSH_ENABLED=true` plus a native
+    // token provider), and never allowed to break sign-in.
+    useEffect(() => {
+        if (client === null || showcaseFetcher !== null) return
+        void syncPushRegistrationAfterSignIn({
+            storage: tokenStorage,
+            getToken: unconfiguredPushTokenProvider,
+            register: async input => unwrap(await client.api.user['push-devices'].post(input)),
+        })
+    }, [client, showcaseFetcher])
 
     useEffect(() => {
         if (client === null) {
