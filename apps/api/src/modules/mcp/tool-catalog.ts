@@ -372,6 +372,23 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance:
             'Sends one test alert to the channel so the person can confirm it arrives on their phone.',
     },
+    // Mobile push devices (ADR-115): the caller's own registered devices.
+    {
+        operationId: 'listPushDevices',
+        guidance: 'Lists the devices registered for encrypted mobile push alerts.',
+    },
+    {
+        operationId: 'registerPushDevice',
+        confirm: true,
+        guidance:
+            'Registers one mobile device public key and token so alerts can be encrypted to it. The device token is write-only here and never returned.',
+    },
+    {
+        operationId: 'removePushDevice',
+        destructive: true,
+        confirm: true,
+        guidance: 'Removes one registered mobile push device; later alerts skip it.',
+    },
     { operationId: 'getTranscriptionSettings' },
     {
         operationId: 'saveTranscriptionSettings',

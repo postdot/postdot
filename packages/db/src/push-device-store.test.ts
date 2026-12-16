@@ -27,7 +27,7 @@ async function createFixture() {
     })
     const mobileConfig = (userId: string) =>
         database.sql
-            .statement<{ readonly channel: string }, [string]>(
+            .statement<{ readonly channel: string }, [string, string]>(
                 'select channel from user_notification_channel_configs where user_id = ?1 and channel = ?2'
             )
             .get(userId, 'mobile')

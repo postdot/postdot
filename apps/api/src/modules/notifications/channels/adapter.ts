@@ -5,6 +5,8 @@ export interface PersonalNotificationMessage {
     readonly body: string
     readonly url: string
     readonly severity: 'success' | 'warning' | 'error'
+    /** Personal event kind (`approval_waiting`, ...), or `test` for test sends. */
+    readonly kind?: string
 }
 
 export interface PersonalChannelHttpResult {
@@ -24,9 +26,18 @@ export interface PersonalChannelHttp {
     postJson(input: {
         readonly url: string
         readonly origin: string
+        readonly headers?: Readonly<Record<string, string>>
         readonly body: string
         readonly sensitivePath?: boolean
     }): Promise<PersonalChannelHttpResult>
+}
+
+/** One registered mobile device a push can be encrypted and sent to (ADR-115). */
+export interface PushDeviceTarget {
+    readonly deviceId: string
+    readonly platform: 'android' | 'ios'
+    readonly deviceToken: string
+    readonly publicKey: string
 }
 
 /**
@@ -47,6 +58,12 @@ export interface PersonalChannelAdapter {
         readonly message: PersonalNotificationMessage
         readonly resolveEmail: () => Promise<string | null>
         readonly http: PersonalChannelHttp
+        /** Mobile channel only: the recipient's registered devices. */
+        readonly resolvePushDevices?: () => Promise<readonly PushDeviceTarget[]>
+        /** Mobile channel only: delete a device the relay reports as gone. */
+        readonly invalidatePushDevice?: (deviceId: string) => Promise<void>
+        /** Mobile channel only: stamp a device seen after an accepted send. */
+        readonly touchPushDevice?: (deviceId: string) => Promise<void>
     }): Promise<ExternalEffectOutcome>
 }
 

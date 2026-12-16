@@ -322,7 +322,10 @@ export function createPushDeviceStore(
             const existing = await readIdentity()
             if (existing !== null) return existing
             const timestamp = requireTimestamp(now(), 'now')
-            const keyPair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+            const keyPair = (await crypto.subtle.generateKey('Ed25519', true, [
+                'sign',
+                'verify',
+            ])) as CryptoKeyPair
             const publicKey = encodeBase64Url(
                 new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey))
             )

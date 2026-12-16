@@ -223,6 +223,11 @@ export function requiredApiKeyCapability(
         return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
     }
 
+    // Mobile push devices (ADR-115): same owner-scoped capability family.
+    if (segments[1] === 'user' && segments[2] === 'push-devices') {
+        return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
+    }
+
     if (segments[1] === 'assistant') {
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'

@@ -7,7 +7,11 @@ import {
     type CustomHttpEgressOptions,
     type CustomHttpRequester,
 } from '@postdot/custom-http'
-import type { PersonalNotificationDelivery, PersonalNotificationStore } from '@postdot/db'
+import type {
+    PersonalNotificationDelivery,
+    PersonalNotificationStore,
+    PushDeviceStore,
+} from '@postdot/db'
 
 import type {
     PersonalChannelAdapter,
@@ -41,6 +45,8 @@ export interface CreatePersonalNotificationSenderOptions extends CustomHttpEgres
     readonly store: PersonalNotificationStore
     readonly adapters: ReadonlyMap<string, PersonalChannelAdapter>
     readonly webOrigin: string
+    /** Mobile push devices (ADR-115); absent means the mobile channel has none. */
+    readonly pushDevices?: PushDeviceStore
     readonly requester?: CustomHttpRequester
     readonly timeoutMs?: number
 }
@@ -129,7 +135,7 @@ export function createPersonalNotificationSender(
             request({
                 ...input,
                 method: 'POST',
-                headers: { 'content-type': 'application/json' },
+                headers: { 'content-type': 'application/json', ...input.headers },
                 contentType: 'application/json',
             }),
     }
@@ -173,6 +179,7 @@ export function createPersonalNotificationSender(
                 body: text.body,
                 url: new URL(delivery.urlPath, options.webOrigin).toString(),
                 severity: delivery.severity,
+                kind: delivery.eventKind,
             }
             return adapter.send({
                 configuration: stringConfiguration(delivery.configuration),
@@ -181,6 +188,21 @@ export function createPersonalNotificationSender(
                 resolveEmail: () =>
                     store.resolveRecipientEmail(delivery.userId, delivery.projectId),
                 http,
+                resolvePushDevices: async () =>
+                    options.pushDevices === undefined
+                        ? []
+                        : (await options.pushDevices.listDevices(delivery.userId)).map(device => ({
+                              deviceId: device.id,
+                              platform: device.platform,
+                              deviceToken: device.deviceToken,
+                              publicKey: device.publicKey,
+                          })),
+                invalidatePushDevice: async deviceId => {
+                    await options.pushDevices?.deleteDevice(deviceId)
+                },
+                touchPushDevice: async deviceId => {
+                    await options.pushDevices?.touchDevice(deviceId)
+                },
             })
         },
         async sendTest(userId, channelId, override) {
@@ -227,9 +249,25 @@ export function createPersonalNotificationSender(
                         options.webOrigin
                     ).toString(),
                     severity: 'warning',
+                    kind: 'test',
                 },
                 resolveEmail: () => store.resolveAccountEmail(userId),
                 http,
+                resolvePushDevices: async () =>
+                    options.pushDevices === undefined
+                        ? []
+                        : (await options.pushDevices.listDevices(userId)).map(device => ({
+                              deviceId: device.id,
+                              platform: device.platform,
+                              deviceToken: device.deviceToken,
+                              publicKey: device.publicKey,
+                          })),
+                invalidatePushDevice: async deviceId => {
+                    await options.pushDevices?.deleteDevice(deviceId)
+                },
+                touchPushDevice: async deviceId => {
+                    await options.pushDevices?.touchDevice(deviceId)
+                },
             })
             if (outcome.type !== 'published') {
                 const hint = adapter.testHint === undefined ? '' : ` ${adapter.testHint}`
