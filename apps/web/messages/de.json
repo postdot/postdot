@@ -4957,13 +4957,13 @@
     "calendar_jump_next_year_label": "Nächstes Jahr",
     "api_error_details_summary": "Details vom Server",
     "api_error_unavailable": "Bei Postdot ist ein Fehler aufgetreten. Versuchen Sie es später erneut. Eine Administration findet ihn unter Diagnose.",
-    "api_error_unexpected": "Postdot konnte diese Aktion nicht abschließen. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.",
+    "api_error_unexpected_message": "Postdot konnte diese Aktion nicht abschließen. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.",
     "notifications_more_channels_one": "1 weiterer",
     "notifications_more_channels_other": "{count} weitere",
     "personal_notifications_not_set_up_notice": "Noch nicht eingerichtet: {channels}. Richten Sie sie in der jeweiligen Zeile unten ein.",
     "personal_notifications_saved": "Gespeichert.",
     "personal_notifications_test_failed": "Die Testnachricht hat den Server nicht erreicht. Prüfen Sie Adresse, Thema und Zugriffstoken.",
-    "personal_notifications_test_next_step": "Wenn in einer Minute nichts ankommt, prüfen Sie die Werte oben und senden Sie einen weiteren Test.",
-    "personal_notifications_test_proven": "Testnachricht an {where} gesendet.",
+    "personal_notifications_test_next_hint": "Wenn in einer Minute nichts ankommt, prüfen Sie die Werte oben und senden Sie einen weiteren Test.",
+    "personal_notifications_test_proven_message": "Testnachricht an {where} gesendet.",
     "personal_notifications_test_unsaved": "Speichern, um diese Einrichtung zu behalten."
 }

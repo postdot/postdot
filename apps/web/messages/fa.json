@@ -4957,13 +4957,13 @@
     "calendar_jump_next_year_label": "سال بعدی",
     "api_error_details_summary": "جزئیات از سرور",
     "api_error_unavailable": "Postdot در سمت خود به خطا خورد. بعدا دوباره تلاش کنید. مدیر می‌تواند آن را در عیب‌یابی پیدا کند.",
-    "api_error_unexpected": "Postdot نتوانست این کار را کامل کند. دوباره تلاش کنید. اگر ادامه داشت، با مدیر تماس بگیرید.",
+    "api_error_unexpected_message": "Postdot نتوانست این کار را کامل کند. دوباره تلاش کنید. اگر ادامه داشت، با مدیر تماس بگیرید.",
     "notifications_more_channels_one": "۱ مورد دیگر",
     "notifications_more_channels_other": "{count} مورد دیگر",
     "personal_notifications_not_set_up_notice": "هنوز تنظیم نشده: {channels}. هر کدام را در ردیف خودش در پایین تنظیم کنید.",
     "personal_notifications_saved": "ذخیره شد.",
     "personal_notifications_test_failed": "پیام آزمایش به سرور نرسید. نشانی، موضوع و توکن دسترسی را بررسی کنید.",
-    "personal_notifications_test_next_step": "اگر تا یک دقیقه چیزی نرسید، مقادیر بالا را بررسی کنید و دوباره آزمایش بفرستید.",
-    "personal_notifications_test_proven": "پیام آزمایش به {where} فرستاده شد.",
+    "personal_notifications_test_next_hint": "اگر تا یک دقیقه چیزی نرسید، مقادیر بالا را بررسی کنید و دوباره آزمایش بفرستید.",
+    "personal_notifications_test_proven_message": "پیام آزمایش به {where} فرستاده شد.",
     "personal_notifications_test_unsaved": "برای نگه داشتن این تنظیمات ذخیره کنید."
 }

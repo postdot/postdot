@@ -4957,13 +4957,13 @@
     "calendar_jump_next_year_label": "Volgend jaar",
     "api_error_details_summary": "Details van de server",
     "api_error_unavailable": "Bij Postdot trad een fout op. Probeer het later opnieuw. Een beheerder vindt die bij Diagnostiek.",
-    "api_error_unexpected": "Postdot kon deze actie niet afronden. Probeer het opnieuw. Als het blijft mislukken, vraag het je beheerder.",
+    "api_error_unexpected_message": "Postdot kon deze actie niet afronden. Probeer het opnieuw. Als het blijft mislukken, vraag het je beheerder.",
     "notifications_more_channels_one": "1 meer",
     "notifications_more_channels_other": "{count} meer",
     "personal_notifications_not_set_up_notice": "Nog niet ingesteld: {channels}. Stel ze in bij de eigen rij hieronder.",
     "personal_notifications_saved": "Opgeslagen.",
     "personal_notifications_test_failed": "Het testbericht heeft de server niet bereikt. Controleer het adres, het onderwerp en het toegangstoken.",
-    "personal_notifications_test_next_step": "Als er binnen een minuut niets aankomt, controleer de waarden hierboven en stuur nog een test.",
-    "personal_notifications_test_proven": "Testbericht verzonden naar {where}.",
+    "personal_notifications_test_next_hint": "Als er binnen een minuut niets aankomt, controleer de waarden hierboven en stuur nog een test.",
+    "personal_notifications_test_proven_message": "Testbericht verzonden naar {where}.",
     "personal_notifications_test_unsaved": "Sla op om deze instelling te bewaren."
 }

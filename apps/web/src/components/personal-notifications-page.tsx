@@ -343,10 +343,10 @@ export function TestOutcomeLine({ outcome }: { readonly outcome: TestOutcome | n
         return (
             <div className="space-y-1">
                 <SettingsStatusLine>
-                    {m.personal_notifications_test_proven({ where: outcome.target })}
+                    {m.personal_notifications_test_proven_message({ where: outcome.target })}
                 </SettingsStatusLine>
                 <p className="ps-5.5 text-sm text-muted-foreground">
-                    {m.personal_notifications_test_next_step()}
+                    {m.personal_notifications_test_next_hint()}
                 </p>
                 {outcome.stored ? null : (
                     <p className="ps-5.5 text-sm text-muted-foreground">

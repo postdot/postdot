@@ -2766,7 +2766,7 @@ function apiErrorMessage(code: string): string | null {
 function unexpectedApiErrorMessage(error: ApiError): string {
     // Only a declared outage has its reason in the catalog; an unexpected failure on the
     // server side is recorded for Diagnostics, which the sentence points at.
-    return error.status >= 500 ? m.api_error_unavailable() : m.api_error_unexpected()
+    return error.status >= 500 ? m.api_error_unavailable() : m.api_error_unexpected_message()
 }
 
 export type { EmailSettings, EmailSettingsInput }

@@ -18,7 +18,7 @@ test('a code Studio has no sentence for reads in the reader’s language, never 
         new ApiError(409, 'channel_busy', 'The channel is being moved')
     )
 
-    expect(refused.message).toBe(m.api_error_unexpected())
+    expect(refused.message).toBe(m.api_error_unexpected_message())
     expect(refused.message).not.toContain('The channel is being moved')
     expect(refused.message).not.toContain('channel_busy')
     expect(refused.detail).toBe('The channel is being moved')

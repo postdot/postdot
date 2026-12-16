@@ -4957,13 +4957,13 @@
     "calendar_jump_next_year_label": "اگلا سال",
     "api_error_details_summary": "سرور سے تفصیل",
     "api_error_unavailable": "Postdot کی طرف کوئی خرابی آئی۔ بعد میں کوشش کریں۔ منتظم اسے تشخیص میں دیکھ سکتا ہے۔",
-    "api_error_unexpected": "Postdot یہ عمل مکمل نہیں کر سکا۔ دوبارہ کوشش کریں۔ اگر پھر بھی ناکام ہو تو منتظم سے رابطہ کریں۔",
+    "api_error_unexpected_message": "Postdot یہ عمل مکمل نہیں کر سکا۔ دوبارہ کوشش کریں۔ اگر پھر بھی ناکام ہو تو منتظم سے رابطہ کریں۔",
     "notifications_more_channels_one": "1 مزید",
     "notifications_more_channels_other": "{count} مزید",
     "personal_notifications_not_set_up_notice": "ابھی سیٹ نہیں: {channels}۔ نیچے ہر ایک کو اس کی قطار میں سیٹ کریں۔",
     "personal_notifications_saved": "محفوظ ہو گیا۔",
     "personal_notifications_test_failed": "ٹیسٹ پیغام سرور تک نہیں پہنچا۔ پتہ، موضوع اور رسائی ٹوکن چیک کریں۔",
-    "personal_notifications_test_next_step": "اگر ایک منٹ میں کچھ نہ آئے تو اوپر کی قدریں چیک کریں اور دوبارہ ٹیسٹ بھیجیں۔",
-    "personal_notifications_test_proven": "ٹیسٹ پیغام {where} پر بھیج دیا گیا۔",
+    "personal_notifications_test_next_hint": "اگر ایک منٹ میں کچھ نہ آئے تو اوپر کی قدریں چیک کریں اور دوبارہ ٹیسٹ بھیجیں۔",
+    "personal_notifications_test_proven_message": "ٹیسٹ پیغام {where} پر بھیج دیا گیا۔",
     "personal_notifications_test_unsaved": "یہ سیٹ اپ رکھنے کے لیے محفوظ کریں۔"
 }

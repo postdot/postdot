@@ -124,8 +124,10 @@ function result(outcome: Parameters<typeof TestOutcomeLine>[0]['outcome']) {
 test('a sent test says where it went and what to do if nothing arrived', () => {
     const html = result({ kind: 'sent', target: 'ntfy.sh / alerts', stored: false })
 
-    expect(html).toContain(m.personal_notifications_test_proven({ where: 'ntfy.sh / alerts' }))
-    expect(html).toContain(m.personal_notifications_test_next_step())
+    expect(html).toContain(
+        m.personal_notifications_test_proven_message({ where: 'ntfy.sh / alerts' })
+    )
+    expect(html).toContain(m.personal_notifications_test_next_hint())
     expect(html).toContain(m.personal_notifications_test_unsaved())
     expect(result({ kind: 'sent', target: 'ntfy.sh / alerts', stored: true })).not.toContain(
         m.personal_notifications_test_unsaved()

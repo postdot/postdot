@@ -4957,13 +4957,13 @@
     "calendar_jump_next_year_label": "Sonraki yıl",
     "api_error_details_summary": "Sunucudan gelen ayrıntılar",
     "api_error_unavailable": "Postdot kendi tarafında bir hatayla karşılaştı. Daha sonra tekrar deneyin. Yöneticiniz bunu Tanılama’da bulabilir.",
-    "api_error_unexpected": "Postdot bu işlemi tamamlayamadı. Tekrar deneyin. Sorun sürerse yöneticinize başvurun.",
+    "api_error_unexpected_message": "Postdot bu işlemi tamamlayamadı. Tekrar deneyin. Sorun sürerse yöneticinize başvurun.",
     "notifications_more_channels_one": "1 tane daha",
     "notifications_more_channels_other": "{count} tane daha",
     "personal_notifications_not_set_up_notice": "Henüz kurulu değil: {channels}. Her birini aşağıdaki kendi satırında kurun.",
     "personal_notifications_saved": "Kaydedildi.",
     "personal_notifications_test_failed": "Test iletisi sunucuya ulaşmadı. Adresi, konuyu ve erişim belirtecini kontrol edin.",
-    "personal_notifications_test_next_step": "Bir dakika içinde bir şey gelmezse yukarıdaki değerleri kontrol edip yeniden test gönderin.",
-    "personal_notifications_test_proven": "Test iletisi {where} adresine gönderildi.",
+    "personal_notifications_test_next_hint": "Bir dakika içinde bir şey gelmezse yukarıdaki değerleri kontrol edip yeniden test gönderin.",
+    "personal_notifications_test_proven_message": "Test iletisi {where} adresine gönderildi.",
     "personal_notifications_test_unsaved": "Bu kurulumu korumak için kaydedin."
 }
