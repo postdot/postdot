@@ -32,6 +32,7 @@ import {
     CommandTimeoutError,
     createPageTracker,
     createProfiles,
+    maxTrackedOpenedTabs,
     isSandboxFailureMessage,
     isUnsandboxedAllowed,
     normalizeBrowserLocale,
@@ -310,6 +311,11 @@ describe('postdot-browser control server and launch flags', () => {
         expect(args).not.toContain('--enable-webgl')
         expect(args).not.toContain('--ignore-gpu-blocklist')
         expect(args).toContain('--window-size=1280,800')
+        // Disk and media caches are bounded: cached pages count toward
+        // the container memory limit (issue #394).
+        expect(args).toContain('--disk-cache-size=104857600')
+        expect(args).toContain('--media-cache-size=33554432')
+        expect(args).toContain('--disable-dev-shm-usage')
     })
 
     test('leaves the real UA alone when windowed and derives one only for a Headless product', async () => {
@@ -2224,6 +2230,187 @@ describe('postdot-browser exclusive takeover, conversation lock, and origin bar'
         profiles.sweepNow()
         await closedDone.promise
         expect(closed).toBe(1)
+    })
+})
+
+describe('postdot-browser lifetime bounds', () => {
+    test('recycles a profile at maxAgeMs even when recently used, saving it first', async () => {
+        let clock = 1_000_000
+        const id = '7'.repeat(64)
+        const key = Buffer.alloc(32, 7)
+        let opens = 0
+        const closes: ({ save?: boolean } | undefined)[] = []
+        const firstClose = Promise.withResolvers<void>()
+        const profiles = createProfiles({
+            now: () => clock,
+            idleMs: 3_600_000,
+            maxAgeMs: 60_000,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => {
+                opens++
+                return {
+                    slot,
+                    lastUsed: clock,
+                    isAlive: () => true,
+                    getPage: async () => ({ url: () => 'https://blog.example' }),
+                    close: async (options?: { save?: boolean }) => {
+                        closes.push(options)
+                        firstClose.resolve()
+                    },
+                }
+            },
+        })
+
+        await profiles.run(id, key, async () => 'open')
+        expect(opens).toBe(1)
+
+        // A fresh command refreshes lastUsed but not the age bound: the
+        // sweep still recycles, saving the profile archive first.
+        clock += 70_000
+        await profiles.run(id, key, async () => 'used-again')
+        expect(opens).toBe(1)
+        profiles.sweepNow()
+        await firstClose.promise
+        expect(closes).toEqual([{ save: true }])
+
+        await profiles.run(id, key, async () => 'reopened')
+        expect(opens).toBe(2)
+        await profiles.stop()
+    })
+
+    test('does not recycle a protected profile until protection ends', async () => {
+        let clock = 2_000_000
+        const id = '8'.repeat(64)
+        const key = Buffer.alloc(32, 8)
+        let watched = true
+        let closed = 0
+        const closedDone = Promise.withResolvers<void>()
+        const profiles = createProfiles({
+            now: () => clock,
+            idleMs: 3_600_000,
+            maxAgeMs: 60_000,
+            openProfile: async (_id: string, _key: Buffer, slot: number) => ({
+                slot,
+                lastUsed: clock,
+                isAlive: () => true,
+                getPage: async () => ({ url: () => 'https://blog.example' }),
+                close: async () => {
+                    closed++
+                    closedDone.resolve()
+                },
+            }),
+        })
+        profiles.addProtectionCheck(() => watched)
+
+        await profiles.run(id, key, async () => 'ok')
+        clock += 120_000
+        profiles.sweepNow()
+        await profiles.run(id, key, async () => 'still-open')
+        expect(closed).toBe(0)
+
+        watched = false
+        profiles.sweepNow()
+        await closedDone.promise
+        expect(closed).toBe(1)
+        await profiles.stop()
+    })
+
+    test('bounds pending popup records, dropping the oldest', async () => {
+        const contextEmitter = new EventEmitter()
+        const openerEmitter = new EventEmitter()
+        const opener = Object.assign(openerEmitter, {
+            url: () => 'https://app.example/start',
+            isClosed: () => false,
+            bringToFront: async () => {},
+            opener: async () => null,
+        })
+        function makePopup(index: number) {
+            const emitter = new EventEmitter()
+            let closed = false
+            return Object.assign(emitter, {
+                url: () => `https://popup.example/p${index}`,
+                title: async () => `Popup ${index}`,
+                isClosed: () => closed,
+                bringToFront: async () => {},
+                opener: async () => opener,
+                simulateClose() {
+                    closed = true
+                    emitter.emit('close')
+                },
+            })
+        }
+        type FakePopup = ReturnType<typeof makePopup>
+        const createdPages: (typeof opener | FakePopup)[] = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => opener,
+        })
+        const tracker = await createPageTracker(context)
+
+        // Panel-only use never drains: without the bound every popup
+        // would stay retained. Each popup closes itself, so the live
+        // page bound does not hide the accumulation.
+        const total = maxTrackedOpenedTabs + 36
+        for (let index = 1; index <= total; index++) {
+            const popup = makePopup(index)
+            createdPages.push(popup)
+            contextEmitter.emit('page', popup)
+            popup.simulateClose()
+        }
+
+        const drained = await tracker.drainOpenedTabs()
+        expect(drained).toHaveLength(3)
+        expect(drained[0]?.url).toBe(`https://popup.example/p${total - maxTrackedOpenedTabs + 1}`)
+    })
+
+    test('still reports a closed popup as site-opened while its page is referenced', async () => {
+        const contextEmitter = new EventEmitter()
+        const openerEmitter = new EventEmitter()
+        const opener = Object.assign(openerEmitter, {
+            url: () => 'https://app.example/start',
+            isClosed: () => false,
+            bringToFront: async () => {},
+            opener: async () => null,
+        })
+        const popupEmitter = new EventEmitter()
+        let popupClosed = false
+        const popup = Object.assign(popupEmitter, {
+            url: () => 'https://oauth.example/authorize',
+            isClosed: () => popupClosed,
+            bringToFront: async () => {},
+            opener: async () => opener,
+        })
+        const createdPages = [opener, popup]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => opener,
+        })
+        const tracker = await createPageTracker(context)
+        contextEmitter.emit('page', popup)
+        popupClosed = true
+        popupEmitter.emit('close')
+        // Flush the opener-link microtask recorded at attach time.
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(tracker.isSiteOpened(popup)).toBe(true)
+        expect(await tracker.openerOf(popup)).toBe(opener)
+    })
+
+    test('evicts idle control states past the cap but never a leased one', () => {
+        const control = createProfileControl({ maxStates: 3, now: () => 1_000_000 })
+        control.resize('a'.repeat(64))
+        control.assertAssistantAction('b'.repeat(64), {})
+        control.assertAssistantAction('c'.repeat(64), {})
+        control.take('b'.repeat(64), { clientId: 'tab-a' })
+
+        // Creating a fourth state evicts the oldest idle one ('a'),
+        // whose epoch resets; the leased state survives.
+        control.assertAssistantAction('d'.repeat(64), {})
+        expect(control.describe('a'.repeat(64), {}).epoch).toBe(0)
+        expect(control.describe('b'.repeat(64), {}).state).toBe('taken')
+
+        // The next admission evicts 'c', still sparing the lease.
+        control.assertAssistantAction('e'.repeat(64), {})
+        expect(control.describe('c'.repeat(64), {}).epoch).toBe(0)
+        expect(control.describe('b'.repeat(64), {}).state).toBe('taken')
     })
 })
 
@@ -5431,5 +5618,247 @@ describe('postdot-browser screencast stream', () => {
         })
         nowMs = 221_000
         expect(profileControl.describe(id, {})).toMatchObject({ state: 'paused' })
+    })
+})
+
+describe('postdot-browser stream session lifecycle bounds', () => {
+    async function waitForLifecycle(check: () => boolean, label: string) {
+        const deadline = Date.now() + 4_000
+        while (Date.now() < deadline) {
+            if (check()) return
+            await new Promise(resolve => setTimeout(resolve, 5))
+        }
+        throw new Error(`Timed out waiting for ${label}`)
+    }
+
+    class LifecycleCdp extends EventEmitter {
+        sent: string[] = []
+        acked: number[] = []
+        detachCalls = 0
+        failEnable = false
+
+        async send(method: string, params: Record<string, unknown> = {}) {
+            this.sent.push(method)
+            if (method === 'Page.enable' && this.failEnable) {
+                throw new Error('target closed')
+            }
+            if (method === 'Page.screencastFrameAck') {
+                this.acked.push(Number(params.sessionId))
+            }
+            if (method === 'Page.getFrameTree') {
+                return { frameTree: { frame: { id: 'main-1' } } }
+            }
+            if (method === 'Page.getNavigationHistory') {
+                return { entries: [], currentIndex: 0 }
+            }
+            if (method === 'Page.captureScreenshot') {
+                return { data: Buffer.from('still').toString('base64') }
+            }
+            return {}
+        }
+
+        detach() {
+            this.detachCalls++
+        }
+
+        emitFrame(cdpSessionId: number) {
+            this.emit('Page.screencastFrame', {
+                data: Buffer.from('frame-bytes').toString('base64'),
+                sessionId: cdpSessionId,
+                metadata: { deviceWidth: 1280, deviceHeight: 800 },
+            })
+        }
+    }
+
+    function makeLifecyclePage(url: string) {
+        const emitter = new EventEmitter()
+        let closed = false
+        return Object.assign(emitter, {
+            url: () => url,
+            title: async () => 'Title',
+            isClosed: () => closed,
+            bringToFront: async () => {},
+            evaluate: async () => null,
+            opener: async () => null,
+            simulateClose() {
+                closed = true
+                emitter.emit('close')
+            },
+        })
+    }
+
+    function makeLifecycleSocket() {
+        return {
+            readyState: 1,
+            bufferedAmount: 0,
+            texts: [] as Record<string, unknown>[],
+            binaries: [] as Buffer[],
+            send(data: unknown) {
+                if (Buffer.isBuffer(data)) {
+                    this.binaries.push(data)
+                } else {
+                    this.texts.push(JSON.parse(String(data)) as Record<string, unknown>)
+                }
+            },
+            close() {
+                this.readyState = 3
+            },
+        }
+    }
+
+    function lifecycleProfiles(profile: Record<string, unknown>) {
+        return {
+            run: async (
+                _id: string,
+                _key: Buffer,
+                action: (profileArg: typeof profile) => Promise<unknown>
+            ) => action(profile),
+        }
+    }
+
+    test('removes page close listeners on detach so dead sessions are not retained', async () => {
+        const page = makeLifecyclePage('https://app.example/start')
+        const cdp = new LifecycleCdp()
+        const profile = {
+            getPage: async () => page,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: lifecycleProfiles(profile),
+            control: createProfileControl(),
+            openCdpSession: async () => cdp,
+        })
+        const attach = JSON.stringify({
+            type: 'attach',
+            id: 'a'.repeat(64),
+            profileKey: 'b'.repeat(64),
+        })
+
+        const first = makeLifecycleSocket()
+        await hub.handleMessage(first as never, attach)
+        expect(page.listenerCount('close')).toBe(1)
+        hub.detachSocket(first as never)
+        expect(page.listenerCount('close')).toBe(0)
+
+        const second = makeLifecycleSocket()
+        await hub.handleMessage(second as never, attach)
+        expect(page.listenerCount('close')).toBe(1)
+        hub.detachSocket(second as never)
+        expect(page.listenerCount('close')).toBe(0)
+        hub.closeAll()
+    })
+
+    test('drops frames for a stalled consumer instead of buffering them without bound', async () => {
+        let nowMs = 1_000_000
+        const page = makeLifecyclePage('https://app.example/live')
+        const cdp = new LifecycleCdp()
+        const profile = {
+            getPage: async () => page,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: lifecycleProfiles(profile),
+            control: createProfileControl(),
+            openCdpSession: async () => cdp,
+            now: () => nowMs,
+            maxSocketBufferedBytes: 10,
+        })
+        const socket = makeLifecycleSocket()
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'attach',
+                id: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+            })
+        )
+
+        socket.bufferedAmount = 11
+        cdp.emitFrame(41)
+        expect(socket.binaries).toHaveLength(0)
+        expect(cdp.acked).toContain(41)
+
+        socket.bufferedAmount = 0
+        nowMs += 100
+        cdp.emitFrame(42)
+        expect(socket.binaries).toHaveLength(1)
+        hub.closeAll()
+    })
+
+    test('detaches a CDP session whose bind fails during a page switch', async () => {
+        const opener = makeLifecyclePage('https://app.example/start')
+        const popup = makeLifecyclePage('https://oauth.example/authorize')
+        Object.assign(popup, { opener: async () => opener })
+        const contextEmitter = new EventEmitter()
+        const createdPages = [opener]
+        const context = Object.assign(contextEmitter, {
+            pages: () => createdPages.filter(page => !page.isClosed()),
+            newPage: async () => opener,
+        })
+        const tracker = await createPageTracker(context)
+        const openerCdp = new LifecycleCdp()
+        const popupCdp = new LifecycleCdp()
+        popupCdp.failEnable = true
+        const profile = {
+            pageTracker: tracker,
+            getPage: async () => opener,
+            lastUsed: Date.now(),
+            isAlive: () => true,
+            close: async () => {},
+            save: async () => {},
+            slot: 0,
+        }
+        const hub = createStreamHub({
+            profiles: lifecycleProfiles(profile),
+            control: createProfileControl(),
+            openCdpSession: async (page: unknown) => (page === popup ? popupCdp : openerCdp),
+        })
+        const socket = makeLifecycleSocket()
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'attach',
+                id: 'a'.repeat(64),
+                profileKey: 'b'.repeat(64),
+            })
+        )
+
+        // Popup takeover needs recent holder input (the hub policy):
+        // take control and press once, like a click on "Sign in".
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({ type: 'take', clientId: 'tab-a' })
+        )
+        const leaseToken = String(socket.texts.find(text => text.type === 'control')?.leaseToken)
+        await hub.handleMessage(
+            socket as never,
+            JSON.stringify({
+                type: 'pointer',
+                event: 'mousePressed',
+                x: 10,
+                y: 20,
+                button: 'left',
+                clickCount: 1,
+                clientId: 'tab-a',
+                leaseToken,
+            })
+        )
+
+        createdPages.push(popup)
+        contextEmitter.emit('page', popup)
+        await waitForLifecycle(
+            () => openerCdp.sent.filter(method => method === 'Page.startScreencast').length >= 2,
+            'fallback bind after failed popup bind'
+        )
+        expect(popupCdp.detachCalls).toBe(1)
+        hub.closeAll()
     })
 })

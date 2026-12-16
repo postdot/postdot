@@ -492,7 +492,7 @@ export const maxOpenedTabsPerCommand = 3
 export const maxLivePages = 8
 
 /**
- * Undrained site-opened records kept per profile at most. Commands drain
+ * Pending site-opened records kept per profile at most. Commands drain
  * the list, but a panel-only session never sends commands, so without a
  * bound every popup ever opened stays retained (issue #394). Dropping
  * the oldest loses only stale tab records the API would not report
