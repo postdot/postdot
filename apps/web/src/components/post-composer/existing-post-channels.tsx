@@ -99,6 +99,10 @@ export function ExistingPostChannels({
                         session.changingSettings ||
                         session.applying ||
                         session.applyResults[target.id]?.state === 'unconfirmed'
+                    // A finished channel version keeps its schedule controls on screen only as
+                    // a record; the popover says why they cannot move (QA2A-4).
+                    const scheduleFinished =
+                        target.locked || !['draft', 'scheduled'].includes(editor.publication.state)
                     const automaticAvailable =
                         editor.channel.executionMode === 'automatic' &&
                         connections.some(
@@ -229,6 +233,11 @@ export function ExistingPostChannels({
                                     className="w-80 max-w-[calc(100vw-2rem)]">
                                     <div className="space-y-4">
                                         <p className="text-sm font-medium">{editor.channel.name}</p>
+                                        {scheduleFinished ? (
+                                            <p className="text-sm text-muted-foreground">
+                                                {m.post_channel_schedule_finished_message()}
+                                            </p>
+                                        ) : null}
                                         <Field>
                                             <FieldLabel htmlFor={`delivery-mode-${target.id}`}>
                                                 {m.publication_new_delivery_mode()}

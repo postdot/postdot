@@ -496,6 +496,20 @@ describe('manual workflow store', () => {
                 'publication.ready',
             ])
 
+            // The history can name the channel and the person from the record itself (QA2A-3).
+            const publishedEvents =
+                (await store.listAuditEvents(createdProject.project.id, 'user-1'))?.filter(
+                    event => event.action === 'publication.published'
+                ) ?? []
+            expect(publishedEvents.length).toBeGreaterThan(0)
+            for (const event of publishedEvents) {
+                expect(JSON.parse(event.metadataJson ?? '{}')).toMatchObject({
+                    channelId: manualChannel?.id ?? '',
+                    channelName: 'Custom Manual Destination',
+                    actorName: 'Postdot Operator',
+                })
+            }
+
             // Posted by hand ahead of schedule: it can be recorded before its time (ISSUE-220).
             const early = await store.createPost({
                 projectId: createdProject.project.id,

@@ -5350,5 +5350,17 @@
     "composer_title_too_long_message": "{channel}的标题最多 {limit} 个字符。请缩短标题。",
     "composer_schedule_past": "这个时间已经过去了。请选择更晚的时间。",
     "composer_manual_schedule_label": "手动发布的时间",
-    "composer_manual_schedule_hint": "Postdot 会在{timezone}的该时间提醒你，由你自行发布。"
+    "composer_manual_schedule_hint": "Postdot 会在{timezone}的该时间提醒你，由你自行发布。",
+    "publication_activity_state_change": "从 {from} 变为 {to}",
+    "publication_activity_rescheduled_message": "从 {from} 重新安排到 {to}",
+    "publication_activity_by": "由 {name}",
+    "publication_activity_manual_delivery": "手动",
+    "publication_activity_delivery_changed": "投递方式已更改",
+    "post_channel_schedule_finished_message": "此频道版本已结束，时间无法再更改。",
+    "post_channel_finished_notice": "此频道版本已结束。文本和时间无法再更改。",
+    "publication_preview_linkedin_like": "赞",
+    "publication_preview_linkedin_comment": "评论",
+    "publication_preview_linkedin_repost": "转发",
+    "publication_preview_linkedin_send": "发送",
+    "publication_activity_channel_title": "{channel}：{title}"
 }

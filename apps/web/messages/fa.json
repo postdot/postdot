@@ -5350,5 +5350,17 @@
     "composer_title_too_long_message": "{channel} عنوانی تا {limit} نویسه می‌پذیرد. عنوان را کوتاه کنید.",
     "composer_schedule_past": "آن زمان گذشته است. زمان دیرتری انتخاب کنید.",
     "composer_manual_schedule_label": "زمان انتشار دستی",
-    "composer_manual_schedule_hint": "Postdot در این زمان در {timezone} یادآوری می‌کند و خودتان منتشر می‌کنید."
+    "composer_manual_schedule_hint": "Postdot در این زمان در {timezone} یادآوری می‌کند و خودتان منتشر می‌کنید.",
+    "publication_activity_state_change": "از {from} به {to} تغییر کرد",
+    "publication_activity_rescheduled_message": "از {from} به {to} دوباره زمان‌بندی شد",
+    "publication_activity_by": "توسط {name}",
+    "publication_activity_manual_delivery": "دستی",
+    "publication_activity_delivery_changed": "تحویل تغییر کرد",
+    "post_channel_schedule_finished_message": "این نسخهٔ کانال تمام شده است، پس دیگر نمی‌توان زمان آن را تغییر داد.",
+    "post_channel_finished_notice": "این نسخهٔ کانال تمام شده است. دیگر نمی‌توان متن یا زمان آن را تغییر داد.",
+    "publication_preview_linkedin_like": "پسندیدن",
+    "publication_preview_linkedin_comment": "نظر دادن",
+    "publication_preview_linkedin_repost": "بازانتشار",
+    "publication_preview_linkedin_send": "ارسال",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

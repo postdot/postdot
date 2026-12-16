@@ -5350,5 +5350,17 @@
     "composer_title_too_long_message": "{channel} cho phép tiêu đề tối đa {limit} ký tự. Hãy rút ngắn tiêu đề.",
     "composer_schedule_past": "Thời điểm này đã qua. Hãy chọn thời điểm muộn hơn.",
     "composer_manual_schedule_label": "Khi nào tự đăng",
-    "composer_manual_schedule_hint": "Postdot nhắc bạn vào thời điểm này ({timezone}) và bạn tự đăng."
+    "composer_manual_schedule_hint": "Postdot nhắc bạn vào thời điểm này ({timezone}) và bạn tự đăng.",
+    "publication_activity_state_change": "Đã thay đổi từ {from} sang {to}",
+    "publication_activity_rescheduled_message": "Đã đặt lại lịch từ {from} sang {to}",
+    "publication_activity_by": "bởi {name}",
+    "publication_activity_manual_delivery": "Thủ công",
+    "publication_activity_delivery_changed": "Đã thay đổi cách đăng",
+    "post_channel_schedule_finished_message": "Phiên bản kênh này đã kết thúc nên không thể thay đổi thời gian nữa.",
+    "post_channel_finished_notice": "Phiên bản kênh này đã kết thúc. Không thể thay đổi nội dung và thời gian nữa.",
+    "publication_preview_linkedin_like": "Thích",
+    "publication_preview_linkedin_comment": "Bình luận",
+    "publication_preview_linkedin_repost": "Đăng lại",
+    "publication_preview_linkedin_send": "Gửi",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

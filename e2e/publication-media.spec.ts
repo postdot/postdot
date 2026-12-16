@@ -1559,10 +1559,13 @@ function formatDisplayTime(value: string) {
 
 /** The saved channel version, read through the API: Studio itself shows no JSON. */
 async function savedTargetContent(page: Page) {
-    const [, projectId, publicationId] =
-        /\/dashboard\/projects\/([^/]+)\/publications\/([^/?]+)/.exec(
-            new URL(page.url()).pathname
-        ) ?? []
+    // The active channel is in the URL either way (QA2A-2): the publication path, or the
+    // post page's `publicationId` search parameter after a tab pick there.
+    const url = new URL(page.url())
+    const [, projectId] = /\/dashboard\/projects\/([^/]+)\//.exec(url.pathname) ?? []
+    const [, , pathPublicationId] =
+        /\/dashboard\/projects\/([^/]+)\/publications\/([^/?]+)/.exec(url.pathname) ?? []
+    const publicationId = pathPublicationId ?? url.searchParams.get('publicationId')
     const response = await page.request.get(
         `/api/projects/${projectId}/publications/${publicationId}/editor`
     )

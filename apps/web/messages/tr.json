@@ -5350,5 +5350,17 @@
     "composer_title_too_long_message": "{channel} en fazla {limit} karakterlik başlığa izin veriyor. Başlığı kısaltın.",
     "composer_schedule_past": "Bu saat geçmiş. Daha ileri bir saat seçin.",
     "composer_manual_schedule_label": "Elle ne zaman yayınlayacaksınız",
-    "composer_manual_schedule_hint": "Postdot bu saatte ({timezone}) hatırlatır, siz kendiniz yayınlarsınız."
+    "composer_manual_schedule_hint": "Postdot bu saatte ({timezone}) hatırlatır, siz kendiniz yayınlarsınız.",
+    "publication_activity_state_change": "Durum {from} → {to} olarak değişti",
+    "publication_activity_rescheduled_message": "{from} → {to} olarak yeniden zamanlandı",
+    "publication_activity_by": "{name} tarafından",
+    "publication_activity_manual_delivery": "Elle",
+    "publication_activity_delivery_changed": "Teslim değiştirildi",
+    "post_channel_schedule_finished_message": "Bu kanal sürümü bitti, bu yüzden zamanı artık değiştirilemez.",
+    "post_channel_finished_notice": "Bu kanal sürümü bitti. Metni ve zamanı artık değiştirilemez.",
+    "publication_preview_linkedin_like": "Beğen",
+    "publication_preview_linkedin_comment": "Yorum yap",
+    "publication_preview_linkedin_repost": "Tekrar paylaş",
+    "publication_preview_linkedin_send": "Gönder",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

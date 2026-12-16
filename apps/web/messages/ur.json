@@ -5350,5 +5350,17 @@
     "composer_title_too_long_message": "{channel} میں {limit} حروف تک عنوان کی اجازت ہے۔ عنوان مختصر کریں۔",
     "composer_schedule_past": "یہ وقت گزر چکا ہے۔ بعد کا وقت منتخب کریں۔",
     "composer_manual_schedule_label": "ہاتھ سے کب شائع کریں",
-    "composer_manual_schedule_hint": "Postdot اس وقت ({timezone}) پر یاد دلاتا ہے اور آپ خود شائع کرتے ہیں۔"
+    "composer_manual_schedule_hint": "Postdot اس وقت ({timezone}) پر یاد دلاتا ہے اور آپ خود شائع کرتے ہیں۔",
+    "publication_activity_state_change": "{from} سے {to} میں تبدیل",
+    "publication_activity_rescheduled_message": "{from} سے {to} پر دوبارہ شیڈول",
+    "publication_activity_by": "{name} کی طرف سے",
+    "publication_activity_manual_delivery": "دستی طور پر",
+    "publication_activity_delivery_changed": "ترسیل تبدیل ہو گئی",
+    "post_channel_schedule_finished_message": "اس چینل ورژن کا اختتام ہو گیا ہے، اس لیے اس کا وقت اب تبدیل نہیں کیا جا سکتا۔",
+    "post_channel_finished_notice": "اس چینل ورژن کا اختتام ہو گیا ہے۔ اس کا متن اور وقت اب تبدیل نہیں کیا جا سکتا۔",
+    "publication_preview_linkedin_like": "پسندیدہ",
+    "publication_preview_linkedin_comment": "تبصرہ کریں",
+    "publication_preview_linkedin_repost": "دوبارہ پوسٹ کریں",
+    "publication_preview_linkedin_send": "بھیجیں",
+    "publication_activity_channel_title": "{channel}: {title}"
 }

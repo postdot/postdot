@@ -5350,5 +5350,17 @@
     "composer_title_too_long_message": "{channel} staat een titel van maximaal {limit} tekens toe. Maak de titel korter.",
     "composer_schedule_past": "Dat tijdstip is verstreken. Kies een later tijdstip.",
     "composer_manual_schedule_label": "Wanneer je zelf publiceert",
-    "composer_manual_schedule_hint": "Postdot herinnert je op dit tijdstip ({timezone}) en je publiceert het zelf."
+    "composer_manual_schedule_hint": "Postdot herinnert je op dit tijdstip ({timezone}) en je publiceert het zelf.",
+    "publication_activity_state_change": "Gewijzigd van {from} naar {to}",
+    "publication_activity_rescheduled_message": "Opnieuw gepland van {from} naar {to}",
+    "publication_activity_by": "door {name}",
+    "publication_activity_manual_delivery": "Met de hand",
+    "publication_activity_delivery_changed": "Bezorging gewijzigd",
+    "post_channel_schedule_finished_message": "Deze kanaalversie is afgerond, dus de tijd kan niet meer worden gewijzigd.",
+    "post_channel_finished_notice": "Deze kanaalversie is afgerond. De tekst en de tijd kunnen niet meer worden gewijzigd.",
+    "publication_preview_linkedin_like": "Vind ik leuk",
+    "publication_preview_linkedin_comment": "Reageren",
+    "publication_preview_linkedin_repost": "Reposten",
+    "publication_preview_linkedin_send": "Versturen",
+    "publication_activity_channel_title": "{channel}: {title}"
 }
