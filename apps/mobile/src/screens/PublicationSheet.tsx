@@ -15,6 +15,7 @@ import {
 
 import { channelAvatarSource } from '../components/brand/channel-avatar-source'
 import { ChannelAvatar } from '../components/brand/ChannelAvatar'
+import { showcaseMediaSource } from '../components/brand/showcase-media'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
@@ -1043,10 +1044,10 @@ function MediaThumbnail({
             accessibilityLabel={label}
             source={
                 SHOWCASE_ENABLED
-                    ? {
+                    ? (showcaseMediaSource(assetId) ?? {
                           uri: `https://picsum.photos/seed/postdot-${encodeURIComponent(assetId)}/320/320`,
                           headers: {},
-                      }
+                      })
                     : mediaThumbnailSource(serverUrl, credentials, projectId, assetId)
             }
             contentFit="cover"

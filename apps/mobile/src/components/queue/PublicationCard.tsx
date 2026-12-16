@@ -12,9 +12,11 @@ import Animated, {
 import { formatDateTime, formatTimeOnly } from '../../lib/dates'
 import type { MessageKey } from '../../lib/i18n'
 import { deliveredAt, type QueuePublication } from '../../lib/queue'
+import { SHOWCASE_ENABLED } from '../../lib/showcase'
 import { useApp } from '../../lib/state'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
+import { showcaseMediaSource } from '../brand/showcase-media'
 import { SolarIcon } from '../Icon'
 import { pressSpring } from '../primitives/sheet-dismiss'
 import {
@@ -66,19 +68,21 @@ export const PublicationCard = memo(function PublicationCard({
             : null
     const detail = errorText ?? (title === null ? null : excerpt)
     const thumbnail = publicationThumbnail(item)
-    const thumbnailSource =
-        connection !== null && projectId !== null
+    const showcaseTile =
+        SHOWCASE_ENABLED && thumbnail !== null ? showcaseMediaSource(thumbnail.assetId) : null
+    const thumbnailSource: ImageSource | null =
+        showcaseTile ??
+        (connection !== null && projectId !== null
             ? cardThumbnailSource(item, connection.serverUrl, connection.credentials, projectId)
-            : null
+            : null)
     const showImage = thumbnailSource !== null && !imageFailed
-    const thumbnailUri = thumbnailSource?.uri ?? null
     const mediaCount = item.mediaCount > 0 ? item.mediaCount : item.mediaAssetIds.length
 
     // LegendList recycles rows: a thumbnail failure from the previous
     // publication must never poison the next row in this slot.
     useEffect(() => {
         setImageFailed(false)
-    }, [item.id, thumbnailUri])
+    }, [item.id, thumbnail?.assetId ?? null])
     const when = deliveredAt(item)
     // Day-headed lists already carry the date, so rows show the time only;
     // published work keeps its full date under the plain Published heading.
