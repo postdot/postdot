@@ -4958,6 +4958,8 @@
     "calendar_jump_previous_year_label": "Année précédente",
     "calendar_jump_next_year_label": "Année suivante",
     "publication_outcome_external_url_invalid": "Saisissez le lien complet de la publication, en commençant par https://.",
+    "checklist_step_done": "terminé",
+    "checklist_step_not_done": "pas terminé",
     "composer_character_count_channel": "{channel} : {count} / {limit} caractères",
     "composer_content_refused_message": "Un canal n’a pas accepté ce texte. Raccourcissez-le, puis réessayez.",
     "composer_content_too_long_message": "{channel} accepte {limit} caractères. Raccourcissez le texte ou la version de ce canal.",
