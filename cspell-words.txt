@@ -246,3 +246,4 @@ Sygnal
 teardowns
 unstrippable
 xmpmeta
+xcodeproj
