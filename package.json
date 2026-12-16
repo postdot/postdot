@@ -59,7 +59,7 @@
     "devDependencies": {
         "@autonomos/cli": "^0.9.0",
         "@axe-core/playwright": "4.14.1",
-        "@cloudflare/workers-types": "5.20261210.1",
+        "@cloudflare/workers-types": "5.20261214.1",
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
         "@playwright/test": "1.66.0",
@@ -71,15 +71,15 @@
         "@types/ws": "8.18.2",
         "cspell": "^10.7.0",
         "husky": "9.1.7",
-        "oxc-parser": "0.162.0",
-        "oxfmt": "^0.82.0",
-        "oxlint": "^1.97.0",
+        "oxc-parser": "0.163.0",
+        "oxfmt": "^0.83.0",
+        "oxlint": "^1.98.0",
         "oxlint-tsgolint": "^7.0.2009",
         "rimraf": "^6.1.5",
-        "turbo": "^2.11.14",
+        "turbo": "^2.11.16",
         "typescript": "7.0.2",
-        "wrangler": "4.173.1",
-        "ws": "8.23.2"
+        "wrangler": "4.175.0",
+        "ws": "8.23.3"
     },
     "overrides": {
         "cross-spawn": "^7.1.0",
@@ -89,7 +89,8 @@
         "metro@0.83.3": "0.83.8",
         "minimatch": "^11.0.12",
         "postcss": "^8.5.34",
-        "tar": "^7.5.24",
+        "semver@^7.0.0": "^7.8.6",
+        "tar": "^8.1.9",
         "ws": "^8.23.0"
     },
     "engines": {

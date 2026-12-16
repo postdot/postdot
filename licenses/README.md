@@ -8,7 +8,7 @@ includes the 2026-12-13 installation inventory and supplementary upstream texts.
 
 ## Collected files
 
-- `JavaScript-dependencies.LICENSE`: full shipped notice files from 639 of 662
+- `JavaScript-dependencies.LICENSE`: full shipped notice files from 640 of 663
   installed production dependency packages (distinct name/version pairs).
   Collection starts at every workspace's `dependencies`, walks installed
   `dependencies` and `optionalDependencies` using the declaring package's actual
@@ -54,7 +54,7 @@ license with its files. Notices for branded symbols do not grant trademark right
 - `@fumadocs/base-ui@16.20.5`
 - `@resvg/resvg-wasm@2.6.2`
 - `@scalar/openapi-types@0.9.10`
-- `@uppy/components@2.1.1`
+- `@uppy/components@2.2.0`
 - `@wrksz/themes@1.1.0`
 - `data-uri-to-buffer@4.0.1`
 - `fumadocs-openapi@12.6.14`
@@ -129,7 +129,7 @@ SHA-256 values for the retained standalone texts:
 - `Bluesky-symbols.LICENSE`: `67d4cc159fec22b2c88998ed6dac344d8e1d20f55aff903686745b0c7df1e5c0`
 - `CC0.LICENSE`: `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`
 - `Flag-icons.LICENSE`: `8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea`
-- `JavaScript-dependencies.LICENSE`: `43abddb9a0e97a1411afb3af30072ff61b6971fe93b45007c30c6042181ba488`
+- `JavaScript-dependencies.LICENSE`: `6be9bf01043a2c28b73a7687c170d767fa4f81e6a7d77271095b0784caabc36e`
 - `MP4Box.LICENSE`: `ebad0332150a08f37389158289d93ab2f70b0ee8717d1db9b3d002febc6c5047`
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`
