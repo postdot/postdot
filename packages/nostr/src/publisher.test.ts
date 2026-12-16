@@ -871,7 +871,11 @@ describe('Nostr relay destination rule', () => {
     it('never opens a connection to a relay the destination rule refuses', async () => {
         const counter = await startCountingServer()
         try {
-            const relay = `wss://relay.example:${counter.port}`
+            // The relay address is the counting listener itself, with no
+            // operator rule admitting it: only the destination policy
+            // stands between the publisher and this socket, so a refused
+            // destination must not get so much as the TCP connection.
+            const relay = `ws://127.0.0.1:${counter.port}`
             const outcome = await publishNostrEventToRelay(
                 relay,
                 createNostrTextNoteEvent({
@@ -882,10 +886,6 @@ describe('Nostr relay destination rule', () => {
                 {
                     timeoutMs: 1_000,
                     maxMessageBytes: 16_384,
-                    // The name resolves onto the counting listener's own
-                    // loopback address: a refused destination must not get
-                    // so much as the TCP connection, let alone the note.
-                    resolveHostname: async () => [{ address: '127.0.0.1', family: 4 as const }],
                 }
             )
 
