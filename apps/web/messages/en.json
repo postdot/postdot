@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "Followers",
     "tiktok_privacy_self_label": "Only you",
     "tiktok_brand_toggles_conflict": "Turn on branded content or branded organic content, not both.",
-    "composer_character_count_channel": "{count} / {limit} characters · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} characters",
     "composer_content_refused_message": "A channel did not accept this text. Shorten it, then try again.",
     "composer_content_too_long_message": "{channel} allows {limit} characters. Shorten the text or shorten that channel’s version.",
     "composer_title_too_long_message": "{channel} allows a title of up to {limit} characters. Shorten the title.",

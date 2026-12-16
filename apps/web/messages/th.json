@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "ผู้ติดตาม",
     "tiktok_privacy_self_label": "เฉพาะคุณ",
     "tiktok_brand_toggles_conflict": "เปิดเนื้อหาที่เป็นแบรนด์หรือเนื้อหาอินทรีย์ที่เป็นแบรนด์ อย่างใดอย่างหนึ่งเท่านั้น",
-    "composer_character_count_channel": "{count} / {limit} ตัวอักษร · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} ตัวอักษร",
     "composer_content_refused_message": "ช่องหนึ่งไม่รับข้อความนี้ ย่อข้อความแล้วลองอีกครั้ง",
     "composer_content_too_long_message": "{channel} รับได้ {limit} ตัวอักษร ย่อข้อความหรือเวอร์ชันของช่องนี้",
     "composer_title_too_long_message": "{channel} รับหัวข้อได้ถึง {limit} ตัวอักษร ย่อหัวข้อ",

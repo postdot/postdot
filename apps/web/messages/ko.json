@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "팔로워",
     "tiktok_privacy_self_label": "나만",
     "tiktok_brand_toggles_conflict": "브랜드 콘텐츠와 브랜드 자체 콘텐츠 중 하나만 켜세요.",
-    "composer_character_count_channel": "{count} / {limit}자 · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit}자",
     "composer_content_refused_message": "채널이 이 텍스트를 받아들이지 않았습니다. 텍스트를 줄인 뒤 다시 시도하세요.",
     "composer_content_too_long_message": "{channel}은(는) {limit}자까지 허용합니다. 텍스트를 줄이거나 이 채널용 문안을 줄이세요.",
     "composer_title_too_long_message": "{channel}은(는) 제목을 {limit}자까지 허용합니다. 제목을 줄이세요.",

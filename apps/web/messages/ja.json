@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "フォロワー",
     "tiktok_privacy_self_label": "自分のみ",
     "tiktok_brand_toggles_conflict": "ブランドコンテンツかブランドのオーガニックコンテンツのどちらか一方だけをオンにしてください。",
-    "composer_character_count_channel": "{count} / {limit}文字 · {channel}",
+    "composer_character_count_channel": "{channel}：{count} / {limit}文字",
     "composer_content_refused_message": "いずれかのチャンネルがこのテキストを受け付けませんでした。短くしてからもう一度お試しください。",
     "composer_content_too_long_message": "{channel}は{limit}文字までです。テキストを短くするか、このチャンネル用の文面を短くしてください。",
     "composer_title_too_long_message": "{channel}のタイトルは{limit}文字までです。タイトルを短くしてください。",

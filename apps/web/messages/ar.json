@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "المتابعون",
     "tiktok_privacy_self_label": "أنت فقط",
     "tiktok_brand_toggles_conflict": "فعّل محتوى بعلامة تجارية أو محتوى بعلامة تجارية غير مدفوع، لا الاثنين معًا.",
-    "composer_character_count_channel": "{count} / {limit} حرف · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} حرف",
     "composer_content_refused_message": "لم يقبل أحد القنوات هذا النص. اختصره ثم أعد المحاولة.",
     "composer_content_too_long_message": "يسمح {channel} بـ {limit} حرفًا. اختصر النص أو اختصر نسخة هذا القناة.",
     "composer_title_too_long_message": "يسمح {channel} بعنوان حتى {limit} حرف. اختصر العنوان.",

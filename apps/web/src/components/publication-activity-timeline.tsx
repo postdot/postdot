@@ -148,7 +148,7 @@ function PublicationActivityDetails({
     return (
         <>
             {summary.length > 0 ? (
-                <p className="mt-0.5 text-xs text-muted-foreground">{summary.join(' · ')}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{summary.join(', ')}</p>
             ) : null}
             {errorMessage !== null ? (
                 <p className="mt-1 break-words text-xs text-state-failed">

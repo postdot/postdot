@@ -5092,7 +5092,7 @@
     "tiktok_privacy_follower_label": "Obserwujący",
     "tiktok_privacy_self_label": "Tylko Ty",
     "tiktok_brand_toggles_conflict": "Włącz treść komercyjną albo organiczną treść komercyjną, nie obie.",
-    "composer_character_count_channel": "{count} / {limit} znaków · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} znaków",
     "composer_content_refused_message": "Kanał nie przyjął tej treści. Skróć ją i spróbuj ponownie.",
     "composer_content_too_long_message": "{channel} pozwala na {limit} znaków. Skróć treść lub wersję tego kanału.",
     "composer_title_too_long_message": "{channel} pozwala na tytuł do {limit} znaków. Skróć tytuł.",

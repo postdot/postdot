@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "Seguidores",
     "tiktok_privacy_self_label": "Só você",
     "tiktok_brand_toggles_conflict": "Ative o conteúdo de marca ou o conteúdo de marca orgânico, não ambos.",
-    "composer_character_count_channel": "{count} / {limit} caracteres · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} caracteres",
     "composer_content_refused_message": "Um canal não aceitou este texto. Encurte e tente novamente.",
     "composer_content_too_long_message": "{channel} aceita {limit} caracteres. Encurte o texto ou a versão desse canal.",
     "composer_title_too_long_message": "{channel} aceita um título de até {limit} caracteres. Encurte o título.",

@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "فالوورز",
     "tiktok_privacy_self_label": "صرف آپ",
     "tiktok_brand_toggles_conflict": "برانڈ شدہ مواد یا برانڈ شدہ قدرتی مواد، دونوں نہیں، ایک فعال کریں۔",
-    "composer_character_count_channel": "{count} / {limit} حروف · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} حروف",
     "composer_content_refused_message": "کسی چینل نے یہ متن قبول نہیں کیا۔ اسے مختصر کریں اور دوبارہ کوشش کریں۔",
     "composer_content_too_long_message": "{channel} میں {limit} حروف کی اجازت ہے۔ متن مختصر کریں یا اسی چینل کا ورژن مختصر کریں۔",
     "composer_title_too_long_message": "{channel} میں {limit} حروف تک عنوان کی اجازت ہے۔ عنوان مختصر کریں۔",

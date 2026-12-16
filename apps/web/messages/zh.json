@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "关注者",
     "tiktok_privacy_self_label": "仅你",
     "tiktok_brand_toggles_conflict": "品牌内容和品牌自然内容只能开启其一。",
-    "composer_character_count_channel": "{count} / {limit} 个字符 · {channel}",
+    "composer_character_count_channel": "{channel}：{count} / {limit} 个字符",
     "composer_content_refused_message": "有渠道没有接受这段文字。请缩短后再试一次。",
     "composer_content_too_long_message": "{channel}最多允许 {limit} 个字符。请缩短文字，或缩短该渠道的专属版本。",
     "composer_title_too_long_message": "{channel}的标题最多 {limit} 个字符。请缩短标题。",

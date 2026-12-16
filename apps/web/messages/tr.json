@@ -4918,7 +4918,7 @@
     "tiktok_privacy_follower_label": "Takipçiler",
     "tiktok_privacy_self_label": "Yalnızca siz",
     "tiktok_brand_toggles_conflict": "Markalı içerik veya markalı organik içerik açın, ikisini birden değil.",
-    "composer_character_count_channel": "{count} / {limit} karakter · {channel}",
+    "composer_character_count_channel": "{channel}: {count} / {limit} karakter",
     "composer_content_refused_message": "Bir kanal bu metni kabul etmedi. Kısaltıp yeniden deneyin.",
     "composer_content_too_long_message": "{channel} {limit} karaktere izin veriyor. Metni veya o kanalın sürümünü kısaltın.",
     "composer_title_too_long_message": "{channel} en fazla {limit} karakterlik başlığa izin veriyor. Başlığı kısaltın.",

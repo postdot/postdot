@@ -161,7 +161,7 @@ export function PublicationChannelTabs({
     const identityPeers = useChannelIdentityPeers()
     function channelLabel(channel: Channel) {
         const variant = channelVariant(channel.id, identityPeers)
-        return variant === undefined ? channel.name : `${channel.name} · ${variant}`
+        return variant === undefined ? channel.name : `${channel.name} (${variant})`
     }
     const railRef = useRef<HTMLDivElement>(null)
     const pendingFocus = useRef<{ channelId: string; selected: boolean } | null>(null)
