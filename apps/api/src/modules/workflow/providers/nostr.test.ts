@@ -276,12 +276,16 @@ describe('Nostr provider adapter', () => {
             calls += 1
             return { type: 'published', externalId: 'b'.repeat(64) }
         })
+        // A private relay address is a usable shape now: normalization
+        // stores it and the publisher's destination policy refuses it
+        // without an admitting operator rule, which the real-publisher
+        // tests below cover. This list is only sets the adapter itself
+        // cannot use, so none of them may reach the publisher.
         for (const endpointUrl of [
             null,
             '',
             'https://relay.damus.io',
             'ws://relay.damus.io',
-            'wss://10.0.0.5',
             'wss://relay.damus.io/extra',
             formatNostrRelayList(
                 Array.from({ length: 11 }, (_, index) => `wss://r${index}.example.com`)
