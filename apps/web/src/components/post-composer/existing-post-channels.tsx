@@ -374,6 +374,7 @@ export function ExistingPostChannels({
                 <PublicationMoveDialog
                     editor={moveEditor}
                     channels={channels}
+                    takenChannelIds={data.publications.map(publication => publication.channelId)}
                     disabled={disabled}
                     onError={onAccessRefused}
                     onClose={() => setMoveId(null)}

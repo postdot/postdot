@@ -520,7 +520,7 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
         'UTC',
         'en'
     )
-    await expect(page.getByLabel('Schedule', { exact: true }).first()).toContainText(
+    await expect(page.getByLabel('When to publish by hand', { exact: true })).toContainText(
         expectedScheduleDate
     )
 })

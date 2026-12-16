@@ -4959,5 +4959,12 @@
     "calendar_jump_next_year_label": "السنة التالية",
     "publication_outcome_external_url_invalid": "أدخل رابط المنشور كاملًا، بدءًا بـ https://.",
     "checklist_step_done": "تم",
-    "checklist_step_not_done": "لم يتم بعد"
+    "checklist_step_not_done": "لم يتم بعد",
+    "composer_character_count_channel": "{channel}: {count} / {limit} حرف",
+    "composer_content_refused_message": "لم يقبل أحد القنوات هذا النص. اختصره ثم أعد المحاولة.",
+    "composer_content_too_long_message": "يسمح {channel} بـ {limit} حرفًا. اختصر النص أو اختصر نسخة هذا القناة.",
+    "composer_title_too_long_message": "يسمح {channel} بعنوان حتى {limit} حرف. اختصر العنوان.",
+    "composer_schedule_past": "هذا الوقت مضى. اختر وقتًا لاحقًا.",
+    "composer_manual_schedule_label": "موعد النشر يدويًا",
+    "composer_manual_schedule_hint": "يذكّرك Postdot في هذا الوقت ({timezone})، وتنشره أنت بنفسك."
 }

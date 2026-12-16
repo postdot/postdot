@@ -4959,5 +4959,12 @@
     "calendar_jump_next_year_label": "下一年",
     "publication_outcome_external_url_invalid": "请输入指向帖子的完整链接，以 https:// 开头。",
     "checklist_step_done": "已完成",
-    "checklist_step_not_done": "未完成"
+    "checklist_step_not_done": "未完成",
+    "composer_character_count_channel": "{channel}：{count} / {limit} 个字符",
+    "composer_content_refused_message": "有渠道没有接受这段文字。请缩短后再试一次。",
+    "composer_content_too_long_message": "{channel}最多允许 {limit} 个字符。请缩短文字，或缩短该渠道的专属版本。",
+    "composer_title_too_long_message": "{channel}的标题最多 {limit} 个字符。请缩短标题。",
+    "composer_schedule_past": "这个时间已经过去了。请选择更晚的时间。",
+    "composer_manual_schedule_label": "手动发布的时间",
+    "composer_manual_schedule_hint": "Postdot 会在{timezone}的该时间提醒你，由你自行发布。"
 }
