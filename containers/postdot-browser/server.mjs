@@ -741,12 +741,10 @@ export function createBrowserServer({
     // the profile (idle sweep, restart recycle, delete, crash), not
     // only on an explicit delete command.
     profiles.addCloseListener?.(id => {
+        // Forget, do not abort: an in-flight command that crashed the
+        // profile must still surface its own error, not a cancellation.
         idempotentByProfile.delete(id)
-        const sessionController = sessionControllers.get(id)
-        if (sessionController) {
-            sessionControllers.delete(id)
-            sessionController.abort(new CommandCancelledError())
-        }
+        sessionControllers.delete(id)
     })
     const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
 
