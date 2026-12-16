@@ -9,29 +9,10 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
-import {
-    ar,
-    de,
-    enUS,
-    es,
-    faIR,
-    fr,
-    hi,
-    id as idID,
-    it,
-    ja,
-    ko,
-    nl,
-    pl,
-    pt,
-    ru,
-    th,
-    tr,
-    vi,
-    zhCN,
-} from 'date-fns/locale'
+import { enUS, type Locale } from 'date-fns/locale'
 import {
     useCallback,
+    useEffect,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -70,7 +51,7 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
-import { urduLocale } from '@/lib/date-fns-locale-ur'
+import { loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { usesTwelveHourClock } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
@@ -194,7 +175,17 @@ export function PublicationCalendar({
             }),
         [channelsById, occupancy]
     )
-    const dateFnsLocale = dateFnsLocales[calendarLocale(locale)]
+    const activeDateLocale = calendarLocale(locale)
+    const [dateFnsLocale, setDateFnsLocale] = useState<Locale>(enUS)
+    useEffect(() => {
+        let live = true
+        void loadDateFnsLocale(activeDateLocale).then(loadedLocale => {
+            if (live) setDateFnsLocale(loadedLocale)
+        })
+        return () => {
+            live = false
+        }
+    }, [activeDateLocale])
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
     const [confirmPublicationId, setConfirmPublicationId] = useState<string | null>(null)
@@ -1297,31 +1288,30 @@ function viewName(
     return settings.i18n.viewNames[view]
 }
 
-const dateFnsLocales = {
-    ar,
-    de,
-    en: enUS,
-    es,
-    fa: faIR,
-    fr,
-    hi,
-    id: idID,
-    it,
-    ja,
-    ko,
-    nl,
-    pl,
-    pt,
-    'pt-pt': pt,
-    ru,
-    th,
-    tr,
-    ur: urduLocale,
-    vi,
-    zh: zhCN,
-} as const
+type DateFnsLocaleKey =
+    | 'ar'
+    | 'de'
+    | 'en'
+    | 'es'
+    | 'fa'
+    | 'fr'
+    | 'hi'
+    | 'id'
+    | 'it'
+    | 'ja'
+    | 'ko'
+    | 'nl'
+    | 'pl'
+    | 'pt'
+    | 'pt-pt'
+    | 'ru'
+    | 'th'
+    | 'tr'
+    | 'ur'
+    | 'vi'
+    | 'zh'
 
-function calendarLocale(locale: string): keyof typeof dateFnsLocales {
+function calendarLocale(locale: string): DateFnsLocaleKey {
     return locale === 'fr' ||
         locale === 'es' ||
         locale === 'de' ||

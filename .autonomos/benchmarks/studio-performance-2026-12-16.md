@@ -143,3 +143,42 @@ gzip-capable browsers now track the gzip column in the route table instead of
 the raw column: roughly a 69% reduction on the entry chunk and a similar
 share of every route's JavaScript. First compression of the entry chunk took
 12.5 ms on this desktop; later requests serve the cached variant.
+
+## Fix 3: load only the active date-fns locale
+
+Commit: `perf(web): load only the active date-fns locale in the calendar`.
+The calendar no longer imports all 19 date-fns locales. A small loader
+(`lib/date-fns-locale-loader.ts`) dynamically imports the one locale being
+shown, starting at module load like the catalog preload in `lib/i18n`, and
+the component swaps it in when it arrives. English stays synchronous.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Shared date chunk | 139.0 KiB raw, 28.6 KiB gzip | 19.6 KiB raw, 5.5 KiB gzip |
+| Calendar route static JS | 514.8 KiB gzip | 495.1 KiB gzip |
+| French date locale chunk | inside the shared chunk | 5.4 KiB raw, 2.0 KiB gzip, fetched only for French readers |
+
+The other locales are now separate chunks of a few KiB each, fetched only for
+readers in that language. One measurement caveat: the manifest closure for
+queue and editor routes counts these lazy locale chunks as imports of a
+shared chunk (about 15 KiB gzip in total), so their after-fix static totals
+read higher than the bytes a browser fetches for an English reader. The
+browser numbers below are the fetched ground truth.
+
+## Cold loads after all three fixes
+
+Same seeded production setup as the baseline timings, median of 3 runs.
+
+| Page | TTFB | FCP | LCP | JS files | JS transferred | JS decoded |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Project queue | 1 ms | 228 ms | 356 ms | 184 | 847,241 bytes | 2,529,617 bytes |
+| Post editor | 1 ms | 244 ms | 400 ms | 201 | 998,312 bytes | 2,991,306 bytes |
+
+Against the baseline: queue transfer 2,569,594 → 847,241 bytes (−67.0%) and
+editor transfer 3,036,107 → 998,312 bytes (−67.1%). FCP and LCP on loopback
+moved the other way by 20 to 32 ms. That is the honest loopback result: with
+no network latency to save, gzip work on server and client costs a little
+parse-adjacent time. The transfer reduction is what a reader off the server
+machine feels, and decoded sizes are unchanged by compression, so parse work
+does not grow on slower networks. API timings were unchanged (single-digit
+milliseconds, same seed).
