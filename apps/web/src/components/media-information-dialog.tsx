@@ -20,7 +20,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
-import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
+import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
@@ -74,7 +75,7 @@ export function MediaInformationDialog({
     if (asset === null) return null
 
     const representation = readyRepresentation(asset)
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    const timeZone = getBrowserTimeZone()
     const dimensions =
         representation?.width !== null &&
         representation?.width !== undefined &&
@@ -167,13 +168,24 @@ export function MediaInformationDialog({
                                         locale={locale}
                                     />
                                 ) : null}
+                                {/* When the file was added belongs to the reader, not to a
+                                    schedule: it prints in the reader's own zone and needs no
+                                    zone label (the rule lives in lib/format). */}
                                 <InfoRow
                                     label={m.media_info_created()}
-                                    value={formatDateTime(asset.asset.createdAt, timeZone, locale)}
+                                    value={formatViewerDateTime(
+                                        asset.asset.createdAt,
+                                        locale,
+                                        timeZone
+                                    )}
                                 />
                                 <InfoRow
                                     label={m.media_info_updated()}
-                                    value={formatDateTime(asset.asset.updatedAt, timeZone, locale)}
+                                    value={formatViewerDateTime(
+                                        asset.asset.updatedAt,
+                                        locale,
+                                        timeZone
+                                    )}
                                 />
                                 {hasAccessibilityText ? (
                                     <InfoRow
@@ -252,7 +264,7 @@ function VideoRetention({
                                   days: formatNumber(days, locale),
                               })
                             : m.media_video_retention_date({
-                                  date: formatDateTime(expiresAt, timeZone, locale),
+                                  date: formatViewerDateTime(expiresAt, locale, timeZone),
                               })}
                     </p>
                     {canEdit ? (

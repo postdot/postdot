@@ -95,6 +95,8 @@
     "date_time_picker_time_zone": "منطقه زمانی: {timeZone}",
     "date_time_picker_time": "زمان",
     "date_time_picker_placeholder": "یک تاریخ انتخاب کنید",
+    "date_time_zone_label": "به وقت {city}",
+    "date_time_zone_abbreviation_label": "به وقت {zone}",
     "common_never_expires": "هرگز منقضی نمی‌شود",
     "common_expires_on": "انقضا {date}",
     "common_created_on": "ایجاد {date}",
@@ -5339,5 +5341,14 @@
     "calendar_strip_later": "روزهای بعدی",
     "calendar_jump_previous_year_label": "سال پیشین",
     "calendar_jump_next_year_label": "سال بعدی",
-    "publication_outcome_external_url_invalid": "نشانی کامل نوشته را وارد کنید که با https:// آغاز شود."
+    "publication_outcome_external_url_invalid": "نشانی کامل نوشته را وارد کنید که با https:// آغاز شود.",
+    "checklist_step_done": "انجام شد",
+    "checklist_step_not_done": "انجام نشده",
+    "composer_character_count_channel": "{channel}: {count} / {limit} نویسه",
+    "composer_content_refused_message": "یکی از کانال‌ها این متن را نپذیرفت. آن را کوتاه کنید و دوباره تلاش کنید.",
+    "composer_content_too_long_message": "{channel} تا {limit} نویسه را می‌پذیرد. متن را کوتاه کنید یا نسخهٔ همین کانال را.",
+    "composer_title_too_long_message": "{channel} عنوانی تا {limit} نویسه می‌پذیرد. عنوان را کوتاه کنید.",
+    "composer_schedule_past": "آن زمان گذشته است. زمان دیرتری انتخاب کنید.",
+    "composer_manual_schedule_label": "زمان انتشار دستی",
+    "composer_manual_schedule_hint": "Postdot در این زمان در {timezone} یادآوری می‌کند و خودتان منتشر می‌کنید."
 }

@@ -199,7 +199,7 @@ export function PublicationPlatformReview({
                                 variant="secondary"
                                 onClick={() => setSelected(attempt)}>
                                 {actionLabel(attempt)}
-                                {attempt.text ? ` · ${attempt.text.slice(0, 40)}` : ''}
+                                {attempt.text ? `: ${attempt.text.slice(0, 40)}` : ''}
                             </Button>
                         ))}
                     </div>

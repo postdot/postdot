@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
     calendarDateTimeLocal,
     createPublicationTarget,
+    isPastSchedule,
     movePastScheduledSlots,
     nextScheduleSlot,
     parseCalendarDate,
@@ -106,6 +107,30 @@ describe('publication authoring date context', () => {
         expect(moved.targets[0]).toBe(targets[0])
         expect(moved.defaultScheduledAt).toBe('2026-12-09T16:00')
         expect(nextScheduleSlot('UTC', now)).toBe('2026-12-09T12:00')
+    })
+
+    test('refuses a clock time today that has already passed', () => {
+        const now = Date.UTC(2026, 11, 9, 16, 30)
+        // QA1A-18: days in the past were disabled, a past clock time today was not.
+        expect(isPastSchedule('2026-12-09T08:00', 'UTC', now)).toBe(true)
+        expect(isPastSchedule('2026-12-09T16:29', 'UTC', now)).toBe(true)
+        expect(isPastSchedule('2026-12-09T16:30', 'UTC', now)).toBe(false)
+        expect(isPastSchedule('2026-12-09T17:00', 'UTC', now)).toBe(false)
+        expect(isPastSchedule('2026-12-10T08:00', 'UTC', now)).toBe(false)
+    })
+
+    test('reads the past in the project zone, not the machine zone', () => {
+        // 2026-12-09T16:30Z is 08:30 in Los Angeles, so 09:00 local is still ahead there.
+        const now = Date.UTC(2026, 11, 9, 16, 30)
+        expect(isPastSchedule('2026-12-09T09:00', 'America/Los_Angeles', now)).toBe(false)
+        expect(isPastSchedule('2026-12-09T07:00', 'America/Los_Angeles', now)).toBe(true)
+        expect(isPastSchedule('2026-12-09T09:00', 'Europe/Paris', now)).toBe(true)
+    })
+
+    test('leaves empty and unreadable slots to the picker own message', () => {
+        const now = Date.UTC(2026, 11, 9, 16, 30)
+        expect(isPastSchedule('', 'UTC', now)).toBe(false)
+        expect(isPastSchedule('not a time', 'UTC', now)).toBe(false)
     })
 
     test('accepts only canonical hour and minute values from calendar links', () => {

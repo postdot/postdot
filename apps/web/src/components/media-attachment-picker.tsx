@@ -2145,16 +2145,19 @@ function MediaAttachmentPickerView({
                 onOpenChange={setWebcamOpen}
                 open={webcamOpen && !readOnly}
             />
-            {manageOnly && canAcceptPageDrop && dragActive ? (
-                <div
-                    aria-hidden="true"
-                    data-media-drop-overlay="true"
-                    className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 dark:bg-black/55">
-                    <div className="rounded-lg border border-border bg-surface-raised px-5 py-3 text-center text-sm font-medium text-foreground shadow-overlay">
-                        {m.media_drop_files_active()}
-                    </div>
-                </div>
-            ) : null}
+            {manageOnly && canAcceptPageDrop && dragActive
+                ? createPortal(
+                      <div
+                          aria-hidden="true"
+                          data-media-drop-overlay="true"
+                          className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-6 dark:bg-black/55">
+                          <div className="rounded-lg border border-border bg-surface-raised px-5 py-3 text-center text-sm font-medium text-foreground shadow-overlay">
+                              {m.media_drop_files_active()}
+                          </div>
+                      </div>,
+                      document.body
+                  )
+                : null}
             <Suspense fallback={null}>
                 {viewerAsset !== null ? (
                     <MediaViewer

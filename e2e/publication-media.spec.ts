@@ -863,7 +863,11 @@ test('persists mixed and media-only publications through the dashboard', async (
         page.getByRole('button', { name: new RegExp(`Remove ${editedMediaFilename}`) })
     ).toBeVisible()
     await page.locator('[data-publication-schedule-disclosure="true"] > summary').click()
-    const defaultSchedule = await page.getByLabel('Schedule', { exact: true }).first().innerText()
+    // A channel published by hand names its time as the moment to publish it yourself
+    // (QA1B-23), so the field no longer competes with the "Schedule" button.
+    const defaultSchedule = await page
+        .getByLabel('When to publish by hand', { exact: true })
+        .innerText()
     await page.getByRole('button', { name: channelName, exact: true }).click()
     await page.getByRole('textbox', { name: 'Channel content', exact: true }).fill(targetText)
     await page.getByRole('button', { name: `Add ${secondChannelName}`, exact: true }).click()

@@ -565,8 +565,18 @@ test('keeps operational labels localized without changing custom notification co
             'false'
         )
         await page.locator('[data-publication-schedule-disclosure] > summary').click()
-        await page.locator('#publication-default-schedule').click()
         const picker = page.getByRole('dialog', { name: copy.date_time_picker_date, exact: true })
+        // The composer drops input that arrives before its server draft is read, and a
+        // background refetch can put the form back in that state, so a single click on the
+        // trigger can be swallowed and leave the picker shut. Open until the trigger reports
+        // itself expanded; the assertions below still read the localized names.
+        const scheduleTrigger = page.locator('#publication-default-schedule')
+        await expect(async () => {
+            if ((await scheduleTrigger.getAttribute('aria-expanded')) !== 'true') {
+                await scheduleTrigger.click()
+            }
+            await expect(picker).toBeVisible({ timeout: 1_000 })
+        }).toPass({ timeout: 8_000 })
         const labels = calendarLocales[locale].labels
         await expect(
             picker.getByRole('combobox', {

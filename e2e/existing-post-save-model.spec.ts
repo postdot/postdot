@@ -84,7 +84,7 @@ test('keeps scheduled changes visible and saves drafts while editing', async ({
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     const toast = page.locator('[data-slot="toast"]').filter({ hasText: /Scheduled for/ })
-    await expect(toast).toContainText('· UTC')
+    await expect(toast).toContainText(', UTC time')
     await toast.getByRole('button', { name: 'Undo', exact: true }).click()
     await expect.poll(async () => (await editor(0)).publication.scheduledAt).toBe(at)
 

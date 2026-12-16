@@ -153,17 +153,17 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     await expect(sidebar.locator('[data-channel-avatar]')).toHaveCount(0)
     const rail = page.locator('[data-publication-channel-selection]')
     const xA = renderCatalogMessage(en.publication_new_add_channel_named, 'en', {
-        channel: 'X.com · A',
+        channel: 'X.com (A)',
     })
     const xB = renderCatalogMessage(en.publication_new_add_channel_named, 'en', {
-        channel: 'X.com · B',
+        channel: 'X.com (B)',
     })
     await rail.getByRole('button', { name: xA, exact: true }).click()
     await rail.getByRole('button', { name: xB, exact: true }).click()
-    await expect(rail.getByRole('button', { name: 'X.com · A', exact: true })).toBeVisible()
-    await expect(rail.getByRole('button', { name: 'X.com · B', exact: true })).toBeVisible()
-    await rail.getByRole('button', { name: 'X.com · B', exact: true }).click()
-    await expect(rail.getByRole('button', { name: 'X.com · B', exact: true })).toHaveAttribute(
+    await expect(rail.getByRole('button', { name: 'X.com (A)', exact: true })).toBeVisible()
+    await expect(rail.getByRole('button', { name: 'X.com (B)', exact: true })).toBeVisible()
+    await rail.getByRole('button', { name: 'X.com (B)', exact: true }).click()
+    await expect(rail.getByRole('button', { name: 'X.com (B)', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true'
     )
@@ -191,7 +191,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     await expect(
         rail.getByRole('button', {
             name: renderCatalogMessage(en.publication_new_add_channel_named, 'en', {
-                channel: 'X.com C · C',
+                channel: 'X.com C (C)',
             }),
             exact: true,
         })
@@ -204,7 +204,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     expect(availableControl).not.toBeNull()
     expect(Math.abs(createControl!.y - availableControl!.y)).toBeLessThanOrEqual(1)
     expect(createControl!.height).toBe(availableControl!.height)
-    for (const name of ['LinkedIn', 'Discord', 'Mastodon', 'X.com C · C']) {
+    for (const name of ['LinkedIn', 'Discord', 'Mastodon', 'X.com C (C)']) {
         await rail
             .getByRole('button', {
                 name: renderCatalogMessage(en.publication_new_add_channel_named, 'en', {
@@ -224,9 +224,9 @@ test('distinguishes repeated platforms and creates a channel without leaving the
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await captureEvidenceScreenshot(page, testInfo, `channel-rail-${width}.png`)
     }
-    await rail.getByRole('button', { name: 'X.com · A', exact: true }).focus()
+    await rail.getByRole('button', { name: 'X.com (A)', exact: true }).focus()
     await page.keyboard.press('Enter')
-    await expect(rail.getByRole('button', { name: 'X.com · A', exact: true })).toHaveAttribute(
+    await expect(rail.getByRole('button', { name: 'X.com (A)', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true'
     )
@@ -242,7 +242,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     await expect(page.locator('#new-post-title')).toHaveCount(1)
     await expect(page.getByLabel(en.builder_title_optional, { exact: true })).toBeVisible()
     await expect(content).toHaveText(body)
-    await rail.getByRole('button', { name: 'X.com · A', exact: true }).click()
+    await rail.getByRole('button', { name: 'X.com (A)', exact: true }).click()
     // Returning to the same destination restores the same composition geometry.
     await expect(page.locator('#new-post-title')).toHaveCount(0)
     expect(
@@ -253,7 +253,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     await expect(
         rail.getByRole('button', {
             name: renderCatalogMessage(en.publication_new_remove_channel, 'en', {
-                channel: 'X.com · B',
+                channel: 'X.com (B)',
             }),
             exact: true,
         })
@@ -265,7 +265,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     await channelCopy.fill(`${body} A destination-only sentence.`)
     const removeA = rail.getByRole('button', {
         name: renderCatalogMessage(en.publication_new_remove_channel, 'en', {
-            channel: 'X.com · A',
+            channel: 'X.com (A)',
         }),
         exact: true,
     })
@@ -280,7 +280,7 @@ test('distinguishes repeated platforms and creates a channel without leaving the
     await removal
         .getByRole('button', { name: en.publication_remove_customized_confirm, exact: true })
         .click()
-    await expect(rail.getByRole('button', { name: 'X.com · A', exact: true })).toHaveCount(0)
+    await expect(rail.getByRole('button', { name: 'X.com (A)', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
     await expect(content).toHaveText(body)
 })

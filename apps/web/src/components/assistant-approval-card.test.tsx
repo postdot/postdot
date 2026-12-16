@@ -320,10 +320,10 @@ describe('scheduled time zone label', () => {
     }
 
     test('labels the project zone when the viewer reads another zone', () => {
-        expect(renderWithViewerTimeZone('Europe/Berlin')).toContain('· UTC')
+        expect(renderWithViewerTimeZone('Europe/Berlin')).toContain('UTC time')
     })
 
     test('omits the project zone when the viewer shares it', () => {
-        expect(renderWithViewerTimeZone('UTC')).not.toContain('· UTC')
+        expect(renderWithViewerTimeZone('UTC')).not.toContain('UTC time')
     })
 })

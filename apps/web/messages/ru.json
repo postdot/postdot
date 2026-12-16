@@ -97,6 +97,8 @@
     "date_time_picker_time_zone": "Часовой пояс: {timeZone}",
     "date_time_picker_time": "Время",
     "date_time_picker_placeholder": "Выберите дату",
+    "date_time_zone_label": "время: {city}",
+    "date_time_zone_abbreviation_label": "время: {zone}",
     "common_never_expires": "Без срока действия",
     "common_expires_on": "Истекает {date}",
     "common_created_on": "Создано {date}",
@@ -5521,5 +5523,14 @@
     "calendar_strip_later": "Следующие дни",
     "calendar_jump_previous_year_label": "Предыдущий год",
     "calendar_jump_next_year_label": "Следующий год",
-    "publication_outcome_external_url_invalid": "Укажите полную ссылку на публикацию, начиная с https://."
+    "publication_outcome_external_url_invalid": "Укажите полную ссылку на публикацию, начиная с https://.",
+    "checklist_step_done": "выполнено",
+    "checklist_step_not_done": "не выполнено",
+    "composer_character_count_channel": "{channel}: {count} / {limit} символов",
+    "composer_content_refused_message": "Один из каналов не принял этот текст. Сократите его и попробуйте снова.",
+    "composer_content_too_long_message": "{channel} допускает {limit} символов. Сократите текст или версию для этого канала.",
+    "composer_title_too_long_message": "{channel} допускает заголовок до {limit} символов. Сократите заголовок.",
+    "composer_schedule_past": "Это время уже прошло. Выберите более позднее время.",
+    "composer_manual_schedule_label": "Когда опубликовать вручную",
+    "composer_manual_schedule_hint": "Postdot напомнит в это время ({timezone}), а опубликуете вы сами."
 }

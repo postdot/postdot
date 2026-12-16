@@ -95,6 +95,8 @@
     "date_time_picker_time_zone": "시간대: {timeZone}",
     "date_time_picker_time": "시간",
     "date_time_picker_placeholder": "날짜 선택",
+    "date_time_zone_label": "{city} 시간",
+    "date_time_zone_abbreviation_label": "{zone} 시간",
     "common_never_expires": "만료되지 않음",
     "common_expires_on": "{date}에 만료",
     "common_created_on": "{date}에 만듦",
@@ -5339,5 +5341,14 @@
     "calendar_strip_later": "다음 날짜",
     "calendar_jump_previous_year_label": "이전 연도",
     "calendar_jump_next_year_label": "다음 연도",
-    "publication_outcome_external_url_invalid": "게시물로 이어지는 전체 링크를 입력하세요. https:// 로 시작해야 합니다."
+    "publication_outcome_external_url_invalid": "게시물로 이어지는 전체 링크를 입력하세요. https:// 로 시작해야 합니다.",
+    "checklist_step_done": "완료",
+    "checklist_step_not_done": "미완료",
+    "composer_character_count_channel": "{channel}: {count} / {limit}자",
+    "composer_content_refused_message": "채널이 이 텍스트를 받아들이지 않았습니다. 텍스트를 줄인 뒤 다시 시도하세요.",
+    "composer_content_too_long_message": "{channel}은(는) {limit}자까지 허용합니다. 텍스트를 줄이거나 이 채널용 문안을 줄이세요.",
+    "composer_title_too_long_message": "{channel}은(는) 제목을 {limit}자까지 허용합니다. 제목을 줄이세요.",
+    "composer_schedule_past": "지난 시간입니다. 더 늦은 시간을 선택하세요.",
+    "composer_manual_schedule_label": "직접 게시할 때",
+    "composer_manual_schedule_hint": "{timezone} 기준 이 시간에 Postdot이 알려 드리면 직접 게시합니다."
 }
