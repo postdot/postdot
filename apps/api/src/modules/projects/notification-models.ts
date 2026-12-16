@@ -5,6 +5,8 @@ export const notificationKindSchema = Type.Union([
     Type.Literal('publication_failed'),
     Type.Literal('webhook_paused'),
     Type.Literal('publication_ambiguous'),
+    Type.Literal('approval_waiting'),
+    Type.Literal('manual_due'),
 ])
 
 export const notificationContextSchema = Type.Object({

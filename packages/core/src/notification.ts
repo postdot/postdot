@@ -6,8 +6,31 @@ export const notificationKinds = [
     'publication_failed',
     'publication_ambiguous',
     'webhook_paused',
+    'approval_waiting',
+    'manual_due',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
+
+/**
+ * Channels a person can choose for their own alerts, outside the installation
+ * (e-mail) and on their phone without an app (ntfy, Telegram).
+ */
+export const personalNotificationChannels = ['email', 'ntfy', 'telegram'] as const
+export type PersonalNotificationChannel = (typeof personalNotificationChannels)[number]
+
+/** The events a person can route to a personal channel. */
+export const personalNotificationEventKinds = [
+    'approval_waiting',
+    'publication_failed',
+    'manual_due',
+] as const
+export type PersonalNotificationEventKind = (typeof personalNotificationEventKinds)[number]
+
+export function isPersonalNotificationEventKind(
+    value: string
+): value is PersonalNotificationEventKind {
+    return (personalNotificationEventKinds as readonly string[]).includes(value)
+}
 
 export const notificationSeverities = ['success', 'warning', 'error'] as const
 export type NotificationSeverity = (typeof notificationSeverities)[number]
@@ -195,6 +218,20 @@ export function projectNotificationTemplate(
             }
         case 'publication.reconciled':
             return projectReconciliationTemplate(event.payload.toState)
+        case 'publication.approval_requested':
+            return {
+                kind: 'approval_waiting',
+                severity: 'warning',
+                title: 'Approval requested',
+                body: 'A publication is waiting for your approval.',
+            }
+        case 'publication.due':
+            return {
+                kind: 'manual_due',
+                severity: 'warning',
+                title: 'Publication due',
+                body: 'A manual publication is due now. Publish it by hand.',
+            }
         default:
             return null
     }
