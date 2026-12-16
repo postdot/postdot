@@ -57,11 +57,11 @@ import {
 import {
     agendaSections,
     deliveredAt,
-    isEditSort,
     queueRowState,
     type AgendaItem,
     type AgendaSectionId as SectionId,
     type PublicationQueueSort,
+    type QueueRowState,
 } from '@/lib/publication-queue'
 import * as m from '@/paraglide/messages.js'
 
@@ -205,7 +205,6 @@ export function QueueAgenda({
                                     selecting={selecting}
                                     onToggleSelection={onToggleSelection}
                                     onToggleComposerDraft={onToggleComposerDraft}
-                                    showEdited={section.id === 'all' && isEditSort(sort)}
                                     timeZone={timeZone}
                                     view={view}
                                 />
@@ -219,6 +218,37 @@ export function QueueAgenda({
 }
 
 const clockSections = new Set<SectionId>(['today', 'tomorrow', 'yesterday'])
+
+/**
+ * What a row's time column says: when the work happens, in the shape the section asks for.
+ *
+ * The order a person picked is not one of its inputs (QA1A-14). Sorting by edit or creation
+ * date reorders the list; the date on a row keeps meaning the moment the work was planned
+ * for, so a scheduled post cannot start reading like one that went out today.
+ */
+export function queueRowTimeLabel({
+    locale,
+    time,
+    timeStyle,
+    timeZone,
+}: {
+    readonly locale: string
+    readonly time: number | null
+    readonly timeStyle: 'clock' | 'weekday' | 'date'
+    readonly timeZone: string
+}) {
+    if (time === null) return ''
+    if (timeStyle === 'date') return formatSchedule(time, timeZone, locale)
+    return formatProjectTime(time, timeZone, locale, { weekday: timeStyle === 'weekday' })
+}
+
+/**
+ * The states a row may still show as a word. The sections already carry the state of the work
+ * they hold (Drafts, Published, Cancelled, or a time), so repeating "Scheduled" on every row is
+ * one fact told twice and the loudest thing in a calm list (QA1B-1, ADR-103 §2). What a section
+ * cannot carry stays: the work that waits for a person, and why.
+ */
+const attentionRowStates = new Set<QueueRowState>(['due', 'failed', 'ambiguous', 'review_required'])
 
 function sectionLabel(id: SectionId) {
     if (id === 'attention') return m.queue_attention()
@@ -267,7 +297,6 @@ const AgendaRow = memo(function AgendaRow({
     readOnly,
     selected,
     selecting,
-    showEdited,
     timeZone,
     view,
 }: {
@@ -289,7 +318,6 @@ const AgendaRow = memo(function AgendaRow({
     readonly readOnly: boolean
     readonly selected: boolean
     readonly selecting: boolean
-    readonly showEdited: boolean
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
@@ -316,18 +344,7 @@ const AgendaRow = memo(function AgendaRow({
             ? shortExcerpt(lead.sourceExcerpt, 140)
             : null
     const work = readOnly ? null : leadingWork(item.publications, duePublicationIds)
-    const editedAt = Number(lead.lastEditedAt ?? lead.updatedAt ?? lead.createdAt)
-    const time = showEdited
-        ? Number.isFinite(editedAt)
-            ? formatProjectDateTime(editedAt, timeZone, locale)
-            : ''
-        : item.time === null
-          ? ''
-          : timeStyle === 'date'
-            ? formatSchedule(item.time, timeZone, locale)
-            : formatProjectTime(item.time, timeZone, locale, {
-                  weekday: timeStyle === 'weekday',
-              })
+    const time = queueRowTimeLabel({ locale, time: item.time, timeStyle, timeZone })
     const browserSignedOut = item.publications.some(publication =>
         browserSignedOutPublicationIds?.has(publication.id)
     )
@@ -367,7 +384,7 @@ const AgendaRow = memo(function AgendaRow({
                         className={cn(
                             selecting
                                 ? undefined
-                                : 'opacity-40 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
                         )}
                         label={
                             selected
@@ -391,7 +408,7 @@ const AgendaRow = memo(function AgendaRow({
                                     // The title link stretches an overlay across the row, so
                                     // the time lifts above it to keep its own tooltip.
                                     'relative z-10 min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
-                                    item.attention && !showEdited && 'text-state-attention'
+                                    item.attention && 'text-state-attention'
                                 )}
                             />
                         }>
@@ -415,14 +432,14 @@ const AgendaRow = memo(function AgendaRow({
                     withName={view === 'queue'}
                 />
             </div>
-            <div className="min-w-0 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
+            <div className="flex min-w-0 items-baseline gap-2 [grid-area:main] page-sm:min-w-0 page-sm:flex-1">
                 <Tooltip>
                     <TooltipTrigger
                         render={
                             <Link
                                 {...linkProps}
                                 data-queue-row-link
-                                className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+                                className="block min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
                             />
                         }>
                         {title}
@@ -434,6 +451,16 @@ const AgendaRow = memo(function AgendaRow({
                         ) : null}
                     </TooltipContent>
                 </Tooltip>
+                {/* DESIGN.md queue row: time, title, an excerpt, a thumbnail and the channels.
+                    A page has the width for the excerpt beside the title (QA1A-11); a phone
+                    keeps it in the title's tooltip, where the row has two lines. */}
+                {excerpt ? (
+                    <span
+                        className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground page-sm:block"
+                        data-queue-row-excerpt="true">
+                        {excerpt}
+                    </span>
+                ) : null}
             </div>
             {work ? (
                 <div className="relative z-10 flex justify-end [grid-area:work]">
@@ -449,7 +476,8 @@ const AgendaRow = memo(function AgendaRow({
             {/*
              * Audit Q2: the state is a word, in a slot whose right edge is the same on every
              * row, so a column of states reads straight down the list whether or not a row
-             * carries an action.
+             * carries an action. Only the state the section cannot carry is drawn here
+             * (QA1B-1): the work that waits for a person, and why it waits.
              */}
             <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
                 {browserSignedOut ? (
@@ -470,7 +498,7 @@ const AgendaRow = memo(function AgendaRow({
                         <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
                     </Tooltip>
                 ) : null}
-                {rowState === null ? null : (
+                {rowState === null || !attentionRowStates.has(rowState) ? null : (
                     <span data-queue-state-chip="true">
                         {rowState === 'review_required' ? (
                             <StatusText tone="attention" variant="chip">
@@ -556,7 +584,7 @@ function ComposerDraftRow({
                         className={cn(
                             selecting
                                 ? undefined
-                                : 'opacity-40 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
                         )}
                         label={
                             selected
@@ -623,9 +651,8 @@ function ComposerDraftRow({
                     <TooltipContent>{title}</TooltipContent>
                 </Tooltip>
             </div>
-            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]">
-                <PublicationStatus state="draft" variant="chip" />
-            </div>
+            {/* The Drafts section already says this row is a draft (QA1B-1). */}
+            <div className="relative z-10 flex min-w-0 items-center justify-end gap-1.5 [grid-area:chip] page-sm:min-w-[7.5rem]" />
             {!readOnly && actions.onDiscardComposerDraft ? (
                 <div className="relative z-10 flex items-center justify-end [grid-area:menu]">
                     <DropdownMenu modal={false}>
