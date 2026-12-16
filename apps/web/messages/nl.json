@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Tags konden niet worden vernieuwd",
     "project_tags_error_duplicate": "Een tag met deze naam bestaat al, ook onder gearchiveerde tags.",
     "project_tags_error_network": "Kon Postdot niet bereiken. Controleer je verbinding en probeer het opnieuw.",
+    "project_tags_archive_done": "Tag gearchiveerd.",
+    "project_tags_restore_done": "Tag hersteld.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} bericht",
+                "countPlural=other": "{count} berichten"
+            }
+        }
+    ],
     "common_add": "Toevoegen",
     "common_upload": "Uploaden",
     "common_loading": "Laden…",
@@ -2955,6 +2967,11 @@
     "theme_option_light": "Licht",
     "theme_option_dark": "Donker",
     "auth_invalid_credentials": "E-mail of wachtwoord is onjuist.",
+    "auth_email_required": "Voer je e-mailadres in.",
+    "auth_email_invalid": "Voer een adres in zoals naam@voorbeeld.nl.",
+    "auth_password_required": "Voer je wachtwoord in.",
+    "auth_password_too_short": "Gebruik minstens 8 tekens.",
+    "auth_name_required": "Voer je naam in.",
     "channel_new_ellipsis": "Nieuw kanaal…",
     "publication_new_recovery_restored": "Je concept is hersteld.",
     "publication_new_schedule_moved": "We verplaatsten de tijd naar het eerstvolgende beschikbare tijdstip omdat de opgeslagen tijd voorbij is.",
@@ -3341,6 +3358,10 @@
     "passkeys_remove_description": "Je kunt niet meer inloggen met deze passkey. Je wachtwoord en andere passkeys blijven werken en je kunt altijd een nieuwe passkey toevoegen.",
     "passkeys_sign_in": "Inloggen met een passkey",
     "passkeys_sign_in_failed": "Deze passkey is niet geregistreerd op deze installatie.",
+    "passkeys_sign_in_cancelled_message": "De passkey-vraag is gesloten of verlopen. Probeer het opnieuw of log in met je wachtwoord.",
+    "passkeys_sign_in_unavailable_message": "Dit apparaat heeft geen bruikbare passkey. Log in met je wachtwoord of voeg er een toe zodra je bent ingelogd.",
+    "passkeys_sign_in_not_registered_message": "Deze passkey is niet geregistreerd op deze installatie. Log in met je wachtwoord.",
+    "passkeys_sign_in_failed_message": "Inloggen met een passkey is onderbroken. Probeer het opnieuw of log in met je wachtwoord.",
     "sso_sign_in_with": "Inloggen met {provider}",
     "sso_sign_in_failed": "Inloggen met {provider} is niet voltooid. Heb je nog geen Postdot-account, vraag een beheerder dan om een uitnodiging.",
     "sso_title": "Eenmalige aanmelding",

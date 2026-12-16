@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Tags could not be refreshed",
     "project_tags_error_duplicate": "A tag with this name already exists, including in archived tags.",
     "project_tags_error_network": "Could not reach Postdot. Check your connection and try again.",
+    "project_tags_archive_done": "Tag archived.",
+    "project_tags_restore_done": "Tag restored.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post",
+                "countPlural=other": "{count} posts"
+            }
+        }
+    ],
     "common_add": "Add",
     "common_upload": "Upload",
     "common_loading": "Loading…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "Light",
     "theme_option_dark": "Dark",
     "auth_invalid_credentials": "Email or password is incorrect.",
+    "auth_email_required": "Enter your email address.",
+    "auth_email_invalid": "Enter an email address like name@example.com.",
+    "auth_password_required": "Enter your password.",
+    "auth_password_too_short": "Use at least 8 characters.",
+    "auth_name_required": "Enter your name.",
     "channel_new_ellipsis": "New channel…",
     "publication_new_recovery_restored": "Your draft was restored.",
     "publication_new_schedule_moved": "We moved the time to the next available time because the saved one has passed.",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "You will no longer be able to sign in with this passkey. Your password and other passkeys keep working, and you can add a new passkey at any time.",
     "passkeys_sign_in": "Sign in with a passkey",
     "passkeys_sign_in_failed": "This passkey is not registered on this installation.",
+    "passkeys_sign_in_cancelled_message": "The passkey prompt was closed or timed out. Try again, or sign in with your password.",
+    "passkeys_sign_in_unavailable_message": "This device has no passkey to use. Sign in with your password, or add a passkey once you are signed in.",
+    "passkeys_sign_in_not_registered_message": "This passkey is not registered on this installation. Sign in with your password.",
+    "passkeys_sign_in_failed_message": "Passkey sign-in stopped before it finished. Try again, or sign in with your password.",
     "sso_sign_in_with": "Sign in with {provider}",
     "sso_sign_in_failed": "Sign-in with {provider} did not finish. If you do not have a Postdot account yet, ask an administrator for an invitation.",
     "sso_title": "Single sign-on",

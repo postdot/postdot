@@ -44,6 +44,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'labs_settings_title',
             'auth_board_source_label',
             'media_info_usage_source',
+            'project_tags_post_count', // Post is the French noun too.
             'search_posts',
             'shared_participants', // Participant is the same French noun.
             'access_project_invitations_title',
@@ -547,6 +548,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
             'provider_header_name_placeholder',
             'provider_instance_placeholder',
             'provider_telegram_channel_placeholder',
+            'project_tags_post_count', // Post is the Portuguese noun too.
             'publication_manual',
             'publication_outcome_external_url_placeholder',
             'queue_filter_aria',

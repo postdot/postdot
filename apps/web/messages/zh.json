@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "无法刷新标签",
     "project_tags_error_duplicate": "已存在同名标签，已归档的标签也算在内。",
     "project_tags_error_network": "无法连接 Postdot。请检查网络后重试。",
+    "project_tags_archive_done": "标签已归档。",
+    "project_tags_restore_done": "标签已恢复。",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} 个帖子",
+                "countPlural=other": "{count} 个帖子"
+            }
+        }
+    ],
     "common_add": "添加",
     "common_upload": "上传",
     "common_loading": "加载中…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "浅色",
     "theme_option_dark": "深色",
     "auth_invalid_credentials": "邮箱或密码不正确。",
+    "auth_email_required": "请输入邮箱地址。",
+    "auth_email_invalid": "请输入类似 name@example.com 的邮箱地址。",
+    "auth_password_required": "请输入密码。",
+    "auth_password_too_short": "请使用至少 8 个字符。",
+    "auth_name_required": "请输入姓名。",
     "channel_new_ellipsis": "新建渠道…",
     "publication_new_recovery_restored": "草稿已恢复。",
     "publication_new_schedule_moved": "原定时间已过，已改为下一个可用时间。",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "你将无法再用此通行密钥登录。密码和其他通行密钥仍可使用，也可随时添加新的通行密钥。",
     "passkeys_sign_in": "使用通行密钥登录",
     "passkeys_sign_in_failed": "此通行密钥未在此安装中注册。",
+    "passkeys_sign_in_cancelled_message": "通行密钥提示已关闭或超时。请重试，或使用密码登录。",
+    "passkeys_sign_in_unavailable_message": "此设备没有可用的通行密钥。请使用密码登录，登录后可以添加通行密钥。",
+    "passkeys_sign_in_not_registered_message": "此通行密钥未在此安装中注册。请使用密码登录。",
+    "passkeys_sign_in_failed_message": "通行密钥登录中断。请重试，或使用密码登录。",
     "sso_sign_in_with": "使用 {provider} 登录",
     "sso_sign_in_failed": "使用 {provider} 登录未完成。若尚无 Postdot 账户，请向管理员索取邀请。",
     "sso_title": "单点登录",

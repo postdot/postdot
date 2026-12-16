@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "タグを再読み込みできませんでした",
     "project_tags_error_duplicate": "この名前のタグはすでに存在します。アーカイブ済みのタグも対象です。",
     "project_tags_error_network": "Postdotに接続できませんでした。接続を確認して、もう一度お試しください。",
+    "project_tags_archive_done": "タグをアーカイブしました。",
+    "project_tags_restore_done": "タグを復元しました。",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count}件の投稿",
+                "countPlural=other": "{count}件の投稿"
+            }
+        }
+    ],
     "common_add": "追加",
     "common_upload": "アップロード",
     "common_loading": "読み込み中…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "ライト",
     "theme_option_dark": "ダーク",
     "auth_invalid_credentials": "メールアドレスまたはパスワードが正しくありません。",
+    "auth_email_required": "メールアドレスを入力してください。",
+    "auth_email_invalid": "name@example.com のようなアドレスを入力してください。",
+    "auth_password_required": "パスワードを入力してください。",
+    "auth_password_too_short": "8文字以上で入力してください。",
+    "auth_name_required": "名前を入力してください。",
     "channel_new_ellipsis": "新しいチャンネル…",
     "publication_new_recovery_restored": "下書きを復元しました。",
     "publication_new_schedule_moved": "保存された時刻が過ぎていたため、次に利用できる時刻に変更しました。",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "このパスキーではサインインできなくなります。パスワードと他のパスキーは引き続き使え、新しいパスキーはいつでも追加できます。",
     "passkeys_sign_in": "パスキーでサインイン",
     "passkeys_sign_in_failed": "このパスキーはこのインストールに登録されていません。",
+    "passkeys_sign_in_cancelled_message": "パスキーの確認が閉じられたか、時間切れになりました。もう一度お試しいただくか、パスワードでサインインしてください。",
+    "passkeys_sign_in_unavailable_message": "この端末では利用できるパスキーがありません。パスワードでサインインし、サインイン後にパスキーを追加してください。",
+    "passkeys_sign_in_not_registered_message": "このパスキーはこのインストールに登録されていません。パスワードでサインインしてください。",
+    "passkeys_sign_in_failed_message": "パスキーでのサインインが途中で終了しました。もう一度お試しいただくか、パスワードをお使いください。",
     "sso_sign_in_with": "{provider}でサインイン",
     "sso_sign_in_failed": "{provider}でのサインインが完了しませんでした。Postdotのアカウントがない場合は、管理者に招待を依頼してください。",
     "sso_title": "シングルサインオン",

@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Tags konnten nicht aktualisiert werden",
     "project_tags_error_duplicate": "Ein Tag mit diesem Namen existiert bereits, auch unter archivierten Tags.",
     "project_tags_error_network": "Postdot konnte nicht erreicht werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "project_tags_archive_done": "Tag archiviert.",
+    "project_tags_restore_done": "Tag wiederhergestellt.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} Beitrag",
+                "countPlural=other": "{count} Beiträge"
+            }
+        }
+    ],
     "common_add": "Hinzufügen",
     "common_upload": "Hochladen",
     "common_loading": "Laden…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "Hell",
     "theme_option_dark": "Dunkel",
     "auth_invalid_credentials": "E-Mail oder Passwort ist falsch.",
+    "auth_email_required": "Geben Sie Ihre E-Mail-Adresse ein.",
+    "auth_email_invalid": "Geben Sie eine Adresse wie name@beispiel.de ein.",
+    "auth_password_required": "Geben Sie Ihr Passwort ein.",
+    "auth_password_too_short": "Verwenden Sie mindestens 8 Zeichen.",
+    "auth_name_required": "Geben Sie Ihren Namen ein.",
     "channel_new_ellipsis": "Neuer Kanal…",
     "publication_new_recovery_restored": "Ihr Entwurf wurde wiederhergestellt.",
     "publication_new_schedule_moved": "Wir haben die Zeit auf die nächste verfügbare Zeit verschoben, weil der gespeicherte Termin bereits vergangen ist.",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "Sie können sich mit diesem Passkey nicht mehr anmelden. Ihr Passwort und Ihre anderen Passkeys funktionieren weiter, und Sie können jederzeit einen neuen Passkey hinzufügen.",
     "passkeys_sign_in": "Mit einem Passkey anmelden",
     "passkeys_sign_in_failed": "Dieser Passkey ist in dieser Installation nicht registriert.",
+    "passkeys_sign_in_cancelled_message": "Die Passkey-Abfrage wurde geschlossen oder ist abgelaufen. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an.",
+    "passkeys_sign_in_unavailable_message": "Auf diesem Gerät ist kein Passkey verfügbar. Melden Sie sich mit Ihrem Passwort an oder fügen Sie einen Passkey hinzu, sobald Sie angemeldet sind.",
+    "passkeys_sign_in_not_registered_message": "Dieser Passkey ist in dieser Installation nicht registriert. Melden Sie sich mit Ihrem Passwort an.",
+    "passkeys_sign_in_failed_message": "Die Anmeldung mit Passkey wurde unterbrochen. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an.",
     "sso_sign_in_with": "Mit {provider} anmelden",
     "sso_sign_in_failed": "Die Anmeldung mit {provider} wurde nicht abgeschlossen. Wenn Sie noch kein Postdot-Konto haben, bitten Sie eine Administration um eine Einladung.",
     "sso_title": "Single Sign-on",

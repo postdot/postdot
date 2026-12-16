@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "No se pudieron actualizar las etiquetas",
     "project_tags_error_duplicate": "Ya existe una etiqueta con este nombre, incluso en las etiquetas archivadas.",
     "project_tags_error_network": "No se pudo contactar con Postdot. Comprueba tu conexión e inténtalo de nuevo.",
+    "project_tags_archive_done": "Etiqueta archivada.",
+    "project_tags_restore_done": "Etiqueta restaurada.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} publicación",
+                "countPlural=other": "{count} publicaciones"
+            }
+        }
+    ],
     "common_add": "Añadir",
     "common_upload": "Subir",
     "common_loading": "Cargando…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "Claro",
     "theme_option_dark": "Oscuro",
     "auth_invalid_credentials": "El correo o la contraseña no son correctos.",
+    "auth_email_required": "Escribe tu correo electrónico.",
+    "auth_email_invalid": "Escribe un correo como nombre@ejemplo.com.",
+    "auth_password_required": "Escribe tu contraseña.",
+    "auth_password_too_short": "Usa al menos 8 caracteres.",
+    "auth_name_required": "Escribe tu nombre.",
     "channel_new_ellipsis": "Nuevo canal…",
     "publication_new_recovery_restored": "Se restauró tu borrador.",
     "publication_new_schedule_moved": "Movimos la hora a la siguiente hora disponible porque la guardada ya pasó.",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "Ya no podrás iniciar sesión con esta llave de acceso. Tu contraseña y tus otras llaves de acceso siguen funcionando, y puedes añadir una nueva llave de acceso en cualquier momento.",
     "passkeys_sign_in": "Iniciar sesión con una llave de acceso",
     "passkeys_sign_in_failed": "Esta llave de acceso no está registrada en esta instalación.",
+    "passkeys_sign_in_cancelled_message": "La ventana de la llave de acceso se cerró o caducó. Inténtalo de nuevo o inicia sesión con tu contraseña.",
+    "passkeys_sign_in_unavailable_message": "Este dispositivo no tiene ninguna llave de acceso disponible. Inicia sesión con tu contraseña o añade una cuando hayas entrado.",
+    "passkeys_sign_in_not_registered_message": "Esta llave de acceso no está registrada en esta instalación. Inicia sesión con tu contraseña.",
+    "passkeys_sign_in_failed_message": "El inicio de sesión con llave de acceso se interrumpió. Inténtalo de nuevo o usa tu contraseña.",
     "sso_sign_in_with": "Iniciar sesión con {provider}",
     "sso_sign_in_failed": "El inicio de sesión con {provider} no terminó. Si aún no tienes una cuenta de Postdot, pide una invitación a un administrador.",
     "sso_title": "Inicio de sesión único",

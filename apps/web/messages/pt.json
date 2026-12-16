@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Não foi possível atualizar as etiquetas",
     "project_tags_error_duplicate": "Já existe uma etiqueta com este nome, incluindo nas arquivadas.",
     "project_tags_error_network": "Não foi possível alcançar o Postdot. Verifique a conexão e tente novamente.",
+    "project_tags_archive_done": "Etiqueta arquivada.",
+    "project_tags_restore_done": "Etiqueta restaurada.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post",
+                "countPlural=other": "{count} posts"
+            }
+        }
+    ],
     "common_add": "Adicionar",
     "common_upload": "Enviar",
     "common_loading": "Carregando…",
@@ -2955,6 +2967,11 @@
     "theme_option_light": "Claro",
     "theme_option_dark": "Escuro",
     "auth_invalid_credentials": "Email ou senha incorretos.",
+    "auth_email_required": "Digite seu endereço de e-mail.",
+    "auth_email_invalid": "Digite um e-mail como nome@exemplo.com.",
+    "auth_password_required": "Digite sua senha.",
+    "auth_password_too_short": "Use pelo menos 8 caracteres.",
+    "auth_name_required": "Digite seu nome.",
     "channel_new_ellipsis": "Novo canal…",
     "publication_new_recovery_restored": "O rascunho foi restaurado.",
     "publication_new_schedule_moved": "Mudamos o horário para o próximo disponível porque o salvo já passou.",
@@ -3341,6 +3358,10 @@
     "passkeys_remove_description": "Não será mais possível entrar com esta chave. A senha e outras chaves continuam funcionando, e pode adicionar uma nova a qualquer momento.",
     "passkeys_sign_in": "Entrar com chave de acesso",
     "passkeys_sign_in_failed": "Esta chave de acesso não está registrada nesta instalação.",
+    "passkeys_sign_in_cancelled_message": "A janela da chave de acesso foi fechada ou expirou. Tente novamente ou entre com sua senha.",
+    "passkeys_sign_in_unavailable_message": "Este dispositivo não tem uma chave de acesso disponível. Entre com sua senha ou adicione uma depois de entrar.",
+    "passkeys_sign_in_not_registered_message": "Esta chave de acesso não está registrada nesta instalação. Entre com sua senha.",
+    "passkeys_sign_in_failed_message": "O acesso com chave de acesso foi interrompido. Tente novamente ou use sua senha.",
     "sso_sign_in_with": "Entrar com {provider}",
     "sso_sign_in_failed": "O acesso com {provider} não terminou. Se ainda não tem conta do Postdot, peça um convite a um administrador.",
     "sso_title": "Acesso único",

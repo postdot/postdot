@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "برچسب‌ها به‌روز نشدند",
     "project_tags_error_duplicate": "برچسبی با این نام از قبل وجود دارد، از جمله در برچسب‌های بایگانی‌شده.",
     "project_tags_error_network": "Postdot در دسترس نبود. اتصال خود را بررسی و دوباره تلاش کنید.",
+    "project_tags_archive_done": "برچسب بایگانی شد.",
+    "project_tags_restore_done": "برچسب بازیابی شد.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} پست",
+                "countPlural=other": "{count} پست"
+            }
+        }
+    ],
     "common_add": "افزودن",
     "common_upload": "بارگذاری",
     "common_loading": "در حال بارگذاری…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "روشن",
     "theme_option_dark": "تیره",
     "auth_invalid_credentials": "ایمیل یا گذرواژه نادرست است.",
+    "auth_email_required": "نشانی ایمیل خود را وارد کنید.",
+    "auth_email_invalid": "نشانی‌ای مانند name@example.com وارد کنید.",
+    "auth_password_required": "گذرواژه خود را وارد کنید.",
+    "auth_password_too_short": "حداقل ۸ نویسه به کار ببرید.",
+    "auth_name_required": "نام خود را وارد کنید.",
     "channel_new_ellipsis": "کانال تازه…",
     "publication_new_recovery_restored": "پیش‌نویس شما بازیابی شد.",
     "publication_new_schedule_moved": "زمان به نخستین زمان در دسترس تغییر کرد، چون زمان ذخیره‌شده گذشته بود.",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "دیگر نمی‌توانید با این کلید عبور وارد شوید. گذرواژه و کلیدهای عبور دیگر کار می‌کنند و هر زمان می‌توانید کلید عبور تازه بیفزایید.",
     "passkeys_sign_in": "ورود با کلید عبور",
     "passkeys_sign_in_failed": "این کلید عبور در این نصب ثبت نشده است.",
+    "passkeys_sign_in_cancelled_message": "پنجره کلید عبور بسته شد یا زمان آن تمام شد. دوباره تلاش کنید یا با گذرواژه وارد شوید.",
+    "passkeys_sign_in_unavailable_message": "هیچ کلید عبور قابل استفاده‌ای روی این دستگاه نیست. با گذرواژه وارد شوید و پس از ورود یک کلید عبور اضافه کنید.",
+    "passkeys_sign_in_not_registered_message": "این کلید عبور در این نصب ثبت نشده است. با گذرواژه وارد شوید.",
+    "passkeys_sign_in_failed_message": "ورود با کلید عبور نیمه‌کاره ماند. دوباره تلاش کنید یا از گذرواژه استفاده کنید.",
     "sso_sign_in_with": "ورود با {provider}",
     "sso_sign_in_failed": "ورود با {provider} کامل نشد. اگر هنوز حساب Postdot ندارید، از مدیر دعوت بخواهید.",
     "sso_title": "ورود یکپارچه",

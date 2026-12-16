@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "รีเฟรชแท็กไม่ได้",
     "project_tags_error_duplicate": "มีแท็กชื่อนี้อยู่แล้ว รวมถึงในแท็กที่เก็บถาวร",
     "project_tags_error_network": "เชื่อมต่อ Postdot ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "project_tags_archive_done": "เก็บแท็กถาวรแล้ว",
+    "project_tags_restore_done": "กู้คืนแท็กแล้ว",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} โพสต์",
+                "countPlural=other": "{count} โพสต์"
+            }
+        }
+    ],
     "common_add": "เพิ่ม",
     "common_upload": "อัปโหลด",
     "common_loading": "กำลังโหลด…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "สว่าง",
     "theme_option_dark": "มืด",
     "auth_invalid_credentials": "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+    "auth_email_required": "ป้อนอีเมลของคุณ",
+    "auth_email_invalid": "ป้อนอีเมล เช่น name@example.com",
+    "auth_password_required": "ป้อนรหัสผ่านของคุณ",
+    "auth_password_too_short": "ใช้อย่างน้อย 8 อักขระ",
+    "auth_name_required": "ป้อนชื่อของคุณ",
     "channel_new_ellipsis": "ช่องทางใหม่…",
     "publication_new_recovery_restored": "กู้คืนฉบับร่างของคุณแล้ว",
     "publication_new_schedule_moved": "เราย้ายเวลาไปยังเวลาว่างถัดไปเพราะเวลาที่บันทึกไว้ผ่านไปแล้ว",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "คุณจะลงชื่อเข้าใช้ด้วยพาสคีย์นี้ไม่ได้อีก รหัสผ่านและพาสคีย์อื่นยังใช้ได้ และเพิ่มพาสคีย์ใหม่ได้ทุกเมื่อ",
     "passkeys_sign_in": "ลงชื่อเข้าใช้ด้วยพาสคีย์",
     "passkeys_sign_in_failed": "พาสคีย์นี้ไม่ได้ลงทะเบียนบนการติดตั้งนี้",
+    "passkeys_sign_in_cancelled_message": "หน้าต่างพาสคีย์ถูกปิดหรือหมดเวลา ลองอีกครั้งหรือลงชื่อเข้าใช้ด้วยรหัสผ่าน",
+    "passkeys_sign_in_unavailable_message": "อุปกรณ์นี้ไม่มีพาสคีย์ที่ใช้ได้ ลงชื่อเข้าใช้ด้วยรหัสผ่าน แล้วเพิ่มพาสคีย์หลังลงชื่อเข้าใช้",
+    "passkeys_sign_in_not_registered_message": "พาสคีย์นี้ไม่ได้ลงทะเบียนบนการติดตั้งนี้ ลงชื่อเข้าใช้ด้วยรหัสผ่าน",
+    "passkeys_sign_in_failed_message": "การลงชื่อเข้าใช้ด้วยพาสคีย์หยุดกลางทาง ลองอีกครั้งหรือใช้รหัสผ่าน",
     "sso_sign_in_with": "ลงชื่อเข้าใช้ด้วย {provider}",
     "sso_sign_in_failed": "การลงชื่อเข้าใช้ด้วย {provider} ไม่เสร็จ หากยังไม่มีบัญชี Postdot ให้ขอคำเชิญจากผู้ดูแล",
     "sso_title": "การลงชื่อเข้าใช้ครั้งเดียว",

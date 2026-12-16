@@ -56,6 +56,18 @@
     "project_tags_refresh_failed": "Não foi possível atualizar as etiquetas",
     "project_tags_error_duplicate": "Já existe uma etiqueta com este nome, incluindo nas etiquetas arquivadas.",
     "project_tags_error_network": "Não foi possível contactar o Postdot. Verifique a sua ligação e tente novamente.",
+    "project_tags_archive_done": "Etiqueta arquivada.",
+    "project_tags_restore_done": "Etiqueta restaurada.",
+    "project_tags_post_count": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} publicação",
+                "countPlural=other": "{count} publicações"
+            }
+        }
+    ],
     "common_add": "Adicionar",
     "common_upload": "Carregar",
     "common_loading": "A carregar…",
@@ -3157,6 +3169,11 @@
     "theme_option_light": "Claro",
     "theme_option_dark": "Escuro",
     "auth_invalid_credentials": "O e-mail ou a palavra-passe estão incorretos.",
+    "auth_email_required": "Introduza o seu endereço de e-mail.",
+    "auth_email_invalid": "Introduza um e-mail como nome@exemplo.pt.",
+    "auth_password_required": "Introduza a sua palavra-passe.",
+    "auth_password_too_short": "Utilize pelo menos 8 caracteres.",
+    "auth_name_required": "Introduza o seu nome.",
     "channel_new_ellipsis": "Novo canal…",
     "publication_new_recovery_restored": "O seu rascunho foi restaurado.",
     "publication_new_schedule_moved": "Mudámos o horário para o próximo disponível, porque o horário guardado já passou.",
@@ -3576,6 +3593,10 @@
     "passkeys_remove_description": "Já não poderá iniciar sessão com esta chave de acesso. A palavra-passe e as outras chaves continuam a funcionar e pode adicionar outra a qualquer momento.",
     "passkeys_sign_in": "Iniciar sessão com uma chave de acesso",
     "passkeys_sign_in_failed": "Esta chave de acesso não está registada nesta instalação.",
+    "passkeys_sign_in_cancelled_message": "O pedido da chave de acesso foi fechado ou expirou. Tente novamente ou inicie sessão com a sua palavra-passe.",
+    "passkeys_sign_in_unavailable_message": "Este dispositivo não tem uma chave de acesso disponível. Inicie sessão com a sua palavra-passe ou adicione uma depois de entrar.",
+    "passkeys_sign_in_not_registered_message": "Esta chave de acesso não está registada nesta instalação. Inicie sessão com a sua palavra-passe.",
+    "passkeys_sign_in_failed_message": "A sessão com chave de acesso foi interrompida. Tente novamente ou utilize a sua palavra-passe.",
     "sso_sign_in_with": "Iniciar sessão com {provider}",
     "sso_sign_in_failed": "O início de sessão com {provider} não foi concluído. Se ainda não tem uma conta Postdot, peça um convite a um administrador.",
     "sso_title": "Início de sessão único",
