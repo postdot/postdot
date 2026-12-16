@@ -159,8 +159,6 @@ const en = {
     compose_submit: 'Create post',
     compose_saving: 'Creating',
     compose_done: 'Post created. It is now in the Queue.',
-    compose_hint_delivery:
-        'Publish now sends at once. Scheduled posts wait for their time in the Queue, and drafts stay unscheduled.',
     compose_title_label: 'Title (optional)',
     compose_select_channel: 'Select at least one channel.',
     compose_text_required: 'Write the post text first.',
@@ -389,8 +387,6 @@ const fr: Catalog = {
     compose_submit: 'Créer le post',
     compose_saving: 'Création',
     compose_done: 'Post créé. Il est maintenant dans la file d’attente.',
-    compose_hint_delivery:
-        'Publier maintenant envoie immédiatement. Les publications programmées attendent leur heure dans la file, et les brouillons restent sans date.',
     compose_title_label: 'Titre (facultatif)',
     compose_select_channel: 'Sélectionnez au moins un canal.',
     compose_text_required: 'Écrivez d’abord le texte du post.',
@@ -620,8 +616,6 @@ const de: Catalog = {
     compose_submit: 'Beitrag erstellen',
     compose_saving: 'Wird erstellt',
     compose_done: 'Beitrag erstellt. Er ist jetzt in der Warteschlange.',
-    compose_hint_delivery:
-        'Jetzt veröffentlichen sendet sofort. Geplante Beiträge warten in der Warteschlange auf ihre Zeit, und Entwürfe bleiben ohne Termin.',
     compose_title_label: 'Titel (optional)',
     compose_select_channel: 'Wählen Sie mindestens einen Kanal aus.',
     compose_text_required: 'Schreiben Sie zuerst den Beitragstext.',
@@ -855,8 +849,6 @@ const es: Catalog = {
     compose_submit: 'Crear publicación',
     compose_saving: 'Creando',
     compose_done: 'Publicación creada. Ya está en la cola.',
-    compose_hint_delivery:
-        'Publicar ahora envía al instante. Las publicaciones programadas esperan su hora en la cola y los borradores quedan sin fecha.',
     compose_title_label: 'Título (opcional)',
     compose_select_channel: 'Selecciona al menos un canal.',
     compose_text_required: 'Escribe primero el texto de la publicación.',
@@ -1084,8 +1076,6 @@ const it: Catalog = {
     compose_submit: 'Crea il post',
     compose_saving: 'Creazione',
     compose_done: 'Post creato. Ora è nella coda.',
-    compose_hint_delivery:
-        'Pubblica ora invia subito. I post programmati aspettano il loro orario nella coda e le bozze restano senza data.',
     compose_title_label: 'Titolo (facoltativo)',
     compose_select_channel: 'Seleziona almeno un canale.',
     compose_text_required: 'Scrivi prima il testo del post.',
@@ -1313,8 +1303,6 @@ const pt: Catalog = {
     compose_submit: 'Criar publicação',
     compose_saving: 'Criando',
     compose_done: 'Publicação criada. Ela já está na fila.',
-    compose_hint_delivery:
-        'Publicar agora envia na hora. Publicações agendadas esperam o horário na fila, e rascunhos ficam sem data.',
     compose_title_label: 'Título (opcional)',
     compose_select_channel: 'Selecione pelo menos um canal.',
     compose_text_required: 'Escreva primeiro o texto da publicação.',
@@ -1542,8 +1530,6 @@ const ptPt: Catalog = {
     compose_submit: 'Criar publicação',
     compose_saving: 'A criar',
     compose_done: 'Publicação criada. Está agora na Fila.',
-    compose_hint_delivery:
-        'Publicar agora envia de imediato. As publicações agendadas esperam pela sua hora na Fila, e os rascunhos ficam sem data.',
     compose_title_label: 'Título (opcional)',
     compose_select_channel: 'Selecione pelo menos um canal.',
     compose_text_required: 'Escreva primeiro o texto da publicação.',
@@ -1771,8 +1757,6 @@ const nl: Catalog = {
     compose_submit: 'Bericht maken',
     compose_saving: 'Maken',
     compose_done: 'Bericht gemaakt. Het staat nu in de wachtrij.',
-    compose_hint_delivery:
-        'Nu publiceren verzendt meteen. Geplande berichten wachten in de wachtrij op hun tijd, en concepten blijven zonder datum.',
     compose_title_label: 'Titel (optioneel)',
     compose_select_channel: 'Selecteer minstens een kanaal.',
     compose_text_required: 'Schrijf eerst de tekst van het bericht.',
@@ -2000,8 +1984,6 @@ const pl: Catalog = {
     compose_submit: 'Utwórz post',
     compose_saving: 'Tworzenie',
     compose_done: 'Post utworzony. Jest teraz w kolejce.',
-    compose_hint_delivery:
-        'Opublikuj teraz wysyła od razu. Zaplanowane posty czekają w kolejce na swoją godzinę, a szkice pozostają bez daty.',
     compose_title_label: 'Tytuł (opcjonalnie)',
     compose_select_channel: 'Wybierz co najmniej jeden kanał.',
     compose_text_required: 'Najpierw napisz tekst posta.',
@@ -2230,8 +2212,6 @@ const ja: Catalog = {
     compose_submit: '投稿を作成',
     compose_saving: '作成しています',
     compose_done: '投稿を作成しました。キューに入りました。',
-    compose_hint_delivery:
-        '今すぐ公開はすぐに送信します。予約した投稿はキューで時刻を待ち、下書きは予定なしのままです。',
     compose_title_label: 'タイトル（任意）',
     compose_select_channel: 'チャンネルを1つ以上選択してください。',
     compose_text_required: '先に投稿のテキストを入力してください。',
@@ -2455,7 +2435,6 @@ const zh: Catalog = {
     compose_submit: '创建帖子',
     compose_saving: '正在创建',
     compose_done: '帖子已创建。它已在队列中。',
-    compose_hint_delivery: '立即发布马上发送。已排期的帖子在队列中等待时间，草稿保持未排期。',
     compose_title_label: '标题（可选）',
     compose_select_channel: '请至少选择一个渠道。',
     compose_text_required: '请先写发布内容文本。',
@@ -2673,8 +2652,6 @@ const ko: Catalog = {
     compose_submit: '게시물 만들기',
     compose_saving: '만드는 중',
     compose_done: '게시물을 만들었습니다. 이제 대기열에 있습니다.',
-    compose_hint_delivery:
-        '지금 게시는 즉시 전송합니다. 예약한 게시물은 대기열에서 시간을 기다리고, 초안은 예약 없이 남습니다.',
     compose_title_label: '제목(선택)',
     compose_select_channel: '채널을 하나 이상 선택하세요.',
     compose_text_required: '먼저 게시물 텍스트를 작성하세요.',
@@ -2899,8 +2876,6 @@ const id: Catalog = {
     compose_submit: 'Buat postingan',
     compose_saving: 'Membuat',
     compose_done: 'Postingan dibuat. Sekarang ada di Antrean.',
-    compose_hint_delivery:
-        'Publikasikan sekarang mengirim seketika. Postingan terjadwal menunggu waktunya di Antrean, dan draf tetap tanpa jadwal.',
     compose_title_label: 'Judul (opsional)',
     compose_select_channel: 'Pilih setidaknya satu kanal.',
     compose_text_required: 'Tulis teks postingan terlebih dahulu.',
@@ -3126,8 +3101,6 @@ const ru: Catalog = {
     compose_submit: 'Создать пост',
     compose_saving: 'Создание',
     compose_done: 'Пост создан. Он уже в очереди.',
-    compose_hint_delivery:
-        'Опубликовать сейчас отправляет сразу. Запланированные посты ждут своего времени в очереди, а черновики остаются без даты.',
     compose_title_label: 'Заголовок (необязательно)',
     compose_select_channel: 'Выберите хотя бы один канал.',
     compose_text_required: 'Сначала напишите текст поста.',
@@ -3354,8 +3327,6 @@ const tr: Catalog = {
     compose_submit: 'Gönderi oluştur',
     compose_saving: 'Oluşturuluyor',
     compose_done: 'Gönderi oluşturuldu. Artık Kuyruk’ta.',
-    compose_hint_delivery:
-        'Şimdi yayınla hemen gönderir. Zamanlanan gönderiler Kuyruk’ta saatini bekler, taslaklar ise zamanlanmadan kalır.',
     compose_title_label: 'Başlık (isteğe bağlı)',
     compose_select_channel: 'En az bir kanal seçin.',
     compose_text_required: 'Önce gönderi metnini yazın.',
@@ -3582,8 +3553,6 @@ const vi: Catalog = {
     compose_submit: 'Tạo bài đăng',
     compose_saving: 'Đang tạo',
     compose_done: 'Đã tạo bài đăng. Bài đăng đã có trong Hàng đợi.',
-    compose_hint_delivery:
-        'Đăng ngay sẽ gửi ngay lập tức. Bài đăng đã lên lịch chờ tới giờ trong Hàng đợi, còn bản nháp vẫn chưa có lịch.',
     compose_title_label: 'Tiêu đề (không bắt buộc)',
     compose_select_channel: 'Chọn ít nhất một kênh.',
     compose_text_required: 'Hãy viết văn bản bài đăng trước.',
@@ -3804,8 +3773,6 @@ const th: Catalog = {
     compose_submit: 'สร้างโพสต์',
     compose_saving: 'กำลังสร้าง',
     compose_done: 'สร้างโพสต์แล้ว ตอนนี้อยู่ในคิว',
-    compose_hint_delivery:
-        'เผยแพร่ตอนนี้จะส่งทันที โพสต์ที่กำหนดเวลาไว้จะรอเวลาของตนในคิว ส่วนฉบับร่างจะยังไม่กำหนดเวลา',
     compose_title_label: 'หัวเรื่อง (ไม่บังคับ)',
     compose_select_channel: 'เลือกอย่างน้อยหนึ่งช่องทาง',
     compose_text_required: 'เขียนข้อความโพสต์ก่อน',
@@ -4020,8 +3987,6 @@ const hi: Catalog = {
     compose_submit: 'पोस्ट बनाएँ',
     compose_saving: 'बनाया जा रहा है',
     compose_done: 'पोस्ट बन गई। अब यह क्यू में है।',
-    compose_hint_delivery:
-        'अभी प्रकाशित करें तुरंत भेजता है। शेड्यूल की गई पोस्ट क्यू में अपने समय का इंतज़ार करती हैं, और ड्राफ़्ट बिना शेड्यूल के रहते हैं।',
     compose_title_label: 'शीर्षक (वैकल्पिक)',
     compose_select_channel: 'कम से कम एक चैनल चुनें।',
     compose_text_required: 'पहले पोस्ट टेक्स्ट लिखें।',
@@ -4242,8 +4207,6 @@ const ar: Catalog = {
     compose_submit: 'إنشاء منشور',
     compose_saving: 'جارٍ الإنشاء',
     compose_done: 'تم إنشاء المنشور. أصبح الآن في قائمة الانتظار.',
-    compose_hint_delivery:
-        'النشر الآن يرسل فورًا. المنشورات المجدولة تنتظر وقتها في قائمة الانتظار، وتبقى المسودات بلا جدولة.',
     compose_title_label: 'العنوان (اختياري)',
     compose_select_channel: 'اختر قناة واحدة على الأقل.',
     compose_text_required: 'اكتب نص المنشور أولًا.',
@@ -4466,8 +4429,6 @@ const fa: Catalog = {
     compose_submit: 'ساخت پست',
     compose_saving: 'در حال ساخت',
     compose_done: 'پست ساخته شد. اکنون در صف است.',
-    compose_hint_delivery:
-        'انتشار اکنون بلافاصله ارسال می‌کند. پست‌های زمان‌بندی‌شده در صف منتظر زمان خود می‌مانند و پیش‌نویس‌ها بدون زمان می‌مانند.',
     compose_title_label: 'عنوان (اختیاری)',
     compose_select_channel: 'حداقل یک کانال انتخاب کنید.',
     compose_text_required: 'ابتدا متن پست را بنویسید.',
@@ -4691,8 +4652,6 @@ const ur: Catalog = {
     compose_submit: 'پوسٹ بنائیں',
     compose_saving: 'بنایا جا رہا ہے',
     compose_done: 'پوسٹ بن گئی۔ اب یہ قطار میں ہے۔',
-    compose_hint_delivery:
-        'ابھی شائع کریں فورًا بھیجتا ہے۔ شیڈول شدہ پوسٹس قطار میں اپنے وقت کا انتظار کرتی ہیں، اور مسودے بغیر شیڈول رہتے ہیں۔',
     compose_title_label: 'عنوان (اختیاری)',
     compose_select_channel: 'کم از کم ایک چینل منتخب کریں۔',
     compose_text_required: 'پہلے پوسٹ متن لکھیں۔',

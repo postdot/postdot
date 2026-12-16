@@ -27,7 +27,6 @@ import {
     DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
-    MutedText,
     Screen,
 } from '../components/ui'
 import {
@@ -1072,7 +1071,6 @@ export function ComposeScreen({
                 onClose={() => setScheduleOpen(false)}
                 title={t('schedule_label')}>
                 <DateTimePickerFields civil={draftCivil} onChange={setDraftCivil} disabled={busy} />
-                <MutedText>{t('compose_hint_delivery')}</MutedText>
                 <ActionButton label={t('picker_done')} onPress={confirmSchedule} />
                 <ActionButton
                     label={t('schedule_now')}
