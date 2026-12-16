@@ -47,8 +47,9 @@ test('mentions fall back gently only while disconnected and visible', () => {
     expect(MENTIONS_FALLBACK_INTERVAL_MS).toBeGreaterThanOrEqual(30_000)
 })
 
-// QA2B-11: the channel clause ended with one fixed phrase, so French read "et 1 autres" and
-// English dangled "and 1 more". Two names at most, then the rest counted in the locale's plural.
+// QA2B-11: the channel clause ended with one fixed phrase, so the French row carried a plural
+// that never agreed and English dangled "and 1 more". Two names at most, then the rest counted
+// in the locale's plural.
 test('counts the channels a row cannot show in the locale plural', () => {
     expect(notificationChannelNames(['Alpha', 'Beta', 'Gamma'], 'en')).toBe(
         'Alpha, Beta, and 1 more'
@@ -56,9 +57,11 @@ test('counts the channels a row cannot show in the locale plural', () => {
     expect(notificationChannelNames(['Alpha', 'Beta', 'Gamma', 'Delta'], 'en')).toBe(
         'Alpha, Beta, and 2 more'
     )
+    // cspell:disable
     expect(notificationChannelNames(['Alpha', 'Beta', 'Gamma'], 'fr')).toBe(
         'Alpha, Beta et 1 autre'
     )
+    // cspell:enable
 })
 
 test('names two channels or fewer without counting anything', () => {
