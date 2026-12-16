@@ -1058,7 +1058,112 @@ describe('manual workflow store', () => {
         } finally {
             await closeTestDatabase(database)
         }
-    })
+    }, 60_000)
+
+    it('walks every publication sort to exhaustion without gaps, duplicates, or a wrong total', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Publication Tie Walk Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const channel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Tie walk destination',
+                profile: automaticTestProfile,
+            })
+            if (channel === null) throw new Error('The tie walk channel was not created')
+
+            // One fixed instant for every row: created_at and every
+            // updated_at (publication, post, draft) tie across all 30, and
+            // scheduled_at ties in buckets of ten with every fifth
+            // publication unscheduled. Cursor predicates therefore decide
+            // on the id tie-break almost everywhere.
+            for (let index = 0; index < 30; index += 1) {
+                await store.createPost({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    title: `Tie ${index}`,
+                    sourceContent: sourceContent(`Tie ${index}`),
+                    publications: [
+                        {
+                            channelId: channel.id,
+                            deliveryMode: 'manual',
+                            ...(index % 5 === 4 ? {} : { scheduledAt: now + (index % 3) * 60_000 }),
+                        },
+                    ],
+                })
+            }
+
+            const reference = await store.listPublicationSummaries(project.project.id, 'user-1')
+            if (reference === null) throw new Error('The reference summaries were not listed')
+            const referenceIds = reference.map(publication => publication.id)
+            expect(referenceIds).toHaveLength(30)
+
+            for (const sort of [
+                'queue',
+                'updated_desc',
+                'updated_asc',
+                'created_desc',
+                'created_asc',
+                'scheduled_asc',
+                'scheduled_desc',
+            ] as const) {
+                for (const limit of [4, 11]) {
+                    const walked: string[] = []
+                    let cursor: string | null = null
+                    do {
+                        const page = await store.listPublicationSummaryPage(
+                            project.project.id,
+                            'user-1',
+                            { cursor, limit, sort }
+                        )
+                        if (page === null) throw new Error('A tie walk page was not returned')
+                        expect(page.summary.total).toBe(30)
+                        walked.push(...page.publications.map(publication => publication.id))
+                        cursor = page.nextCursor
+                    } while (cursor !== null)
+                    expect(walked).toHaveLength(30)
+                    expect(new Set(walked).size).toBe(30)
+                    expect([...walked].sort()).toEqual([...referenceIds].sort())
+                    if (sort === 'queue') expect(walked).toEqual(referenceIds)
+                }
+            }
+
+            // Cursor round-trip: the same cursor returns the same next page,
+            // disjoint from the page that produced it.
+            const first = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
+                limit: 4,
+                sort: 'created_asc',
+            })
+            const second = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
+                cursor: first?.nextCursor,
+                limit: 4,
+                sort: 'created_asc',
+            })
+            const secondAgain = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { cursor: first?.nextCursor, limit: 4, sort: 'created_asc' }
+            )
+            expect(second?.publications.map(publication => publication.id)).toEqual(
+                secondAgain?.publications.map(publication => publication.id)
+            )
+            expect(second?.publications).toHaveLength(4)
+            const firstIds = new Set(first?.publications.map(publication => publication.id) ?? [])
+            expect(second?.publications.some(publication => firstIds.has(publication.id))).toBe(
+                false
+            )
+        } finally {
+            await closeTestDatabase(database)
+        }
+    }, 60_000)
 
     it('counts publications at top level and posts under posts in the summary (verify-01)', async () => {
         const database = (await openTestDatabase()).database

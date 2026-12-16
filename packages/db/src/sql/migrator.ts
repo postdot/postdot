@@ -4,30 +4,47 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { DatabaseHandle } from '../client'
-import type { SqlDialect } from './port'
+import type { SqlDatabase, SqlDialect } from './port'
 
 /**
  * Postdot-owned portable migrations (ADR-097 §6).
  *
  * A migration is `NNNN_name.sql`. Lines `-- postdot:common`, `-- postdot:sqlite`
- * and `-- postdot:postgres` open sections; sections run in file order and only
- * `common` plus the current engine's sections apply. Applied migrations are
- * recorded with a checksum: editing an applied migration fails closed.
+ * and `-- postdot:postgres` open transactional sections; sections run in file
+ * order and only `common` plus the current engine's sections apply.
+ * `-- postdot:sqlite-maintenance` and `-- postdot:postgres-maintenance` open
+ * sections that run outside the migration transaction, before it: index
+ * builds there use `CREATE INDEX CONCURRENTLY` on PostgreSQL so writes are
+ * not blocked during a rolling release. Applied migrations are recorded with
+ * a checksum: editing an applied migration fails closed.
  */
 
 export const portableMigrationsFolder = fileURLToPath(new URL('../../migrations', import.meta.url))
 
-const sectionMarker = /^--\s*postdot:(common|sqlite|postgres)\s*$/
+const sectionMarker =
+    /^--\s*postdot:(common|sqlite|postgres|sqlite-maintenance|postgres-maintenance)\s*$/
 const fileName = /^(\d{4})_([a-z0-9_]+)\.sql$/
 
 /** Arbitrary constant identifying Postdot's migration advisory lock. */
 const postgresMigrationLock = 7_310_201_611
 
+/**
+ * How long a migration waits for a lock before failing. Without a bound, a
+ * migration queues behind long-running transactions (and queues writers
+ * behind itself); failing fast surfaces the contention instead.
+ */
+const postgresMigrationLockTimeout = '30s'
+
 export interface PortableMigration {
     readonly id: number
     readonly name: string
     readonly checksum: string
-    readonly sections: readonly { readonly engine: SqlDialect | 'common'; readonly sql: string }[]
+    readonly sections: readonly {
+        readonly engine: SqlDialect | 'common'
+        /** Runs outside the migration transaction (index builds). */
+        readonly maintenance: boolean
+        readonly sql: string
+    }[]
 }
 
 export function loadPortableMigrations(folder = portableMigrationsFolder): PortableMigration[] {
@@ -54,24 +71,47 @@ export function loadPortableMigrations(folder = portableMigrationsFolder): Porta
 }
 
 function parseSections(file: string, text: string): PortableMigration['sections'] {
-    const sections: { engine: SqlDialect | 'common'; lines: string[] }[] = []
+    const sections: { engine: SqlDialect | 'common'; maintenance: boolean; lines: string[] }[] = []
     for (const line of text.split('\n')) {
         const marker = sectionMarker.exec(line.trim())
         if (marker) {
-            sections.push({ engine: marker[1] as SqlDialect | 'common', lines: [] })
+            const name = marker[1]!
+            sections.push({
+                engine: (name.endsWith('-maintenance')
+                    ? name.slice(0, -'-maintenance'.length)
+                    : name) as SqlDialect | 'common',
+                maintenance: name.endsWith('-maintenance'),
+                lines: [],
+            })
         } else if (sections.length > 0) {
             sections.at(-1)!.lines.push(line)
         } else if (line.trim() !== '' && !line.trim().startsWith('--')) {
             throw new Error(`${file}: SQL before the first postdot section marker`)
         }
     }
-    return sections.map(section => ({ engine: section.engine, sql: section.lines.join('\n') }))
+    return sections.map(section => ({
+        engine: section.engine,
+        maintenance: section.maintenance,
+        sql: section.lines.join('\n'),
+    }))
 }
 
-/** The SQL a migration runs on one engine, in file order. */
+/** The transactional SQL a migration runs on one engine, in file order. */
 export function migrationSql(migration: PortableMigration, dialect: SqlDialect): string {
     return migration.sections
-        .filter(section => section.engine === 'common' || section.engine === dialect)
+        .filter(
+            section =>
+                !section.maintenance && (section.engine === 'common' || section.engine === dialect)
+        )
+        .map(section => section.sql.trim())
+        .filter(sql => sql.length > 0)
+        .join('\n\n')
+}
+
+/** The non-transactional (maintenance) SQL a migration runs on one engine. */
+export function migrationMaintenanceSql(migration: PortableMigration, dialect: SqlDialect): string {
+    return migration.sections
+        .filter(section => section.maintenance && section.engine === dialect)
         .map(section => section.sql.trim())
         .filter(sql => sql.length > 0)
         .join('\n\n')
@@ -124,24 +164,24 @@ export async function runPortableMigrations(
         await sql.exec(createHistorySql)
         const applied: string[] = []
         for (const migration of migrations) {
+            const maintenance = migrationMaintenanceSql(migration, sql.dialect)
+            if (
+                maintenance.length > 0 &&
+                (await runMaintenanceSections(sql, migration, maintenance))
+            ) {
+                continue
+            }
             const done = await sql.transaction(async () => {
                 if (sql.dialect === 'postgres') {
+                    await sql.exec(`set local lock_timeout = '${postgresMigrationLockTimeout}'`)
                     // Instances racing at startup apply each migration exactly once.
                     await sql
                         .statement<never, [number]>('select pg_advisory_xact_lock(?1)')
                         .get(postgresMigrationLock)
                 }
-                const recorded = await sql
-                    .statement<{ checksum: string }, [number]>(
-                        'select checksum from postdot_migrations where id = ?1'
-                    )
-                    .get(migration.id)
+                const recorded = await recordedChecksum(sql, migration.id)
                 if (recorded !== null) {
-                    if (recorded.checksum !== migration.checksum) {
-                        throw new Error(
-                            `Applied migration ${migration.id}_${migration.name} was modified; refusing to continue`
-                        )
-                    }
+                    assertMigrationChecksum(migration, recorded)
                     return false
                 }
                 await sql.exec(migrationSql(migration, sql.dialect))
@@ -174,4 +214,152 @@ export async function runPortableMigrations(
             await sql.exec(`pragma foreign_keys = ${foreignKeysWereEnabled ? 'on' : 'off'}`)
         }
     }
+}
+
+async function recordedChecksum(sql: SqlDatabase, id: number): Promise<string | null> {
+    const row = await sql
+        .statement<{ checksum: string }, [number]>(
+            'select checksum from postdot_migrations where id = ?1'
+        )
+        .get(id)
+    return row?.checksum ?? null
+}
+
+function assertMigrationChecksum(migration: PortableMigration, recorded: string): void {
+    if (recorded !== migration.checksum) {
+        throw new Error(
+            `Applied migration ${migration.id}_${migration.name} was modified; refusing to continue`
+        )
+    }
+}
+
+/**
+ * Runs a migration's maintenance sections outside its transaction. Returns
+ * true when the migration is already recorded. Maintenance statements must
+ * be idempotent: a crash after they run but before the transaction records
+ * the migration re-runs them on the next start.
+ */
+async function runMaintenanceSections(
+    sql: SqlDatabase,
+    migration: PortableMigration,
+    maintenanceSql: string
+): Promise<boolean> {
+    const recorded = await recordedChecksum(sql, migration.id)
+    if (recorded !== null) {
+        assertMigrationChecksum(migration, recorded)
+        return true
+    }
+    if (sql.dialect === 'postgres') {
+        // The exclusive lock reserves one pooled connection while the builds
+        // run on others, so PostgreSQL profiles need a pool size above 1
+        // when a migration has maintenance sections (the default is 10).
+        await sql.exclusive(`postdot-migration-maintenance-${migration.id}`, async () => {
+            await runPostgresMaintenance(sql, maintenanceSql)
+        })
+    } else {
+        await sql.exec(maintenanceSql)
+    }
+    return false
+}
+
+async function runPostgresMaintenance(sql: SqlDatabase, maintenanceSql: string): Promise<void> {
+    const drops: string[] = []
+    for (const name of concurrentlyIndexNames(maintenanceSql)) {
+        const row = await sql
+            .statement<{ readonly valid: number }, [string]>(
+                `select x.indisvalid::int as valid
+                 from pg_index x
+                 join pg_class i on i.oid = x.indexrelid
+                 join pg_namespace n on n.oid = i.relnamespace and n.nspname = current_schema()
+                 where i.relname = ?1`
+            )
+            .get(name)
+        // An interrupted concurrent build leaves an invalid index behind;
+        // IF NOT EXISTS would keep it, so drop it and let the build re-run.
+        if (row !== null && row.valid !== 1) {
+            drops.push(`drop index concurrently if exists "${name}"`)
+        }
+    }
+    // One statement per call: a multi-statement simple query runs in an
+    // implicit transaction block, which CREATE INDEX CONCURRENTLY rejects.
+    // Sequential calls usually reuse the idle pooled connection, so the
+    // lock_timeout bound normally applies to the builds; the reset keeps
+    // that connection clean for application work afterwards.
+    const statements = [
+        `set lock_timeout = '${postgresMigrationLockTimeout}'`,
+        ...drops,
+        ...splitSqlStatements(maintenanceSql),
+        `set lock_timeout = '0'`,
+    ]
+    for (const statement of statements) await sql.exec(statement)
+}
+
+/** Splits maintenance SQL on top-level semicolons (strings and comments kept intact). */
+function splitSqlStatements(sqlText: string): string[] {
+    const statements: string[] = []
+    let current = ''
+    let index = 0
+    const push = () => {
+        const withoutComments = current
+            .replace(/--[^\n]*/g, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .trim()
+        if (withoutComments.length > 0) statements.push(current.trim())
+        current = ''
+    }
+    while (index < sqlText.length) {
+        const ch = sqlText[index]!
+        const next = sqlText[index + 1] ?? ''
+        if (ch === '-' && next === '-') {
+            const end = sqlText.indexOf('\n', index)
+            const stop = end === -1 ? sqlText.length : end
+            current += sqlText.slice(index, stop)
+            index = stop
+        } else if (ch === '/' && next === '*') {
+            const end = sqlText.indexOf('*/', index + 2)
+            const stop = end === -1 ? sqlText.length : end + 2
+            current += sqlText.slice(index, stop)
+            index = stop
+        } else if (ch === "'" || ch === '"') {
+            const end = sqlText.indexOf(ch, index + 1)
+            let stop = end === -1 ? sqlText.length : end + 1
+            // A doubled quote is an escaped quote inside the literal.
+            while (sqlText[stop] === ch && sqlText[stop + 1] === ch) {
+                const again = sqlText.indexOf(ch, stop + 2)
+                stop = again === -1 ? sqlText.length : again + 1
+            }
+            current += sqlText.slice(index, stop)
+            index = stop
+        } else if (ch === '$') {
+            const tag = /^\$[A-Za-z_][A-Za-z_0-9]*\$|^\$\$/.exec(sqlText.slice(index))?.[0]
+            if (tag === undefined) {
+                current += ch
+                index += 1
+            } else {
+                const end = sqlText.indexOf(tag, index + tag.length)
+                const stop = end === -1 ? sqlText.length : end + tag.length
+                current += sqlText.slice(index, stop)
+                index = stop
+            }
+        } else if (ch === ';') {
+            push()
+            index += 1
+        } else {
+            current += ch
+            index += 1
+        }
+    }
+    push()
+    return statements
+}
+
+function concurrentlyIndexNames(maintenanceSql: string): string[] {
+    const names = new Set<string>()
+    for (const match of maintenanceSql.matchAll(
+        /create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?:"([^"]+)"|([\w]+))/gi
+    )) {
+        const name = match[1] ?? match[2]!
+        if (/^\w+$/.test(name)) names.add(name)
+    }
+    return [...names]
 }

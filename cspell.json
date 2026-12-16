@@ -328,6 +328,7 @@
         "indexrelid",
         "indisprimary",
         "indisunique",
+        "indisvalid",
         "indpred",
         "indrelid",
         "inlang",

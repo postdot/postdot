@@ -1119,7 +1119,9 @@ export function createPublicationReadStore(
             }
             // Phase two (see the phase-one statements above): detail rows for
             // the selected ids, restored to phase-one order. Both phases join
-            // the same visibility relations, so the sets match by construction.
+            // the same visibility relations, so the sets match by construction;
+            // a mismatch means the phases diverged and is an internal error,
+            // not a short page.
             const pageIds = pageIdRows.map(row => row.id)
             const detailRowsById = new Map(
                 (pageIds.length === 0
@@ -1130,6 +1132,11 @@ export function createPublicationReadStore(
                       )
                 ).map(row => [row.id, row] as const)
             )
+            if (detailRowsById.size !== pageIds.length) {
+                throw new Error(
+                    `Publication page detail read returned ${detailRowsById.size} rows for ${pageIds.length} page ids in project ${normalizedProjectId}`
+                )
+            }
             const rows: PublicationSummaryRow[] = pageIds.flatMap(id => {
                 const row = detailRowsById.get(id)
                 return row === undefined ? [] : [row]

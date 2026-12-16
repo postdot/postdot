@@ -103,14 +103,19 @@ async function describeSqlite(database: DatabaseHandle): Promise<SchemaDescripti
         const indexes: Record<string, IndexDescription> = {}
         for (const index of indexList.filter(i => i.origin === 'c')) {
             const parts = await sql
-                .statement<{ name: string | null; key: number }>(
-                    `select name, key from pragma_index_xinfo('${index.name}') where key = 1 order by seqno`
+                .statement<{ name: string | null; key: number; desc: number }>(
+                    `select name, key, "desc" from pragma_index_xinfo('${index.name}') where key = 1 order by seqno`
                 )
                 .all()
             indexes[identifier(index.name)] = {
                 unique: index.unique === 1,
                 partial: index.partial === 1,
-                columns: parts.map(part => part.name ?? '<expression>'),
+                // Direction is part of the description (`<name> DESC`) so a
+                // direction drift between engines fails the parity check.
+                columns: parts.map(part => {
+                    const column = part.name ?? '<expression>'
+                    return part.desc === 1 ? `${column} DESC` : column
+                }),
             }
         }
         const foreignKeys = await sql
@@ -252,14 +257,18 @@ async function describePostgres(database: DatabaseHandle): Promise<SchemaDescrip
             indexes[index.name] = {
                 unique: index.unique === 1,
                 partial: index.partial === 1,
+                // Keep the DESC pg_get_indexdef renders: both engines
+                // normalize to `<name>` or `<name> DESC` (see SQLite above).
                 columns: splitTopLevel(list).map(part => {
-                    // pg_get_indexdef renders ordering suffixes (`"updated_at" DESC`) that
-                    // SQLite's pragma does not report; strip them so both engines agree.
-                    const column = part
-                        .trim()
-                        .replace(/\s+(asc|desc)( nulls (first|last))?$/i, '')
-                        .replace(/\s+nulls (first|last)$/i, '')
-                    return /^"?\w+"?$/.test(column) ? column.replaceAll('"', '') : '<expression>'
+                    const trimmed = part.trim()
+                    const descending = /\bdesc(\s+nulls\s+(first|last))?$/i.test(trimmed)
+                    const bare = trimmed
+                        .replace(/\s+(asc|desc)(\s+nulls\s+(first|last))?$/i, '')
+                        .replace(/\s+nulls\s+(first|last)$/i, '')
+                    const column = /^"?\w+"?$/.test(bare)
+                        ? bare.replaceAll('"', '')
+                        : '<expression>'
+                    return descending ? `${column} DESC` : column
                 }),
             }
         }

@@ -31,6 +31,12 @@ before/after pair, because a maintained installation carries planner
 statistics; the no-statistics behaviour is recorded separately below as a
 robustness finding.
 
+Before-state code is `2b6463ad2` (origin/main where this branch forked),
+measured on seeded data without migration 0064 and without the store fixes;
+after-state code is this PR. Each side was reseeded with the same
+`perf-seed.ts` at its own code state, so data, seed and hardware match and
+only the code and schema differ.
+
 Calls measured (`scripts/perf-measure.ts`) are the store calls behind the
 API reads Studio makes: publication summary pages for every queue tab
 (all/scheduled/draft/published/cancelled) and every sort, first and second
@@ -50,13 +56,29 @@ Protocol per dataset:
 | PostgreSQL after                    | 20            | Back-to-back after reseeding with migration 0064                                                                                                                                                                        |
 | PostgreSQL before (no statistics)   | 20            | Robustness finding only; analytics cases excluded because they did not finish (see below)                                                                                                                               |
 
-EXPLAIN evidence comes from `scripts/perf-explain.ts`: faithful skeletons of
-the slowest statements (same joins, filters and ordering, built with the
-stores' dialect helpers), run as `EXPLAIN (ANALYZE, BUFFERS)` on PostgreSQL
-and `EXPLAIN QUERY PLAN` on SQLite, plus targeted explains of the new
-phase-one and counts statements quoted in the fixes. Timings are store-level;
-HTTP and serialization overhead on loopback is a few milliseconds and does
-not change any conclusion. Response bytes below are the JSON encoding of the
+EXPLAIN evidence comes from `scripts/perf-explain.ts`, which wraps the
+database handle in a recorder that captures the exact prepared statements
+(text and parameters) the stores execute for the slowest calls, then
+EXPLAINs each distinct statement with those parameters on the same
+database: `EXPLAIN (ANALYZE, BUFFERS)` on PostgreSQL, `EXPLAIN QUERY PLAN`
+on SQLite. After-state plans were rerun this way for this record; the
+before-state SQLite plans were rerun the same way in a worktree at
+`2b6463ad2` against the before-state seeded database, so both sides quote
+the stores' real statements. Headline after-state evidence: PostgreSQL
+`created_asc` phase one is an `Index Scan Backward using
+publications_project_created_idx` (106 rows in 0.082 ms actual) instead of a
+project sort, the queue phase-one `Limit` node completes 101 rows in
+0.485–1.059 ms with `matching_publications` never executed when no tags are
+selected, and the created_asc statement executes in 1.2 ms end to end.
+SQLite after-state plans show `SEARCH publications USING INDEX
+publications_project_created_idx`, `SEARCH publications USING COVERING
+INDEX publications_project_counts_idx` for the tab counts, and
+`publication_tags_project_tag_pub_idx` as a covering index for the tag
+list, where the before-state plans show `SEARCH publications USING INDEX
+publications_project_id_id_uidx` plus `USE TEMP B-TREE FOR ORDER BY` and a
+`CORRELATED SCALAR SUBQUERY` per row. Timings are store-level; HTTP and
+serialization overhead on loopback is a few milliseconds and does not
+change any conclusion. Response bytes below are the JSON encoding of the
 store result.
 
 ## Worst points found
@@ -96,7 +118,8 @@ a maintained installation analyzes its tables; they are recorded here
 because the same queries are one stale-stats moment away from them. The
 fixes below make the worst of these shapes plan-independent (materialized
 sets computed once), but dump-and-restore without analyze remains a known
-trap worth an operator note, not a code change.
+trap worth an operator note; automatic `ANALYZE` after migrations and
+after restore is handled in the follow-up change.
 
 ## Fixes
 
@@ -124,21 +147,39 @@ All in `packages/db`, behaviour-preserving, both engines:
 - **Analytics purged-facts join is a materialized CTE** in
   `analytics-store.ts`, computed once per history read instead of probed
   per fact row.
-- **Migration 0064** (`0064_queue_and_counts_indexes.sql`, common section,
-  both engines): `publications(project_id, created_at DESC, id)` for the
-  created-date sorts; `publications(project_id, state, delivery_mode,
-  review_state, post_id, scheduled_at, id)` covering the counts and
-  overview aggregates; `publication_tags(project_id, tag_id, publication_id)`
-  for the tag filter and tag list; `audit_events(project_id, entity_type,
-  created_at, sequence)` for the analytics history filter and order.
-  A queue-order index `(project_id, scheduled bucket, scheduled_at,
-  updated_at DESC, id)` was tried and dropped: both planners then scanned
-  in schedule order and applied the calendar range late (SQLite calendar
-  first page 22 ms → 144 ms median), which is slower than filtering first
-  and sorting the survivors.
-- **`schema-introspection.ts`** strips `ASC`/`DESC` suffixes from PostgreSQL
-  index definitions so the new DESC indexes describe identically on both
-  engines (parity test covers it).
+- **Migration 0064** (`0064_queue_and_counts_indexes.sql`):
+  `publications(project_id, created_at DESC, id)` for the created-date
+  sorts; `publications(project_id, state, delivery_mode, review_state,
+  post_id, scheduled_at, id)` covering the counts and overview aggregates
+  (its `(state, delivery_mode, review_state)` prefix is also the
+  due-manual-publication eligibility filter; it does not serve calendar
+  ranges, whose `scheduled_at` filter sits behind those columns);
+  `publication_tags(project_id, tag_id, publication_id)` for the tag filter
+  and tag list; `audit_events(project_id, entity_type, created_at,
+  sequence)` for the analytics history filter and order. The older
+  `publication_tags(project_id, tag_id)` index is dropped in the same
+  migration: the new three-column index shares its left prefix, so keeping
+  both would only tax writes. A queue-order index `(project_id, scheduled
+  bucket, scheduled_at, updated_at DESC, id)` was tried and dropped: both
+  planners then scanned in schedule order and applied the calendar range
+  late (SQLite calendar first page 22 ms → 144 ms median), which is slower
+  than filtering first and sorting the survivors.
+- **Non-transactional migration maintenance** (`sql/migrator.ts`): new
+  `-- postdot:postgres-maintenance` / `-- postdot:sqlite-maintenance`
+  sections run outside the migration transaction, before it, and the
+  migration is recorded only after they succeed. Migration 0064 builds its
+  PostgreSQL indexes there with `CREATE INDEX CONCURRENTLY IF NOT EXISTS`
+  so writes are not blocked during a rolling release; an invalid index
+  left by an interrupted build is detected, dropped concurrently, and
+  rebuilt. Migrations also set `lock_timeout` (30 s, `SET LOCAL` in the
+  transaction and around the maintenance statements) so a migration fails
+  fast instead of queueing behind long-running transactions. Runner tests
+  cover the maintenance path and the invalid-index recovery on PostgreSQL.
+- **`schema-introspection.ts`** keeps index direction on both engines:
+  SQLite reads the `desc` flag from `pragma_index_xinfo` and PostgreSQL
+  keeps the `DESC` in `pg_get_indexdef`, both normalized to `<name>` or
+  `<name> DESC`, so a direction drift between engines fails the parity
+  test instead of being stripped into invisibility.
 - **Parity tests**: the portable schema parity test enumerates applied
   migrations; it now includes 0064 and passes on both engines (SQLite-only
   and PostgreSQL↔SQLite full comparison). Store suites (manual store,
@@ -224,10 +265,15 @@ Medians in milliseconds; p95 and every individual run are in the appendix.
 | search.title               |          16.8 |         16.0 |    — |
 | overview.summaries         |          11.7 |          9.5 | −19% |
 
-The three PostgreSQL "regressions" (scheduled/draft/cancelled tabs, +27–33 ms)
-are the cost of the extra phase-two round trip plus materialized-CTE
-planning on paths that were already fast; they buy the −99% collapses on
-the orderings that shared the same statement shapes. The 365-day analytics
+Run counts are unequal on PostgreSQL (3 before runs versus 20 after; see
+the protocol table), so small deltas are **unresolved**: the
+scheduled/draft/cancelled tab differences (+27–33 ms), `inbox.unreplied`
+(+37%), `media.library.largest` (+64% on a 4.8→7.8 ms base), and every
+sub-200 ms case within roughly ±40% cannot be separated from load noise at
+three before-runs. A plausible cause for the tab cases is the extra
+phase-two round trip plus materialized-CTE planning on paths that were
+already fast, but confirming it needs an equal-count rerun. The −94% and
+deeper collapses are orders of magnitude outside that noise. The 365-day analytics
 response is 2.6 MB of JSON either way (338 day buckets plus current
 snapshot); Studio's performance page defaults to 30 days, and shrinking the
 365-day payload would change the API contract, so it stays.
@@ -294,12 +340,12 @@ the measured residual rather than half-fixed.
 ## Appendix: every measured run
 
 Timings in milliseconds, in run order, two warmups discarded per case.
-SQLite before/after: `perf-before2-sqlite.json` / `perf-after2-sqlite.json`
-(20 runs). PostgreSQL before (statistics): `perf-before2-postgres.json`
-(3 runs, tag cases separate 3-run timings quoted in the table above);
-PostgreSQL after: `perf-after2-postgres.json` (20 runs). PostgreSQL
-no-statistics before: `perf-before-postgres.json` (20 runs, analytics
-excluded there because the calls did not finish).
+Every measured run is tabulated here; the raw per-run JSON files are not
+committed, so this appendix is the record. SQLite before/after: 20 runs
+each, before-state code `2b6463ad2`. PostgreSQL before (statistics): 3
+runs (tag cases are separate 3-run timings quoted in the table above);
+PostgreSQL after: 20 runs. PostgreSQL no-statistics before: 20 runs,
+analytics excluded there because the calls did not finish.
 
 ### SQLite before (20 runs)
 
