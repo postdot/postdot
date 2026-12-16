@@ -681,7 +681,7 @@ export function CalendarScreen() {
                         hasCardThumbnail(row.item) ? 'media' : 'text'
                     }
                     recycleItems
-                    estimatedItemSize={100}
+                    estimatedItemSize={68}
                     renderItem={renderRow}
                     ListHeaderComponent={renderHeader}
                     ListEmptyComponent={renderEmpty}

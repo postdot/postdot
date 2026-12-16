@@ -482,7 +482,7 @@ export function QueueScreen() {
                         keyExtractor={(row: QueueRow) => row.key}
                         getItemType={(row: QueueRow) => queueRowType(row, hasCardThumbnail)}
                         recycleItems
-                        estimatedItemSize={100}
+                        estimatedItemSize={68}
                         renderItem={renderRow}
                         ListEmptyComponent={renderEmpty}
                         ListFooterComponent={renderFooter}
