@@ -79,6 +79,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0062_personal_notifications',
                     '0063_personal_notification_language_context',
                     '0064_mobile_push_devices',
+                    '0065_queue_and_counts_indexes',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

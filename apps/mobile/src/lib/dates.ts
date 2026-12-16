@@ -100,6 +100,15 @@ function cityFromTimeZone(timeZone: string): string {
 }
 
 /**
+ * Whether the place part is an abbreviation or an offset (`UTC`, `GMT+3`), which
+ * some grammars join without the preposition a city needs. Mirrors
+ * `isZoneAbbreviation` in `apps/web/src/lib/format.ts`.
+ */
+function isZoneAbbreviation(place: string): boolean {
+    return /^[A-Z0-9+-]+$/.test(place) && /[A-Z]/.test(place)
+}
+
+/**
  * `, Paris time` (localized pattern) when the project zone offset at that
  * instant differs from the device zone, else empty. Compared by offset, not
  * by name, so two names for one offset stay unlabelled (mirrors the web
@@ -114,9 +123,16 @@ export function projectZoneSuffix(
     if (projectTimeZone === viewerTimeZone) return ''
     // Arabic-script locales join with their own comma, not a Latin one.
     const separator = locale === 'ar' || locale === 'fa' || locale === 'ur' ? '، ' : ', '
-    return zoneOffsetAt(timestamp, projectTimeZone) !== zoneOffsetAt(timestamp, viewerTimeZone)
-        ? `${separator}${translate(locale, 'zone_time_label').replace('{city}', cityFromTimeZone(projectTimeZone))}`
-        : ''
+    if (zoneOffsetAt(timestamp, projectTimeZone) === zoneOffsetAt(timestamp, viewerTimeZone)) {
+        return ''
+    }
+    const place = cityFromTimeZone(projectTimeZone)
+    const abbreviation = isZoneAbbreviation(place)
+    const pattern = translate(
+        locale,
+        abbreviation ? 'zone_time_label_abbreviation' : 'zone_time_label'
+    )
+    return `${separator}${pattern.replace(abbreviation ? '{zone}' : '{city}', place)}`
 }
 
 /** A scheduled time in the project zone, carrying its zone label when the offset differs. */

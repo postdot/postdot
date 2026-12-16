@@ -46,45 +46,45 @@ describe('local date-time helpers', () => {
 
         // The viewer zone is injected, so both directions run on every machine timezone.
         expect(formatProjectDateTime(timestamp, 'UTC', 'en', undefined, 'Europe/Paris')).toContain(
-            '· UTC'
+            ', UTC time'
         )
         expect(
             formatProjectDateTime(timestamp, 'Europe/Paris', 'en', undefined, 'Europe/Paris')
-        ).not.toContain('· Europe/Paris')
+        ).not.toContain('Paris time')
         expect(
             formatProjectDateTime(timestamp, 'America/New_York', 'en', undefined, 'UTC')
-        ).toContain('· America/New_York')
+        ).toContain('New York time')
         expect(
             formatProjectTime(timestamp, 'America/New_York', 'en', { viewerTimeZone: 'UTC' })
-        ).toContain('· America/New_York')
+        ).toContain('New York time')
         expect(
             formatProjectTime(timestamp, 'America/New_York', 'en', {
                 viewerTimeZone: 'America/New_York',
             })
-        ).not.toContain('· America/New_York')
-        expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(' · UTC')
+        ).not.toContain('New York time')
+        expect(projectZoneSuffix('UTC', 'Europe/Paris')).toBe(', UTC time')
         expect(projectZoneSuffix('UTC', 'UTC')).toBe('')
         // By offset, not by name: two names for one offset read the same wall time.
         expect(
             formatProjectTime(timestamp, 'Asia/Kolkata', 'en', {
                 viewerTimeZone: 'Asia/Calcutta',
             })
-        ).not.toContain('· Asia/Kolkata')
+        ).not.toContain('Kolkata time')
         expect(
             formatProjectDateTime(timestamp, 'Europe/Berlin', 'en', undefined, 'Europe/Paris')
-        ).not.toContain('· Europe/Berlin')
+        ).not.toContain('Berlin time')
         expect(projectZoneSuffix('Asia/Kolkata', 'Asia/Calcutta', timestamp)).toBe('')
         // The offset is compared at the instant shown: London matches UTC in winter
         // and differs in summer, so the label follows the instant, not the date today.
         const winter = Date.UTC(2026, 0, 15, 12)
         const summer = Date.UTC(2026, 6, 15, 12)
         expect(projectZoneSuffix('Europe/London', 'UTC', winter)).toBe('')
-        expect(projectZoneSuffix('Europe/London', 'UTC', summer)).toBe(' · Europe/London')
+        expect(projectZoneSuffix('Europe/London', 'UTC', summer)).toBe(', London time')
         expect(
             formatProjectDateTime(winter, 'Europe/London', 'en', undefined, 'UTC')
-        ).not.toContain('· Europe/London')
+        ).not.toContain('London time')
         expect(formatProjectDateTime(summer, 'Europe/London', 'en', undefined, 'UTC')).toContain(
-            '· Europe/London'
+            'London time'
         )
     })
 

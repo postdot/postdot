@@ -1,5 +1,6 @@
 import { cn } from '@postdot/ui/lib/utils'
 
+import { strictestTextMeasure } from '@/lib/composer-content-limits'
 import type { countComposerText, getComposerTextFields } from '@/lib/composer-text-constraints'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
@@ -12,18 +13,23 @@ const APPROACHING_RATIO = 0.8
 /**
  * One counter for the strictest limit, shown only when it can matter (ADR-103 §1, audit P6):
  * never two counters, never "graphemes", never a limit nobody can reach.
+ *
+ * `channelName` names the channel whose limit applies when the text is shared with several
+ * channels, so a warning says whose rule it is instead of appearing out of nowhere.
  */
 export function PublicationTextCount({
     id,
     result,
     constraint,
+    channelName,
 }: {
     readonly id: string
     readonly result: ReturnType<typeof countComposerText>
     readonly constraint: NonNullable<ReturnType<typeof getComposerTextFields>['body']>
+    readonly channelName?: string
 }) {
     const { locale } = useLanguage()
-    const measure = strictestMeasure(result, constraint)
+    const measure = strictestTextMeasure(result, constraint)
     if (measure === null) return null
     const { count, limit } = measure
     if (!result.invalid && limit > ALWAYS_SHOWN_LIMIT && count < limit * APPROACHING_RATIO) {
@@ -38,32 +44,17 @@ export function PublicationTextCount({
                     'text-xs tabular-nums',
                     result.invalid ? 'text-destructive' : 'text-muted-foreground'
                 )}>
-                {m.composer_character_count({
-                    count: formatNumber(count, locale),
-                    limit: formatNumber(limit, locale),
-                })}
+                {channelName === undefined
+                    ? m.composer_character_count({
+                          count: formatNumber(count, locale),
+                          limit: formatNumber(limit, locale),
+                      })
+                    : m.composer_character_count_channel({
+                          channel: channelName,
+                          count: formatNumber(count, locale),
+                          limit: formatNumber(limit, locale),
+                      })}
             </p>
         </div>
-    )
-}
-
-function strictestMeasure(
-    result: ReturnType<typeof countComposerText>,
-    constraint: NonNullable<ReturnType<typeof getComposerTextFields>['body']>
-) {
-    const measures = [
-        constraint.field.maxLength === null
-            ? null
-            : { count: result.characters, limit: constraint.field.maxLength },
-        result.graphemes === null || constraint.maxGraphemes === null
-            ? null
-            : { count: result.graphemes, limit: constraint.maxGraphemes },
-    ].filter(
-        (measure): measure is { count: number; limit: number } =>
-            measure !== null && Number.isFinite(measure.limit) && measure.limit > 0
-    )
-    if (measures.length === 0) return null
-    return measures.reduce((strictest, measure) =>
-        measure.count / measure.limit > strictest.count / strictest.limit ? measure : strictest
     )
 }

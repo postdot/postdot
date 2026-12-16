@@ -12,7 +12,6 @@ import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
-import { useQuery } from '@tanstack/react-query'
 import {
     lazy,
     Suspense,
@@ -35,7 +34,12 @@ import {
 } from '@/components/publication-target-list'
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
-import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
+import { type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
+import {
+    type ComposerBodyConstraint,
+    strictestTextMeasure,
+    useComposerChannelProfiles,
+} from '@/lib/composer-content-limits'
 import { countComposerText, getComposerTextFields } from '@/lib/composer-text-constraints'
 import { formatCivilSchedule, parseDateTimeLocal, projectZoneSuffix } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
@@ -208,34 +212,39 @@ export function PostComposer({
     const activePreviewChannel = activeChannels.find(
         channel => channel.id === activePreviewTarget?.channelId
     )
-    const profileQuery = useQuery({
-        queryKey: [
-            'project',
-            project.id,
-            'composer-channel-profile',
-            activePreviewChannel?.id,
-            activePreviewChannel?.profileVersionId,
-        ],
-        queryFn: () => api.getChannelProfileState(project.id, activePreviewChannel!.id),
-        enabled: activePreviewChannel !== undefined,
-        staleTime: Number.POSITIVE_INFINITY,
-        retry: false,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-    })
+    // Only the channels this composition publishes to matter here: their rules are what the
+    // text has to satisfy, and reading every channel would cost a request per channel.
+    const selectedChannels = useMemo(() => {
+        const channelIds = new Set(publicationTargets.map(target => target.channelId))
+        channelIds.delete('')
+        return activeChannels.filter(channel => channelIds.has(channel.id))
+    }, [activeChannels, publicationTargets])
+    const channelProfiles = useComposerChannelProfiles(project.id, selectedChannels)
+    const activeProfile =
+        activePreviewChannel === undefined
+            ? undefined
+            : channelProfiles.get(activePreviewChannel.id)
     const textFields = useMemo(
         () =>
-            !profileQuery.isError && profileQuery.data
-                ? getComposerTextFields(profileQuery.data.active.profile, { media: sourceMedia })
-                : null,
-        [profileQuery.data, profileQuery.isError, sourceMedia]
+            activeProfile === undefined ||
+            activeProfile.failed ||
+            activeProfile.profile === undefined
+                ? null
+                : getComposerTextFields(activeProfile.profile, { media: sourceMedia }),
+        [activeProfile, sourceMedia]
     )
-    const showHeadline =
-        headlineVisible ?? (textFields?.headline !== undefined && textFields?.headline !== null)
     // A channel's field limits describe that channel's copy. The shared text on "All channels" has
-    // no destination yet, so it carries no channel's limit and no channel's validation (audit).
+    // no destination of its own, so it carries no single channel's validation (audit).
     const channelSelected = activeContentTarget !== undefined
+    const showHeadline =
+        headlineVisible ??
+        // The post's own title always has a home on "All channels": without it a long
+        // paragraph becomes the only name the post ever gets (QA1A-24).
+        (channelSelected
+            ? textFields?.headline !== undefined && textFields?.headline !== null
+            : true)
+    // The shared text is checked against the narrowest limit of the channels that receive it,
+    // so a warning appears while writing instead of the server's refusal afterwards (QA1A-17).
     const headlineCount =
         channelSelected && textFields?.headline
             ? countComposerText(postTitle, textFields.headline)
@@ -246,8 +255,51 @@ export function PostComposer({
     const activeTextValidation = usesWeightedTextRules ? textRule!.parse(activeText) : null
     const bodyCount =
         channelSelected && textFields?.body ? countComposerText(activeText, textFields.body) : null
+    const sharedBodyCounter = useMemo(() => {
+        if (channelSelected) return null
+        let narrowest: {
+            readonly constraint: ComposerBodyConstraint
+            readonly channelName: string
+            readonly ratio: number
+        } | null = null
+        for (const channel of selectedChannels) {
+            const sharesText = !publicationTargets.some(
+                target =>
+                    target.channelId === channel.id && customizedContentTargetIds.has(target.id)
+            )
+            const profile = channelProfiles.get(channel.id)
+            if (!sharesText || profile?.failed !== false || profile.profile === undefined) continue
+            const constraint = getComposerTextFields(profile.profile, { media: sourceMedia }).body
+            if (constraint === null) continue
+            const measure = strictestTextMeasure(
+                countComposerText(activeText, constraint),
+                constraint
+            )
+            if (measure === null) continue
+            const ratio = measure.count / measure.limit
+            if (narrowest === null || ratio > narrowest.ratio) {
+                narrowest = { constraint, channelName: channel.name, ratio }
+            }
+        }
+        return narrowest === null
+            ? null
+            : {
+                  constraint: narrowest.constraint,
+                  channelName: narrowest.channelName,
+                  result: countComposerText(activeText, narrowest.constraint),
+              }
+    }, [
+        activeText,
+        channelProfiles,
+        channelSelected,
+        customizedContentTargetIds,
+        publicationTargets,
+        selectedChannels,
+        sourceMedia,
+    ])
     const activeTextInvalid =
         bodyCount?.invalid === true ||
+        sharedBodyCounter?.result.invalid === true ||
         (activeTextValidation !== null &&
             activeText.trim().length > 0 &&
             !activeTextValidation.valid)
@@ -270,6 +322,12 @@ export function PostComposer({
                   undefined,
                   typeof defaultScheduleInstant === 'number' ? defaultScheduleInstant : undefined
               )
+    // QA1B-23: a channel that can only be published by hand never publishes itself, so the
+    // time beside it is a reminder, not a promise. Naming it as a schedule would read as two
+    // competing actions on one screen.
+    const publishesByHand =
+        defaultDeliveryMode === 'manual' ||
+        selectedChannels.some(channel => channel.executionMode === 'manual')
 
     function requestTargetRemoval(targetId: string) {
         const target = publicationTargets.find(item => item.id === targetId)
@@ -383,11 +441,11 @@ export function PostComposer({
                                     ) : null}
                                 </DashboardFormField>
                             ) : null}
-                            {activePreviewChannel && profileQuery.isPending ? (
+                            {activePreviewChannel && activeProfile?.pending ? (
                                 <p role="status" className="mb-2 text-xs text-muted-foreground">
                                     {m.composer_constraints_loading()}
                                 </p>
-                            ) : profileQuery.isError ? (
+                            ) : activeProfile?.failed ? (
                                 <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
                                     <span role="status">
                                         {m.composer_constraints_unavailable()}
@@ -396,8 +454,8 @@ export function PostComposer({
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        disabled={profileQuery.isFetching}
-                                        onClick={() => void profileQuery.refetch()}>
+                                        disabled={activeProfile.fetching}
+                                        onClick={activeProfile.refetch}>
                                         {m.common_retry()}
                                     </Button>
                                 </div>
@@ -510,7 +568,9 @@ export function PostComposer({
                                                                     describedBy={
                                                                         visible &&
                                                                         (usesWeightedTextRules ||
-                                                                            bodyCount !== null)
+                                                                            bodyCount !== null ||
+                                                                            sharedBodyCounter !==
+                                                                                null)
                                                                             ? 'new-post-content-weighted-count'
                                                                             : undefined
                                                                     }
@@ -540,7 +600,9 @@ export function PostComposer({
                                                     : m.publication_new_channel_copy()
                                             }
                                             aria-describedby={
-                                                usesWeightedTextRules || bodyCount !== null
+                                                usesWeightedTextRules ||
+                                                bodyCount !== null ||
+                                                sharedBodyCounter !== null
                                                     ? 'new-post-content-weighted-count'
                                                     : undefined
                                             }
@@ -565,6 +627,13 @@ export function PostComposer({
                                             id="new-post-content-weighted-count"
                                             result={bodyCount}
                                             constraint={textFields.body}
+                                        />
+                                    ) : sharedBodyCounter !== null ? (
+                                        <PublicationTextCount
+                                            id="new-post-content-weighted-count"
+                                            result={sharedBodyCounter.result}
+                                            constraint={sharedBodyCounter.constraint}
+                                            channelName={sharedBodyCounter.channelName}
                                         />
                                     ) : null}
                                 </div>
@@ -668,9 +737,9 @@ export function PostComposer({
                                             : defaultScheduleLabel}
                                     </span>
                                     <span className="hidden shrink-0 text-muted-foreground page-sm:inline">
-                                        {defaultDeliveryMode === 'automatic'
-                                            ? m.publication_new_automatic_publication()
-                                            : m.publication_new_manual_publication()}
+                                        {publishesByHand
+                                            ? m.publication_new_manual_publication()
+                                            : m.publication_new_automatic_publication()}
                                     </span>
                                 </>
                             }
@@ -682,6 +751,7 @@ export function PostComposer({
                                     connections={connections}
                                     customizedTargetIds={customizedTargetIds}
                                     defaultDeliveryMode={defaultDeliveryMode}
+                                    defaultPublishesByHand={publishesByHand}
                                     defaultScheduledAt={defaultScheduledAt}
                                     disabled={pending || contentReadOnly}
                                     onDefaultDeliveryModeChange={handleDefaultDeliveryModeChange}

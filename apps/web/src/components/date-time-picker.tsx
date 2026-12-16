@@ -28,6 +28,8 @@ interface CivilDateTime {
 }
 
 export interface DateTimePickerProps {
+    /** Ids of the messages that explain this field's state, such as a past time. */
+    readonly ariaDescribedBy?: string
     readonly ariaInvalid?: boolean
     readonly autoFocus?: boolean
     readonly clearLabel?: string
@@ -48,6 +50,7 @@ export interface DateTimePickerProps {
 }
 
 export function DateTimePicker({
+    ariaDescribedBy,
     ariaInvalid = false,
     autoFocus = false,
     clearLabel,
@@ -151,6 +154,7 @@ export function DateTimePicker({
                         disabled={disabled}
                         autoFocus={autoFocus}
                         aria-expanded={open}
+                        aria-describedby={ariaDescribedBy}
                         aria-haspopup="dialog"
                         aria-invalid={ariaInvalid || undefined}
                         aria-required={required || undefined}

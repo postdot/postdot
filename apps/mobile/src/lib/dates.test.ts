@@ -1,3 +1,6 @@
+// Zone labels are asserted as each locale spells them, so their words are allowed
+// to be non-English.
+// cspell:ignore heure tijd
 import { describe, expect, it } from 'bun:test'
 
 import {
@@ -150,6 +153,13 @@ describe('projectZoneSuffix', () => {
         expect(projectZoneSuffix('en', winter, 'America/New_York', 'UTC')).toBe(', New York time')
         expect(projectZoneSuffix('de', winter, 'Europe/Paris', 'UTC')).toBe(', Zeit in Paris')
         expect(formatScheduledDateTime('en', winter, 'Europe/Paris', 'UTC')).toContain('Paris time')
+    })
+    it('drops the preposition a city keeps when the zone is an abbreviation', () => {
+        expect(projectZoneSuffix('fr', winter, 'Europe/Paris', 'UTC')).toBe(', heure de Paris')
+        expect(projectZoneSuffix('fr', winter, 'UTC', 'Europe/Paris')).toBe(', heure UTC')
+        expect(projectZoneSuffix('es', winter, 'UTC', 'Europe/Paris')).toBe(', hora UTC')
+        expect(projectZoneSuffix('it', winter, 'Europe/Paris', 'UTC')).toBe(', ora di Paris')
+        expect(projectZoneSuffix('nl', winter, 'UTC', 'Europe/Paris')).toBe(', UTC-tijd')
     })
     it('stays unlabelled for the same zone and for equal offsets under another name', () => {
         expect(projectZoneSuffix('en', winter, 'Europe/Paris', 'Europe/Paris')).toBe('')
