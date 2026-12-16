@@ -514,7 +514,7 @@ test('guide stays done after scheduling, counts live, reopens on Projects, yield
     await context.close()
 })
 
-test('workspace creation dialog closes on success and empty names validate inline', async ({
+test('workspace creation dialog closes on success and empty names keep submit disabled', async ({
     page,
 }) => {
     test.setTimeout(180_000)
@@ -538,15 +538,22 @@ test('workspace creation dialog closes on success and empty names validate inlin
     await expect(workspaceDialog).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`workspaceId=[^&]+`))
 
-    // An empty project name says so inline instead of asking the browser
-    // to bubble (onboarding-21).
+    // An empty project name keeps the submit disabled (QA1B-21); typing a
+    // name enables it and submitting closes the dialog.
     await page.getByRole('button', { name: en.nav_create_project, exact: true }).first().click()
     const projectDialog = page.getByRole('dialog', { name: en.nav_new_project_title, exact: true })
     await expect(projectDialog).toBeVisible()
+    await expect(
+        projectDialog.getByRole('button', { name: en.nav_add_project, exact: true })
+    ).toBeDisabled()
+    await projectDialog
+        .getByPlaceholder(en.nav_project_name, { exact: true })
+        .fill(`Dialog project ${suffix}`)
+    await expect(
+        projectDialog.getByRole('button', { name: en.nav_add_project, exact: true })
+    ).toBeEnabled()
     await projectDialog.getByRole('button', { name: en.nav_add_project, exact: true }).click()
-    await expect(projectDialog.getByText(en.common_name_required, { exact: true })).toBeVisible()
-    await expect(projectDialog).toBeVisible()
-    await page.keyboard.press('Escape')
+    await expect(projectDialog).toBeHidden()
 })
 
 test('workspace channels ask for the project in a dialog and carry it into creation', async ({
