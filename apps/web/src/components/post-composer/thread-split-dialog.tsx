@@ -12,6 +12,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { useRef } from 'react'
 
+import { formatMessageNumber } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -74,7 +75,9 @@ export default function ThreadSplitDialog({
                                 </span>
                                 <div className="min-w-0">
                                     <p className="sr-only">
-                                        {m.thread_message({ number: index + 1 })}
+                                        {m.thread_message({
+                                            number: formatMessageNumber(index + 1),
+                                        })}
                                     </p>
                                     <p className="whitespace-pre-wrap break-words text-sm leading-6">
                                         {message.text}

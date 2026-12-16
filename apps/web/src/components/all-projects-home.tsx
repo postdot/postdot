@@ -7,6 +7,7 @@ import { ResourceAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { api, type ProjectListItem, type ProjectOverview } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { notificationTime } from '@/lib/notification-groups'
 import * as m from '@/paraglide/messages.js'
@@ -99,21 +100,33 @@ function attentionPhrases(summary: ProjectOverview): readonly ReactNode[] {
     if (summary.failedCount > 0) {
         phrases.push(
             <span key="failed" className="text-state-failed">
-                {m.projects_home_failed_count({ count: summary.failedCount })}
+                {m.projects_home_failed_count({ count: formatMessageNumber(summary.failedCount) })}
             </span>
         )
     }
     if (summary.uncertainCount > 0) {
-        phrases.push(m.projects_home_uncertain_count({ count: summary.uncertainCount }))
+        phrases.push(
+            m.projects_home_uncertain_count({ count: formatMessageNumber(summary.uncertainCount) })
+        )
     }
     if (summary.needsReviewCount > 0) {
-        phrases.push(m.projects_home_review_count({ count: summary.needsReviewCount }))
+        phrases.push(
+            m.projects_home_review_count({ count: formatMessageNumber(summary.needsReviewCount) })
+        )
     }
     if (summary.pendingApprovalsCount > 0) {
-        phrases.push(m.projects_home_approvals_count({ count: summary.pendingApprovalsCount }))
+        phrases.push(
+            m.projects_home_approvals_count({
+                count: formatMessageNumber(summary.pendingApprovalsCount),
+            })
+        )
     }
     if (summary.reconnectChannelCount > 0) {
-        phrases.push(m.projects_home_reconnect_count({ count: summary.reconnectChannelCount }))
+        phrases.push(
+            m.projects_home_reconnect_count({
+                count: formatMessageNumber(summary.reconnectChannelCount),
+            })
+        )
     }
     return phrases
 }
@@ -156,14 +169,16 @@ function summaryText(summaries: readonly ProjectOverview[], projectCount: number
             summary.reconnectChannelCount,
         0
     )
-    const parts = [m.projects_home_summary_projects({ count: projectCount })]
+    const parts = [m.projects_home_summary_projects({ count: formatMessageNumber(projectCount) })]
     if (publishedWeek > 0) {
-        parts.push(m.projects_home_summary_published_week({ count: publishedWeek }))
+        parts.push(
+            m.projects_home_summary_published_week({ count: formatMessageNumber(publishedWeek) })
+        )
     }
     parts.push(
         attention === 0
             ? m.projects_home_summary_attention_clear()
-            : m.projects_home_summary_attention({ count: attention })
+            : m.projects_home_summary_attention({ count: formatMessageNumber(attention) })
     )
     return parts.join(' · ')
 }

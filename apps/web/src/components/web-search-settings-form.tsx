@@ -22,6 +22,7 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -137,8 +138,11 @@ function WebSearchFields({
             if (result.ok)
                 setNotice(
                     m.web_search_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
-                        results: result.results,
+                        seconds: formatMessageNumber(result.latencyMs / 1000, undefined, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                        }),
+                        results: formatMessageNumber(result.results),
                     })
                 )
             else setError(m.web_search_settings_test_failed({ detail: result.message }))

@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaCanBeDeleted } from '@/lib/media-deletion-policy'
 import { formatMediaRetentionDuration } from '@/lib/media-retention'
@@ -104,7 +105,9 @@ export function MediaBulkDeletionDialog({
                 showCloseButton={false}
                 className="min-w-0 gap-0 overflow-hidden">
                 <DialogHeader className="min-w-0 border-b border-border/60 px-5 py-4">
-                    <DialogTitle>{m.media_bulk_delete_title({ count: assets.length })}</DialogTitle>
+                    <DialogTitle>
+                        {m.media_bulk_delete_title({ count: formatMessageNumber(assets.length) })}
+                    </DialogTitle>
                 </DialogHeader>
 
                 <div data-media-bulk-delete-body="true" className="min-w-0 space-y-4 px-5 py-4">
@@ -146,29 +149,39 @@ export function MediaBulkDeletionDialog({
                         className="text-xs leading-4 text-muted-foreground">
                         {retentionMs > 0
                             ? m.media_bulk_delete_description({
-                                  count: assets.length,
+                                  count: formatMessageNumber(assets.length),
                                   duration: formatMediaRetentionDuration(retentionMs),
                               })
-                            : m.media_bulk_delete_immediate({ count: assets.length })}
+                            : m.media_bulk_delete_immediate({
+                                  count: formatMessageNumber(assets.length),
+                              })}
                     </DialogDescription>
 
                     {usageLoading ? (
                         <p
                             data-media-bulk-delete-usage="checking"
                             className="text-sm text-muted-foreground">
-                            {m.media_bulk_usage_checking({ count: assets.length })}
+                            {m.media_bulk_usage_checking({
+                                count: formatMessageNumber(assets.length),
+                            })}
                         </p>
                     ) : usageErrorIds.size > 0 ? (
                         <div
                             data-media-bulk-delete-usage="unavailable"
                             className="rounded-md bg-state-attention/10 px-3 py-2 text-sm text-state-attention">
-                            {m.media_bulk_delete_unavailable({ count: usageErrorIds.size })}
+                            {m.media_bulk_delete_unavailable({
+                                count: formatMessageNumber(usageErrorIds.size),
+                            })}
                         </div>
                     ) : blockedAssets.length > 0 ? (
                         <div
                             data-media-bulk-delete-usage="blocked"
                             className="rounded-md bg-state-attention/10 px-3 py-2 text-sm text-state-attention">
-                            <p>{m.media_bulk_delete_blocked({ count: blockedAssets.length })}</p>
+                            <p>
+                                {m.media_bulk_delete_blocked({
+                                    count: formatMessageNumber(blockedAssets.length),
+                                })}
+                            </p>
                             <ul className="mt-2 space-y-1 text-xs">
                                 {blockedAssets.slice(0, 4).map(asset => (
                                     <li key={asset.asset.id} className="truncate">
@@ -179,7 +192,7 @@ export function MediaBulkDeletionDialog({
                             {blockedAssets.length > 4 ? (
                                 <p className="mt-1 text-xs">
                                     {m.media_bulk_delete_more_blocked({
-                                        count: blockedAssets.length - 4,
+                                        count: formatMessageNumber(blockedAssets.length - 4),
                                     })}
                                 </p>
                             ) : null}

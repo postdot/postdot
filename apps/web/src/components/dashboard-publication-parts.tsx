@@ -35,6 +35,7 @@ import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import * as m from '@/paraglide/messages.js'
@@ -472,10 +473,12 @@ export function PublicationRecurrenceMark({
     if (recurrence === null || !recurrence.active) return null
     const label =
         recurrence.maxRuns === null
-            ? m.publication_recurrence_summary({ days: recurrence.intervalDays })
+            ? m.publication_recurrence_summary({
+                  days: formatMessageNumber(recurrence.intervalDays),
+              })
             : m.publication_recurrence_summary_max({
-                  days: recurrence.intervalDays,
-                  maxRuns: recurrence.maxRuns,
+                  days: formatMessageNumber(recurrence.intervalDays),
+                  maxRuns: formatMessageNumber(recurrence.maxRuns),
               })
     return (
         <Tooltip>

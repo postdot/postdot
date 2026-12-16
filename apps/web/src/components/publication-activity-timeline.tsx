@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { AuditEvent } from '@/lib/api'
 import { api } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -118,7 +119,8 @@ function PublicationActivityDetails({
     const errorMessage = readText(metadata.errorMessage)
     const externalUrl = safeExternalUrl(readText(metadata.externalUrl))
 
-    if (attempt !== null) summary.push(m.publication_activity_attempt({ attempt }))
+    if (attempt !== null)
+        summary.push(m.publication_activity_attempt({ attempt: formatMessageNumber(attempt) }))
     if (provider !== null)
         summary.push(
             m.publication_activity_provider({

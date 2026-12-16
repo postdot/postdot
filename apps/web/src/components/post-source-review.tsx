@@ -22,6 +22,7 @@ import {
     type PublicationEditorState,
     type MediaReference,
 } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { loadPostPublications } from '@/lib/post-publications'
 import { channelVersionContent, sourceContentDifferences } from '@/lib/post-source-review'
 import { canEditPublication } from '@/lib/publication-lifecycle'
@@ -54,7 +55,7 @@ export function PostSourceReview({
                     role="status"
                     className="flex flex-wrap items-center justify-between gap-3 bg-surface-raised">
                     <AlertDescription className="text-foreground">
-                        {m.source_review_notice({ count: staleCount })}
+                        {m.source_review_notice({ count: formatMessageNumber(staleCount) })}
                     </AlertDescription>
                     <Button
                         type="button"
@@ -362,7 +363,7 @@ function Review({
                         checked.length === 0
                     }
                     onClick={() => void apply()}>
-                    {m.source_review_apply({ count: checked.length })}
+                    {m.source_review_apply({ count: formatMessageNumber(checked.length) })}
                 </Button>
             </DialogFooter>
         </>

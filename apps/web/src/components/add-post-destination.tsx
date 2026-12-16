@@ -20,6 +20,7 @@ import { useState } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { api, ApiError, type ChannelListItem } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { loadPostPublications } from '@/lib/post-publications'
 import * as m from '@/paraglide/messages.js'
 
@@ -135,7 +136,9 @@ function DestinationForm({
         <div className="space-y-4">
             {query.data ? (
                 <p className="text-sm text-muted-foreground">
-                    {m.add_destination_source({ revision: String(query.data.post.sourceRevision) })}
+                    {m.add_destination_source({
+                        revision: formatMessageNumber(query.data.post.sourceRevision),
+                    })}
                 </p>
             ) : (
                 <p className="text-sm text-muted-foreground">{m.add_destination_loading()}</p>

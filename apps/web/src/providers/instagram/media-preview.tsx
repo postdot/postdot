@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
@@ -43,7 +44,10 @@ export function InstagramMediaPreview({
                     <span
                         className="absolute end-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-xs tabular-nums text-white"
                         aria-live="polite">
-                        {m.media_viewer_position({ current: index + 1, total: media.length })}
+                        {m.media_viewer_position({
+                            current: formatMessageNumber(index + 1),
+                            total: formatMessageNumber(media.length),
+                        })}
                     </span>
                     <IconButton
                         type="button"

@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { format } from 'date-fns'
 import { ar, enUS } from 'date-fns/locale'
+
+import { getLocale, overwriteGetLocale } from '@/paraglide/runtime.js'
 
 import { parseClockTime } from './date-time'
 import {
@@ -9,6 +11,7 @@ import {
     formatBytes,
     formatDate,
     formatDateTime,
+    formatMessageNumber,
     formatNumber,
     localizeDigits,
     numberingSystemForLocale,
@@ -64,6 +67,17 @@ describe('one numeral system per locale', () => {
         expectDigitsFrom(formatBytes(1_500_000, 'fa'), extendedArabicIndic)
     })
 
+    test('a number interpolated into a catalog message uses the locale digits', () => {
+        expect(formatMessageNumber(0, 'ar')).toBe('٠')
+        expect(formatMessageNumber(5, 'ar')).toBe('٥')
+        expect(digitsOf(formatMessageNumber(1_234, 'fa'))).toBe('۱۲۳۴')
+        expect(digitsOf(formatMessageNumber(1_234, 'ur'))).toBe('1234')
+        expect(formatMessageNumber(1_234, 'en')).toBe('1,234')
+        expect(
+            formatMessageNumber(1.5, 'ar', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+        ).toBe('١٫٥')
+    })
+
     test('calendar day numbers use the locale digits', () => {
         const day = new Date(Date.UTC(2035, 2, 14, 12))
         expect(digitsOf(localizeDigits(format(day, 'd', { locale: ar }), 'ar'))).toBe('١٤')
@@ -115,5 +129,15 @@ describe('reading numbers and times back', () => {
         expect(parseLocalizedNumber('١٬٢٣٤', 'ar')).toBe(1234)
         expect(parseLocalizedNumber('۱۲۳۴', 'fa')).toBe(1234)
         expect(parseLocalizedNumber('1,234', 'en')).toBe(1234)
+    })
+})
+
+describe('message numbers follow the current locale', () => {
+    const previous = getLocale
+    beforeAll(() => overwriteGetLocale(() => 'ar'))
+    afterAll(() => overwriteGetLocale(previous))
+
+    test('the default locale is the locale the message renders in', () => {
+        expect(formatMessageNumber(5)).toBe('٥')
     })
 })

@@ -20,7 +20,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
-import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
+import { formatBytes, formatDateTime, formatNumber, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
@@ -248,7 +248,7 @@ function VideoRetention({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-foreground" data-video-retention-notice="true">
                         {expiresAt === null
-                            ? m.media_video_retention_scheduled({ days })
+                            ? m.media_video_retention_scheduled({ days: formatMessageNumber(days) })
                             : m.media_video_retention_date({
                                   date: formatDateTime(expiresAt, timeZone, locale),
                               })}
@@ -265,7 +265,7 @@ function VideoRetention({
                 </div>
             ) : (
                 <p className="text-sm text-muted-foreground">
-                    {m.media_video_retention_hint({ days })}
+                    {m.media_video_retention_hint({ days: formatMessageNumber(days) })}
                 </p>
             )}
             {update.isError ? (
@@ -371,7 +371,9 @@ function MediaUsageSection({
                     ) : null}
                     {usage.auditEventCount > 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            {m.media_usage_audit({ count: usage.auditEventCount })}
+                            {m.media_usage_audit({
+                                count: formatMessageNumber(usage.auditEventCount),
+                            })}
                         </p>
                     ) : null}
                 </div>

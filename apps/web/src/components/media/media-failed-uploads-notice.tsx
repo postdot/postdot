@@ -3,6 +3,7 @@ import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { useId, useState } from 'react'
 
 import type { MediaReference } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { type MediaFailureReason, mediaFailureReason } from '@/lib/media-errors'
 import * as m from '@/paraglide/messages.js'
 
@@ -42,7 +43,7 @@ export function MediaFailedUploadsNotice({
                     className="size-4 shrink-0 text-state-failed"
                 />
                 <h2 id={headingId} className="text-sm font-medium text-foreground">
-                    {m.media_failed_uploads_title({ count: assets.length })}
+                    {m.media_failed_uploads_title({ count: formatMessageNumber(assets.length) })}
                 </h2>
             </div>
 
@@ -97,7 +98,9 @@ export function MediaFailedUploadsNotice({
                         onClick={() => setExpanded(current => !current)}>
                         {expanded
                             ? m.media_failed_uploads_show_less()
-                            : m.media_failed_uploads_show_more({ count: hiddenCount })}
+                            : m.media_failed_uploads_show_more({
+                                  count: formatMessageNumber(hiddenCount),
+                              })}
                     </Button>
                 </div>
             ) : null}

@@ -12,6 +12,7 @@ import type { ComponentProps } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { PublicationSummary } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -81,19 +82,25 @@ export function PostDeletionDialog({
                     <DialogDescription>
                         {retentionDays === undefined
                             ? m.post_delete_description_default()
-                            : m.post_delete_description({ days: retentionDays })}
+                            : m.post_delete_description({
+                                  days: formatMessageNumber(retentionDays),
+                              })}
                     </DialogDescription>
                 </DialogHeader>
                 {complete && refusal === null && scheduled.length > 0 ? (
                     <ChannelGroup
-                        label={m.post_delete_scheduled_label({ count: scheduled.length })}
+                        label={m.post_delete_scheduled_label({
+                            count: formatMessageNumber(scheduled.length),
+                        })}
                         items={scheduled}
                     />
                 ) : null}
                 {complete && published.length > 0 ? (
                     <div className="space-y-2" data-post-delete-published="true">
                         <ChannelGroup
-                            label={m.post_delete_published_label({ count: published.length })}
+                            label={m.post_delete_published_label({
+                                count: formatMessageNumber(published.length),
+                            })}
                             items={published}
                             showLinks
                         />

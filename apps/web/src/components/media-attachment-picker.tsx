@@ -54,7 +54,7 @@ import {
     type MediaReference,
 } from '@/lib/api'
 import { useDashboardUserId } from '@/lib/dashboard-context'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { MediaVerificationError } from '@/lib/media-errors'
 import {
@@ -1299,7 +1299,9 @@ function MediaAttachmentPickerView({
                 }
                 setListRefreshKey(current => current + 1)
                 setStatusMessage(
-                    m.media_bulk_trash_delete_success({ count: completedAssetIds.size })
+                    m.media_bulk_trash_delete_success({
+                        count: formatMessageNumber(completedAssetIds.size),
+                    })
                 )
             }
 
@@ -1308,7 +1310,9 @@ function MediaAttachmentPickerView({
             } else {
                 setBulkDeletionAssets(failedAssets)
                 setBulkDeletionError(
-                    m.media_bulk_delete_partial_error({ count: failedAssets.length })
+                    m.media_bulk_delete_partial_error({
+                        count: formatMessageNumber(failedAssets.length),
+                    })
                 )
             }
         } catch (caughtError) {

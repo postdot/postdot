@@ -32,6 +32,7 @@ import { FullScreen, useFullScreenHandle } from 'react-full-screen'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaReference } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
@@ -178,8 +179,8 @@ export function MediaViewer({
     const representation = currentRepresentation
     const image = isImageAsset
     const position = m.media_viewer_position({
-        current: assetIndex + 1,
-        total: gallery.length,
+        current: formatMessageNumber(assetIndex + 1),
+        total: formatMessageNumber(gallery.length),
     })
     const isZoomed = zoomStatus.scalePercent > 100
 

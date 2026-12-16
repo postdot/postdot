@@ -41,6 +41,7 @@ import {
 } from '@/lib/dashboard-scope'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { isChecklistVisible, onboardingChecklistQueryKey } from '@/lib/first-run-checklist'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { installationSettings } from '@/lib/installation-settings'
 import { ProjectRealtimeProvider } from '@/lib/project-realtime'
@@ -725,7 +726,9 @@ function ProjectDirectoryList({
                 const hiddenChannelCount = projectChannels.length - visibleChannels.length
                 const scheduledText =
                     project.upcomingScheduledCount > 0
-                        ? m.common_scheduled_count({ count: project.upcomingScheduledCount })
+                        ? m.common_scheduled_count({
+                              count: formatMessageNumber(project.upcomingScheduledCount),
+                          })
                         : m.queue_no_scheduled_title()
                 return (
                     <Link

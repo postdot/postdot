@@ -12,6 +12,7 @@ import {
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, formatApiError } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -159,7 +160,10 @@ function MediaSettingsForm({ initial }: { readonly initial: MediaSettingsValue }
             ) : null}
             {!daysValid ? (
                 <p className="mt-2 text-sm text-state-failed" role="alert">
-                    {m.trash_settings_invalid({ min: minimumDays, max: maximumDays })}
+                    {m.trash_settings_invalid({
+                        min: formatMessageNumber(minimumDays),
+                        max: formatMessageNumber(maximumDays),
+                    })}
                 </p>
             ) : null}
             {changed ? (

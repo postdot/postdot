@@ -10,6 +10,7 @@ import {
 import type { ComponentProps } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -44,9 +45,11 @@ export function PostCancellationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-post-cancel-dialog="true">
                 <DialogHeader>
-                    <DialogTitle>{m.post_cancel_all_title({ count })}</DialogTitle>
+                    <DialogTitle>
+                        {m.post_cancel_all_title({ count: formatMessageNumber(count) })}
+                    </DialogTitle>
                     <DialogDescription>
-                        {m.post_cancel_all_description({ count })}
+                        {m.post_cancel_all_description({ count: formatMessageNumber(count) })}
                     </DialogDescription>
                 </DialogHeader>
                 <ul className="min-w-0 space-y-2 text-sm" aria-label={m.post_destinations()}>
@@ -80,7 +83,9 @@ export function PostCancellationDialog({
                             })
                         }}
                         disabled={pending || count === 0}>
-                        {pending ? m.common_loading() : m.post_cancel_all_submit({ count })}
+                        {pending
+                            ? m.common_loading()
+                            : m.post_cancel_all_submit({ count: formatMessageNumber(count) })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

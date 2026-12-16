@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { TargetFieldControl } from '@/components/publication-target-field-control'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import {
     getTargetEditorFields,
@@ -171,7 +172,7 @@ export function formatReadOnlyValue(value: unknown, field: TargetEditorField): s
     const extension = providerField(field.kind)
     if (extension) return extension.summarize(value)
     if (field.kind === 'media' && Array.isArray(value)) {
-        return m.editor_target_selected({ count: value.length })
+        return m.editor_target_selected({ count: formatMessageNumber(value.length) })
     }
     const scalar = formatReadOnlyScalar(value)
     if (scalar !== null) return scalar
@@ -180,7 +181,7 @@ export function formatReadOnlyValue(value: unknown, field: TargetEditorField): s
         const parts = value.map(item => formatReadOnlyScalar(item))
         return parts.every(part => part !== null)
             ? parts.join(', ')
-            : m.editor_target_selected({ count: value.length })
+            : m.editor_target_selected({ count: formatMessageNumber(value.length) })
     }
     const entries = Object.entries(value as Record<string, unknown>)
     if (entries.length === 0) return m.editor_target_no_values()
@@ -193,9 +194,9 @@ export function formatReadOnlyValue(value: unknown, field: TargetEditorField): s
                 const parts = entryValue.map(item => formatReadOnlyScalar(item))
                 return parts.every(part => part !== null)
                     ? `${key}: ${parts.join(', ')}`
-                    : `${key}: ${m.editor_target_selected({ count: entryValue.length })}`
+                    : `${key}: ${m.editor_target_selected({ count: formatMessageNumber(entryValue.length) })}`
             }
-            return `${key}: ${m.editor_target_selected({ count: Object.keys(entryValue as Record<string, unknown>).length })}`
+            return `${key}: ${m.editor_target_selected({ count: formatMessageNumber(Object.keys(entryValue as Record<string, unknown>).length) })}`
         })
         .join('\n')
 }
@@ -228,15 +229,15 @@ function fieldValidationMessage(
     )
         return m.editor_field_required({ field: field.label })
     if (issue.code === 'schema.minLength' && field.minLength !== null)
-        return m.editor_field_min_length({ count: field.minLength })
+        return m.editor_field_min_length({ count: formatMessageNumber(field.minLength) })
     if (issue.code === 'schema.maxLength' && field.maxLength !== null)
-        return m.editor_field_max_length({ count: field.maxLength })
+        return m.editor_field_max_length({ count: formatMessageNumber(field.maxLength) })
     if (issue.code === 'schema.minItems' && field.minItems !== null)
-        return m.editor_field_min_items({ count: field.minItems })
+        return m.editor_field_min_items({ count: formatMessageNumber(field.minItems) })
     if (issue.code === 'schema.maxItems' && field.maxItems !== null)
-        return m.editor_field_max_items({ count: field.maxItems })
+        return m.editor_field_max_items({ count: formatMessageNumber(field.maxItems) })
     if (issue.code === 'schema.minimum' && field.minimum !== null)
-        return m.editor_field_minimum({ count: field.minimum })
+        return m.editor_field_minimum({ count: formatMessageNumber(field.minimum) })
     if (typeof issue.code === 'string') {
         const provider = providerRegistry.get(issue.code.split('.')[0])
         const message = provider?.validationMessages?.[issue.code]

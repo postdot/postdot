@@ -14,7 +14,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import { api, formatApiError } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { buildCsvTemplate, MAX_CSV_IMPORT_BYTES, type CsvImportResult } from '@/lib/post-csv-import'
 import { refreshPublicationResources } from '@/lib/project-query-invalidation'
@@ -122,7 +122,7 @@ export function PostCsvImportDialog({
             await refreshPublicationResources(queryClient, projectId)
             toast.add({
                 title: m.csv_import_title(),
-                description: `${m.csv_import_result_created({ count: result.createdCount })}. ${m.csv_import_result_failed({ count: result.failedCount })}.`,
+                description: `${m.csv_import_result_created({ count: formatMessageNumber(result.createdCount) })}. ${m.csv_import_result_failed({ count: formatMessageNumber(result.failedCount) })}.`,
                 type: result.failedCount > 0 ? 'warning' : 'success',
             })
             if (result.failedCount > 0) {
@@ -298,7 +298,9 @@ export function PostCsvImportDialog({
                         onClick={() => void importRows()}>
                         {importing
                             ? m.csv_import_importing()
-                            : m.csv_import_import_button({ count: validCount })}
+                            : m.csv_import_import_button({
+                                  count: formatMessageNumber(validCount),
+                              })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

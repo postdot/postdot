@@ -11,6 +11,7 @@ import { useHotkeys } from '@tanstack/react-hotkeys'
 
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { type MediaListDateFilter, type MediaListFamilyFilter, type MediaListSort } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import type { MediaLibraryViewMode } from '@/lib/media-library-view'
 import * as m from '@/paraglide/messages.js'
 
@@ -150,7 +151,10 @@ export function MediaLibraryToolbar({
                         </p>
                     ) : showResultCount && assetCount > 0 && totalAssets > assetCount ? (
                         <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
-                            {m.media_visible_count({ shown: assetCount, total: totalAssets })}
+                            {m.media_visible_count({
+                                shown: formatMessageNumber(assetCount),
+                                total: formatMessageNumber(totalAssets),
+                            })}
                         </p>
                     ) : null}
                     {showFilters ? (

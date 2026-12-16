@@ -16,6 +16,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
@@ -244,12 +245,12 @@ export function PublicationFirstCommentPanel({
     const delayLabel = (option: FirstCommentDelayOption) => {
         if (option.unit === 'immediate') return m.first_comment_delay_immediate()
         if (option.unit === 'seconds')
-            return m.first_comment_delay_seconds({ count: String(option.amount) })
+            return m.first_comment_delay_seconds({ count: formatMessageNumber(option.amount) })
         if (option.unit === 'minutes')
-            return m.first_comment_delay_minutes({ count: String(option.amount) })
+            return m.first_comment_delay_minutes({ count: formatMessageNumber(option.amount) })
         if (option.unit === 'hours')
-            return m.first_comment_delay_hours({ count: String(option.amount) })
-        return m.first_comment_delay_days({ count: String(option.amount) })
+            return m.first_comment_delay_hours({ count: formatMessageNumber(option.amount) })
+        return m.first_comment_delay_days({ count: formatMessageNumber(option.amount) })
     }
     const text = edit.draftText ?? edit.baseline?.text ?? live.text
     const delaySeconds = edit.draftDelaySeconds ?? edit.baseline?.delaySeconds ?? live.delaySeconds
@@ -424,10 +425,10 @@ export function PublicationFirstCommentPanel({
                                         ? m.first_comment_text_empty()
                                         : textProblem === 'too_long'
                                           ? m.first_comment_text_too_long({
-                                                limit: String(response.textLimit),
+                                                limit: formatMessageNumber(response.textLimit),
                                             })
                                           : m.first_comment_text_too_long_units({
-                                                limit: String(
+                                                limit: formatMessageNumber(
                                                     providerRegistry.get(response.providerId)
                                                         ?.comments?.maxLength ?? response.textLimit
                                                 ),

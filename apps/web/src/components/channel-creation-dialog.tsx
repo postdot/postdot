@@ -46,6 +46,7 @@ import {
     templatesFromPresets,
 } from '@/lib/channel-profile-presets'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
 import * as m from '@/paraglide/messages.js'
@@ -486,8 +487,9 @@ export function ChannelCreationDialog({
                                     {definitionIssueCount > definitionIssues.length ? (
                                         <p className="mt-2">
                                             {m.profile_issue_more({
-                                                count:
-                                                    definitionIssueCount - definitionIssues.length,
+                                                count: formatMessageNumber(
+                                                    definitionIssueCount - definitionIssues.length
+                                                ),
                                             })}
                                         </p>
                                     ) : null}

@@ -31,7 +31,7 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { api, formatApiError, type ProviderAnalyticsItem, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { getBrowserTimeZone } from '@/lib/date-time'
-import { formatDate as formatLocalizedDate, formatNumber } from '@/lib/format'
+import { formatDate as formatLocalizedDate, formatNumber, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { sortProjectTags, useProjectTagCatalog } from '@/lib/project-tags'
@@ -461,7 +461,7 @@ export function PublicationPerformancePage({
         label: m.taxonomy_tags(),
         limit: performanceTagSelectionLimit,
         limitNote: m.performance_tag_filter_limit_reached({
-            count: performanceTagSelectionLimit,
+            count: formatMessageNumber(performanceTagSelectionLimit),
         }),
         multiple: true,
         onChange: handleTagChange,

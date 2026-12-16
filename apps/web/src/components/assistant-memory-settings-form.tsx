@@ -27,7 +27,7 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api } from '@/lib/api'
 import { assistantSettingsQueryKey } from '@/lib/assistant-settings-location'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { parseLocalizedNumber } from '@/lib/localized-number'
 import * as m from '@/paraglide/messages.js'
@@ -197,7 +197,9 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                             ) : null}
                         </div>
                         <SettingsRow
-                            title={m.memory_settings_count({ count: saved.entryCount })}
+                            title={m.memory_settings_count({
+                                count: formatMessageNumber(saved.entryCount),
+                            })}
                             control={
                                 <Button
                                     type="button"
@@ -243,7 +245,7 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                         <DialogTitle>{m.memory_settings_delete_all_title()}</DialogTitle>
                         <DialogDescription>
                             {m.memory_settings_delete_all_description({
-                                count: saved.entryCount,
+                                count: formatMessageNumber(saved.entryCount),
                             })}{' '}
                             {m.memory_search_erasure()}
                         </DialogDescription>

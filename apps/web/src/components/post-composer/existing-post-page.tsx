@@ -44,6 +44,7 @@ import {
 } from '@/lib/channel-version-follow'
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectTime } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
 import {
@@ -463,7 +464,10 @@ function ExistingPostEditor({
             if (scheduled === drafts.length) return true
             if (scheduled > 0) {
                 toast.add({
-                    title: m.post_schedule_message({ scheduled, total: drafts.length }),
+                    title: m.post_schedule_message({
+                        scheduled: formatMessageNumber(scheduled),
+                        total: formatMessageNumber(drafts.length),
+                    }),
                     type: 'error',
                 })
                 return true
@@ -497,7 +501,9 @@ function ExistingPostEditor({
         data.post.title ||
         shortExcerpt(composition.postContent || composition.postTitle) ||
         (composition.sourceMedia.length > 0
-            ? m.publication_media_count({ count: composition.sourceMedia.length })
+            ? m.publication_media_count({
+                  count: formatMessageNumber(composition.sourceMedia.length),
+              })
             : m.search_untitled_post())
     const pageAction = readOnly ? undefined : (
         <>
@@ -1114,7 +1120,9 @@ function ExistingPostEditor({
                     message={
                         session.sourceRequired
                             ? m.publication_new_source_required()
-                            : m.editor_pending_channels({ count: pendingCount })
+                            : m.editor_pending_channels({
+                                  count: formatMessageNumber(pendingCount),
+                              })
                     }>
                     <Button
                         variant="ghost"

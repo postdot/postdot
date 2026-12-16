@@ -12,7 +12,7 @@ import {
 } from '@/lib/channel-json-body-builder'
 import { compareQuery } from '@/lib/channel-query-builder'
 import { compareMappedRequests, type MappedRequestChange } from '@/lib/channel-request-builder'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -175,7 +175,7 @@ function display(
 
 function requestRuleLabel(change: MappedRequestChange) {
     if (change.segmentIndex !== undefined)
-        return m.request_segment({ number: change.segmentIndex + 1 })
+        return m.request_segment({ number: formatMessageNumber(change.segmentIndex + 1) })
     switch (change.key) {
         case 'externalIdPointer':
             return m.request_external_id()

@@ -12,6 +12,7 @@ import {
     conversationPaneLimits,
     paneLimits,
 } from '@/lib/assistant-layout'
+import { formatMessageNumber } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 
 const modeClass =
@@ -35,7 +36,7 @@ export function AssistantModeSwitch() {
                 aria-label={m.assistant_title()}
                 aria-description={
                     approvals > 0 && workspace.mobile
-                        ? m.assistant_pending_approvals({ count: approvals })
+                        ? m.assistant_pending_approvals({ count: formatMessageNumber(approvals) })
                         : undefined
                 }
                 aria-pressed={assistantSelected}
@@ -90,7 +91,7 @@ export function AssistantLauncher({
     const label = [
         m.assistant_open(),
         working ? m.assistant_working() : '',
-        count ? m.assistant_pending_approvals({ count }) : '',
+        count ? m.assistant_pending_approvals({ count: formatMessageNumber(count) }) : '',
     ]
         .filter(Boolean)
         .join('. ')
@@ -126,7 +127,10 @@ export function AssistantWorkspaceStatus() {
     const count = state.approvals.length
     return (
         <div role="status" className="sr-only">
-            {[working ? m.assistant_working() : '', m.assistant_pending_approvals({ count })]
+            {[
+                working ? m.assistant_working() : '',
+                m.assistant_pending_approvals({ count: formatMessageNumber(count) }),
+            ]
                 .filter(Boolean)
                 .join(' ')}
         </div>

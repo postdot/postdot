@@ -28,7 +28,7 @@ import {
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, formatApiError } from '@/lib/api'
 import { buildAgentReportPrompt } from '@/lib/diagnostics-agent-prompt'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -159,9 +159,13 @@ function ChecksSection() {
                 <>
                     <p role="status" className="text-sm">
                         {failing > 0
-                            ? m.diagnostics_checks_summary_failed({ count: failing })
+                            ? m.diagnostics_checks_summary_failed({
+                                  count: formatMessageNumber(failing),
+                              })
                             : warnings > 0
-                              ? m.diagnostics_checks_summary_warning({ count: warnings })
+                              ? m.diagnostics_checks_summary_warning({
+                                    count: formatMessageNumber(warnings),
+                                })
                               : m.diagnostics_checks_summary_ok()}{' '}
                         <span className="text-muted-foreground">
                             {m.diagnostics_checked_at({

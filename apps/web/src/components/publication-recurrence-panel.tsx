@@ -4,6 +4,7 @@ import { Switch } from '@postdot/ui/components/switch'
 import { useEffect, useId, useState } from 'react'
 
 import { api, formatApiError, type PublicationEditorState } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 
 type Publication = PublicationEditorState['publication']
@@ -121,7 +122,9 @@ export function PublicationRecurrencePanel({
                                     size="sm"
                                     variant={parsedInterval === days ? 'secondary' : 'ghost'}
                                     disabled={!editable || pending}
-                                    aria-label={m.publication_recurrence_preset_label({ days })}
+                                    aria-label={m.publication_recurrence_preset_label({
+                                        days: formatMessageNumber(days),
+                                    })}
                                     aria-pressed={parsedInterval === days}
                                     onClick={() => setIntervalDays(String(days))}>
                                     {days}
@@ -172,10 +175,12 @@ export function PublicationRecurrencePanel({
             ) : recurrence?.active ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     {recurrence.maxRuns === null
-                        ? m.publication_recurrence_summary({ days: recurrence.intervalDays })
+                        ? m.publication_recurrence_summary({
+                              days: formatMessageNumber(recurrence.intervalDays),
+                          })
                         : m.publication_recurrence_summary_max({
-                              days: recurrence.intervalDays,
-                              maxRuns: recurrence.maxRuns,
+                              days: formatMessageNumber(recurrence.intervalDays),
+                              maxRuns: formatMessageNumber(recurrence.maxRuns),
                           })}
                 </p>
             ) : null}

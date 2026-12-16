@@ -42,6 +42,7 @@ import {
     resolveChecklistTargetProjectId,
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -442,8 +443,8 @@ function ChecklistList({
                 <span className="ms-auto flex items-center gap-2">
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
-                            done: doneCount,
-                            total: firstRunChecklistStepIds.length,
+                            done: formatMessageNumber(doneCount),
+                            total: formatMessageNumber(firstRunChecklistStepIds.length),
                         })}
                     </span>
                     <span
@@ -577,8 +578,8 @@ export function FirstRunChecklist({
                 </Button>
                 <span className="text-xs text-muted-foreground">
                     {m.checklist_progress_done({
-                        done: doneCount,
-                        total: firstRunChecklistStepIds.length,
+                        done: formatMessageNumber(doneCount),
+                        total: formatMessageNumber(firstRunChecklistStepIds.length),
                     })}
                 </span>
                 <Button
@@ -696,7 +697,10 @@ export function FirstRunChecklistLauncher({
     const total = firstRunChecklistStepIds.length
     const radius = 17
     const circumference = 2 * Math.PI * radius
-    const progressLabel = m.checklist_progress_done({ done: doneCount, total })
+    const progressLabel = m.checklist_progress_done({
+        done: formatMessageNumber(doneCount),
+        total: formatMessageNumber(total),
+    })
 
     function handleOpenChange(nextOpen: boolean) {
         // Refresh on open so the steps shown are the steps as they stand,

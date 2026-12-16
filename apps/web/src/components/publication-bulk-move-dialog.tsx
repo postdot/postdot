@@ -22,6 +22,7 @@ import {
     moveProjectSchedule,
     formatProjectDateTime,
 } from '@/lib/date-time'
+import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -207,7 +208,9 @@ export function PublicationBulkMoveDialog({
                         }}>
                         {publications.length === 1
                             ? m.calendar_move_submit_one()
-                            : m.calendar_move_submit_many({ count: publications.length })}
+                            : m.calendar_move_submit_many({
+                                  count: formatMessageNumber(publications.length),
+                              })}
                     </Button>
                 </DialogFooter>
             </DialogContent>
