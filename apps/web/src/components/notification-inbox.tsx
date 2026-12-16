@@ -37,7 +37,7 @@ import {
 } from '@/lib/api'
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { localizeDigits } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import {
     notificationContent,
@@ -85,11 +85,10 @@ export const MENTIONS_FALLBACK_INTERVAL_MS = 30_000
 export function notificationChannelNames(names: readonly string[], locale: Locale) {
     const shown = names.slice(0, 2)
     const rest = names.length - shown.length
-    if (rest === 1)
-        shown.push(localizeDigits(m.notifications_more_channels_one({}, { locale }), locale))
+    if (rest === 1) shown.push(m.notifications_more_channels_one({}, { locale }))
     else if (rest > 1)
         shown.push(
-            localizeDigits(m.notifications_more_channels_other({ count: rest }, { locale }), locale)
+            m.notifications_more_channels_other({ count: formatNumber(rest, locale) }, { locale })
         )
     return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(shown)
 }
