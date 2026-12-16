@@ -306,7 +306,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         page.locator('[data-channel-active]').getByText('Draft', { exact: true })
     ).toBeVisible()
     await expect(saveButton(page)).toHaveCount(0)
-    await page.getByRole('link', { name: /Back to queue/ }).click()
+    await page.getByRole('link', { name: /Back to Queue/ }).click()
     await page.getByRole('link', { name: 'New post', exact: true }).click()
 
     await page.locator('input[type="file"]').setInputFiles({
@@ -881,7 +881,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     )
     await page.getByRole('textbox', { name: 'Channel content', exact: true }).fill(secondTargetText)
     const secondPublicationDelivery = page.getByRole('combobox', {
-        name: 'Channel delivery',
+        name: 'Publishing',
         exact: true,
     })
     await secondPublicationDelivery.click()
@@ -1310,7 +1310,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     const assetId = mixedTarget.media[0]?.assetId
     expect(assetId).toEqual(expect.any(String))
 
-    await page.getByRole('link', { name: /Back to queue/ }).click()
+    await page.getByRole('link', { name: /Back to Queue/ }).click()
     // Queue reads per post again: each channel is its mark, named by its accessible label.
     await mixedPublications
         .and(page.getByRole('link', { name: new RegExp(secondChannelName) }))
@@ -1323,7 +1323,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     expect(secondMixedTarget.media).toHaveLength(1)
     expect(secondMixedTarget.media[0]?.assetId).toBe(assetId)
 
-    await page.getByRole('link', { name: /Back to queue/ }).click()
+    await page.getByRole('link', { name: /Back to Queue/ }).click()
     await page.locator(mediaOnlySelector).first().click()
     await expect(
         page.getByRole('heading', { name: 'Media · 1', exact: true, level: 1 })

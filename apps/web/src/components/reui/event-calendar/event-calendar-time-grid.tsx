@@ -52,6 +52,7 @@ import {
     getFirstVisibleTimedOccurrence,
     getInitialTimeGridAnchor,
 } from '@/lib/event-calendar-time-anchor'
+import { createDateTimeFormatter, localizeDigits } from '@/lib/format'
 
 // ADR-103 §7: a timeline's axis is linear, so every hour has the same height.
 const SLOT_HEIGHT = '3.5rem'
@@ -253,7 +254,7 @@ function EventCalendarTimeGrid<TData = unknown>({
     }, [firstVisibleTimedOccurrence, initialTimeAnchor, timeAnchorKey, view])
     const dateFormatter = useMemo(
         () =>
-            new Intl.DateTimeFormat(settings.locale?.code ?? 'en-US', {
+            createDateTimeFormatter(settings.locale?.code ?? 'en-US', {
                 day: 'numeric',
                 month: view === 'day' ? 'long' : 'short',
                 timeZone: settings.timeZone,
@@ -708,9 +709,12 @@ function EventCalendarTimeGutterSlot<TData>({
                 minute: slot.startMinute % 60,
                 time: slotStart,
             }) ??
-                format(toZoned(slotStart, settings.timeZone), labelFormat, {
-                    locale: settings.locale,
-                })}
+                localizeDigits(
+                    format(toZoned(slotStart, settings.timeZone), labelFormat, {
+                        locale: settings.locale,
+                    }),
+                    settings.locale?.code ?? 'en'
+                )}
         </div>
     )
 }
@@ -750,9 +754,12 @@ function EventCalendarTimeGridSlot<TData>({
     )
     const offClassName =
         (typeof viewConfig.offDays === 'object' && viewConfig.offDays.className) || 'bg-muted/25'
-    const dayLabel = format(toZoned(dayStart, settings.timeZone), settings.i18n.formats.dayAria, {
-        locale: settings.locale,
-    })
+    const dayLabel = localizeDigits(
+        format(toZoned(dayStart, settings.timeZone), settings.i18n.formats.dayAria, {
+            locale: settings.locale,
+        }),
+        settings.locale?.code ?? 'en'
+    )
     const addLabel = `${settings.i18n.labels.addEvent} · ${dayLabel} · ${timeLabel}`
     const handleSlotClick = (event: MouseEvent<HTMLDivElement>) => {
         if (

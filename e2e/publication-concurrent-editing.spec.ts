@@ -821,7 +821,7 @@ test('opens the shared post from queue and keeps every destination reachable', a
     await expect(
         page.getByRole('heading', { level: 1, name: 'Initial common source', exact: true })
     ).toBeVisible()
-    await page.getByRole('link', { name: 'Back to queue', exact: true }).click()
+    await page.getByRole('link', { name: 'Back to Queue', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/projects/${pair.id}/queue$`))
 })
 

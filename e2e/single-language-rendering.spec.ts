@@ -110,7 +110,7 @@ for (const scenario of [
         code: 'de',
         browserLocale: 'de-DE',
         messages: de,
-        expectedDateToken: '15.12.2027',
+        expectedDateToken: '15. Dez. 2027',
         testAccountSwitch: false,
     },
 ] as const) {

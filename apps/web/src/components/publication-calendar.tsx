@@ -56,7 +56,12 @@ import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
 import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
-import { usesTwelveHourClock } from '@/lib/format'
+import {
+    createDateTimeFormatter,
+    formatNumber,
+    localizeDigits,
+    usesTwelveHourClock,
+} from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { formatCalendarTitle } from '@/lib/publication-calendar'
 import { toDateKey } from '@/lib/publication-calendar'
@@ -1154,7 +1159,7 @@ function PublicationCalendarAgenda({
         )
     }
 
-    const dateFormatter = new Intl.DateTimeFormat(locale, {
+    const dateFormatter = createDateTimeFormatter(locale, {
         day: 'numeric',
         month: 'long',
         timeZone,
@@ -1472,13 +1477,15 @@ function createCalendarI18n(locale: string, timeZone: string) {
             dropNotAllowed: m.calendar_drop_not_allowed({}, messageOptions),
             event: m.calendar_event({}, messageOptions),
             eventDetails: (title: string) => title,
-            events: (count: number) => m.calendar_events({ count }, messageOptions),
+            events: (count: number) =>
+                localizeDigits(m.calendar_events({ count }, messageOptions), locale),
             goToDate: m.calendar_go_to_date({}, messageOptions),
             jumpNextYear: m.calendar_jump_next_year_label({}, messageOptions),
             jumpPreviousYear: m.calendar_jump_previous_year_label({}, messageOptions),
             loading: m.calendar_loading({}, messageOptions),
-            more: (count: number) => m.calendar_more({ count }, messageOptions),
-            moreCompact: (count: number) => `+${count}`,
+            more: (count: number) =>
+                localizeDigits(m.calendar_more({ count }, messageOptions), locale),
+            moreCompact: (count: number) => `+${formatNumber(count, locale)}`,
             next: m.calendar_next({}, messageOptions),
             noEvents: m.calendar_no_events({}, messageOptions),
             previous: m.calendar_previous({}, messageOptions),
@@ -1491,7 +1498,7 @@ function createCalendarI18n(locale: string, timeZone: string) {
             timeRange: (from: string, to: string) => `${from} - ${to}`,
             timeUntil: (time: string) => m.calendar_time_until({ time }, messageOptions),
             today: m.calendar_today({}, messageOptions),
-            toggleDayEvents: (count: number) => `${count}`,
+            toggleDayEvents: (count: number) => formatNumber(count, locale),
             viewShortcuts: {
                 ...CALENDAR_VIEW_SHORTCUTS,
             },

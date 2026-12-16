@@ -319,7 +319,7 @@ describe('web localization foundation', () => {
         // Thai renders the Buddhist year, so 2027 becomes 2570.
         expect(formatDateTime(timestamp, 'UTC', 'th')).toContain('2570')
         expect(formatDateTime(timestamp, 'UTC', 'ru')).toContain('14:30')
-        expect(formatDateTime(timestamp, 'UTC', 'de')).toContain('15.12.2027')
+        expect(formatDateTime(timestamp, 'UTC', 'de')).toContain('15. Dez. 2027')
         expect(formatNumber(1234.5, 'de')).toBe('1.234,5')
         expect(formatNumber(1234.5, 'en')).toBe('1,234.5')
         expect(formatNumber(1234.5, 'pt')).toBe('1.234,5')
@@ -338,8 +338,8 @@ describe('web localization foundation', () => {
         // European Portuguese prints a numeric date and groups thousands only from four digits.
         expect(formatDate(timestamp, 'UTC', 'pt-pt')).toBe('15/12/2027')
         expect(formatNumber(1234.5, 'pt-pt')).toBe('1234,5')
-        // Arabic keeps Latin digits and names the afternoon in Arabic.
-        expect(formatDate(timestamp, 'UTC', 'ar')).toContain('2027')
+        // Arabic uses Arabic-Indic digits and names the afternoon in Arabic.
+        expect(formatDate(timestamp, 'UTC', 'ar')).toContain('٢٠٢٧')
         expect(formatDateTime(timestamp, 'UTC', 'ar')).toContain('م')
         // Persian uses the Persian calendar, Persian digits and the Arabic decimal separator.
         expect(formatDate(timestamp, 'UTC', 'fa')).toContain('۱۴۰۶')

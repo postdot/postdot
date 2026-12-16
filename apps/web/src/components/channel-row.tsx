@@ -72,11 +72,20 @@ export function ChannelRow({
     readonly action?: ReactNode
     readonly menu?: ReactNode
 }) {
+    // A secondary line that only repeats the platform already named at the end
+    // of the channel name ("Field Notes on LinkedIn" over "LinkedIn") says
+    // nothing twice; the handle line starts at the first real detail.
+    const visibleSecondary = secondary.filter(part => {
+        if (typeof part !== 'string') return true
+        const name = channel.name.toLowerCase()
+        const label = part.toLowerCase()
+        return label !== name && !name.endsWith(` ${label}`)
+    })
     return (
         <article
             id={id}
             data-channel-row={channel.id}
-            className="grid min-w-0 scroll-mt-20 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 page-sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] page-sm:px-5">
+            className="grid min-w-0 scroll-mt-20 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 page-sm:px-5">
             <ChannelAvatar
                 channel={channel}
                 className={channel.state === 'archived' ? 'opacity-40' : undefined}
@@ -88,7 +97,7 @@ export function ChannelRow({
                     {status ? <StatusText tone={status.tone}>{status.label}</StatusText> : null}
                 </div>
                 <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-                    {secondary.map((part, index) => (
+                    {visibleSecondary.map((part, index) => (
                         <Fragment key={index}>
                             {index > 0 ? <span aria-hidden="true">·</span> : null}
                             <span className="min-w-0 break-words [overflow-wrap:anywhere]">
@@ -104,13 +113,11 @@ export function ChannelRow({
                 ) : null}
             </div>
             {action ? (
-                <div className="col-span-2 col-start-2 row-start-2 flex justify-start page-sm:col-span-1 page-sm:col-start-3 page-sm:row-start-1 page-sm:justify-end">
+                <div className="col-span-full row-start-2 flex justify-start page-sm:col-span-1 page-sm:row-auto page-sm:justify-end">
                     {action}
                 </div>
             ) : null}
-            {menu ? (
-                <div className="col-start-3 row-start-1 page-sm:col-start-4">{menu}</div>
-            ) : null}
+            {menu ? <div>{menu}</div> : null}
         </article>
     )
 }

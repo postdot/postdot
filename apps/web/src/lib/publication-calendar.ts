@@ -2,6 +2,7 @@ import { TZDate } from '@date-fns/tz'
 
 import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts, parseDateTimeLocal } from '@/lib/date-time'
+import { createDateTimeFormatter } from '@/lib/format'
 
 interface CalendarTimestampRange {
     readonly from: number
@@ -116,12 +117,12 @@ export function formatCalendarTitle(
     timeZone: string
 ) {
     if (view === 'month') {
-        return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone }).format(
+        return createDateTimeFormatter(locale, { month: 'long', year: 'numeric', timeZone }).format(
             date
         )
     }
     if (view === 'day' || view === 'resource') {
-        return new Intl.DateTimeFormat(locale, {
+        return createDateTimeFormatter(locale, {
             weekday: 'long',
             day: 'numeric',
             month: 'long',
@@ -130,7 +131,7 @@ export function formatCalendarTitle(
         }).format(date)
     }
     const lastDay = new Date(Math.max(activeRange.start.getTime(), activeRange.end.getTime() - 1))
-    return new Intl.DateTimeFormat(locale, {
+    return createDateTimeFormatter(locale, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',

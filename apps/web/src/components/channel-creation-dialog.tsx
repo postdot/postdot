@@ -105,6 +105,7 @@ export function ChannelCreationDialog({
     const [name, setName] = useState('')
     const [nameEdited, setNameEdited] = useState(false)
     const [choice, setChoice] = useState<ProfileChoice | null>(null)
+    const [platformSearch, setPlatformSearch] = useState('')
     const [executionMode, setExecutionMode] = useState<ExecutionMode>('automatic')
     const [templateId, setTemplateId] = useState(channelProfileTemplates[0]?.id ?? '')
     const [profileText, setProfileText] = useState('')
@@ -118,6 +119,7 @@ export function ChannelCreationDialog({
         setName('')
         setNameEdited(false)
         setChoice(null)
+        setPlatformSearch('')
         setExecutionMode('automatic')
         setTemplateId(channelProfileTemplates[0]?.id ?? '')
         setProfileText('')
@@ -231,6 +233,15 @@ export function ChannelCreationDialog({
         { value: 'manual-message', label: m.channel_manual_profile() },
         { value: 'custom', label: m.channel_custom_profile() },
     ]
+    const visibleProfileChoices = useMemo(() => {
+        const query = platformSearch.trim().toLowerCase()
+        if (query === '') return profileChoices
+        return profileChoices.filter(
+            profile =>
+                profile.label.toLowerCase().includes(query) ||
+                profile.value.toLowerCase().includes(query)
+        )
+    }, [platformSearch, profileChoices])
 
     function suggestedName(profile: ProfileChoice) {
         if (profile === 'custom') return ''
@@ -319,20 +330,33 @@ export function ChannelCreationDialog({
                             <>
                                 <Field className="gap-1.5">
                                     <FieldLabel>{m.channel_profile()}</FieldLabel>
-                                    <div
-                                        className="grid gap-2 sm:grid-cols-2"
-                                        role="radiogroup"
-                                        aria-label={m.channel_profile()}>
-                                        {profileChoices.map(profile => (
-                                            <ProfileChoiceButton
-                                                key={profile.value}
-                                                label={profile.label}
-                                                selected={choice === profile.value}
-                                                value={profile.value}
-                                                onSelect={() => selectProfile(profile.value)}
-                                            />
-                                        ))}
-                                    </div>
+                                    <Input
+                                        aria-label={m.search_placeholder()}
+                                        onChange={event => setPlatformSearch(event.target.value)}
+                                        placeholder={m.search_placeholder()}
+                                        type="search"
+                                        value={platformSearch}
+                                    />
+                                    {visibleProfileChoices.length === 0 ? (
+                                        <p className="text-sm text-muted-foreground">
+                                            {m.search_empty()}
+                                        </p>
+                                    ) : (
+                                        <div
+                                            className="grid gap-2 sm:grid-cols-2"
+                                            role="radiogroup"
+                                            aria-label={m.channel_profile()}>
+                                            {visibleProfileChoices.map(profile => (
+                                                <ProfileChoiceButton
+                                                    key={profile.value}
+                                                    label={profile.label}
+                                                    selected={choice === profile.value}
+                                                    value={profile.value}
+                                                    onSelect={() => selectProfile(profile.value)}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
                                 </Field>
 
                                 {choice === 'manual-message' ? (
