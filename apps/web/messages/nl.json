@@ -417,6 +417,8 @@
     "performance_title": "Prestaties",
     "performance_empty_title": "Nog geen betrokkenheid",
     "performance_not_collected": "Niet verzameld",
+    "performance_more_actions": "Meer acties",
+    "performance_not_collected_note": "Een streepje betekent dat er nog geen waarde is verzameld.",
     "performance_refresh": "Vernieuwen",
     "performance_refreshing": "Vernieuwen…",
     "performance_refresh_failed": "Prestatiegegevens konden niet worden vernieuwd.",

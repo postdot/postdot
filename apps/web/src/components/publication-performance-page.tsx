@@ -1,9 +1,16 @@
 import { Button } from '@postdot/ui/components/button'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@postdot/ui/components/dropdown-menu'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { MenuDotsIcon } from '@solar-icons/react/linear/menu-dots'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import {
     useInfiniteQuery,
@@ -235,6 +242,26 @@ export function PublicationPerformancePage({
             retry: 1,
         })),
     })
+    const nothingCollectedAccounts = new Set<string>()
+    accountChannels.forEach((entry, index) => {
+        const query = accountQueries[index]
+        const connection = connectionsByChannelId.get(entry.channel.id) ?? null
+        const needsReconnect = Boolean(entry.capability.requiresReconnectForInsights?.(connection))
+        const metricMap = latestObservationsByMetric(query?.data?.observations ?? [])
+        const unavailable = [...metricMap.values()].find(
+            observation => observation.availability !== 'measured'
+        )
+        const showReconnectNotice = needsReconnect || unavailable?.availability === 'not_authorized'
+        if (
+            (entry.capability.accountMetrics?.length ?? 0) > 0 &&
+            metricMap.size === 0 &&
+            query?.isPending !== true &&
+            query?.isError !== true &&
+            !showReconnectNotice
+        ) {
+            nothingCollectedAccounts.add(entry.channel.id)
+        }
+    })
     const accountRefreshMutation = useMutation<
         unknown,
         Error,
@@ -312,6 +339,32 @@ export function PublicationPerformancePage({
     const latestObservations = groupLatestObservations(
         analyticsQueries.flatMap(query => query.data?.observations ?? [])
     )
+    // A row with no reading yet shows dashes; the note explaining them is said
+    // once above the list, not on every row.
+    const nothingCollectedPublications = new Set<string>()
+    for (const publication of publications) {
+        const channel = channelsById.get(publication.channelId)
+        const provider = analyticsProvider(channel)
+        if (provider === null) continue
+        const capability = providerRegistry.get(provider)?.analytics
+        const connection = connectionsByChannelId.get(publication.channelId) ?? null
+        const needsReconnect = Boolean(capability?.requiresReconnectForInsights?.(connection))
+        const observations = latestObservations.get(publication.id) ?? new Map()
+        const unavailable = [...observations.values()].find(
+            observation => observation.availability !== 'measured'
+        )
+        const showReconnectNotice = needsReconnect || unavailable?.availability === 'not_authorized'
+        const read = readsByPublication.get(publication.id)
+        if (
+            (capability?.metrics.length ?? 0) > 0 &&
+            observations.size === 0 &&
+            read?.isPending !== true &&
+            read?.isError !== true &&
+            !showReconnectNotice
+        ) {
+            nothingCollectedPublications.add(publication.id)
+        }
+    }
     const refreshMutation = useMutation<
         unknown,
         Error,
@@ -440,32 +493,43 @@ export function PublicationPerformancePage({
         !tagCatalogQuery.isPending && (catalogTags.length > 0 || selectedTagIds.length > 0)
     const showEngagementSection =
         !neverPublished && (hasPublishedInLoaded || !publishedHistoryQuery.isPending)
+    // Exporting is rare next to reading the numbers, so it sits in the overflow
+    // menu instead of the toolbar; cancelling joins it while an export runs.
     const exportControls = (
-        <>
-            {exportState === 'pending' ? (
-                <Button
-                    variant="ghost"
-                    onClick={() => {
-                        exportAbort.current?.abort()
-                        setExportState('idle')
-                    }}>
-                    {m.performance_export_cancel()}
-                </Button>
-            ) : null}
-            <Button
-                variant="outline"
-                aria-busy={exportState === 'pending'}
-                disabled={
-                    exportState === 'pending' ||
-                    publicationsQuery.isPending ||
-                    publicationsQuery.isError
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                render={
+                    <IconButton
+                        label={m.performance_more_actions()}
+                        variant="outline"
+                        aria-busy={exportState === 'pending'}>
+                        <MenuDotsIcon aria-hidden="true" />
+                    </IconButton>
                 }
-                onClick={() => void exportCsv()}>
-                {exportState === 'pending'
-                    ? m.performance_export_pending()
-                    : m.performance_export_csv()}
-            </Button>
-        </>
+            />
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                    disabled={
+                        exportState === 'pending' ||
+                        publicationsQuery.isPending ||
+                        publicationsQuery.isError
+                    }
+                    onClick={() => void exportCsv()}>
+                    {exportState === 'pending'
+                        ? m.performance_export_pending()
+                        : m.performance_export_csv()}
+                </DropdownMenuItem>
+                {exportState === 'pending' ? (
+                    <DropdownMenuItem
+                        onClick={() => {
+                            exportAbort.current?.abort()
+                            setExportState('idle')
+                        }}>
+                        {m.performance_export_cancel()}
+                    </DropdownMenuItem>
+                ) : null}
+            </DropdownMenuContent>
+        </DropdownMenu>
     )
 
     function renderPublication(publication: PublicationSummary) {
@@ -490,66 +554,52 @@ export function PublicationPerformancePage({
             observation => observation.availability !== 'measured'
         )
         const showReconnectNotice = needsReconnect || unavailable?.availability === 'not_authorized'
-        const nothingCollected =
-            provider !== null &&
-            metrics.length > 0 &&
-            metricObservations.size === 0 &&
-            read?.isPending !== true &&
-            read?.isError !== true &&
-            !showReconnectNotice
         const isRefreshing =
             refreshMutation.isPending && refreshMutation.variables?.publicationId === publication.id
 
         return (
             <article
                 key={publication.id}
-                className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover page-sm:px-4 page-lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] page-lg:items-center"
+                className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-surface-raised px-3 py-2 hover:bg-surface-hover page-sm:px-3.5"
                 data-performance-publication={publication.id}>
-                <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <Link
                         to="/dashboard/projects/$projectId/publications/$publicationId"
                         params={{ projectId: project.id, publicationId: publication.id }}
-                        className="block break-words text-sm font-medium text-foreground hover:text-primary">
+                        className="min-w-0 break-words text-sm font-medium text-foreground hover:text-primary">
                         {publication.channelName}
                     </Link>
-                    <p className="mt-1 break-words text-xs text-muted-foreground">
-                        {publication.publishedAt === null
-                            ? ''
-                            : formatDate(publication.publishedAt)}
-                    </p>
+                    {publication.publishedAt === null ? null : (
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                            {formatDate(publication.publishedAt)}
+                        </span>
+                    )}
                     {refreshErrors[publication.id] !== undefined ? (
-                        <p role="alert" className="mt-2 text-xs leading-5 text-state-failed">
+                        <p role="alert" className="basis-full text-xs leading-5 text-state-failed">
                             {m.performance_refresh_failed()} {refreshErrors[publication.id]}
                         </p>
                     ) : null}
                 </div>
-                <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
-                    {nothingCollected ? (
-                        <p className="text-xs text-muted-foreground">
-                            {m.performance_not_collected()}
-                        </p>
-                    ) : (
-                        metrics.map(metric => {
-                            const observation = metricObservations.get(metric.key)
-                            const value =
-                                observation?.availability === 'measured' &&
-                                observation.value !== null
-                                    ? formatNumber(observation.value, locale)
-                                    : '-'
-                            return (
-                                <div key={metric.key} className="min-w-12">
-                                    <p className="text-[0.65rem] text-muted-foreground">
-                                        {metric.label()}
-                                    </p>
-                                    <p className="mt-0.5 text-sm font-medium tabular-nums">
-                                        {value}
-                                    </p>
-                                </div>
-                            )
-                        })
-                    )}
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                    {metrics.map(metric => {
+                        const observation = metricObservations.get(metric.key)
+                        const value =
+                            observation?.availability === 'measured' && observation.value !== null
+                                ? formatNumber(observation.value, locale)
+                                : '-'
+                        return (
+                            <span
+                                key={metric.key}
+                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                <span className="text-xs text-muted-foreground">
+                                    {metric.label()}
+                                </span>
+                                <span className="text-sm font-medium tabular-nums">{value}</span>
+                            </span>
+                        )
+                    })}
                 </div>
-                <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
+                <div className="ms-auto flex min-w-0 items-center justify-end gap-1">
                     <p className="min-w-0 text-xs text-muted-foreground">
                         {provider === null ? (
                             m.performance_status_not_supported()
@@ -570,11 +620,7 @@ export function PublicationPerformancePage({
                         ) : read?.data?.hasMore ? (
                             m.performance_read_incomplete()
                         ) : unavailable === undefined ? (
-                            latestFetch === null ? (
-                                nothingCollected ? null : (
-                                    m.performance_not_collected()
-                                )
-                            ) : (
+                            latestFetch === null ? null : (
                                 m.performance_updated_at({
                                     date: formatDate(latestFetch),
                                 })
@@ -624,9 +670,7 @@ export function PublicationPerformancePage({
                     ) : null}
                 </div>
                 {provider !== null && historyPublicationId === publication.id ? (
-                    <div
-                        id={`engagement-history-${publication.id}`}
-                        className="min-w-0 page-lg:col-span-3">
+                    <div id={`engagement-history-${publication.id}`} className="min-w-0 basis-full">
                         <Suspense
                             fallback={
                                 <SkeletonRegion
@@ -675,6 +719,11 @@ export function PublicationPerformancePage({
                             <h2 id="performance-accounts-heading" className="text-lg font-semibold">
                                 {m.performance_accounts_title()}
                             </h2>
+                            {nothingCollectedAccounts.size > 0 ? (
+                                <p className="mt-1.5 text-xs text-muted-foreground">
+                                    {m.performance_not_collected_note()}
+                                </p>
+                            ) : null}
                             <div className="mt-3 space-y-2">
                                 {accountChannels.map((entry, index) => {
                                     const query = accountQueries[index]
@@ -701,12 +750,6 @@ export function PublicationPerformancePage({
                                     const showReconnectNotice =
                                         needsReconnect ||
                                         unavailable?.availability === 'not_authorized'
-                                    const nothingCollected =
-                                        (entry.capability.accountMetrics?.length ?? 0) > 0 &&
-                                        metricMap.size === 0 &&
-                                        query?.isPending !== true &&
-                                        query?.isError !== true &&
-                                        !showReconnectNotice
                                     const isRefreshing =
                                         accountRefreshMutation.isPending &&
                                         accountRefreshMutation.variables?.channelId ===
@@ -715,58 +758,52 @@ export function PublicationPerformancePage({
                                         <article
                                             key={entry.channel.id}
                                             data-performance-account={entry.channel.id}
-                                            className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface-raised px-3 py-3 hover:bg-surface-hover page-sm:px-4 page-lg:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.4fr)_auto] page-lg:items-center">
-                                            <div className="min-w-0">
-                                                <p className="break-words text-sm font-medium text-foreground">
+                                            className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-surface-raised px-3 py-2 hover:bg-surface-hover page-sm:px-3.5">
+                                            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                                                <p className="min-w-0 break-words text-sm font-medium text-foreground">
                                                     {entry.channel.name}
                                                 </p>
                                                 {accountRefreshErrors[entry.channel.id] !==
                                                 undefined ? (
                                                     <p
                                                         role="alert"
-                                                        className="mt-2 text-xs leading-5 text-state-failed">
+                                                        className="basis-full text-xs leading-5 text-state-failed">
                                                         {m.performance_refresh_failed()}{' '}
                                                         {accountRefreshErrors[entry.channel.id]}
                                                     </p>
                                                 ) : null}
                                             </div>
-                                            <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
-                                                {nothingCollected ? (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {m.performance_not_collected()}
-                                                    </p>
-                                                ) : (
-                                                    (entry.capability.accountMetrics ?? []).map(
-                                                        metric => {
-                                                            const observation = metricMap.get(
-                                                                metric.key
-                                                            )
-                                                            const value =
-                                                                observation?.availability ===
-                                                                    'measured' &&
-                                                                observation.value !== null
-                                                                    ? formatNumber(
-                                                                          observation.value,
-                                                                          locale
-                                                                      )
-                                                                    : '-'
-                                                            return (
-                                                                <div
-                                                                    key={metric.key}
-                                                                    className="min-w-12">
-                                                                    <p className="text-[0.65rem] text-muted-foreground">
-                                                                        {metric.label()}
-                                                                    </p>
-                                                                    <p className="mt-0.5 text-sm font-medium tabular-nums">
-                                                                        {value}
-                                                                    </p>
-                                                                </div>
-                                                            )
-                                                        }
-                                                    )
+                                            <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                                                {(entry.capability.accountMetrics ?? []).map(
+                                                    metric => {
+                                                        const observation = metricMap.get(
+                                                            metric.key
+                                                        )
+                                                        const value =
+                                                            observation?.availability ===
+                                                                'measured' &&
+                                                            observation.value !== null
+                                                                ? formatNumber(
+                                                                      observation.value,
+                                                                      locale
+                                                                  )
+                                                                : '-'
+                                                        return (
+                                                            <span
+                                                                key={metric.key}
+                                                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                                                <span className="text-xs text-muted-foreground">
+                                                                    {metric.label()}
+                                                                </span>
+                                                                <span className="text-sm font-medium tabular-nums">
+                                                                    {value}
+                                                                </span>
+                                                            </span>
+                                                        )
+                                                    }
                                                 )}
                                             </div>
-                                            <div className="flex min-w-0 items-center justify-between gap-3 page-lg:justify-end">
+                                            <div className="ms-auto flex min-w-0 items-center justify-end gap-1">
                                                 <p className="min-w-0 text-xs text-muted-foreground">
                                                     {showReconnectNotice ? (
                                                         <>
@@ -783,11 +820,7 @@ export function PublicationPerformancePage({
                                                     ) : query?.isError ? (
                                                         m.performance_read_failed()
                                                     ) : unavailable === undefined ? (
-                                                        latestFetch === null ? (
-                                                            nothingCollected ? null : (
-                                                                m.performance_not_collected()
-                                                            )
-                                                        ) : (
+                                                        latestFetch === null ? null : (
                                                             m.performance_updated_at({
                                                                 date: formatDate(latestFetch),
                                                             })
@@ -945,11 +978,16 @@ export function PublicationPerformancePage({
                                         }}
                                     />
                                 ) : null}
+                                {nothingCollectedPublications.size > 0 ? (
+                                    <p className="mt-3 text-xs text-muted-foreground">
+                                        {m.performance_not_collected_note()}
+                                    </p>
+                                ) : null}
                                 <div className="mt-4 space-y-1">
                                     {groups.map(group => (
                                         <section
                                             key={group.postId}
-                                            className="space-y-2 pb-6"
+                                            className="space-y-1.5 pb-5"
                                             aria-labelledby={`performance-post-${group.postId}`}
                                             data-performance-post={group.postId}>
                                             <h3

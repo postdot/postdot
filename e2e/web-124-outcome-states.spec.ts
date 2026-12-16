@@ -826,8 +826,9 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
     await visit()
     const first = page.locator('[data-performance-publication="performance-0"]')
     const second = page.locator('[data-performance-publication="performance-1"]')
-    await expect(first.getByText(en.performance_not_collected, { exact: true })).toBeVisible()
-    await expect(first.getByText('-', { exact: true })).toHaveCount(0)
+    // No reading yet: the row shows dashes and the list carries one shared note.
+    await expect(page.getByText(en.performance_not_collected_note, { exact: true })).toBeVisible()
+    await expect(first.getByText('-', { exact: true })).toHaveCount(3)
     await expect(page.locator('[data-performance-publication="performance-2"]')).toHaveCount(0)
     availability = 'not_configured'
     await page.reload()

@@ -417,6 +417,8 @@
     "performance_title": "表现",
     "performance_empty_title": "还没有互动数据",
     "performance_not_collected": "未收集",
+    "performance_more_actions": "更多操作",
+    "performance_not_collected_note": "短横线表示尚未收集到任何数据。",
     "performance_refresh": "刷新",
     "performance_refreshing": "正在刷新…",
     "performance_refresh_failed": "无法刷新表现数据。",

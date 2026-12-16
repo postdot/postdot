@@ -417,6 +417,8 @@
     "performance_title": "パフォーマンス",
     "performance_empty_title": "反応データはまだありません",
     "performance_not_collected": "未取得",
+    "performance_more_actions": "その他のアクション",
+    "performance_not_collected_note": "ダッシュは、まだ測定値が収集されていないことを示します。",
     "performance_refresh": "更新",
     "performance_refreshing": "更新中…",
     "performance_refresh_failed": "パフォーマンスデータを更新できませんでした。",

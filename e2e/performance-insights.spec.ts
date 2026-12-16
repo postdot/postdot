@@ -1,13 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import type { PublicationSummary } from '@postdot/client'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu } from './locale'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
+
+// Export CSV lives in the section overflow menu, next to the filters it follows.
+async function openPerformanceMenu(page: Page) {
+    await page.getByRole('button', { name: en.performance_more_actions, exact: true }).click()
+}
+
+async function clickExportCsv(page: Page) {
+    await openPerformanceMenu(page)
+    await page.getByRole('menuitem', { name: 'Export CSV', exact: true }).click()
+}
 
 // What a person learns about how their work performed: stored results exported as one file
 // with cancellation and incomplete reads handled, loaded destinations grouped by source and
@@ -47,7 +57,9 @@ test('exports all filtered stored results and handles cancellation or incomplete
         })
     ).toHaveCount(0)
     await expect(page.locator('[data-filter-menu="true"]')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Export CSV', exact: true })).toHaveCount(0)
+    await expect(
+        page.getByRole('button', { name: en.performance_more_actions, exact: true })
+    ).toHaveCount(0)
     await expect(page.getByText('This project has no tags yet.', { exact: true })).toHaveCount(0)
     const base = `/api/projects/${project.id}`
     const { channel } = await (
@@ -151,7 +163,7 @@ test('exports all filtered stored results and handles cancellation or incomplete
     await page.goto(`/dashboard/projects/${project.id}/performance?tagIds=${tag.id}`)
     await expect(page.locator('[data-performance-publication]')).toHaveCount(1)
     const downloaded = page.waitForEvent('download')
-    await page.getByRole('button', { name: 'Export CSV', exact: true }).click()
+    await clickExportCsv(page)
     const download = await downloaded
     expect(download.suggestedFilename()).toMatch(/^postdot-performance-.*\.csv$/)
     const path = await download.path()
@@ -174,13 +186,15 @@ test('exports all filtered stored results and handles cancellation or incomplete
     heldPage = new Promise<void>(resolve => {
         releasePage = resolve
     })
-    await page.getByRole('button', { name: 'Export CSV', exact: true }).click()
+    await clickExportCsv(page)
     await expect.poll(() => laterPages).toBe(2)
-    await page.getByRole('button', { name: 'Cancel export', exact: true }).click()
+    await openPerformanceMenu(page)
+    await page.getByRole('menuitem', { name: 'Cancel export', exact: true }).click()
     releasePage()
-    await expect(page.getByRole('button', { name: 'Export CSV', exact: true })).toBeEnabled()
+    await openPerformanceMenu(page)
+    await expect(page.getByRole('menuitem', { name: 'Export CSV', exact: true })).toBeEnabled()
     mode = 'partial'
-    await page.getByRole('button', { name: 'Export CSV', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Export CSV', exact: true }).click()
     await expect(
         page.getByRole('alert').filter({ hasText: 'The CSV could not be exported.' })
     ).toBeVisible()
@@ -192,7 +206,10 @@ test('exports all filtered stored results and handles cancellation or incomplete
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(
-        page.getByRole('button', { name: frenchTranslation('performance_export_csv'), exact: true })
+        page.getByRole('button', {
+            name: frenchTranslation('performance_more_actions'),
+            exact: true,
+        })
     ).toBeVisible()
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
@@ -341,7 +358,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
     )
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await expect(page.locator('[data-performance-post]')).toHaveCount(1)
-    await expect(page.getByText('Not collected', { exact: true })).toHaveCount(0)
+    await expect(page.getByText(en.performance_not_collected_note, { exact: true })).toHaveCount(0)
     releaseReads()
     await expect(page.locator('[data-performance-publication]')).toHaveCount(4)
     await expect(page.getByRole('heading', { name: 'Shared release', exact: true })).toHaveCount(1)
@@ -354,7 +371,8 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
         .locator('[data-performance-publication]')
         .filter({ has: page.getByRole('link', { name: 'Bluesky primary', exact: true }) })
     await expect(first.getByText('0', { exact: true })).toBeVisible()
-    await expect(page.getByText('Not collected', { exact: true })).toHaveCount(1)
+    // Rows without a reading show dashes; the explanation is said once for the list.
+    await expect(page.getByText(en.performance_not_collected_note, { exact: true })).toHaveCount(1)
     expect(requested.map(ids => ids.length).sort()).toEqual([1, 1, 2])
     const mastodon = page
         .locator('[data-performance-publication]')
@@ -387,7 +405,7 @@ test('groups loaded destinations by source and distinguishes zero, missing, and 
         page.getByText(frenchTranslation('performance_read_failed'), { exact: true })
     ).toHaveCount(4)
     await expect(
-        page.getByText(frenchTranslation('performance_not_collected'), { exact: true })
+        page.getByText(frenchTranslation('performance_not_collected_note'), { exact: true })
     ).toHaveCount(0)
 })
 test('filters real publication cohorts by current tags and retains selection across reload', async ({
@@ -555,10 +573,10 @@ test('filters real publication cohorts by current tags and retains selection acr
     })
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     await expect(trigger).toHaveCount(0)
-    // The export ships the saved engagement readings the tags narrow, so it sits with them and
-    // leaves with the engagement tab instead of staying in the page header, where it never
-    // said what it read (audit R1).
-    const exportCsv = page.getByRole('button', { name: 'Export CSV', exact: true })
+    // The export ships the saved engagement readings the tags narrow, so its menu sits with
+    // them and leaves with the engagement tab instead of staying in the page header, where
+    // it never said what it read (audit R1).
+    const exportCsv = page.getByRole('button', { name: en.performance_more_actions, exact: true })
     await expect(exportCsv).toHaveCount(0)
     await page.getByRole('tab', { name: 'Engagement', exact: true }).click()
     await expect(exportCsv).toHaveCount(1)

@@ -41,6 +41,22 @@ function inboxCommentKey(comment: InboxComment) {
 }
 
 /**
+ * Filters appear only when there is something to filter (ADR-103 §2). A project
+ * with no comments at all gets one quiet empty state: no toolbar, no refresh.
+ * The toolbar appears once comments exist, on error it gives way to the retry
+ * state, and it stays whenever a filter is active so the view can be cleared.
+ */
+export function shouldShowInboxToolbar(input: {
+    readonly filtered: boolean
+    readonly isError: boolean
+    readonly isPending: boolean
+    readonly total: number
+}): boolean {
+    if (input.isPending || input.isError) return false
+    return input.total > 0 || input.filtered
+}
+
+/**
  * Every comment of a project in one list (ADR-103): the operator reads what
  * arrived on each channel and answers inline, without opening publications one
  * by one. Filters live in the route search so a link keeps its view.
@@ -105,80 +121,87 @@ export function InboxPage({
         all: m.inbox_channel_all(),
         ...Object.fromEntries(channels.map(channel => [channel.id, channel.name])),
     }
+    const showToolbar = shouldShowInboxToolbar({
+        filtered,
+        isError: inbox.isError,
+        isPending: inbox.isPending,
+        total,
+    })
 
     return (
         <PageFrame
             column="management"
             action={
-                <Button
-                    aria-busy={inbox.isFetching}
-                    disabled={inbox.isFetching}
-                    onClick={() => void inbox.refetch()}
-
-                    type="button"
-                    variant="outline">
-                    <RefreshIcon aria-hidden="true" />
-                    {m.inbox_refresh()}
-                </Button>
+                showToolbar ? (
+                    <Button
+                        aria-busy={inbox.isFetching}
+                        disabled={inbox.isFetching}
+                        onClick={() => void inbox.refetch()}
+                        type="button"
+                        variant="outline">
+                        <RefreshIcon aria-hidden="true" />
+                        {m.inbox_refresh()}
+                    </Button>
+                ) : undefined
             }
             title={m.inbox_title()}>
-            <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <Badge variant={unreplied === 0 ? 'outline' : 'default'}>
-                    {m.inbox_unreplied_badge({ count: formatNumber(unreplied, locale) })}
-                </Badge>
-                <Tabs
-                    aria-label={m.inbox_filter_aria()}
-                    value={status}
-                    onValueChange={value => {
-                        if (value !== 'all' && value !== 'unreplied') return
-                        changeFilters({ status: value })
-                    }}>
-                    <TabsList variant="line">
-                        <TabsTrigger value="all">
-                            {m.inbox_filter_all()}{' '}
-                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                {formatNumber(total, locale)}
-                            </span>
-                        </TabsTrigger>
-                        <TabsTrigger value="unreplied">
-                            {m.inbox_unreplied_tab()}{' '}
-                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                                {formatNumber(unreplied, locale)}
-                            </span>
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Select
-                        items={channelItems}
-                        value={channelId ?? 'all'}
-                        onValueChange={value =>
-                            changeFilters({
-                                channelId: value === null || value === 'all' ? '' : value,
-                            })
-                        }>
-                        <SelectTrigger aria-label={m.inbox_channel_filter()} size="sm">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent align="start">
-                            <SelectItem value="all">{m.inbox_channel_all()}</SelectItem>
-                            {channels.map(channel => (
-                                <SelectItem key={channel.id} value={channel.id}>
-                                    {channel.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Input
-                        aria-label={m.inbox_search_label()}
-                        className="w-56 max-w-full"
-                        placeholder={m.inbox_search_placeholder()}
-                        type="search"
-                        value={search}
-                        onChange={event => setSearch(event.target.value)}
-                    />
+            {showToolbar ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                    <Tabs
+                        aria-label={m.inbox_filter_aria()}
+                        className="shrink-0"
+                        value={status}
+                        onValueChange={value => {
+                            if (value !== 'all' && value !== 'unreplied') return
+                            changeFilters({ status: value })
+                        }}>
+                        <TabsList className="w-auto flex-nowrap gap-x-4" variant="line">
+                            <TabsTrigger value="all">
+                                {m.inbox_filter_all()}{' '}
+                                <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                    {formatNumber(total, locale)}
+                                </span>
+                            </TabsTrigger>
+                            <TabsTrigger value="unreplied">
+                                {m.inbox_unreplied_tab()}{' '}
+                                <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                                    {formatNumber(unreplied, locale)}
+                                </span>
+                            </TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+                        <Select
+                            items={channelItems}
+                            value={channelId ?? 'all'}
+                            onValueChange={value =>
+                                changeFilters({
+                                    channelId: value === null || value === 'all' ? '' : value,
+                                })
+                            }>
+                            <SelectTrigger aria-label={m.inbox_channel_filter()}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent align="start">
+                                <SelectItem value="all">{m.inbox_channel_all()}</SelectItem>
+                                {channels.map(channel => (
+                                    <SelectItem key={channel.id} value={channel.id}>
+                                        {channel.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Input
+                            aria-label={m.inbox_search_label()}
+                            className="min-w-0 flex-1 basis-full min-[420px]:flex-none min-[420px]:basis-56"
+                            placeholder={m.inbox_search_placeholder()}
+                            type="search"
+                            value={search}
+                            onChange={event => setSearch(event.target.value)}
+                        />
+                    </div>
                 </div>
-            </div>
+            ) : null}
 
             <div className="mt-4 min-w-0">
                 {inbox.isPending ? (
@@ -313,13 +336,7 @@ function InboxCommentCard({
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 {channel === undefined ? null : <ChannelAvatar channel={channel} size="xs" />}
                 <span className="font-medium text-foreground">{comment.channelName}</span>
-                {author === null ? null : (
-                    <>
-                        <span aria-hidden="true">·</span>
-                        <span className="min-w-0 truncate">{author}</span>
-                    </>
-                )}
-                <span aria-hidden="true">·</span>
+                {author === null ? null : <span className="min-w-0 truncate">{author}</span>}
                 <time dateTime={new Date(comment.publishedAt).toISOString()}>
                     {formatDateTime(comment.publishedAt, timeZone, locale)}
                 </time>

@@ -417,6 +417,8 @@
     "performance_title": "Desempenho",
     "performance_empty_title": "Ainda sem envolvimento",
     "performance_not_collected": "Não recolhido",
+    "performance_more_actions": "Mais ações",
+    "performance_not_collected_note": "Um travessão significa que nenhuma leitura foi recolhida ainda.",
     "performance_refresh": "Atualizar",
     "performance_refreshing": "A atualizar…",
     "performance_refresh_failed": "Não foi possível atualizar os dados de desempenho.",
