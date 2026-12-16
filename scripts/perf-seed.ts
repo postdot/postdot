@@ -1,5 +1,4 @@
-import type { ChannelProfileDefinition } from '@postdot/core'
-
+import type { ChannelProfileDefinition } from '../packages/core/src/channel-profile'
 import {
     closeDatabase,
     closePostgresDatabase,
@@ -1002,8 +1001,11 @@ if (import.meta.main) {
     if ((sqlitePath === undefined) === (postgresUrl === undefined)) {
         throw new Error('usage: perf-seed.ts (--sqlite <path> | --postgres-url <url>)')
     }
-    const database: DatabaseHandle =
-        sqlitePath !== undefined ? createDatabase(sqlitePath) : createPostgresDatabase(postgresUrl!)
+    const opened =
+        sqlitePath !== undefined
+            ? { kind: 'sqlite' as const, database: createDatabase(sqlitePath) }
+            : { kind: 'postgres' as const, database: createPostgresDatabase(postgresUrl!) }
+    const database: DatabaseHandle = opened.database
     try {
         const started = performance.now()
         await runMigrations(database)
@@ -1020,7 +1022,7 @@ if (import.meta.main) {
             )
         )
     } finally {
-        if ('$client' in database) closeDatabase(database)
-        else await closePostgresDatabase(database)
+        if (opened.kind === 'sqlite') closeDatabase(opened.database)
+        else await closePostgresDatabase(opened.database)
     }
 }

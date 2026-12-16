@@ -234,8 +234,11 @@ if (import.meta.main) {
     if ((sqlitePath === undefined) === (postgresUrl === undefined)) {
         throw new Error('usage: perf-explain.ts (--sqlite <path> | --postgres-url <url>)')
     }
-    const database: DatabaseHandle =
-        sqlitePath !== undefined ? createDatabase(sqlitePath) : createPostgresDatabase(postgresUrl!)
+    const opened =
+        sqlitePath !== undefined
+            ? { kind: 'sqlite' as const, database: createDatabase(sqlitePath) }
+            : { kind: 'postgres' as const, database: createPostgresDatabase(postgresUrl!) }
+    const database: DatabaseHandle = opened.database
     try {
         const dialect = database.sql.dialect
         for (const testCase of cases(dialect)) {
@@ -254,7 +257,7 @@ if (import.meta.main) {
             }
         }
     } finally {
-        if ('$client' in database) closeDatabase(database)
-        else await closePostgresDatabase(database)
+        if (opened.kind === 'sqlite') closeDatabase(opened.database)
+        else await closePostgresDatabase(opened.database)
     }
 }

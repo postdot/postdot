@@ -371,8 +371,11 @@ if (import.meta.main) {
             'usage: perf-measure.ts (--sqlite <path> | --postgres-url <url>) [--runs N] [--out <path>]'
         )
     }
-    const database: DatabaseHandle =
-        sqlitePath !== undefined ? createDatabase(sqlitePath) : createPostgresDatabase(postgresUrl!)
+    const opened =
+        sqlitePath !== undefined
+            ? { kind: 'sqlite' as const, database: createDatabase(sqlitePath) }
+            : { kind: 'postgres' as const, database: createPostgresDatabase(postgresUrl!) }
+    const database: DatabaseHandle = opened.database
     try {
         const probe = await database.sql
             .statement<{ readonly count: number }, [string]>(
@@ -425,7 +428,7 @@ if (import.meta.main) {
         if (outPath !== undefined) await Bun.write(outPath, `${JSON.stringify(report, null, 2)}\n`)
         console.log(JSON.stringify({ label, engine: report.engine, cases: results.length }))
     } finally {
-        if ('$client' in database) closeDatabase(database)
-        else await closePostgresDatabase(database)
+        if (opened.kind === 'sqlite') closeDatabase(opened.database)
+        else await closePostgresDatabase(opened.database)
     }
 }
