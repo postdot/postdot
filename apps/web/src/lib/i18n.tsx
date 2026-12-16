@@ -2,6 +2,7 @@ import { DialogCloseLabel } from '@postdot/ui/components/dialog-close-label'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createContext, useContext } from 'react'
 
+import { api } from '@/lib/api'
 import { isLocaleLoaded, loadLocale } from '@/lib/i18n-store.js'
 import { localeDir } from '@/lib/locale-direction.js'
 import { common_close } from '@/paraglide/messages.js'
@@ -79,6 +80,9 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
         setSettledLocale(nextLocale)
         setCurrentLocale(nextLocale)
         setLoadedVersion(v => v + 1)
+        // Keep the account language in step so alerts render in this language.
+        // Logged-out changes simply have no account to update yet.
+        void api.setAccountLanguage(nextLocale).catch(() => undefined)
     }, [])
 
     const value = useMemo<LanguageContextValue>(

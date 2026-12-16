@@ -33,6 +33,7 @@ import type {
     InstallationUsageTelemetryStore,
     NotificationEmailStore,
 } from '@postdot/db'
+import { createPersonalNotificationStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
@@ -198,6 +199,7 @@ import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
 } from './modules/projects/guidelines'
+import type { PersonalNotificationRoutesOptions } from './modules/projects/notification-routes'
 import {
     createPublicationFirstCommentService,
     type PublicationFirstCommentService,
@@ -379,6 +381,7 @@ export interface PostdotAppOptions {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
     }
+    readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications?: NotificationStore
     readonly analytics?: AnalyticsStore
     readonly providerAnalytics?: ProviderAnalyticsStore
@@ -505,6 +508,7 @@ function createDomainApp({
     assistantRelay,
     notifications,
     emailAlerts,
+    personalNotifications,
     emailSettings,
     oidcSettings,
     assistantSettings,
@@ -712,6 +716,19 @@ function createDomainApp({
     const logger =
         logging?.enabled === true ? createPostdotLogger(logging, telemetry?.logger) : undefined
     const notificationStore = notifications ?? createNotificationStore(database)
+    const resolvedPersonalNotifications: PersonalNotificationRoutesOptions =
+        personalNotifications ?? {
+            store: createPersonalNotificationStore(database, {
+                channelIds: ['email', 'ntfy', 'telegram'],
+                emailChannelId: 'email',
+                ...(manualStoreOptions?.createId === undefined
+                    ? {}
+                    : { createId: manualStoreOptions.createId }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+            }),
+            emailChannelId: 'email',
+            emailAvailable: false,
+        }
     const analyticsStore = analytics ?? createAnalyticsStore(database)
     const providerAnalyticsStore = providerAnalytics ?? createProviderAnalyticsStore(database)
     const taxonomyStore =
@@ -897,6 +914,7 @@ function createDomainApp({
                 guidelines,
                 auth,
                 emailAlerts,
+                personalNotifications: resolvedPersonalNotifications,
                 emailSettings,
                 oidcSettings,
                 ...(assistantSettings === undefined ? {} : { assistantSettings }),
@@ -1106,6 +1124,7 @@ export function createApp({
     diagnosticsReport,
     notifications,
     emailAlerts,
+    personalNotifications,
     emailSettings,
     oidcSettings,
     recovery,
@@ -1437,6 +1456,7 @@ export function createApp({
         guidelines,
         notifications,
         emailAlerts,
+        personalNotifications,
         emailSettings,
         oidcSettings,
         ...(assistant === undefined ? {} : { assistantSettings: assistant.settings }),

@@ -1,8 +1,17 @@
-import type { UserNotification } from '@postdot/core'
-import type { NotificationStore, NotificationEmailStore } from '@postdot/db'
+import { DomainInvariantError, type UserNotification } from '@postdot/core'
+import type {
+    NotificationStore,
+    NotificationEmailStore,
+    PersonalNotificationStore,
+} from '@postdot/db'
 import { Type } from 'typebox'
 
 import { sessionSecurity } from '../../plugins/auth'
+import type { PersonalChannelAdapter } from '../notifications/channels/adapter'
+import {
+    PersonalNotificationTestError,
+    type PersonalNotificationSender,
+} from '../notifications/personal-sender'
 import { errorResponse, projectParams } from './models'
 import {
     emailAlertPreferenceSchema,
@@ -31,10 +40,63 @@ const globalNotFoundResponse = {
     error: { code: 'not_found', message: 'Notification not found' },
 } as const
 
+export interface PersonalNotificationRoutesOptions {
+    readonly store: PersonalNotificationStore
+    readonly sender?: PersonalNotificationSender
+    readonly adapters?: ReadonlyMap<string, PersonalChannelAdapter>
+    readonly emailChannelId: string
+    readonly emailAvailable: boolean | (() => boolean)
+}
+
+const personalChannelSchema = Type.String({ minLength: 1, maxLength: 64 })
+const personalEventKindSchema = Type.Union([
+    Type.Literal('approval_waiting'),
+    Type.Literal('publication_failed'),
+    Type.Literal('manual_due'),
+])
+const personalPreferenceSchema = Type.Object({
+    eventKind: personalEventKindSchema,
+    channel: personalChannelSchema,
+    enabled: Type.Boolean(),
+})
+const personalChannelSettingsSchema = Type.Object({
+    channel: personalChannelSchema,
+    configured: Type.Boolean(),
+    configuration: Type.Record(Type.String(), Type.String()),
+    secretSet: Type.Boolean(),
+    lastDeliveryState: Type.Union([
+        Type.Literal('pending'),
+        Type.Literal('running'),
+        Type.Literal('delivered'),
+        Type.Literal('failed'),
+        Type.Literal('ambiguous'),
+        Type.Null(),
+    ]),
+})
+const personalSettingsSchema = Type.Object({
+    preferences: Type.Array(personalPreferenceSchema),
+    channels: Type.Array(personalChannelSettingsSchema),
+    email: Type.Object({
+        address: Type.Union([Type.String(), Type.Null()]),
+        verified: Type.Boolean(),
+        available: Type.Boolean(),
+    }),
+    language: Type.Union([Type.String(), Type.Null()]),
+})
+const personalChannelConfigBody = Type.Object({
+    configuration: Type.Record(Type.String(), Type.String()),
+    secret: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
+})
+const personalChannelTestBody = Type.Object({
+    configuration: Type.Optional(Type.Record(Type.String(), Type.String())),
+    secret: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
+})
+
 export function registerNotificationRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     notifications: NotificationStore,
-    emailAlerts?: { store: NotificationEmailStore; available: boolean | (() => boolean) }
+    emailAlerts?: { store: NotificationEmailStore; available: boolean | (() => boolean) },
+    personalNotifications?: PersonalNotificationRoutesOptions
 ) {
     async function withPublicationContexts(items: readonly UserNotification[], userId: string) {
         const contexts = await notifications.publicationContexts(
@@ -425,6 +487,300 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 return preference === null ? status(404, notFoundResponse) : preference
             }
         )
+        .get(
+            '/api/user/notification-settings',
+            {
+                auth: true,
+                response: {
+                    200: personalSettingsSchema,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'getPersonalNotificationSettings',
+                    summary: 'Read the signed-in user personal notification settings',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ user, status, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                const settings = await personalNotifications.store.getSettings(user.id)
+                return {
+                    preferences: settings.preferences.map(preference => ({ ...preference })),
+                    channels: settings.channels.map(channel => ({
+                        ...channel,
+                        configuration: { ...channel.configuration },
+                    })),
+                    email: {
+                        ...settings.email,
+                        available: personalEmailAvailable(personalNotifications),
+                    },
+                    language: settings.language,
+                }
+            }
+        )
+        .patch(
+            '/api/user/notification-settings/preferences',
+            {
+                auth: true,
+                body: Type.Object({
+                    eventKind: personalEventKindSchema,
+                    channel: personalChannelSchema,
+                    enabled: Type.Boolean(),
+                }),
+                response: {
+                    200: personalPreferenceSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'updatePersonalNotificationPreference',
+                    summary: 'Set one personal notification preference',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                try {
+                    return await personalNotifications.store.setPreference(
+                        user.id,
+                        body.eventKind,
+                        body.channel,
+                        body.enabled
+                    )
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
+        .patch(
+            '/api/user/notification-settings/language',
+            {
+                auth: true,
+                body: Type.Object({
+                    language: Type.Union([Type.String({ maxLength: 35 }), Type.Null()]),
+                }),
+                response: {
+                    200: Type.Object({ language: Type.Union([Type.String(), Type.Null()]) }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'setPersonalAccountLanguage',
+                    summary: 'Store the interface language used to render personal alerts',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                try {
+                    await personalNotifications.store.setUserLanguage(user.id, body.language)
+                    return {
+                        language: await personalNotifications.store.resolveUserLanguage(user.id),
+                    }
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
+        .put(
+            '/api/user/notification-settings/channels/:channel',
+            {
+                auth: true,
+                body: personalChannelConfigBody,
+                params: Type.Object({ channel: personalChannelSchema }),
+                response: {
+                    200: personalChannelSettingsSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'setPersonalNotificationChannel',
+                    summary: 'Save one personal notification channel setup',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, params, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                if (params.channel === personalNotifications.emailChannelId) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'This channel follows your account email address',
+                        },
+                    })
+                }
+                try {
+                    const adapter = personalNotifications.adapters?.get(params.channel)
+                    const configuration =
+                        adapter === undefined
+                            ? body.configuration
+                            : adapter.validateConfiguration(body.configuration)
+                    let secret = body.secret
+                    if (adapter !== undefined && body.secret === undefined) {
+                        const stored = await personalNotifications.store.getStoredConfiguration(
+                            user.id,
+                            params.channel
+                        )
+                        if (
+                            stored !== null &&
+                            adapter.secretScope(configuration) !== adapter.secretScope(stored)
+                        ) {
+                            secret = null
+                        } else if (adapter.secretRequired && stored === null) {
+                            throw new DomainInvariantError(
+                                'invalid_input',
+                                'This channel needs its secret'
+                            )
+                        }
+                    }
+                    return await personalNotifications.store.setChannelConfig(
+                        user.id,
+                        params.channel,
+                        {
+                            configuration,
+                            ...(secret === undefined ? {} : { secret }),
+                        }
+                    )
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
+        .delete(
+            '/api/user/notification-settings/channels/:channel',
+            {
+                auth: true,
+                params: Type.Object({ channel: personalChannelSchema }),
+                response: {
+                    200: Type.Object({ ok: Type.Literal(true) }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'clearPersonalNotificationChannel',
+                    summary: 'Remove one personal notification channel setup',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ params, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                if (params.channel === personalNotifications.emailChannelId) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'This channel follows your account email address',
+                        },
+                    })
+                }
+                await personalNotifications.store.clearChannelConfig(user.id, params.channel)
+                return { ok: true as const }
+            }
+        )
+        .post(
+            '/api/user/notification-settings/channels/:channel/test',
+            {
+                auth: true,
+                body: personalChannelTestBody,
+                params: Type.Object({ channel: personalChannelSchema }),
+                response: {
+                    200: Type.Object({ ok: Type.Literal(true) }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'testPersonalNotificationChannel',
+                    summary: 'Send a test message to a personal notification channel',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, params, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                if (personalNotifications.sender === undefined) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'Notification delivery is not configured',
+                        },
+                    })
+                }
+                try {
+                    await personalNotifications.sender.sendTest(user.id, params.channel, {
+                        ...(body.configuration === undefined
+                            ? {}
+                            : { configuration: body.configuration }),
+                        ...(body.secret === undefined ? {} : { secret: body.secret }),
+                    })
+                    return { ok: true as const }
+                } catch (error) {
+                    if (error instanceof PersonalNotificationTestError) {
+                        return status(400, {
+                            error: {
+                                code: 'notification_test_failed',
+                                message: error.message,
+                            },
+                        })
+                    }
+                    personalError(error)
+                }
+            }
+        )
+}
+
+const personalRefusedResponse = {
+    error: {
+        code: 'forbidden',
+        message: 'Project-restricted API keys cannot manage personal notification settings',
+    },
+} as const
+
+function personalKeyRefused(
+    authMethod: string | undefined,
+    apiKeyProjectIds: readonly string[] | null | undefined
+): boolean {
+    return authMethod === 'user_api_key' && apiKeyProjectIds != null
+}
+
+function personalEmailAvailable(options: PersonalNotificationRoutesOptions): boolean {
+    return typeof options.emailAvailable === 'function'
+        ? options.emailAvailable()
+        : options.emailAvailable
+}
+
+function personalError(error: unknown): never {
+    if (error instanceof PersonalNotificationTestError) {
+        throw new DomainInvariantError('invalid_input', error.message)
+    }
+    throw error
 }
 
 function toNotificationResponse(notification: UserNotification) {

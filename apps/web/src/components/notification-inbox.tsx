@@ -886,6 +886,18 @@ function preferenceCopy(kind: NotificationPreference['kind']) {
             description: m.notification_webhook_paused_preference_description(),
         }
     }
+    if (kind === 'approval_waiting') {
+        return {
+            label: m.notification_approval_preference(),
+            description: m.notification_approval_preference_description(),
+        }
+    }
+    if (kind === 'manual_due') {
+        return {
+            label: m.notification_manual_due_preference(),
+            description: m.notification_manual_due_preference_description(),
+        }
+    }
     return {
         label: m.notification_ambiguous_preference(),
         description: m.notification_ambiguous_preference_description(),

@@ -431,6 +431,20 @@ export {
     type NotificationEmailStore,
 } from './notification-email-store'
 export {
+    createPersonalNotificationStore,
+    type PersonalChannelConfigInput,
+    type PersonalNotificationContext,
+    type PersonalChannelSettings,
+    type PersonalChannelTarget,
+    type PersonalDeliveryState,
+    type PersonalNotificationDelivery,
+    type PersonalNotificationPreference,
+    type PersonalNotificationProjectionResult,
+    type PersonalNotificationSettings,
+    type PersonalNotificationStore,
+    type PersonalNotificationStoreOptions,
+} from './personal-notification-store'
+export {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,
     createInstallationWebSearchSettingsStore,

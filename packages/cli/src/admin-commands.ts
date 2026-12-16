@@ -41,6 +41,8 @@ const allCapabilities = [
     'conversation:approve',
     'memory:read',
     'memory:write',
+    'notifications:read',
+    'notifications:write',
     'guidelines:read',
     'guidelines:write',
     'browser:read',

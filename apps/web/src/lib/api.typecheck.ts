@@ -291,6 +291,8 @@ export type InferredUserApiKeyContracts = [
             | 'conversation:approve'
             | 'memory:read'
             | 'memory:write'
+            | 'notifications:read'
+            | 'notifications:write'
             | 'guidelines:read'
             | 'guidelines:write'
             | 'browser:read'

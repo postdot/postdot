@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 
 import { DomainInvariantError } from '@postdot/core'
 
+import { createAccessStore } from './access-store'
 import { createEventJournalStore } from './event-journal-store'
 import { createManualStore } from './manual-store'
 import { createNotificationStore } from './notification-store'
@@ -27,12 +28,57 @@ async function createFixture() {
         subjectId: 'human-1',
         displayName: 'First human',
     })
+    await database.sql.exec(`
+        insert into "user" (id, name, email, email_verified, created_at, updated_at)
+        values ('human-1', 'First human', 'human-1@example.test', 1, 1, 1)
+    `)
+    await database.sql
+        .statement(
+            'insert into instance_memberships (id, user_id, role, state, created_at, updated_at) values (?, ?, ?, ?, ?, ?)'
+        )
+        .run('membership-human-1', 'human-1', 'member', 'enabled', 1, 1)
+    await database.sql
+        .statement(
+            'insert into member (id, organization_id, user_id, role, created_at) values (?, ?, ?, ?, ?)'
+        )
+        .run('workspace-member-human-1', 'test-workspace', 'human-1', 'member', 1)
+    await createAccessStore(database).ensureProjectOwnerMembership({
+        projectId: project.project.id,
+        userId: 'human-1',
+    })
     const journal = createEventJournalStore(database)
     const notifications = createNotificationStore(database, {
         createId,
         now: () => operationTime,
     })
     return { database, manual, project, journal, notifications }
+}
+
+async function grantEditor(
+    fixture: Awaited<ReturnType<typeof createFixture>>,
+    userId: string,
+    projectId: string
+) {
+    await fixture.database.sql
+        .statement(
+            'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?, ?, ?, 1, 1, 1) on conflict(id) do nothing'
+        )
+        .run(userId, userId, `${userId}@example.test`)
+    await fixture.database.sql
+        .statement(
+            'insert into instance_memberships (id, user_id, role, state, created_at, updated_at) values (?, ?, ?, ?, ?, ?) on conflict(user_id) do nothing'
+        )
+        .run(`membership-${userId}`, userId, 'member', 'enabled', 1, 1)
+    await fixture.database.sql
+        .statement(
+            'insert into member (id, organization_id, user_id, role, created_at) values (?, ?, ?, ?, ?) on conflict(id) do nothing'
+        )
+        .run(`workspace-member-${userId}`, 'test-workspace', userId, 'member', 1)
+    await createAccessStore(fixture.database).grantProjectUserAccess({
+        projectId,
+        userId,
+        role: 'editor',
+    })
 }
 
 function appendPublicationEvent(
@@ -60,6 +106,7 @@ describe('notification store', () => {
                 ) values ('human-2', ?1, 'human', 'subject-2', 'Second human', 1, 1),
                          ('machine-1', ?1, 'api_token', 'token-1', 'Machine', 1, 1)`)
                 .run(fixture.project.project.id)
+            await grantEditor(fixture, 'subject-2', fixture.project.project.id)
             await appendPublicationEvent(fixture, {
                 id: 'event-succeeded',
                 name: 'publication.execution.succeeded',
@@ -94,6 +141,60 @@ describe('notification store', () => {
         }
     })
 
+    it('notifies live editors only and never the approval requester', async () => {
+        const fixture = await createFixture()
+        try {
+            await grantEditor(fixture, 'editor-1', fixture.project.project.id)
+            await fixture.database.sql
+                .statement(
+                    'insert into "user" (id, name, email, email_verified, created_at, updated_at) values (?, ?, ?, 1, 1, 1) on conflict(id) do nothing'
+                )
+                .run('viewer-1', 'viewer-1', 'viewer-1@example.test')
+            await fixture.database.sql
+                .statement(
+                    'insert into instance_memberships (id, user_id, role, state, created_at, updated_at) values (?, ?, ?, ?, ?, ?) on conflict(user_id) do nothing'
+                )
+                .run('membership-viewer-1', 'viewer-1', 'member', 'enabled', 1, 1)
+            await fixture.database.sql
+                .statement(
+                    'insert into member (id, organization_id, user_id, role, created_at) values (?, ?, ?, ?, ?) on conflict(id) do nothing'
+                )
+                .run('workspace-member-viewer-1', 'test-workspace', 'viewer-1', 'member', 1)
+            await createAccessStore(fixture.database).grantProjectUserAccess({
+                projectId: fixture.project.project.id,
+                userId: 'viewer-1',
+                role: 'viewer',
+            })
+            await fixture.database.sql
+                .statement(`insert into actors (
+                    id, project_id, kind, subject_id, display_name, created_at, updated_at
+                ) values ('editor-actor', ?1, 'human', 'editor-1', 'Editor', 1, 1),
+                         ('viewer-actor', ?1, 'human', 'viewer-1', 'Viewer', 1, 1)`)
+                .run(fixture.project.project.id)
+            await appendPublicationEvent(fixture, {
+                id: 'event-failed',
+                name: 'publication.execution.failed',
+            })
+            await appendPublicationEvent(fixture, {
+                id: 'event-approval',
+                name: 'publication.approval_requested',
+            })
+            await fixture.notifications.project(fixture.project.project.id)
+            const rows = await fixture.database.sql
+                .statement<{ recipientUserId: string; kind: string }, []>(
+                    'select recipient_user_id as recipientUserId, kind from notifications order by recipient_user_id, kind'
+                )
+                .all()
+            expect(rows).toEqual([
+                { recipientUserId: 'editor-1', kind: 'approval_waiting' },
+                { recipientUserId: 'editor-1', kind: 'publication_failed' },
+                { recipientUserId: 'human-1', kind: 'publication_failed' },
+            ])
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('uses default preferences and suppresses only future matching items', async () => {
         const fixture = await createFixture()
         try {
@@ -104,6 +205,8 @@ describe('notification store', () => {
                 { kind: 'publication_failed', inAppEnabled: true },
                 { kind: 'publication_ambiguous', inAppEnabled: true },
                 { kind: 'webhook_paused', inAppEnabled: true },
+                { kind: 'approval_waiting', inAppEnabled: true },
+                { kind: 'manual_due', inAppEnabled: true },
             ])
             await fixture.notifications.updatePreference({
                 projectId: fixture.project.project.id,
@@ -451,6 +554,10 @@ describe('notification store', () => {
                 version: 1,
                 subject: { type: 'publication', id: 'publication-second-project' },
                 occurredAt: eventTime + 1,
+            })
+            await createAccessStore(fixture.database).ensureProjectOwnerMembership({
+                projectId: second.project.id,
+                userId: 'human-1',
             })
             await fixture.notifications.project(second.project.id)
 

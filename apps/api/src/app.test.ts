@@ -15,6 +15,7 @@ import {
     createEventJournalStore,
     createNotificationStore,
     createNotificationEmailStore,
+    createPersonalNotificationStore,
     type AssistantPeopleStore,
 } from '@postdot/db'
 import { closeTestDatabase, fromDbRow, openTestDatabase, type TestRow } from '@postdot/db/testing'
@@ -39,9 +40,15 @@ import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
 import { createEmailSettingsService, type EmailSettingsService } from './modules/email/settings'
 import { createPostdotMetrics } from './modules/metrics/metrics'
+import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
+import {
+    PersonalNotificationTestError,
+    type PersonalNotificationSender,
+} from './modules/notifications/personal-sender'
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import type { ChannelListItemResponse } from './modules/projects/models'
 import { createPublisherRuntime, type PublisherRuntimeOptions } from './modules/publishers/runtime'
+import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import type { RecoveryService } from './recovery'
 import { apiRequestBodyMaxBytes, mcpRequestBodyMaxBytes } from './request-body'
 
@@ -141,6 +148,7 @@ async function createFixture(
         readonly recovery?: RecoveryService
         readonly emailSettings?: EmailSettingsService
         readonly emailAlerts?: boolean
+        readonly personalNotifications?: boolean
         readonly linkedin?: PublisherRuntimeOptions['linkedin']
         readonly x?: PublisherRuntimeOptions['x']
         readonly youtube?: PublisherRuntimeOptions['youtube']
@@ -158,6 +166,8 @@ async function createFixture(
     } = {}
 ) {
     const database = (await openTestDatabase()).database
+    const personalTestCalls: string[] = []
+    const personalTestState = { fail: false }
     const publisher = createPublisherRuntime(database, {
         apiOrigin: options.apiOrigin ?? baseURL,
         webOrigin: options.webOrigin ?? 'http://localhost:5173',
@@ -179,6 +189,17 @@ async function createFixture(
         allowAdditionalSignups: options.allowAdditionalSignups,
     })
     const notifications = createNotificationStore(database, { now: () => now + 1_000 })
+    const personalTestSender: PersonalNotificationSender = {
+        deliver: async () => ({ type: 'published' }),
+        sendTest: async (_userId, channel) => {
+            personalTestCalls.push(channel)
+            if (personalTestState.fail) {
+                throw new PersonalNotificationTestError(
+                    'ntfy test failed. The notification server answered with status 401. Check the server URL, topic and access token.'
+                )
+            }
+        },
+    }
     const app = createApp({
         auth,
         access,
@@ -194,6 +215,27 @@ async function createFixture(
             options.emailAlerts === undefined
                 ? undefined
                 : { store: createNotificationEmailStore(database), available: options.emailAlerts },
+        personalNotifications:
+            options.personalNotifications === undefined
+                ? undefined
+                : {
+                      store: createPersonalNotificationStore(database, {
+                          cipher: createSecretCipher({
+                              domain: 'postdot.personal-notification',
+                              keyId: 'test-v1',
+                              key: new Uint8Array(32).fill(7),
+                          }),
+                          channelIds: ['email', 'ntfy', 'telegram'],
+                          emailChannelId: 'email',
+                      }),
+                      sender: personalTestSender,
+                      adapters: new Map([
+                          ['ntfy', createNtfyChannelAdapter()],
+                          ['telegram', createTelegramPersonalAlertAdapter()],
+                      ]),
+                      emailChannelId: 'email',
+                      emailAvailable: true,
+                  },
         ...(options.assistant === undefined ? {} : { assistant: options.assistant }),
         ...(options.transcription === undefined
             ? {}
@@ -220,7 +262,16 @@ async function createFixture(
               }),
     })
 
-    return { access, app, auth, database, notifications, publisher }
+    return {
+        access,
+        app,
+        auth,
+        database,
+        notifications,
+        publisher,
+        personalTestCalls,
+        personalTestState,
+    }
 }
 
 function memoryStore() {
@@ -1776,6 +1827,11 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/notifications/{notificationId}/archive',
                 '/api/projects/{projectId}/notification-preferences',
                 '/api/projects/{projectId}/notification-preferences/{kind}',
+                '/api/user/notification-settings',
+                '/api/user/notification-settings/preferences',
+                '/api/user/notification-settings/language',
+                '/api/user/notification-settings/channels/{channel}',
+                '/api/user/notification-settings/channels/{channel}/test',
                 '/api/projects/{projectId}/analytics',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
@@ -2563,6 +2619,155 @@ describe('Postdot API', () => {
         }
     })
 
+    it('keeps personal notification settings owner-scoped and secret-free', async () => {
+        const { app, database, personalTestCalls, personalTestState } = await createFixture({
+            personalNotifications: true,
+        })
+        try {
+            const cookie = await signUp(app)
+            const settingsPath = '/api/user/notification-settings'
+            const initial = await jsonRequest(app, settingsPath, cookie)
+            expect(initial.status).toBe(200)
+            const initialBody = (await initial.json()) as {
+                preferences: { eventKind: string; channel: string; enabled: boolean }[]
+                channels: { channel: string; configured: boolean; secretSet: boolean }[]
+                email: { address: string | null; verified: boolean; available: boolean }
+            }
+            expect(initialBody.preferences).toHaveLength(9)
+            expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
+            expect(initialBody.channels.map(channel => channel.channel)).toEqual([
+                'email',
+                'ntfy',
+                'telegram',
+            ])
+            expect(initialBody.email.available).toBe(true)
+
+            const patch = await jsonRequest(app, `${settingsPath}/preferences`, cookie, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    eventKind: 'manual_due',
+                    channel: 'telegram',
+                    enabled: true,
+                }),
+            })
+            expect(patch.status).toBe(200)
+            expect(await patch.json()).toEqual({
+                eventKind: 'manual_due',
+                channel: 'telegram',
+                enabled: true,
+            })
+
+            const putNtfy = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+                    secret: 'tk_route_secret',
+                }),
+            })
+            expect(putNtfy.status).toBe(200)
+            const putNtfyBody = await putNtfy.json()
+            expect(JSON.stringify(putNtfyBody)).not.toContain('tk_route_secret')
+            expect(putNtfyBody).toMatchObject({
+                channel: 'ntfy',
+                configured: true,
+                secretSet: true,
+                configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+            })
+
+            const putTelegram = await jsonRequest(
+                app,
+                `${settingsPath}/channels/telegram`,
+                cookie,
+                {
+                    method: 'PUT',
+                    body: JSON.stringify({ configuration: { chatId: '42' } }),
+                }
+            )
+            expect(putTelegram.status).toBe(400)
+
+            const testOk = await jsonRequest(app, `${settingsPath}/channels/ntfy/test`, cookie, {
+                method: 'POST',
+                body: JSON.stringify({}),
+            })
+            expect(testOk.status).toBe(200)
+            expect(personalTestCalls).toEqual(['ntfy'])
+
+            personalTestState.fail = true
+            const testFailed = await jsonRequest(
+                app,
+                `${settingsPath}/channels/ntfy/test`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({}) }
+            )
+            expect(testFailed.status).toBe(400)
+            const failureBody = (await testFailed.json()) as { error: { message: string } }
+            expect(failureBody.error.message).toContain('ntfy test failed')
+            expect(failureBody.error.message).not.toContain('tk_route_secret')
+            personalTestState.fail = false
+
+            const removed = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'DELETE',
+            })
+            expect(removed.status).toBe(200)
+            const after = (await (await jsonRequest(app, settingsPath, cookie)).json()) as {
+                channels: { channel: string; configured: boolean }[]
+            }
+            expect(after.channels.find(channel => channel.channel === 'ntfy')?.configured).toBe(
+                false
+            )
+
+            // Moving the server origin without a new token clears the stored secret.
+            await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+                    secret: 'tk_route_secret',
+                }),
+            })
+            const moved = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: {
+                        serverUrl: 'https://ntfy.example.test',
+                        topic: 'postdot-alerts',
+                    },
+                }),
+            })
+            expect(moved.status).toBe(200)
+            expect(await moved.json()).toMatchObject({ secretSet: false })
+
+            // A project-restricted API key is refused even with the capability.
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Alert scope' }),
+            })
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Scoped alerts key',
+                    projectIds: [project.id],
+                    actionAccess: ['notifications:read', 'notifications:write'],
+                }),
+            })
+            expect(keyResponse.status).toBe(201)
+            const { token } = (await keyResponse.json()) as { token: string }
+            const restricted = await bearerRequest(app, settingsPath, token)
+            expect(restricted.status).toBe(403)
+            const restrictedPatch = await bearerRequest(app, `${settingsPath}/preferences`, token, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    eventKind: 'manual_due',
+                    channel: 'ntfy',
+                    enabled: true,
+                }),
+            })
+            expect(restrictedPatch.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('resolves live notification context in batches without disclosing revoked project content', async () => {
         const { app, database, notifications, access } = await createFixture()
         try {
@@ -2763,7 +2968,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(4)
+            ).toHaveLength(6)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

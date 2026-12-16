@@ -43,6 +43,19 @@ describe('project notifications', () => {
         expect(projectNotificationTemplate(event('publication.execution.succeeded', 2))).toBeNull()
     })
 
+    it('projects an approval request and a due manual publication', () => {
+        expect(projectNotificationTemplate(event('publication.approval_requested'))).toMatchObject({
+            kind: 'approval_waiting',
+            severity: 'warning',
+            title: 'Approval requested',
+        })
+        expect(projectNotificationTemplate(event('publication.due'))).toMatchObject({
+            kind: 'manual_due',
+            severity: 'warning',
+            title: 'Publication due',
+        })
+    })
+
     it('projects a webhook pause into the dedicated kind naming the webhook host', () => {
         const paused = createDomainEvent({
             id: 'event-webhook-paused',
