@@ -1,6 +1,6 @@
 import type { LocaleText } from '../messages'
 
-export const catalogPtpt: LocaleText = {
+export const catalogPortugalPortuguese: LocaleText = {
     "approval_waiting": {
         "title": "Aprovação solicitada",
         "body": "{post} em {channel} aguarda a sua aprovação.",

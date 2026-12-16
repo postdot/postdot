@@ -14,7 +14,7 @@ import { catalogKo } from './catalogs/ko'
 import { catalogNl } from './catalogs/nl'
 import { catalogPl } from './catalogs/pl'
 import { catalogPt } from './catalogs/pt'
-import { catalogPtpt } from './catalogs/ptPt'
+import { catalogPortugalPortuguese } from './catalogs/ptPt'
 import { catalogRu } from './catalogs/ru'
 import { catalogTh } from './catalogs/th'
 import { catalogTr } from './catalogs/tr'
@@ -42,7 +42,7 @@ const catalog: Readonly<Record<string, LocaleText>> = {
     es: catalogEs,
     it: catalogIt,
     pt: catalogPt,
-    'pt-pt': catalogPtpt,
+    'pt-pt': catalogPortugalPortuguese,
     nl: catalogNl,
     pl: catalogPl,
     ru: catalogRu,
