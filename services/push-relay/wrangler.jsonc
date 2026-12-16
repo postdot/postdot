@@ -1,0 +1,38 @@
+{
+    "$schema": "../../node_modules/wrangler/config-schema.json",
+    "name": "postdot-push-relay",
+    "main": "src/index.ts",
+    // Latest date supported by the repository's pinned Wrangler/workerd runtime.
+    "compatibility_date": "2026-10-26",
+    "workers_dev": false,
+    "preview_urls": false,
+    // Request logs would carry device tokens and ciphertext. Keep
+    // observability off for this Worker (see README).
+    "observability": { "enabled": false },
+    "routes": [{ "pattern": "push.postdot.app", "custom_domain": true }],
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "postdot-push-relay",
+            // Replace with the real database id at deploy time
+            // (`wrangler d1 create postdot-push-relay`).
+            "database_id": "00000000-0000-0000-0000-000000000000",
+            "migrations_dir": "migrations",
+        },
+    ],
+    // Per-edge abuse brakes. Installations are keyed by installation id and
+    // devices by the SHA-256 of the device token, never the raw token.
+    // Namespace ids must be unique in the Cloudflare account.
+    "ratelimits": [
+        {
+            "name": "INSTALLATION_RATE_LIMIT",
+            "namespace_id": "1101",
+            "simple": { "limit": 600, "period": 60 },
+        },
+        {
+            "name": "DEVICE_RATE_LIMIT",
+            "namespace_id": "1102",
+            "simple": { "limit": 60, "period": 60 },
+        },
+    ],
+}

@@ -776,6 +776,18 @@
         "typescript": "7.0.2",
       },
     },
+    "services/push-relay": {
+      "name": "@postdot/push-relay",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@cloudflare/workers-types": "5.20261210.1",
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "rimraf": "^6.1.5",
+        "typescript": "7.0.2",
+        "wrangler": "4.173.1",
+      },
+    },
     "services/telemetry": {
       "name": "@postdot/telemetry",
       "version": "0.0.0",
@@ -2086,6 +2098,8 @@
     "@postdot/pinterest": ["@postdot/pinterest@workspace:packages/pinterest"],
 
     "@postdot/pixelfed": ["@postdot/pixelfed@workspace:packages/pixelfed"],
+
+    "@postdot/push-relay": ["@postdot/push-relay@workspace:services/push-relay"],
 
     "@postdot/reddit": ["@postdot/reddit@workspace:packages/reddit"],
 

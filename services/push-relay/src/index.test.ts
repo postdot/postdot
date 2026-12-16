@@ -1,0 +1,414 @@
+import { Database } from 'bun:sqlite'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { encodeBase64Url, sha256Hex } from './crypto.ts'
+import { handleFetch, maxPushBodyBytes, type Env } from './index.ts'
+
+// A thin D1 adapter over a real SQLite database: the Worker SQL runs
+// unmodified, so a schema or query mistake fails here instead of in D1.
+class FakeStatement {
+    constructor(
+        private readonly statement: ReturnType<Database['query']>,
+        private readonly values: readonly (string | number)[] = []
+    ) {}
+
+    bind(...values: (string | number)[]): FakeStatement {
+        return new FakeStatement(this.statement, values)
+    }
+
+    async run(): Promise<{ meta: { changes: number } }> {
+        const result = this.statement.run(...this.values)
+        return { meta: { changes: result.changes } }
+    }
+
+    async first<T>(): Promise<T | null> {
+        return (this.statement.get(...this.values) as T | undefined) ?? null
+    }
+
+    async all<T>(): Promise<{ results: T[] }> {
+        return { results: this.statement.all(...this.values) as T[] }
+    }
+}
+
+class FakeDatabase {
+    constructor(private readonly database: Database) {}
+
+    prepare(query: string): FakeStatement {
+        return new FakeStatement(this.database.query(query))
+    }
+}
+
+function pemFromDer(label: string, der: Uint8Array): string {
+    const base64 = encodeBase64Url(der).replaceAll('-', '+').replaceAll('_', '/')
+    const lines = base64.match(/.{1,64}/g) ?? []
+    return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----\n`
+}
+
+async function makeServiceAccountPem(): Promise<string> {
+    const key = await crypto.subtle.generateKey(
+        {
+            name: 'RSASSA-PKCS1-v1_5',
+            modulusLength: 2048,
+            publicExponent: new Uint8Array([1, 0, 1]),
+            hash: 'SHA-256',
+        },
+        true,
+        ['sign', 'verify']
+    )
+    const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', key.privateKey))
+    return pemFromDer('PRIVATE KEY', der)
+}
+
+async function makeApnsPem(): Promise<string> {
+    const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+        'sign',
+        'verify',
+    ])
+    const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', key.privateKey))
+    return pemFromDer('PRIVATE KEY', der)
+}
+
+interface RecordedCall {
+    readonly url: string
+    readonly method: string
+    readonly headers: Record<string, string>
+    readonly body: string
+}
+
+let nonceCounter = 0
+function nextNonce(): string {
+    nonceCounter += 1
+    return `nonce-${nonceCounter.toString().padStart(8, '0')}-test`
+}
+
+describe('push relay', () => {
+    let database: Database
+    let env: Env
+    let privateKey: CryptoKey
+    let publicKeyBase64Url: string
+    const installationId = '11111111-2222-4333-8444-555555555555'
+    let calls: RecordedCall[]
+    let fcmSendStatus: number
+    let fcmSendBody: string
+    let apnsSendStatus: number
+    let apnsSendBody: string
+
+    async function sign(
+        body: string,
+        options: {
+            readonly nonce?: string
+            readonly timestamp?: string
+            readonly key?: CryptoKey
+            readonly installation?: string
+        } = {}
+    ): Promise<Record<string, string>> {
+        const timestamp = options.timestamp ?? String(Math.floor(Date.now() / 1000))
+        const nonce = options.nonce ?? nextNonce()
+        const hash = await sha256Hex(body)
+        const signature = await crypto.subtle.sign(
+            'Ed25519',
+            options.key ?? privateKey,
+            new TextEncoder().encode(`${timestamp}.${nonce}.${hash}`)
+        )
+        return {
+            'x-postdot-installation': options.installation ?? installationId,
+            'x-postdot-timestamp': timestamp,
+            'x-postdot-nonce': nonce,
+            'x-postdot-signature': encodeBase64Url(new Uint8Array(signature)),
+        }
+    }
+
+    async function fakeFetch(input: string | URL, init?: RequestInit): Promise<Response> {
+        const url = String(input)
+        const headers: Record<string, string> = {}
+        for (const [key, value] of new Headers(init?.headers).entries()) headers[key] = value
+        const body = typeof init?.body === 'string' ? init.body : ''
+        calls.push({ url, method: init?.method ?? 'GET', headers, body })
+        if (url === 'https://oauth2.googleapis.com/token') {
+            return Response.json({ access_token: 'test-access-token', expires_in: 3600 })
+        }
+        if (url.startsWith('https://fcm.googleapis.com/')) {
+            return new Response(fcmSendBody, {
+                status: fcmSendStatus,
+                headers: { 'content-type': 'application/json', 'apns-id': 'unused' },
+            })
+        }
+        if (url.startsWith('https://api.push.apple.com/')) {
+            return new Response(apnsSendBody, {
+                status: apnsSendStatus,
+                headers: { 'content-type': 'application/json', 'apns-id': 'apns-test-id' },
+            })
+        }
+        throw new Error(`unexpected fetch ${url}`)
+    }
+
+    async function registerInstallation(): Promise<Response> {
+        const body = JSON.stringify({ installationId, publicKey: publicKeyBase64Url })
+        return handleFetch(
+            new Request('https://push.test/v1/installations', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', ...(await sign(body)) },
+                body,
+            }),
+            env,
+            fakeFetch
+        )
+    }
+
+    beforeEach(async () => {
+        database = new Database(':memory:')
+        const schema = readFileSync(
+            join(import.meta.dir, '../migrations/0001_installations.sql'),
+            'utf8'
+        )
+        database.exec(schema)
+        const keyPair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+        privateKey = keyPair.privateKey
+        publicKeyBase64Url = encodeBase64Url(
+            new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey))
+        )
+        calls = []
+        fcmSendStatus = 200
+        fcmSendBody = JSON.stringify({ name: 'projects/test/messages/abc' })
+        apnsSendStatus = 200
+        apnsSendBody = ''
+        env = {
+            DB: new FakeDatabase(database) as unknown as D1Database,
+            FCM_PROJECT_ID: 'test-project',
+            FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({
+                client_email: 'relay@test-project.iam.gserviceaccount.com',
+                private_key: await makeServiceAccountPem(),
+                token_uri: 'https://oauth2.googleapis.com/token',
+            }),
+            APNS_KEY_ID: 'TESTKEY1234',
+            APNS_TEAM_ID: 'TESTTEAM123',
+            APNS_BUNDLE_ID: 'app.postdot.mobile',
+            APNS_PRIVATE_KEY_P8: await makeApnsPem(),
+        }
+    })
+
+    afterEach(() => {
+        database.close()
+    })
+
+    it('answers health without auth', async () => {
+        const response = await handleFetch(new Request('https://push.test/health'), env, fakeFetch)
+        expect(response.status).toBe(200)
+        await expect(response.json()).resolves.toEqual({ ok: true })
+    })
+
+    it('registers an installation once and refuses a key change', async () => {
+        expect((await registerInstallation()).status).toBe(200)
+        // Same key again with a fresh nonce stays fine.
+        expect((await registerInstallation()).status).toBe(200)
+        // A different key for the same id conflicts.
+        const other = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+        const otherPublic = encodeBase64Url(
+            new Uint8Array(await crypto.subtle.exportKey('raw', other.publicKey))
+        )
+        const body = JSON.stringify({ installationId, publicKey: otherPublic })
+        const response = await handleFetch(
+            new Request('https://push.test/v1/installations', {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    ...(await sign(body, { key: other.privateKey })),
+                },
+                body,
+            }),
+            env,
+            fakeFetch
+        )
+        expect(response.status).toBe(409)
+        await expect(response.json()).resolves.toEqual({ error: 'installation_conflict' })
+    })
+
+    it('forwards Android ciphertext to FCM as a high-priority data message', async () => {
+        await registerInstallation()
+        const ciphertext = encodeBase64Url(new TextEncoder().encode('v1.fake-ciphertext'))
+        const body = JSON.stringify({
+            platform: 'android',
+            token: 'fcm-device-token',
+            ciphertext,
+            urgency: 'high',
+            collapseId: 'publication-failed-1',
+        })
+        const response = await handleFetch(
+            new Request('https://push.test/v1/push', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', ...(await sign(body)) },
+                body,
+            }),
+            env,
+            fakeFetch
+        )
+        expect(response.status).toBe(200)
+        await expect(response.json()).resolves.toEqual({
+            ok: true,
+            provider: 'fcm',
+            messageId: 'projects/test/messages/abc',
+        })
+        const send = calls.find(call =>
+            call.url.startsWith('https://fcm.googleapis.com/v1/projects/')
+        )
+        expect(send).toBeDefined()
+        const parsed = JSON.parse(send!.body) as { message: Record<string, unknown> }
+        expect(parsed.message.token).toBe('fcm-device-token')
+        expect(parsed.message.data).toEqual({ ciphertext, v: '1' })
+        expect(parsed.message.notification).toBeUndefined()
+        const android = parsed.message.android as Record<string, unknown>
+        expect(android.priority).toBe('HIGH')
+        expect(android.collapse_key).toBe('publication-failed-1')
+        expect(send!.headers.authorization).toBe('Bearer test-access-token')
+    })
+
+    it('forwards iOS ciphertext to APNs with mutable-content for the extension', async () => {
+        await registerInstallation()
+        const ciphertext = encodeBase64Url(new TextEncoder().encode('v1.fake-ciphertext'))
+        const body = JSON.stringify({
+            platform: 'ios',
+            token: 'apns-device-token',
+            ciphertext,
+            urgency: 'high',
+            collapseId: 'publication-failed-1',
+        })
+        const response = await handleFetch(
+            new Request('https://push.test/v1/push', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', ...(await sign(body)) },
+                body,
+            }),
+            env,
+            fakeFetch
+        )
+        expect(response.status).toBe(200)
+        await expect(response.json()).resolves.toEqual({
+            ok: true,
+            provider: 'apns',
+            messageId: 'apns-test-id',
+        })
+        const send = calls.find(call => call.url.startsWith('https://api.push.apple.com/'))
+        expect(send).toBeDefined()
+        expect(send!.headers['apns-topic']).toBe('app.postdot.mobile')
+        expect(send!.headers['apns-priority']).toBe('10')
+        const parsed = JSON.parse(send!.body) as {
+            aps: Record<string, unknown>
+            ciphertext: string
+        }
+        expect(parsed.aps['mutable-content']).toBe(1)
+        expect(parsed.ciphertext).toBe(ciphertext)
+        const alert = parsed.aps.alert as Record<string, unknown>
+        expect(String(alert.title ?? '').trim()).toBe('')
+        expect(String(alert.body ?? '').trim()).toBe('')
+    })
+
+    async function pushRequest(
+        bodyObject: Record<string, unknown>,
+        signOptions: Parameters<typeof sign>[1] = {}
+    ): Promise<Response> {
+        const body = JSON.stringify(bodyObject)
+        return handleFetch(
+            new Request('https://push.test/v1/push', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', ...(await sign(body, signOptions)) },
+                body,
+            }),
+            env,
+            fakeFetch
+        )
+    }
+
+    const androidBody = () => ({
+        platform: 'android',
+        token: 'fcm-device-token',
+        ciphertext: encodeBase64Url(new TextEncoder().encode('v1.fake-ciphertext')),
+        urgency: 'high',
+    })
+
+    it('refuses unknown installations, bad signatures, replays and stale timestamps', async () => {
+        await registerInstallation()
+        // Unknown installation id.
+        const unknown = await pushRequest(androidBody(), {
+            installation: '99999999-8888-4777-8666-555555555555',
+        })
+        expect(unknown.status).toBe(401)
+        // Signature from a different key.
+        const other = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+        const forged = await pushRequest(androidBody(), { key: other.privateKey })
+        expect(forged.status).toBe(401)
+        // Stale timestamp.
+        const stale = await pushRequest(androidBody(), {
+            timestamp: String(Math.floor(Date.now() / 1000) - 3600),
+        })
+        expect(stale.status).toBe(401)
+        // Replay: same nonce twice, second use refused.
+        const nonce = nextNonce()
+        expect((await pushRequest(androidBody(), { nonce })).status).toBe(200)
+        expect((await pushRequest(androidBody(), { nonce })).status).toBe(401)
+    })
+
+    it('maps FCM and APNs invalid-token answers to 410', async () => {
+        await registerInstallation()
+        fcmSendStatus = 404
+        fcmSendBody = JSON.stringify({
+            error: { status: 'UNREGISTERED', message: 'token gone' },
+        })
+        const fcm = await pushRequest(androidBody())
+        expect(fcm.status).toBe(410)
+        await expect(fcm.json()).resolves.toEqual({ error: 'invalid_token' })
+
+        apnsSendStatus = 410
+        apnsSendBody = JSON.stringify({ reason: 'Unregistered' })
+        const apns = await pushRequest({ ...androidBody(), platform: 'ios', token: 'apns-token' })
+        expect(apns.status).toBe(410)
+    })
+
+    it('maps provider outages to a retryable 502', async () => {
+        await registerInstallation()
+        fcmSendStatus = 503
+        fcmSendBody = JSON.stringify({ error: { status: 'UNAVAILABLE' } })
+        const response = await pushRequest(androidBody())
+        expect(response.status).toBe(502)
+        await expect(response.json()).resolves.toEqual({ error: 'provider_unavailable' })
+    })
+
+    it('enforces rate limits per installation', async () => {
+        await registerInstallation()
+        env = {
+            ...env,
+            INSTALLATION_RATE_LIMIT: {
+                limit: async () => ({ success: false }),
+            } as unknown as RateLimit,
+        }
+        const response = await pushRequest(androidBody())
+        expect(response.status).toBe(429)
+        await expect(response.json()).resolves.toEqual({ error: 'rate_limited' })
+    })
+
+    it('rejects oversized bodies and invalid shapes', async () => {
+        await registerInstallation()
+        const badPlatform = await pushRequest({ ...androidBody(), platform: 'web' })
+        expect(badPlatform.status).toBe(400)
+        const huge = 'x'.repeat(maxPushBodyBytes + 1)
+        const response = await handleFetch(
+            new Request('https://push.test/v1/push', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', ...(await sign(huge)) },
+                body: huge,
+            }),
+            env,
+            fakeFetch
+        )
+        expect(response.status).toBe(413)
+    })
+
+    it('answers 503 when the platform provider is not configured', async () => {
+        await registerInstallation()
+        env = { DB: env.DB }
+        const response = await pushRequest(androidBody())
+        expect(response.status).toBe(503)
+        await expect(response.json()).resolves.toEqual({ error: 'provider_not_configured' })
+    })
+})
