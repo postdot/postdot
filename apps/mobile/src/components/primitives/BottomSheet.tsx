@@ -216,7 +216,12 @@ export function BottomSheet({
                             sheetStyle,
                         ]}>
                         <GestureDetector gesture={pan}>
-                            <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
+                            {/* collapsable must stay false or Fabric flattens
+                                this plain header view and the drag handler
+                                never receives touches. */}
+                            <View
+                                collapsable={false}
+                                style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
                                 <View
                                     style={{
                                         width: 36,
