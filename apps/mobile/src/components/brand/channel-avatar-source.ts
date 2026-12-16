@@ -4,18 +4,21 @@ import { channelImageSource, type MobileCredentials } from '../../lib/api'
 import { SHOWCASE_ENABLED } from '../../lib/showcase'
 
 /**
- * Showcase-only channel pictures: six abstract local tiles, one per
- * fixture channel, drawn without people or brand marks. Imported only by
- * screen components, so the PNG requires never reach the unit tests that
- * import the pure showcase data module.
+ * Showcase-only channel pictures: one local tile per account identity.
+ * The three channels named "Northwind Studio" (Mastodon, LinkedIn, Medium)
+ * share one monogram mark; the handle-named accounts get calm gradient
+ * tiles. No people or brand marks. Imported only by screen components, so
+ * the PNG requires never reach the unit tests that import the pure
+ * showcase data module.
  */
+const studioMark = require('../../../assets/avatars/northwind-studio.png') as ImageSource
 const showcaseAvatars: Readonly<Record<string, ImageSource>> = {
-    'ch-bluesky': require('../../../assets/avatars/bluesky.png') as ImageSource,
-    'ch-mastodon': require('../../../assets/avatars/mastodon.png') as ImageSource,
-    'ch-linkedin': require('../../../assets/avatars/linkedin.png') as ImageSource,
-    'ch-instagram': require('../../../assets/avatars/instagram.png') as ImageSource,
-    'ch-tiktok': require('../../../assets/avatars/tiktok.png') as ImageSource,
-    'ch-medium': require('../../../assets/avatars/medium.png') as ImageSource,
+    'ch-bluesky': require('../../../assets/avatars/northwind-builds.png') as ImageSource,
+    'ch-mastodon': studioMark,
+    'ch-linkedin': studioMark,
+    'ch-instagram': require('../../../assets/avatars/northwind-at-studio.png') as ImageSource,
+    'ch-tiktok': require('../../../assets/avatars/northwindstudio.png') as ImageSource,
+    'ch-medium': studioMark,
 }
 
 /**
