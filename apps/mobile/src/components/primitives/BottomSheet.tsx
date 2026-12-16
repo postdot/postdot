@@ -8,7 +8,6 @@ import {
     Pressable,
     ScrollView,
     Text,
-    useWindowDimensions,
     View,
 } from 'react-native'
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -54,7 +53,6 @@ export function BottomSheet({
 }) {
     const { t, theme, rtl } = useApp()
     const insets = useSafeAreaInsets()
-    const { height: windowHeight } = useWindowDimensions()
     const reducedMotion = useReducedMotion()
     const translateY = useSharedValue(HIDDEN_OFFSET)
     const backdropOpacity = useSharedValue(0)
@@ -213,7 +211,7 @@ export function BottomSheet({
                                 borderTopLeftRadius: RADIUS_SHEET,
                                 borderTopRightRadius: RADIUS_SHEET,
                                 borderCurve: 'continuous',
-                                maxHeight: windowHeight * 0.88,
+                                maxHeight: '88%',
                             },
                             sheetStyle,
                         ]}>
@@ -242,7 +240,6 @@ export function BottomSheet({
                             </View>
                         </GestureDetector>
                         <ScrollView
-                            style={{ flex: 1 }}
                             showsVerticalScrollIndicator={false}
                             keyboardShouldPersistTaps="handled"
                             contentContainerStyle={{

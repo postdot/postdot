@@ -177,7 +177,7 @@ export function ComposeScreen({
         [client, projectId]
     )
     const catalog = useCachedQuery(
-        projectId === null ? null : queryKeys.channels(projectId),
+        projectId === null ? null : queryKeys.composeCatalog(projectId),
         loadCatalog
     )
     const channels = catalog.data?.channels ?? null
