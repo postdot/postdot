@@ -114,13 +114,14 @@ async function seedQueueNeedingAttention(page: Page): Promise<string> {
 
 type ComputedStyleView = {
     getComputedStyle: (element: unknown) => {
-        overflowX: string
+        flexWrap: string
     }
 }
 
 // DESIGN-121: an empty queue offers no tabs until a filter is asked for, its header keeps the
-// title beside the Add channel action and no return control, and neither the header nor the
-// filters scroll sideways at 1280, 768 or 390. A raw centre tap still switches the tab.
+// title beside the Add channel action and no return control, and the header does not scroll
+// sideways at 1280, 768 or 390. Batch C lets the tab strip pan as one row instead of wrapping.
+// A raw centre tap still switches the tab.
 test('wraps queue filters without introducing horizontal scrolling', async ({ page }) => {
     test.setTimeout(30_000)
 
@@ -139,8 +140,10 @@ test('wraps queue filters without introducing horizontal scrolling', async ({ pa
     )
     const filterList = page.getByRole('tablist').first()
     await expect(filterList).toBeVisible()
+    // Batch C: every tab states its count on the same basis, so a zero is written out
+    // rather than the number appearing and disappearing as rows arrive.
     await expect(page.getByRole('tab', { name: 'Scheduled 0', exact: true })).toHaveText(
-        'Scheduled'
+        'Scheduled 0'
     )
 
     for (const width of [1280, 768, 390]) {
@@ -164,18 +167,20 @@ test('wraps queue filters without introducing horizontal scrolling', async ({ pa
         const metrics = await filterList.evaluate(element => {
             const view = element.ownerDocument.defaultView as unknown as ComputedStyleView
             const style = view.getComputedStyle(element)
+            const tops = new Set(
+                Array.from(element.children, child => Math.round(child.getBoundingClientRect().top))
+            )
             return {
-                clientHeight: element.clientHeight,
                 clientWidth: element.clientWidth,
-                overflowX: style.overflowX,
-                scrollHeight: element.scrollHeight,
-                scrollWidth: element.scrollWidth,
+                flexWrap: style.flexWrap,
+                rows: tops.size,
             }
         })
 
-        expect(metrics.overflowX).not.toBe('auto')
-        expect(metrics.scrollWidth - metrics.clientWidth).toBeLessThanOrEqual(1)
-        expect(metrics.scrollHeight).toBeGreaterThanOrEqual(metrics.clientHeight)
+        // Batch C (QA1B-2): the strip is one row that pans sideways when the tabs
+        // do not fit, so the active tab's underline never detaches from it.
+        expect(metrics.flexWrap).toBe('nowrap')
+        expect(metrics.rows).toBe(1)
         expect(metrics.clientWidth).toBeGreaterThan(0)
     }
 
@@ -183,6 +188,9 @@ test('wraps queue filters without introducing horizontal scrolling', async ({ pa
     // wait) must switch the queue tab, exactly like a finger tap.
     const draftsTab = page.getByRole('tab', { name: 'Drafts 0', exact: true })
     await expect(draftsTab).toBeVisible()
+    // The strip pans, so the tab is brought into the viewport before a raw tap
+    // is aimed at its centre.
+    await draftsTab.scrollIntoViewIfNeeded()
     const draftsBox = await draftsTab.boundingBox()
     if (draftsBox === null) throw new Error('The Drafts tab has no bounding box')
     await page.mouse.click(draftsBox.x + draftsBox.width / 2, draftsBox.y + draftsBox.height / 2)

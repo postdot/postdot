@@ -4917,5 +4917,21 @@
     "tiktok_privacy_mutual_label": "الأصدقاء المتبادلون",
     "tiktok_privacy_follower_label": "المتابعون",
     "tiktok_privacy_self_label": "أنت فقط",
-    "tiktok_brand_toggles_conflict": "فعّل محتوى بعلامة تجارية أو محتوى بعلامة تجارية غير مدفوع، لا الاثنين معًا."
+    "tiktok_brand_toggles_conflict": "فعّل محتوى بعلامة تجارية أو محتوى بعلامة تجارية غير مدفوع، لا الاثنين معًا.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} منشور محدد",
+                "countPlural=other": "{count} منشور محدد"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "الوقت المجدول",
+    "csv_import_template_help": "أعمدة القالب هي العنوان والنص والقنوات والوقت المجدول. الصف بلا وقت يصبح مسودة.",
+    "calendar_strip_earlier": "الأيام السابقة",
+    "calendar_strip_later": "الأيام اللاحقة",
+    "calendar_jump_previous_year_label": "السنة السابقة",
+    "calendar_jump_next_year_label": "السنة التالية"
 }

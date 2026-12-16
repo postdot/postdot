@@ -5091,5 +5091,23 @@
     "tiktok_privacy_mutual_label": "Взаимные друзья",
     "tiktok_privacy_follower_label": "Подписчики",
     "tiktok_privacy_self_label": "Только вы",
-    "tiktok_brand_toggles_conflict": "Включите брендированный контент или брендированный органический контент, но не оба."
+    "tiktok_brand_toggles_conflict": "Включите брендированный контент или брендированный органический контент, но не оба.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Выбрано постов: {count}",
+                "countPlural=few": "Выбрано постов: {count}",
+                "countPlural=many": "Выбрано постов: {count}",
+                "countPlural=other": "Выбрано постов: {count}"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Время публикации",
+    "csv_import_template_help": "Столбцы шаблона: заголовок, текст, каналы и время публикации. Строка без времени станет черновиком.",
+    "calendar_strip_earlier": "Предыдущие дни",
+    "calendar_strip_later": "Следующие дни",
+    "calendar_jump_previous_year_label": "Предыдущий год",
+    "calendar_jump_next_year_label": "Следующий год"
 }

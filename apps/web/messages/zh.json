@@ -4917,5 +4917,21 @@
     "tiktok_privacy_mutual_label": "互关好友",
     "tiktok_privacy_follower_label": "关注者",
     "tiktok_privacy_self_label": "仅你",
-    "tiktok_brand_toggles_conflict": "品牌内容和品牌自然内容只能开启其一。"
+    "tiktok_brand_toggles_conflict": "品牌内容和品牌自然内容只能开启其一。",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "已选择 {count} 个帖子",
+                "countPlural=other": "已选择 {count} 个帖子"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "排期时间",
+    "csv_import_template_help": "模板的列是标题、正文、渠道和排期时间。没有时间的行会成为草稿。",
+    "calendar_strip_earlier": "较早的日期",
+    "calendar_strip_later": "较晚的日期",
+    "calendar_jump_previous_year_label": "上一年",
+    "calendar_jump_next_year_label": "下一年"
 }

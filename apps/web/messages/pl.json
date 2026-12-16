@@ -5091,5 +5091,23 @@
     "tiktok_privacy_mutual_label": "Wzajemni znajomi",
     "tiktok_privacy_follower_label": "Obserwujący",
     "tiktok_privacy_self_label": "Tylko Ty",
-    "tiktok_brand_toggles_conflict": "Włącz treść komercyjną albo organiczną treść komercyjną, nie obie."
+    "tiktok_brand_toggles_conflict": "Włącz treść komercyjną albo organiczną treść komercyjną, nie obie.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post wybrany",
+                "countPlural=few": "{count} posty wybrane",
+                "countPlural=many": "{count} postów wybranych",
+                "countPlural=other": "{count} posty wybrane"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Zaplanowany czas",
+    "csv_import_template_help": "Kolumny szablonu to Tytuł, Tekst, Kanały i Zaplanowany czas. Wiersz bez czasu staje się wersją roboczą.",
+    "calendar_strip_earlier": "Wcześniejsze dni",
+    "calendar_strip_later": "Późniejsze dni",
+    "calendar_jump_previous_year_label": "Poprzedni rok",
+    "calendar_jump_next_year_label": "Następny rok"
 }

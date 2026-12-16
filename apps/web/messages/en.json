@@ -4917,5 +4917,21 @@
     "tiktok_privacy_mutual_label": "Mutual friends",
     "tiktok_privacy_follower_label": "Followers",
     "tiktok_privacy_self_label": "Only you",
-    "tiktok_brand_toggles_conflict": "Turn on branded content or branded organic content, not both."
+    "tiktok_brand_toggles_conflict": "Turn on branded content or branded organic content, not both.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} post selected",
+                "countPlural=other": "{count} posts selected"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "Scheduled time",
+    "csv_import_template_help": "The template’s columns are Title, Text, Channels and Scheduled time. A row without a time becomes a draft.",
+    "calendar_strip_earlier": "Earlier days",
+    "calendar_strip_later": "Later days",
+    "calendar_jump_previous_year_label": "Previous year",
+    "calendar_jump_next_year_label": "Next year"
 }

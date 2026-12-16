@@ -4917,5 +4917,21 @@
     "tiktok_privacy_mutual_label": "دوستان متقابل",
     "tiktok_privacy_follower_label": "دنبال‌کنندگان",
     "tiktok_privacy_self_label": "فقط شما",
-    "tiktok_brand_toggles_conflict": "محتوای برندشده یا محتوای ارگانیک برندشده را روشن کنید، نه هر دو."
+    "tiktok_brand_toggles_conflict": "محتوای برندشده یا محتوای ارگانیک برندشده را روشن کنید، نه هر دو.",
+    "queue_selected_posts": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{count} پست انتخاب‌شده",
+                "countPlural=other": "{count} پست انتخاب‌شده"
+            }
+        }
+    ],
+    "queue_sort_scheduled_time": "زمان زمان‌بندی‌شده",
+    "csv_import_template_help": "ستون‌های قالب عبارت‌اند از عنوان، متن، کانال‌ها و زمان زمان‌بندی‌شده. سطری که زمان ندارد پیش‌نویس می‌شود.",
+    "calendar_strip_earlier": "روزهای پیشین",
+    "calendar_strip_later": "روزهای بعدی",
+    "calendar_jump_previous_year_label": "سال پیشین",
+    "calendar_jump_next_year_label": "سال بعدی"
 }

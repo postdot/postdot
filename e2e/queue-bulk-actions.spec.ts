@@ -170,10 +170,10 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     // Each channel is its mark with a state dot, named in full for assistive technology.
     await expect(groups.first().locator('[data-queue-channel-state="scheduled"]')).toHaveCount(1)
     await expect(groups.first().locator('[data-queue-channel-state="draft"]')).toHaveCount(1)
-    // Audit Q2: the row leads with its state as a word, not only a dot of colour, so a post
-    // whose channels differ still says what it is waiting for.
+    // QA1B-1: the state sections already say what a row is, so a scheduled row repeats no
+    // pill; the state stays in the row's data attribute and in each channel mark.
     await expect(groups.first()).toHaveAttribute('data-queue-row-state', 'scheduled')
-    await expect(groups.first().locator('[data-queue-state-chip="true"]')).toHaveText('Scheduled')
+    await expect(groups.first().locator('[data-queue-state-chip="true"]')).toHaveCount(0)
     // Audit Q2: a dense row, so a desktop list shows far more than eight per screen.
     expect(
         await groups.first().evaluate(row => Math.round(row.getBoundingClientRect().height))
@@ -221,10 +221,10 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     await expect(queueBulkActionBar).toHaveCount(0)
     const agenda = page.locator('[data-queue-agenda]')
     const initialListTop = await agenda.evaluate(element => element.getBoundingClientRect().top)
-    // Checkboxes rest faintly visible (PUB-21) and reach full opacity for the pointer or
-    // the keyboard; "Select all" lives in the floating bar. The toggle itself is the
+    // A row's checkbox appears for the pointer or the keyboard, never as a faint box on every
+    // row (QA1A-11); "Select all" lives in the floating bar. The toggle itself is the
     // focusable checkbox, so a keyboard user lands on it rather than on a hidden input.
-    await expect(selectionToggles.first()).toHaveCSS('opacity', '0.4')
+    await expect(selectionToggles.first()).toHaveCSS('opacity', '0')
     await selectionToggles.first().focus()
     await expect(selectionToggles.first()).toHaveCSS('opacity', '1')
     await selectionToggles.first().click()
