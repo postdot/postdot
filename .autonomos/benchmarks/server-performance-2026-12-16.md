@@ -79,6 +79,41 @@ selection bar, and row marks into the windowed agenda; one run,
 search typing 39.9 ms, no long tasks on any gesture. The gains hold with
 #471's behaviour inside the windowed list.
 
+### Rework: windowing dropped (supersedes the measurements above)
+
+DeepSeek's review found the windowing breaks find-in-page (unmounted rows
+are invisible to Ctrl+F), screen-reader list sizes, tab order and focus,
+and drifts at phone width (44 px assumed vs ~56 px two-line rows). The
+windowed measurements above are kept as history; the shipped design is:
+every row stays mounted behind `content-visibility: auto` with
+`contain-intrinsic-size` 56 px below the `page-sm` breakpoint and 44 px at
+it, memoization that actually holds (memoized project-access value and
+shell, custom row equality that compares the due/signed-out sets through
+each row's own publications), page size 50, and `startTransition` around
+tab/filter/sort/view changes including the route updates behind them.
+
+Method addition: `PERF_VIEWPORT_WIDTH=390` runs the same script at phone
+width. Before-state is the windowed build at `123fd0a53` in a worktree,
+after-state this branch; every run is in the appendix. Headline after
+(final build, 1 run per width; the v2 build before it has 2 per width and
+matches within noise): desktop select 40 ms, deselect 53 ms, Tab All
+88 ms, search 54 ms — all under 100 ms. Mobile: select 33 ms, deselect
+34 ms, Tab All 91 ms, search 52 ms. One gesture misses:
+Tab Scheduled from All (leaving ~450 rows unmount) at 1.06–1.30 s INP on
+both widths, scaling linearly with churned rows (155 loaded: 201 ms;
+568: 794 ms at Tab All pre-transition). A CPU profile shows JS render is
+~50 ms of it; the rest is Blink layout for the unmounting rows, and
+disabling `content-visibility` does not change it (913 ms with, 1007 ms
+without, one probe each). Bounding that gesture needs either windowing
+(rejected above) or resetting the loaded scope per tab, which would break
+#471's counts-from-loaded-rows identity; page size 50 bounds the
+load-more and first-page gestures instead. Scroll-through after the
+rework finds every loaded row at both widths (1,083 of 1,007+header rows
+desktop, 1,083 mobile); the windowed build at 390 px found only 162
+distinct row keys, confirming the phone-width drift. A browser test
+(`queue-agenda-access.spec.ts`) asserts find-in-page reaches a far row,
+Tab walks rows in order, and focus survives scrolling away and back.
+
 ## PostgreSQL planner statistics cannot be forgotten
 
 Round 2 measured that PostgreSQL without planner statistics collapses on
@@ -88,31 +123,43 @@ autovacuum, but two moments have no statistics worth the name: right after
 migrations change the schema, and right after a bulk restore loads every
 table in one transaction.
 
-Fixes:
+Fixes (reworked after review: no synchronous full-database `ANALYZE` on
+the startup path, nothing silent for non-owner roles):
 
-- `runMigrations` runs `ANALYZE` on PostgreSQL whenever it applied at least
-  one migration (`packages/db/src/migrations.ts`, shared
-  `analyzePostgresStatistics` helper; SQLite no-ops).
-- Transfer import runs the same `ANALYZE` after its load transaction commits
-  (`packages/db/src/transfer/database-transfer.ts`).
+- `runMigrations` never analyzes. The server schedules a background refresh
+  after it starts listening, for the tables the applied migrations touched
+  (`tablesTouchedByMigrations` parses their SQL), with a 120 s statement
+  timeout per table, duration logged, and each table verified against
+  `pg_stat_user_tables.last_analyze` afterwards. Tables the connecting role
+  does not own are skipped and named in a warning. Opt out with
+  `POSTDOT_ANALYZE_AFTER_MIGRATIONS=false`.
+- Transfer import analyzes its loaded tables synchronously after the load
+  (the import process exits when done), same ownership skip + warning,
+  same opt-out.
+- A fresh transfer target needs no first analyze: the import's own
+  post-load refresh covers it, and a server starting afterwards applied no
+  migrations, so it analyzes nothing.
 - `pg_dump`/`pg_restore` recovery cannot be hooked, so it is documented in
   the operations restore drill and the PostgreSQL page ("run `ANALYZE` on
-  the restored database yourself before starting the server"), and the
-  SQLite-only maintenance error for the PostgreSQL profile says the same.
+  the restored database yourself before starting the server"), including
+  the ownership requirement and the opt-out.
 
-Tests (both fail on the pre-fix code, pass after):
+Tests:
 
-- `migrations.test.ts`: a fresh PostgreSQL database migrated through
-  `runMigrations` has `last_analyze` populated for `publications`.
-- `transfer.test.ts`: after import into PostgreSQL, the same holds.
+- `migrations.test.ts` (PostgreSQL, visibly skipped without an engine):
+  `runMigrations` alone leaves `last_analyze` null; the applied-migrations
+  refresh populates it for `publications`; nothing applied, nothing
+  analyzed. Plus a pure unit test for `tablesTouchedByMigrations`.
+- `transfer.test.ts`: after import into PostgreSQL, `last_analyze` is
+  populated for the loaded tables.
 
 ## Appendix: every interaction run
 
 INP is in-page click-to-second-paint in milliseconds; wall is Playwright
 click dispatch time; tasks are long tasks during the gesture in
-milliseconds. Before runs: `perf-int-before-{1,2,3}.json` (distinct-row
-scroll count is 0 there because the pre-fix rows carry no row-key
-attribute; all loaded rows are in the DOM). After runs 1–3 scrolled from
+milliseconds. Before runs (3): distinct-row scroll count is 0 there because the
+pre-fix rows carry no row-key attribute; all loaded rows are in the DOM.
+The raw per-run JSON files are not committed; these tables are the record. After runs 1–3 scrolled from
 wherever the load clicks left the viewport (distinct counts 117–119);
 runs 4–5 scroll from the top first (distinct 1,056 of 1,078 loaded).
 
@@ -165,3 +212,78 @@ runs 4–5 scroll from the top first (distinct 1,056 of 1,078 loaded).
 | 5   |        1078 | tab scheduled               |   34.5 |    45.8 | 128           |
 | 5   |        1078 | tab all                     |   64.4 |   117.6 | 60            |
 | 5   |        1078 | type in queue search        |   34.6 |   143.6 | —             |
+
+### Rework runs (windowed before at 123fd0a53; v1 = memo+content-visibility; v2 = +page 50 and transitions; final = +navigation inside transitions)
+
+| State                                      | Loaded | Scrolled distinct | Gesture                     | INP ms | Wall ms | Long tasks ms |
+| ------------------------------------------ | -----: | ----------------: | --------------------------- | -----: | ------: | ------------- |
+| windowed before, desktop                   |   1087 |              1083 | select first row checkbox   |   30.2 |    59.5 | —             |
+| windowed before, desktop                   |   1087 |              1083 | deselect first row checkbox |     29 |    36.6 | —             |
+| windowed before, desktop                   |   1087 |              1083 | tab scheduled               |   56.8 |    95.7 | 52            |
+| windowed before, desktop                   |   1087 |              1083 | tab all                     |   52.4 |    87.8 | —             |
+| windowed before, desktop                   |   1087 |              1083 | type in queue search        |   36.2 |   150.3 | —             |
+| windowed before, 390px                     |   1087 |               162 | select first row checkbox   |     28 |    37.6 | —             |
+| windowed before, 390px                     |   1087 |               162 | deselect first row checkbox |   29.7 |    23.6 | —             |
+| windowed before, 390px                     |   1087 |               162 | tab scheduled               |   42.6 |    74.2 | —             |
+| windowed before, 390px                     |   1087 |               162 | tab all                     |   38.3 |    60.7 | —             |
+| windowed before, 390px                     |   1087 |               162 | type in queue search        |     32 |   142.3 | —             |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | select first row checkbox   |   41.2 |     897 | —             |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | deselect first row checkbox |   57.7 |   957.5 | —             |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | tab scheduled               |  409.4 |   691.1 | 402           |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | tab all                     | 1386.6 |  2530.2 | 1355          |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | type in queue search        |   56.3 |  1575.1 | 437, 51, 436  |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | select first row checkbox   |   44.2 |   902.3 | —             |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | deselect first row checkbox |  161.9 |  1370.8 | 55, 95, 69    |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | tab scheduled               |  417.8 |   706.9 | 409           |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | tab all                     | 1408.9 |  2610.5 | 1377          |
+| rework v1 (memo+CV, page 100), desktop     |   1007 |              1267 | type in queue search        |   67.9 |  1896.1 | 643, 62, 446  |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | select first row checkbox   |   28.4 |   571.5 | —             |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | deselect first row checkbox |   37.3 |   599.5 | —             |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | tab scheduled               |  330.1 |   556.7 | 328           |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | tab all                     | 1148.6 |  2083.6 | 1121          |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | type in queue search        |   44.5 |  1226.9 | 320, 323      |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | select first row checkbox   |     28 |   566.6 | —             |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | deselect first row checkbox |   35.9 |   590.6 | —             |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | tab scheduled               |  329.3 |   562.2 | 325           |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | tab all                     | 1096.9 |  2032.7 | 1071          |
+| rework v1 (memo+CV, page 100), 390px       |   1079 |              1083 | type in queue search        |   45.6 |  1238.5 | 321, 322      |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | select first row checkbox   |   41.3 |   909.2 | —             |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | deselect first row checkbox |   51.3 |   939.2 | —             |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | tab scheduled               | 1266.9 |  1549.5 | 924, 328      |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | tab all                     |   88.6 |   148.1 | 80            |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | type in queue search        |   54.9 |  1554.5 | 435, 433      |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | select first row checkbox   |   39.6 |   853.2 | —             |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | deselect first row checkbox |     53 |   929.2 | —             |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | tab scheduled               | 1270.2 |  1542.4 | 939, 313      |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | tab all                     |   89.2 |   160.4 | 82            |
+| rework v2 (+page 50, transitions), desktop |   1007 |              1267 | type in queue search        |     57 |  1562.3 | 436, 52, 435  |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | select first row checkbox   |   31.6 |   574.3 | —             |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | deselect first row checkbox |   36.2 |   580.8 | —             |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | tab scheduled               | 1092.8 |  1326.7 | 810, 278      |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | tab all                     |   93.4 |   150.3 | 86            |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | type in queue search        |   44.7 |  1240.1 | 325, 323      |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | select first row checkbox   |   30.6 |   572.1 | —             |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | deselect first row checkbox |   35.5 |   578.7 | —             |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | tab scheduled               | 1058.8 |  1292.4 | 788, 262      |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | tab all                     |   84.5 |     149 | 77            |
+| rework v2 (+page 50, transitions), 390px   |   1079 |              1083 | type in queue search        |   43.7 |  1238.9 | 321, 324      |
+| rework final (+nav in transition), desktop |   1007 |              1267 | select first row checkbox   |   40.3 |   855.2 | —             |
+| rework final (+nav in transition), desktop |   1007 |              1267 | deselect first row checkbox |   53.1 |   957.5 | —             |
+| rework final (+nav in transition), desktop |   1007 |              1267 | tab scheduled               | 1298.9 |  1564.5 | 945, 338      |
+| rework final (+nav in transition), desktop |   1007 |              1267 | tab all                     |     88 |   150.1 | 81            |
+| rework final (+nav in transition), desktop |   1007 |              1267 | type in queue search        |   54.1 |  1574.9 | 443, 442      |
+| rework final (+nav in transition), 390px   |   1079 |              1083 | select first row checkbox   |   33.3 |   593.6 | —             |
+| rework final (+nav in transition), 390px   |   1079 |              1083 | deselect first row checkbox |   34.3 |   591.1 | —             |
+| rework final (+nav in transition), 390px   |   1079 |              1083 | tab scheduled               | 1145.6 |  1386.2 | 856, 283      |
+| rework final (+nav in transition), 390px   |   1079 |              1083 | tab all                     |   90.6 |   148.6 | 83            |
+| rework final (+nav in transition), 390px   |   1079 |              1083 | type in queue search        |   51.6 |  1279.2 | 329, 329      |
+| rework v1 scale 120 target, desktop        |    155 |               177 | select first row checkbox   |     25 |   143.2 | —             |
+| rework v1 scale 120 target, desktop        |    155 |               177 | deselect first row checkbox |   67.8 |   128.1 | —             |
+| rework v1 scale 120 target, desktop        |    155 |               177 | tab scheduled               |   63.3 |   117.5 | 60            |
+| rework v1 scale 120 target, desktop        |    155 |               177 | tab all                     |    201 |   358.2 | 180           |
+| rework v1 scale 120 target, desktop        |    155 |               177 | type in queue search        |   29.1 |   229.7 | —             |
+| rework v1 scale 500 target, desktop        |    568 |               720 | select first row checkbox   |   33.8 |   463.5 | —             |
+| rework v1 scale 500 target, desktop        |    568 |               720 | deselect first row checkbox |   36.9 |   503.5 | —             |
+| rework v1 scale 500 target, desktop        |    568 |               720 | tab scheduled               |  226.4 |   381.1 | 220           |
+| rework v1 scale 500 target, desktop        |    568 |               720 | tab all                     |    794 |  1372.6 | 768           |
+| rework v1 scale 500 target, desktop        |    568 |               720 | type in queue search        |   41.8 |   745.3 | 154, 155      |

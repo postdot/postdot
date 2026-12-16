@@ -10,12 +10,13 @@ import { chromium } from '@playwright/test'
  * and the Playwright wall time around the same gesture. Long tasks are
  * recorded per gesture; a Playwright trace captures everything.
  *
- * Loaded-row count comes from page clicks, not DOM rows: the agenda windows
- * its rendering, so the DOM holds only the rows near the viewport.
+ * Loaded-row count comes from page clicks (agenda height), not DOM rows:
+ * every loaded row stays mounted behind content-visibility.
  *
  * Env: PERF_BASE_URL, PERF_EMAIL, PERF_PASSWORD, PERF_PROJECT_ID,
  * PERF_TRACE_PATH (default /tmp/perf-queue-trace.zip), PERF_TARGET_ROWS
- * (default 1000).
+ * (default 1000), PERF_VIEWPORT_WIDTH (default 1280; below 600 emulates a
+ * phone viewport).
  */
 
 const baseUrl = process.env.PERF_BASE_URL
@@ -34,9 +35,14 @@ if (
 }
 const targetRows = Number(process.env.PERF_TARGET_ROWS ?? 1000)
 const tracePath = process.env.PERF_TRACE_PATH ?? '/tmp/perf-queue-trace.zip'
+const viewportWidth = Number(process.env.PERF_VIEWPORT_WIDTH ?? 1280)
 
 const browser = await chromium.launch({ args: ['--disable-gpu'] })
-const context = await browser.newContext()
+const context = await browser.newContext({
+    viewport: { width: viewportWidth, height: 800 },
+    isMobile: viewportWidth < 600,
+    hasTouch: viewportWidth < 600,
+})
 await context.tracing.start({ screenshots: true, snapshots: true })
 const page = await context.newPage()
 await page.addInitScript(() => {

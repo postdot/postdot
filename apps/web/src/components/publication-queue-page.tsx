@@ -9,7 +9,7 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
@@ -177,8 +177,10 @@ export function PublicationQueuePage({
         [project.id]
     )
     useEffect(() => {
-        setFilter(initialFilter)
-        setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
+        startTransition(() => {
+            setFilter(initialFilter)
+            setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
+        })
         setSelectedPublicationIds(new Set())
     }, [channelId, initialFilter, initialSort])
     const initialTagIdsKey = initialTagIds.join('\u0000')
@@ -281,7 +283,8 @@ export function PublicationQueuePage({
             api.listPublications(project.id, {
                 cursor: pageParam,
                 channelId,
-                limit: 100,
+                // 50 rows bounds one gesture's mount work at ~1.3 ms/row.
+                limit: 50,
                 sort,
                 tagIds: tagIds.length > 0 ? tagIds : undefined,
             }),
@@ -591,13 +594,19 @@ export function PublicationQueuePage({
     ]
 
     function changeFilter(nextFilter: QueueFilter) {
-        setFilter(nextFilter)
-        clearPublicationSelection()
-        void navigate({
-            search: current => ({
-                ...current,
-                filter: nextFilter === 'all' ? undefined : nextFilter,
-            }),
+        // Transition: the tab control paints immediately; the list
+        // repartitions without blocking the input that asked for it. The
+        // navigation rides along: an urgent search-param update would flush
+        // the transition synchronously and block the paint again.
+        startTransition(() => {
+            setFilter(nextFilter)
+            clearPublicationSelection()
+            void navigate({
+                search: current => ({
+                    ...current,
+                    filter: nextFilter === 'all' ? undefined : nextFilter,
+                }),
+            })
         })
     }
 
@@ -720,13 +729,17 @@ export function PublicationQueuePage({
                                         }
                                         key={option}
                                         onClick={() => {
-                                            setView(option)
-                                            void navigate({
-                                                search: current => ({
-                                                    ...current,
-                                                    view:
-                                                        option === 'queue' ? 'channels' : undefined,
-                                                }),
+                                            startTransition(() => {
+                                                setView(option)
+                                                void navigate({
+                                                    search: current => ({
+                                                        ...current,
+                                                        view:
+                                                            option === 'queue'
+                                                                ? 'channels'
+                                                                : undefined,
+                                                    }),
+                                                })
                                             })
                                         }}
                                         size="sm"
@@ -758,13 +771,15 @@ export function PublicationQueuePage({
                                 <SortMenu
                                     onChange={value => {
                                         if (!isPublicationQueueSort(value)) return
-                                        setSort(value)
-                                        clearPublicationSelection()
-                                        void navigate({
-                                            search: current => ({
-                                                ...current,
-                                                sort: value === 'queue' ? undefined : value,
-                                            }),
+                                        startTransition(() => {
+                                            setSort(value)
+                                            clearPublicationSelection()
+                                            void navigate({
+                                                search: current => ({
+                                                    ...current,
+                                                    sort: value === 'queue' ? undefined : value,
+                                                }),
+                                            })
                                         })
                                     }}
                                     options={queueSortOptions(filter)}
@@ -885,8 +900,10 @@ export function PublicationQueuePage({
                                     onClick={() => {
                                         const nextFilter = filter === 'manual' ? 'all' : filter
                                         setTagIds([])
-                                        setFilter(nextFilter)
-                                        setSort(defaultPublicationQueueSort(nextFilter))
+                                        startTransition(() => {
+                                            setFilter(nextFilter)
+                                            setSort(defaultPublicationQueueSort(nextFilter))
+                                        })
                                         clearPublicationSelection()
                                         void navigate({
                                             search: current => ({
@@ -928,7 +945,7 @@ export function PublicationQueuePage({
                             ) : (
                                 <Button
                                     onClick={() => {
-                                        setFilter('all')
+                                        startTransition(() => setFilter('all'))
                                         void navigate({
                                             search: current => ({
                                                 ...current,

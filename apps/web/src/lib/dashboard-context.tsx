@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { createContext, useContext, type Context, type FormEvent, type ReactNode } from 'react'
+import {
+    createContext,
+    useContext,
+    useMemo,
+    type Context,
+    type FormEvent,
+    type ReactNode,
+} from 'react'
 
 import {
     formatApiError,
@@ -101,14 +108,19 @@ function useProjectShell(project: Project, initialData: ProjectShellData) {
         initialData: initialData.membership,
     })
     const queryError = channels.error ?? connections.error ?? membership.error
-    return {
-        project,
-        channels: channels.data.channels,
-        activeChannels: channels.data.channels.filter(channel => channel.state === 'active'),
-        connections: connections.data.connections,
-        projectRole: membership.data.membership.role,
-        error: queryError == null ? null : formatApiError(queryError),
-    }
+    // Memoized: the provider value built from this object feeds every
+    // project consumer; fresh identities per render re-render whole trees.
+    return useMemo(
+        () => ({
+            project,
+            channels: channels.data.channels,
+            activeChannels: channels.data.channels.filter(channel => channel.state === 'active'),
+            connections: connections.data.connections,
+            projectRole: membership.data.membership.role,
+            error: queryError == null ? null : formatApiError(queryError),
+        }),
+        [project, channels.data, connections.data, membership.data, queryError]
+    )
 }
 
 type ProjectDashboardContextValue = ReturnType<typeof useProjectShell> & {
@@ -131,7 +143,7 @@ export function ProjectDashboardProvider({
 }) {
     const shell = useProjectShell(project, initialData)
     const access = useProjectAccess(project.id, shell.projectRole)
-    const value = { ...shell, access }
+    const value = useMemo(() => ({ ...shell, access }), [shell, access])
     return (
         <ProjectAccessContext.Provider value={access}>
             <ProjectDashboardContext.Provider value={value}>

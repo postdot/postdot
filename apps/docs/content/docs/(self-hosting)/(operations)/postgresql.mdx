@@ -66,11 +66,17 @@ Follow [Upgrade Postdot](/docs/upgrade) for the release notes, backup and rollba
 
 Postdot applies its migrations at startup. Migrations are serialized by a database
 lock, so several servers starting together apply each one exactly once. After a
-startup applies migrations, it refreshes planner statistics (`ANALYZE`) so the
-upgraded database never serves reads from empty statistics; an engine transfer
-import does the same after loading its rows. A `pg_dump`/`pg_restore` recovery
-is the exception: run `ANALYZE` on the restored database yourself before
-starting the server. See [the restore drill](/docs/operations#capture-the-database-and-media).
+startup applies migrations, it refreshes planner statistics (`ANALYZE`) for the
+tables those migrations touched, in the background after the server starts
+listening, so the upgraded database does not serve reads from empty statistics
+for long; an engine transfer import does the same for its loaded tables after
+loading its rows. `ANALYZE` requires the connecting role to own the tables: a
+deployment where the application role is not the table owner skips those tables
+(the startup log names them) — run `ANALYZE` as the owner, or set
+`POSTDOT_ANALYZE_AFTER_MIGRATIONS=false` to opt out entirely. A
+`pg_dump`/`pg_restore` recovery has no Postdot hook either way: run `ANALYZE` on
+the restored database yourself before starting the server. See
+[the restore drill](/docs/operations#capture-the-database-and-media).
 
 With several servers, you can update one server at a time. Postdot's migrations
 follow an **expand then contract** policy: a release only adds to the schema
