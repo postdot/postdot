@@ -736,6 +736,9 @@ export function createBrowserServer({
         onTake: abortSessionCommands,
         ...(streamOptions ?? {}),
     })
+    // A watched profile must not be recycled under its viewer; the
+    // profile sweep protects it while a stream session is attached.
+    profiles.addProtectionCheck?.(id => hub.hasSession(id))
     const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
 
     // Watching people see what the Assistant is about to do (SPEC-022): a
@@ -1119,6 +1122,15 @@ export function createBrowserServer({
 
             if (actor === 'studio' && action === 'delete') {
                 control.delete(id)
+                // Per-profile server-side bookkeeping dies with the
+                // profile instead of accumulating one entry per deleted
+                // session for the life of the process (issue #394).
+                idempotentByProfile.delete(id)
+                const sessionController = sessionControllers.get(id)
+                if (sessionController) {
+                    sessionControllers.delete(id)
+                    sessionController.abort(new CommandCancelledError())
+                }
                 await profiles.delete(id)
                 if (!response.writableEnded) response.end(JSON.stringify({ deleted: true }))
                 return
@@ -1476,7 +1488,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     delete process.env.POSTDOT_BROWSER_TOKEN
     const bindHost = resolveBindHost()
     const control = createProfileControl()
-    const profiles = createProfiles({ isProtected: id => control.hasActiveLease(id) })
+    const parsedMaxAgeMs = Number(process.env.POSTDOT_BROWSER_MAX_PROFILE_AGE_MS)
+    const profiles = createProfiles({
+        isProtected: id => control.hasActiveLease(id),
+        ...(Number.isFinite(parsedMaxAgeMs) && parsedMaxAgeMs > 0
+            ? { maxAgeMs: Math.floor(parsedMaxAgeMs) }
+            : {}),
+    })
     const proxy = process.env.POSTDOT_BROWSER_EXTERNAL_PROXY === '1' ? undefined : startProxy()
     const server = createBrowserServer({ secret, profiles, control })
     server.listen(8080, bindHost, () => {
