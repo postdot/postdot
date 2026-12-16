@@ -312,9 +312,9 @@ export function PublicationQueuePage({
         trashedRows: trashedPosts.length,
         view,
     })
-    // Every tab states its number, the empty ones included (QA1A-12): a tab that shows no
-    // count while its neighbours do reads as "not counted", not as "empty". History and the
-    // trash stay out until they hold something.
+    // Every tab states its number, the empty ones included (QA1A-12): a tab without one,
+    // next to tabs that have one, reads as "not counted" rather than as "empty". History
+    // and the trash stay out until they hold something.
     const queueTabs: readonly { count: number; label: string; value: QueueFilter }[] = [
         { count: filterCounts.all, label: m.queue_all(), value: 'all' },
         { count: filterCounts.attention, label: m.queue_attention(), value: 'attention' },
