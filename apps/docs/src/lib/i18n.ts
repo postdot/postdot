@@ -201,6 +201,20 @@ export function localizePath(url: string, locale: DocsLanguage): string {
     return `/${locale}${unprefixed === '/' ? '' : unprefixed}${suffix}`
 }
 
+/**
+ * The scroll-restoration key of a location: the page, not the language.
+ *
+ * The router keys a saved reading position by the history entry or the whole
+ * href, so `/fr/docs/installation` never reaches the entry saved for
+ * `/docs/installation` and every switch starts at the top. A prefixed address
+ * is the same page, so the key drops the prefix; the query and the fragment
+ * stay because they select different content. Back and forward read the same
+ * key, so they land on the position saved for the page in either language.
+ */
+export function scrollRestorationKey(href: string): string {
+    return localizePath(href, defaultLocale)
+}
+
 /** The `hreflang` alternates of the landing page, one entry per language plus the default. */
 export function landingAlternates(): { hrefLang: string; href: string }[] {
     return [

@@ -8,6 +8,7 @@ import {
     localeDir,
     localeFromPathname,
     parseLocale,
+    scrollRestorationKey,
     translatedLocales,
 } from './i18n'
 
@@ -148,6 +149,39 @@ describe('localizePath', () => {
         expect(localizePath('/fr/blog', 'de')).toBe('/de/blog')
         expect(localizePath('/fr/blog', 'en')).toBe('/blog')
         expect(localizePath('/en/privacy', 'fr')).toBe('/fr/privacy')
+    })
+})
+
+describe('scrollRestorationKey', () => {
+    it('shares one reading position across the languages of a page', () => {
+        // Issue #412: the router keys the saved position by the history entry or
+        // the href, so a switch to `/fr/docs/installation` restored nothing and
+        // started the page at the top.
+        for (const locale of translatedLocales) {
+            expect(scrollRestorationKey(localizePath('/docs/installation', locale))).toBe(
+                scrollRestorationKey('/docs/installation')
+            )
+            expect(scrollRestorationKey(localizePath('/', locale))).toBe(scrollRestorationKey('/'))
+        }
+    })
+
+    it('keeps different pages, queries and fragments apart', () => {
+        expect(scrollRestorationKey('/docs/installation')).not.toBe(
+            scrollRestorationKey('/docs/configuration')
+        )
+        expect(scrollRestorationKey('/docs/installation?tab=2')).not.toBe(
+            scrollRestorationKey('/docs/installation')
+        )
+        expect(scrollRestorationKey('/docs/installation#prerequisites')).toBe(
+            scrollRestorationKey('/docs/installation#prerequisites')
+        )
+    })
+
+    it('reads the same key back after back and forward between locales', () => {
+        const english = scrollRestorationKey('/docs/installation')
+        const french = scrollRestorationKey('/fr/docs/installation')
+        expect(french).toBe(english)
+        expect(scrollRestorationKey('/docs/installation')).toBe(english)
     })
 })
 

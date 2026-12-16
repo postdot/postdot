@@ -1,7 +1,7 @@
 import { afterPageLoad, installChunkRecovery } from '@postdot/browser-errors/recovery'
 import { createRouter } from '@tanstack/react-router'
 
-import { localeFromPathname } from './lib/i18n'
+import { localeFromPathname, scrollRestorationKey } from './lib/i18n'
 import { preloadLocale } from './lib/locale-data'
 import { routeTree } from './routeTree.gen'
 
@@ -64,6 +64,10 @@ export function getRouter() {
         defaultPreload: 'intent',
         scrollRestoration: true,
         scrollRestorationBehavior: 'instant',
+        // One reading position per page, whichever language it is read in: the
+        // default key is the history entry or the whole href, so a switch
+        // between locales would restore nothing and jump to the top.
+        getScrollRestorationKey: location => scrollRestorationKey(location.href),
         trailingSlash: 'never',
         ...(dsn
             ? {
