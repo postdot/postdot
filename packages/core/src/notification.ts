@@ -12,11 +12,11 @@ export const notificationKinds = [
 export type NotificationKind = (typeof notificationKinds)[number]
 
 /**
- * Channels a person can choose for their own alerts, outside the installation
- * (e-mail) and on their phone without an app (ntfy, Telegram).
+ * A channel a person can choose for their own alerts. Channel ids are opaque
+ * here: adapters registered by id in the API composition own each provider's
+ * setup and sending, and this package only stores and routes the id.
  */
-export const personalNotificationChannels = ['email', 'ntfy', 'telegram'] as const
-export type PersonalNotificationChannel = (typeof personalNotificationChannels)[number]
+export type PersonalNotificationChannel = string
 
 /** The events a person can route to a personal channel. */
 export const personalNotificationEventKinds = [

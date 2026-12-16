@@ -719,11 +719,14 @@ function createDomainApp({
     const resolvedPersonalNotifications: PersonalNotificationRoutesOptions =
         personalNotifications ?? {
             store: createPersonalNotificationStore(database, {
+                channelIds: ['email', 'ntfy', 'telegram'],
+                emailChannelId: 'email',
                 ...(manualStoreOptions?.createId === undefined
                     ? {}
                     : { createId: manualStoreOptions.createId }),
                 ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
             }),
+            emailChannelId: 'email',
             emailAvailable: false,
         }
     const analyticsStore = analytics ?? createAnalyticsStore(database)

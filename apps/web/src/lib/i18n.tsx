@@ -79,6 +79,11 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
         setSettledLocale(nextLocale)
         setCurrentLocale(nextLocale)
         setLoadedVersion(v => v + 1)
+        // Keep the account language in step so alerts render in this language.
+        // Logged-out changes simply have no account to update yet.
+        void import('@/lib/api')
+            .then(({ api }) => api.setAccountLanguage(nextLocale))
+            .catch(() => undefined)
     }, [])
 
     const value = useMemo<LanguageContextValue>(

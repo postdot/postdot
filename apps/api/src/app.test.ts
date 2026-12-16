@@ -40,6 +40,7 @@ import { createWebPageFetcher } from './modules/assistant/web-fetch'
 import { createWebSearcher, createWebSearchSettingsService } from './modules/assistant/web-search'
 import { createEmailSettingsService, type EmailSettingsService } from './modules/email/settings'
 import { createPostdotMetrics } from './modules/metrics/metrics'
+import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
 import {
     PersonalNotificationTestError,
     type PersonalNotificationSender,
@@ -47,6 +48,7 @@ import {
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import type { ChannelListItemResponse } from './modules/projects/models'
 import { createPublisherRuntime, type PublisherRuntimeOptions } from './modules/publishers/runtime'
+import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import type { RecoveryService } from './recovery'
 import { apiRequestBodyMaxBytes, mcpRequestBodyMaxBytes } from './request-body'
 
@@ -223,8 +225,15 @@ async function createFixture(
                               keyId: 'test-v1',
                               key: new Uint8Array(32).fill(7),
                           }),
+                          channelIds: ['email', 'ntfy', 'telegram'],
+                          emailChannelId: 'email',
                       }),
                       sender: personalTestSender,
+                      adapters: new Map([
+                          ['ntfy', createNtfyChannelAdapter()],
+                          ['telegram', createTelegramPersonalAlertAdapter()],
+                      ]),
+                      emailChannelId: 'email',
                       emailAvailable: true,
                   },
         ...(options.assistant === undefined ? {} : { assistant: options.assistant }),
@@ -1818,6 +1827,11 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/notifications/{notificationId}/archive',
                 '/api/projects/{projectId}/notification-preferences',
                 '/api/projects/{projectId}/notification-preferences/{kind}',
+                '/api/user/notification-settings',
+                '/api/user/notification-settings/preferences',
+                '/api/user/notification-settings/language',
+                '/api/user/notification-settings/channels/{channel}',
+                '/api/user/notification-settings/channels/{channel}/test',
                 '/api/projects/{projectId}/analytics',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
@@ -2701,6 +2715,54 @@ describe('Postdot API', () => {
             expect(after.channels.find(channel => channel.channel === 'ntfy')?.configured).toBe(
                 false
             )
+
+            // Moving the server origin without a new token clears the stored secret.
+            await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: { serverUrl: 'https://ntfy.sh', topic: 'postdot-alerts' },
+                    secret: 'tk_route_secret',
+                }),
+            })
+            const moved = await jsonRequest(app, `${settingsPath}/channels/ntfy`, cookie, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    configuration: {
+                        serverUrl: 'https://ntfy.example.test',
+                        topic: 'postdot-alerts',
+                    },
+                }),
+            })
+            expect(moved.status).toBe(200)
+            expect(await moved.json()).toMatchObject({ secretSet: false })
+
+            // A project-restricted API key is refused even with the capability.
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Alert scope' }),
+            })
+            const { project } = (await projectResponse.json()) as { project: { id: string } }
+            const keyResponse = await jsonRequest(app, '/api/api-keys', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: 'Scoped alerts key',
+                    projectIds: [project.id],
+                    actionAccess: ['notifications:read', 'notifications:write'],
+                }),
+            })
+            expect(keyResponse.status).toBe(201)
+            const { token } = (await keyResponse.json()) as { token: string }
+            const restricted = await bearerRequest(app, settingsPath, token)
+            expect(restricted.status).toBe(403)
+            const restrictedPatch = await bearerRequest(app, `${settingsPath}/preferences`, token, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    eventKind: 'manual_due',
+                    channel: 'ntfy',
+                    enabled: true,
+                }),
+            })
+            expect(restrictedPatch.status).toBe(403)
         } finally {
             await closeTestDatabase(database)
         }
@@ -2906,7 +2968,7 @@ describe('Postdot API', () => {
             expect(userPreferencesResponse.status).toBe(200)
             expect(
                 ((await userPreferencesResponse.json()) as { preferences: unknown[] }).preferences
-            ).toHaveLength(4)
+            ).toHaveLength(6)
 
             const userPreferenceUpdate = await jsonRequest(
                 app,

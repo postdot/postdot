@@ -1,7 +1,6 @@
 import {
     DomainInvariantError,
     isPersonalNotificationEventKind,
-    personalNotificationChannels,
     personalNotificationEventKinds,
     projectNotificationTemplate,
     requireNonBlank,
@@ -26,9 +25,8 @@ import type { NotificationDestinationSecretCipher } from './notification-destina
 const projectionName = 'personal-notification-delivery-v1'
 const defaultProjectionLimit = 100
 const maximumProjectionLimit = 500
-export const defaultNtfyServerUrl = 'https://ntfy.sh'
+const inListChunkSize = 500
 
-export type PersonalChannel = Exclude<PersonalNotificationChannel, 'email'>
 export type PersonalDeliveryState = 'pending' | 'running' | 'delivered' | 'failed' | 'ambiguous'
 
 export interface PersonalNotificationPreference {
@@ -49,11 +47,12 @@ export interface PersonalNotificationSettings {
     readonly preferences: readonly PersonalNotificationPreference[]
     readonly channels: readonly PersonalChannelSettings[]
     readonly email: { readonly address: string | null; readonly verified: boolean }
+    readonly language: string | null
 }
 
 export interface PersonalChannelConfigInput {
     readonly configuration: Readonly<Record<string, string>>
-    /** New secret value; omit to keep the stored secret. */
+    /** New secret value; omit to keep the stored secret, null to clear it. */
     readonly secret?: string | null
 }
 
@@ -61,6 +60,11 @@ export interface PersonalChannelTarget {
     readonly channel: PersonalNotificationChannel
     readonly configuration: Readonly<Record<string, string>>
     readonly secret: string | null
+}
+
+export interface PersonalNotificationContext {
+    readonly postTitle: string | null
+    readonly channelName: string | null
 }
 
 export interface PersonalNotificationDelivery extends ExternalEffectWork {
@@ -71,6 +75,7 @@ export interface PersonalNotificationDelivery extends ExternalEffectWork {
     readonly projectId: string
     readonly secretId: string | null
     readonly configuration: Readonly<Record<string, unknown>>
+    readonly context: PersonalNotificationContext
     readonly severity: NotificationSeverity
     readonly subject: { readonly type: string; readonly id: string }
     readonly title: string
@@ -98,19 +103,31 @@ export interface PersonalNotificationProjectionResult {
 
 export interface PersonalNotificationStoreOptions {
     readonly cipher?: NotificationDestinationSecretCipher
+    /** Channel ids registered by the API composition; this store treats them as opaque. */
+    readonly channelIds: readonly string[]
+    /** The channel id whose recipient is the verified account email. */
+    readonly emailChannelId: string
     readonly createId?: () => string
     readonly now?: () => number
 }
 
+interface AccountRow {
+    readonly email: string
+    readonly verified: number
+    readonly language: string | null
+}
+
 interface PreferenceRow {
+    readonly userId: string
     readonly eventKind: PersonalNotificationEventKind
     readonly channel: PersonalNotificationChannel
     readonly enabled: number
 }
 
 interface ConfigRow {
+    readonly userId: string
     readonly id: string
-    readonly channel: PersonalChannel
+    readonly channel: PersonalNotificationChannel
     readonly configurationJson: string
     readonly secretId: string | null
     readonly createdAt: number
@@ -120,7 +137,7 @@ interface ConfigRow {
 interface SecretRow {
     readonly id: string
     readonly userId: string
-    readonly channel: PersonalChannel
+    readonly channel: PersonalNotificationChannel
     readonly version: number
     readonly state: 'active' | 'retired'
     readonly encryptionVersion: number
@@ -140,6 +157,7 @@ interface DeliveryRow {
     readonly projectId: string
     readonly secretId: string | null
     readonly configurationJson: string
+    readonly contextJson: string | null
     readonly severity: NotificationSeverity
     readonly subjectType: string
     readonly subjectId: string
@@ -167,72 +185,24 @@ interface PublicationContextRow {
     readonly channelName: string | null
 }
 
-export function isPersonalChannel(value: string): value is PersonalChannel {
-    return value === 'ntfy' || value === 'telegram'
+function requireChannelId(value: string): string {
+    const channel = requireNonBlank(value, 'channel')
+    if (channel.length > 64 || /\s/.test(channel)) {
+        throw new DomainInvariantError('invalid_input', 'notification channel is invalid')
+    }
+    return channel
 }
 
-export function normalizeNtfyConfiguration(configuration: Readonly<Record<string, string>>): {
-    readonly serverUrl: string
-    readonly topic: string
-} {
-    const topic = requireNonBlank(configuration.topic ?? '', 'ntfy topic')
-    if (/[\s/\\]/.test(topic) || [...topic].some(char => char.charCodeAt(0) < 0x20)) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'ntfy topic must not contain spaces, slashes or control characters'
-        )
-    }
-    const serverUrlRaw = (configuration.serverUrl ?? '').trim() || defaultNtfyServerUrl
-    let url: URL
-    try {
-        url = new URL(serverUrlRaw)
-    } catch {
-        throw new DomainInvariantError('invalid_input', 'ntfy server URL is not a valid URL')
-    }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-        throw new DomainInvariantError('invalid_input', 'ntfy server URL must use HTTP or HTTPS')
-    }
-    if (url.username.length > 0 || url.password.length > 0) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'ntfy server URL must not contain credentials'
-        )
-    }
-    if (
-        (url.pathname !== '/' && url.pathname !== '') ||
-        url.search.length > 0 ||
-        url.hash.length > 0
-    ) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'ntfy server URL must contain only an origin'
-        )
-    }
-    return { serverUrl: url.origin, topic }
-}
-
-export function normalizeTelegramConfiguration(configuration: Readonly<Record<string, string>>): {
-    readonly chatId: string
-} {
-    const chatId = requireNonBlank(configuration.chatId ?? '', 'Telegram chat id')
-    if (/\s/.test(chatId) || chatId.length > 64) {
-        throw new DomainInvariantError('invalid_input', 'Telegram chat id is invalid')
-    }
-    return { chatId }
-}
-
-export function normalizePersonalChannelConfiguration(
-    channel: PersonalChannel,
-    configuration: Readonly<Record<string, string>>
-): Record<string, string> {
-    return channel === 'ntfy'
-        ? { ...normalizeNtfyConfiguration(configuration) }
-        : { ...normalizeTelegramConfiguration(configuration) }
+function chunked<T>(values: readonly T[], size: number): readonly (readonly T[])[] {
+    const chunks: T[][] = []
+    for (let index = 0; index < values.length; index += size)
+        chunks.push(values.slice(index, index + size))
+    return chunks
 }
 
 export function createPersonalNotificationStore(
     database: DatabaseHandle,
-    options: PersonalNotificationStoreOptions = {}
+    options: PersonalNotificationStoreOptions
 ) {
     const sql = database.sql
     const cipher = options.cipher
@@ -240,11 +210,17 @@ export function createPersonalNotificationStore(
     const now = options.now ?? Date.now
     const access = createAccessStore(database)
     const journal = createEventJournalStore(database)
+    const channelIds = options.channelIds.map(requireChannelId)
+    const emailChannelId = requireChannelId(options.emailChannelId)
 
-    const accountStatement = sql.statement<{ email: string; verified: number }, [string]>(
-        'select email, email_verified as verified from "user" where id = ?1 and coalesce(banned, 0) = 0'
+    const accountStatement = sql.statement<AccountRow, [string]>(
+        'select email, email_verified as verified, language from "user" where id = ?1 and coalesce(banned, 0) = 0'
     )
-    const listPreferencesStatement = sql.statement<PreferenceRow, [string]>(
+    const setLanguageStatement = sql.statement<
+        { readonly changes: number },
+        [string | null, string]
+    >('update "user" set language = ?1 where id = ?2')
+    const listPreferencesStatement = sql.statement<Omit<PreferenceRow, 'userId'>, [string]>(
         'select event_kind as eventKind, channel, enabled from user_notification_preferences where user_id = ?1'
     )
     const upsertPreferenceStatement = sql.statement<
@@ -264,11 +240,8 @@ export function createPersonalNotificationStore(
         on conflict(user_id, event_kind, channel) do update set
             enabled = excluded.enabled, updated_at = excluded.updated_at
     `)
-    const loadConfigStatement = sql.statement<ConfigRow, [string, string]>(
+    const loadConfigStatement = sql.statement<Omit<ConfigRow, 'userId'>, [string, string]>(
         'select id, channel, configuration_json as configurationJson, secret_id as secretId, created_at as createdAt, updated_at as updatedAt from user_notification_channel_configs where user_id = ?1 and channel = ?2'
-    )
-    const listConfigsStatement = sql.statement<ConfigRow, [string]>(
-        'select id, channel, configuration_json as configurationJson, secret_id as secretId, created_at as createdAt, updated_at as updatedAt from user_notification_channel_configs where user_id = ?1 order by channel'
     )
     const insertConfigStatement = sql.statement<
         void,
@@ -379,6 +352,7 @@ export function createPersonalNotificationStore(
             projectId: string,
             secretId: string | null,
             configJson: string,
+            contextJson: string,
             severity: NotificationSeverity,
             subjectType: string,
             subjectId: string,
@@ -390,15 +364,16 @@ export function createPersonalNotificationStore(
     >(`
         insert into user_notification_deliveries (
             id, user_id, channel, event_kind, source_event_id, project_id, secret_id,
-            configuration_json, severity, subject_type, subject_id, title, body, url_path,
-            next_attempt_at, created_at, updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?15, ?15)
+            configuration_json, context_json, severity, subject_type, subject_id, title, body,
+            url_path, next_attempt_at, created_at, updated_at
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16, ?16)
         on conflict(user_id, channel, source_event_id) do nothing
     `)
     const deliveryColumns = `
         d.id, d.user_id as userId, d.channel, d.event_kind as eventKind,
         d.source_event_id as sourceEventId, d.project_id as projectId, d.secret_id as secretId,
-        d.configuration_json as configurationJson, d.severity, d.subject_type as subjectType,
+        d.configuration_json as configurationJson, d.context_json as contextJson,
+        d.severity, d.subject_type as subjectType,
         d.subject_id as subjectId, d.title, d.body, d.url_path as urlPath, d.state,
         d.attempt_count as attemptCount, d.next_attempt_at as nextAttemptAt,
         d.lease_token as leaseToken, d.lease_expires_at as leaseExpiresAt,
@@ -406,6 +381,19 @@ export function createPersonalNotificationStore(
         d.failed_at as failedAt, d.ambiguous_at as ambiguousAt, d.external_id as externalId,
         d.last_error as lastError, d.created_at as createdAt, d.updated_at as updatedAt
     `
+    const lifecycleActivePredicate = `
+        not exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = project_id and state <> 'active')
+    `
+    const failRetiredProjectDeliveriesStatement = sql.statement<
+        { readonly changes: number },
+        [number, string]
+    >(`
+        update user_notification_deliveries
+        set state = 'failed', failed_at = ?1, lease_token = null, lease_expires_at = null,
+            last_error = ?2, updated_at = ?1
+        where state in ('pending', 'running')
+          and exists (select 1 from resource_lifecycles where kind = 'project' and resource_id = project_id and state <> 'active')
+    `)
     const expiredDeliveryStatement = sql.statement<
         {
             readonly id: string
@@ -417,6 +405,7 @@ export function createPersonalNotificationStore(
         select id, effect_started_at as effectStartedAt, created_at as createdAt
         from user_notification_deliveries
         where state = 'running' and lease_expires_at <= ?1
+          and ${lifecycleActivePredicate}
         order by lease_expires_at, id
     `)
     const requeueExpiredStatement = sql.statement<
@@ -512,6 +501,7 @@ export function createPersonalNotificationStore(
         select min(case when state = 'running' then lease_expires_at else next_attempt_at end) as nextAttemptAt
         from user_notification_deliveries
         where state in ('pending', 'running')
+          and ${lifecycleActivePredicate}
     `)
 
     function requireCipher(): NotificationDestinationSecretCipher {
@@ -526,7 +516,7 @@ export function createPersonalNotificationStore(
 
     async function encryptSecret(
         userId: string,
-        channel: PersonalChannel,
+        channel: string,
         secret: string,
         timestamp: number
     ): Promise<{ readonly id: string; readonly version: number }> {
@@ -534,7 +524,7 @@ export function createPersonalNotificationStore(
         const version = (active?.version ?? 0) + 1
         const secretId = createId()
         const envelope = await requireCipher().encrypt(
-            { recordId: secretId, purpose: [`personal:${channel}`, String(version)] },
+            { recordId: secretId, purpose: [channel, String(version)] },
             JSON.stringify({ token: secret })
         )
         await retireActiveSecretStatement.run(timestamp, userId, channel)
@@ -554,7 +544,7 @@ export function createPersonalNotificationStore(
 
     async function decryptSecret(row: SecretRow): Promise<string> {
         const plaintext = await requireCipher().decrypt(
-            { recordId: row.id, purpose: [`personal:${row.channel}`, String(row.version)] },
+            { recordId: row.id, purpose: [row.channel, String(row.version)] },
             {
                 version: row.encryptionVersion as 1,
                 keyId: row.encryptionKeyId,
@@ -574,7 +564,7 @@ export function createPersonalNotificationStore(
         const account = await accountStatement.get(id)
         const preferences = new Map<string, PersonalNotificationPreference>()
         for (const eventKind of personalNotificationEventKinds)
-            for (const channel of personalNotificationChannels)
+            for (const channel of channelIds)
                 preferences.set(`${eventKind}:${channel}`, { eventKind, channel, enabled: false })
         for (const row of await listPreferencesStatement.all(id)) {
             preferences.set(`${row.eventKind}:${row.channel}`, {
@@ -583,17 +573,19 @@ export function createPersonalNotificationStore(
                 enabled: row.enabled === 1,
             })
         }
-        const channels: PersonalChannelSettings[] = [
-            {
-                channel: 'email',
-                configured: account?.verified === 1,
-                configuration: {},
-                secretSet: false,
-                lastDeliveryState:
-                    (await latestDeliveryStateStatement.get(id, 'email'))?.state ?? null,
-            },
-        ]
-        for (const channel of ['ntfy', 'telegram'] as const) {
+        const channels: PersonalChannelSettings[] = []
+        for (const channel of channelIds) {
+            if (channel === emailChannelId) {
+                channels.push({
+                    channel,
+                    configured: account?.verified === 1,
+                    configuration: {},
+                    secretSet: false,
+                    lastDeliveryState:
+                        (await latestDeliveryStateStatement.get(id, channel))?.state ?? null,
+                })
+                continue
+            }
             const config = await loadConfigStatement.get(id, channel)
             channels.push({
                 channel,
@@ -611,7 +603,73 @@ export function createPersonalNotificationStore(
                 address: account?.email ?? null,
                 verified: account?.verified === 1,
             },
+            language: account?.language ?? null,
         }
+    }
+
+    async function loadPreferencesByUser(
+        userIds: readonly string[]
+    ): Promise<Map<string, Map<string, boolean>>> {
+        const byUser = new Map<string, Map<string, boolean>>()
+        for (const chunk of chunked(userIds, inListChunkSize)) {
+            if (chunk.length === 0) continue
+            const placeholders = chunk.map(() => '?').join(', ')
+            const rows = await sql
+                .statement<PreferenceRow, string[]>(
+                    `select user_id as userId, event_kind as eventKind, channel, enabled from user_notification_preferences where user_id in (${placeholders})`
+                )
+                .all(...chunk)
+            for (const row of rows) {
+                let prefs = byUser.get(row.userId)
+                if (prefs === undefined) {
+                    prefs = new Map()
+                    byUser.set(row.userId, prefs)
+                }
+                prefs.set(`${row.eventKind}:${row.channel}`, row.enabled === 1)
+            }
+        }
+        return byUser
+    }
+
+    async function loadConfigsByUser(
+        userIds: readonly string[]
+    ): Promise<Map<string, Map<string, Omit<ConfigRow, 'userId'>>>> {
+        const byUser = new Map<string, Map<string, Omit<ConfigRow, 'userId'>>>()
+        for (const chunk of chunked(userIds, inListChunkSize)) {
+            if (chunk.length === 0) continue
+            const placeholders = chunk.map(() => '?').join(', ')
+            const rows = await sql
+                .statement<ConfigRow, string[]>(
+                    `select user_id as userId, id, channel, configuration_json as configurationJson, secret_id as secretId, created_at as createdAt, updated_at as updatedAt from user_notification_channel_configs where user_id in (${placeholders})`
+                )
+                .all(...chunk)
+            for (const row of rows) {
+                let configs = byUser.get(row.userId)
+                if (configs === undefined) {
+                    configs = new Map()
+                    byUser.set(row.userId, configs)
+                }
+                configs.set(row.channel, row)
+            }
+        }
+        return byUser
+    }
+
+    async function loadAccountsByUser(
+        userIds: readonly string[]
+    ): Promise<Map<string, AccountRow>> {
+        const byUser = new Map<string, AccountRow>()
+        for (const chunk of chunked(userIds, inListChunkSize)) {
+            if (chunk.length === 0) continue
+            const placeholders = chunk.map(() => '?').join(', ')
+            const rows = await sql
+                .statement<AccountRow & { readonly userId: string }, string[]>(
+                    `select id as userId, email, email_verified as verified, language from "user" where coalesce(banned, 0) = 0 and id in (${placeholders})`
+                )
+                .all(...chunk)
+            for (const row of rows) byUser.set(row.userId, row)
+        }
+        return byUser
     }
 
     const projectTransaction = defineTransaction(
@@ -623,21 +681,19 @@ export function createPersonalNotificationStore(
             const events = await journal.readAfter({ projectId, after, limit })
             if (events.length === 0) return { scanned: 0, created: 0, hasMore: false }
 
-            const recipientIds = (await listProjectUserIdsStatement.all(projectId)).map(
+            // Live editors only, for every kind. Memberships are read once.
+            const memberships = await access.listProjectMemberships(projectId)
+            const editorIds = memberships
+                .filter(membership => membership.role === 'owner' || membership.role === 'editor')
+                .map(membership => membership.userId)
+            const candidateIds = (await listProjectUserIdsStatement.all(projectId)).map(
                 row => row.userId
             )
-            const prefByUser = new Map<string, Map<string, boolean>>()
-            const configByUser = new Map<string, Map<PersonalChannel, ConfigRow>>()
-            for (const userId of recipientIds) {
-                const prefs = new Map<string, boolean>()
-                for (const row of await listPreferencesStatement.all(userId))
-                    prefs.set(`${row.eventKind}:${row.channel}`, row.enabled === 1)
-                prefByUser.set(userId, prefs)
-                const configs = new Map<PersonalChannel, ConfigRow>()
-                for (const row of await listConfigsStatement.all(userId))
-                    configs.set(row.channel, row)
-                configByUser.set(userId, configs)
-            }
+            const editorSet = new Set(editorIds.filter(userId => candidateIds.includes(userId)))
+            const recipientIds = [...editorSet]
+            const prefByUser = await loadPreferencesByUser(recipientIds)
+            const configByUser = await loadConfigsByUser(recipientIds)
+            const accountByUser = await loadAccountsByUser(recipientIds)
 
             let created = 0
             for (const event of events) {
@@ -649,31 +705,28 @@ export function createPersonalNotificationStore(
                 if (eventKind === 'approval_waiting') {
                     const requester =
                         (await loadActorUserStatement.get(projectId, event.actorId))?.userId ?? null
-                    const editors: string[] = []
-                    for (const userId of recipientIds) {
-                        if (userId === requester) continue
-                        if (await access.canAccessProject(projectId, userId, 'editor'))
-                            editors.push(userId)
-                    }
-                    recipients = editors
+                    recipients = recipientIds.filter(userId => userId !== requester)
                 }
 
                 const context =
                     event.subject.type === 'publication'
                         ? await loadPublicationContextStatement.get(projectId, event.subject.id)
                         : null
-                const body = enrichedBody(eventKind, template.body, context)
+                const deliveryContext: PersonalNotificationContext = {
+                    postTitle: displayPostTitle(context),
+                    channelName: context?.channelName?.trim() || null,
+                }
+                const contextJson = JSON.stringify(deliveryContext)
                 const urlPath = `/dashboard/projects/${encodeURIComponent(projectId)}/publications/${encodeURIComponent(event.subject.id)}`
 
                 for (const userId of recipients) {
-                    const prefs = prefByUser.get(userId)!
-                    for (const channel of personalNotificationChannels) {
-                        if (prefs.get(`${eventKind}:${channel}`) !== true) continue
+                    const prefs = prefByUser.get(userId)
+                    for (const channel of channelIds) {
+                        if (prefs?.get(`${eventKind}:${channel}`) !== true) continue
                         let configurationJson = '{}'
                         let secretId: string | null = null
-                        if (channel === 'email') {
-                            const account = await accountStatement.get(userId)
-                            if (account?.verified !== 1) continue
+                        if (channel === emailChannelId) {
+                            if (accountByUser.get(userId)?.verified !== 1) continue
                         } else {
                             const config = configByUser.get(userId)?.get(channel)
                             if (config === undefined) continue
@@ -690,11 +743,12 @@ export function createPersonalNotificationStore(
                                 projectId,
                                 secretId,
                                 configurationJson,
+                                contextJson,
                                 template.severity,
                                 event.subject.type,
                                 event.subject.id,
                                 template.title,
-                                body,
+                                template.body,
                                 urlPath,
                                 event.occurredAt
                             )
@@ -723,6 +777,7 @@ export function createPersonalNotificationStore(
         async (at: number): Promise<ExpiredClaimRecovery> => {
             const requeuedJobIds: string[] = []
             const ambiguousJobIds: string[] = []
+            await failRetiredProjectDeliveriesStatement.run(at, 'The project is no longer active')
             for (const delivery of await expiredDeliveryStatement.all(at)) {
                 const recoveredAt = Math.max(at, delivery.createdAt)
                 if (delivery.effectStartedAt === null) {
@@ -753,7 +808,7 @@ export function createPersonalNotificationStore(
         database,
         async (
             userId: string,
-            channel: PersonalChannel,
+            channel: string,
             configurationJson: string,
             secret: string | null,
             keepSecret: boolean
@@ -765,6 +820,8 @@ export function createPersonalNotificationStore(
             let secretId = keepSecret ? (existing?.secretId ?? null) : null
             if (secret !== null) {
                 secretId = (await encryptSecret(userId, channel, secret, at)).id
+            } else if (!keepSecret) {
+                await retireActiveSecretStatement.run(at, userId, channel)
             }
             if (existing === null) {
                 await insertConfigStatement.run(createId(), userId, channel, configurationJson, at)
@@ -797,68 +854,66 @@ export function createPersonalNotificationStore(
                     'notification event kind is invalid'
                 )
             }
-            if (!(personalNotificationChannels as readonly string[]).includes(channel)) {
-                throw new DomainInvariantError('invalid_input', 'notification channel is invalid')
-            }
+            const validChannel = requireChannelId(channel)
             await upsertPreferenceStatement.run(
                 createId(),
                 id,
                 eventKind,
-                channel,
+                validChannel,
                 enabled ? 1 : 0,
                 requireTimestamp(now(), 'now')
             )
-            return { eventKind, channel, enabled }
+            return { eventKind, channel: validChannel, enabled }
         },
         async setChannelConfig(
             userId: string,
-            channel: PersonalChannel,
+            channel: PersonalNotificationChannel,
             input: PersonalChannelConfigInput
         ): Promise<PersonalChannelSettings> {
             const id = requireNonBlank(userId, 'userId')
-            if (!isPersonalChannel(channel)) {
-                throw new DomainInvariantError('invalid_input', 'notification channel is invalid')
+            const validChannel = requireChannelId(channel)
+            const configuration: Record<string, string> = {}
+            for (const [key, value] of Object.entries(input.configuration)) {
+                if (typeof value !== 'string')
+                    throw new DomainInvariantError(
+                        'invalid_input',
+                        'channel configuration is invalid'
+                    )
+                configuration[key] = value
             }
-            const configuration = normalizePersonalChannelConfiguration(
-                channel,
-                input.configuration
-            )
             const secret =
                 input.secret === undefined || input.secret === null
                     ? null
                     : requireNonBlank(input.secret, 'secret')
             const keepSecret = input.secret === undefined
-            if (channel === 'telegram' && secret === null && !keepSecret) {
-                throw new DomainInvariantError('invalid_input', 'Telegram bot token is required')
-            }
-            if (channel === 'telegram' && secret === null) {
-                const existing = await loadConfigStatement.get(id, channel)
-                if (existing?.secretId == null) {
-                    throw new DomainInvariantError(
-                        'invalid_input',
-                        'Telegram bot token is required'
-                    )
-                }
-            }
             await setChannelConfigTransaction.immediate(
                 id,
-                channel,
+                validChannel,
                 JSON.stringify(configuration),
                 secret,
                 keepSecret
             )
             const settings = await getSettings(id)
-            return settings.channels.find(item => item.channel === channel)!
+            return settings.channels.find(item => item.channel === validChannel)!
         },
-        async clearChannelConfig(userId: string, channel: PersonalChannel): Promise<void> {
+        async clearChannelConfig(
+            userId: string,
+            channel: PersonalNotificationChannel
+        ): Promise<void> {
             const id = requireNonBlank(userId, 'userId')
-            if (!isPersonalChannel(channel)) {
-                throw new DomainInvariantError('invalid_input', 'notification channel is invalid')
-            }
+            const validChannel = requireChannelId(channel)
             await database.sql.transaction(async () => {
-                await deleteConfigStatement.run(id, channel)
-                await deleteSecretsStatement.run(id, channel)
+                await deleteConfigStatement.run(id, validChannel)
+                await deleteSecretsStatement.run(id, validChannel)
             }, 'immediate')
+        },
+        async getStoredConfiguration(
+            userId: string,
+            channel: PersonalNotificationChannel
+        ): Promise<Readonly<Record<string, string>> | null> {
+            const id = requireNonBlank(userId, 'userId')
+            const config = await loadConfigStatement.get(id, requireChannelId(channel))
+            return config === null ? null : parseStringRecord(config.configurationJson)
         },
         async resolveChannelTarget(
             userId: string,
@@ -869,15 +924,16 @@ export function createPersonalNotificationStore(
             }
         ): Promise<PersonalChannelTarget | null> {
             const id = requireNonBlank(userId, 'userId')
-            if (channel === 'email') {
+            const validChannel = requireChannelId(channel)
+            if (validChannel === emailChannelId) {
                 const account = await accountStatement.get(id)
                 if (account?.verified !== 1) return null
-                return { channel, configuration: {}, secret: null }
+                return { channel: validChannel, configuration: {}, secret: null }
             }
-            const config = await loadConfigStatement.get(id, channel)
+            const config = await loadConfigStatement.get(id, validChannel)
             const configuration =
                 override?.configuration !== undefined
-                    ? normalizePersonalChannelConfiguration(channel, override.configuration)
+                    ? { ...override.configuration }
                     : config === null
                       ? null
                       : parseStringRecord(config.configurationJson)
@@ -888,11 +944,10 @@ export function createPersonalNotificationStore(
                     override.secret === null ? null : requireNonBlank(override.secret, 'secret')
             } else if (config?.secretId != null) {
                 const row = await loadSecretStatement.get(config.secretId)
-                if (row !== null && row.userId === id && row.channel === channel)
+                if (row !== null && row.userId === id && row.channel === validChannel)
                     secret = await decryptSecret(row)
             }
-            if (channel === 'telegram' && secret === null) return null
-            return { channel, configuration, secret }
+            return { channel: validChannel, configuration, secret }
         },
         async resolveSecretForClaim(
             delivery: PersonalNotificationDelivery
@@ -904,12 +959,29 @@ export function createPersonalNotificationStore(
             return decryptSecret(row)
         },
         async resolveRecipientEmail(userId: string, projectId: string): Promise<string | null> {
-            if (!(await access.canAccessProject(projectId, userId))) return null
+            if (!(await access.canAccessProject(projectId, userId, 'editor'))) return null
             const account = await accountStatement.get(userId)
             return account?.verified === 1 ? account.email : null
         },
-        async userCanAccessProject(userId: string, projectId: string): Promise<boolean> {
-            return access.canAccessProject(projectId, userId)
+        async resolveAccountEmail(userId: string): Promise<string | null> {
+            const account = await accountStatement.get(requireNonBlank(userId, 'userId'))
+            return account?.verified === 1 ? account.email : null
+        },
+        async userHasEditorAccess(userId: string, projectId: string): Promise<boolean> {
+            return access.canAccessProject(projectId, userId, 'editor')
+        },
+        async resolveUserLanguage(userId: string): Promise<string | null> {
+            const account = await accountStatement.get(requireNonBlank(userId, 'userId'))
+            return account?.language ?? null
+        },
+        async setUserLanguage(userId: string, language: string | null): Promise<void> {
+            const id = requireNonBlank(userId, 'userId')
+            const normalized =
+                language === null ? null : /^[a-z]{2}(-[a-z]{2})?$/.test(language) ? language : null
+            if (language !== null && normalized === null) {
+                throw new DomainInvariantError('invalid_input', 'language is invalid')
+            }
+            await setLanguageStatement.run(normalized, id)
         },
         async listProjectIds(): Promise<readonly string[]> {
             return (await listProjectIdsStatement.all()).map(row => row.id)
@@ -929,12 +1001,6 @@ export function createPersonalNotificationStore(
         },
         async recoverExpiredClaims(at: number): Promise<ExpiredClaimRecovery> {
             const timestamp = requireTimestamp(at, 'now')
-            if (
-                !sql.inTransaction() &&
-                (await expiredDeliveryStatement.all(timestamp)).length === 0
-            ) {
-                return { requeuedJobIds: [], ambiguousJobIds: [] }
-            }
             return recoverExpiredTransaction.immediate(timestamp)
         },
         async claimNextDueJob(input: {
@@ -1074,6 +1140,7 @@ function toDelivery(row: DeliveryRow): PersonalNotificationDelivery {
         projectId: row.projectId,
         secretId: row.secretId,
         configuration: parseConfiguration(row.configurationJson),
+        context: parseContext(row.contextJson),
         severity: row.severity,
         subject: { type: row.subjectType, id: row.subjectId },
         title: row.title,
@@ -1111,31 +1178,24 @@ function parseStringRecord(value: string): Record<string, string> {
     return result
 }
 
-function enrichedBody(
-    eventKind: PersonalNotificationEventKind,
-    fallback: string,
-    context: PublicationContextRow | null
-): string {
-    const postTitle =
-        context?.postTitle?.trim() ||
-        (context === null
-            ? null
-            : summarizeSourceExcerpt(parseSourceContent(context.sourceContent))) ||
-        null
-    const channelName = context?.channelName?.trim()
-    if (!postTitle || !channelName) return fallback
-    const title = truncate(postTitle, 120)
-    const channel = truncate(channelName, 80)
-    switch (eventKind) {
-        case 'approval_waiting':
-            return `${title} on ${channel} is waiting for your approval.`
-        case 'publication_failed':
-            return `${title} on ${channel} failed to publish.`
-        case 'manual_due':
-            return `${title} on ${channel} is due. Publish it by hand now.`
+function parseContext(value: string | null): PersonalNotificationContext {
+    if (value === null) return { postTitle: null, channelName: null }
+    try {
+        const parsed = JSON.parse(value) as { postTitle?: unknown; channelName?: unknown }
+        return {
+            postTitle: typeof parsed.postTitle === 'string' ? parsed.postTitle : null,
+            channelName: typeof parsed.channelName === 'string' ? parsed.channelName : null,
+        }
+    } catch {
+        return { postTitle: null, channelName: null }
     }
 }
 
-function truncate(value: string, maximum: number): string {
-    return value.length <= maximum ? value : value.slice(0, maximum)
+function displayPostTitle(context: PublicationContextRow | null): string | null {
+    if (context === null) return null
+    return (
+        context.postTitle?.trim() ||
+        summarizeSourceExcerpt(parseSourceContent(context.sourceContent)) ||
+        null
+    )
 }

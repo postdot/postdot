@@ -20,7 +20,7 @@ test('configures a personal notification channel and turns on its alerts', async
     await page.getByLabel('Password', { exact: true }).fill('original-alerts-password')
     await page.getByRole('button', { name: 'Create account', exact: true }).click()
     await expect(page).toHaveURL(/\/dashboard/)
-    await page.goto('/dashboard/preferences/notifications?projectId=none')
+    await page.goto('/dashboard/preferences/notifications')
     await expect(
         page.getByRole('heading', { name: en.notifications_title, exact: true })
     ).toBeVisible()
@@ -37,27 +37,32 @@ test('configures a personal notification channel and turns on its alerts', async
     const dueByNtfy = page.getByRole('switch', {
         name: alertName(
             en.personal_notifications_event_manual_due,
-            en.personal_notifications_channel_ntfy
+            en.personal_notifications_channel_ntfy_label
         ),
         exact: true,
     })
     await expect(approvalByEmail).toBeDisabled()
     await expect(dueByNtfy).toBeDisabled()
     await expect(
-        page.getByText(en.personal_notifications_setup_needed, { exact: true })
-    ).toBeVisible()
+        page.getByText(en.personal_notifications_setup_needed_description, { exact: true })
+    ).toHaveCount(0)
 
-    await page
-        .getByLabel(en.personal_notifications_ntfy_topic, { exact: true })
-        .fill('postdot-alerts')
-    await page
-        .locator('[data-unsaved-changes-bar]')
-        .getByRole('button', { name: en.common_save, exact: true })
+    const ntfyRegion = page.getByRole('region', {
+        name: en.personal_notifications_channel_ntfy_label,
+        exact: true,
+    })
+    await ntfyRegion
+        .getByRole('button', { name: en.personal_notifications_set_up_button, exact: true })
         .click()
+    await page
+        .getByLabel(en.personal_notifications_ntfy_topic_label, { exact: true })
+        .fill('postdot-alerts')
+    await ntfyRegion.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(dueByNtfy).toBeEnabled()
     await dueByNtfy.click()
     await expect(dueByNtfy).toBeChecked()
 
+    await ntfyRegion.getByRole('button', { name: en.common_edit, exact: true }).click()
     await page.route('**/api/user/notification-settings/channels/ntfy/test', route =>
         route.fulfill({
             status: 400,
@@ -66,16 +71,15 @@ test('configures a personal notification channel and turns on its alerts', async
                 error: {
                     code: 'notification_test_failed',
                     message:
-                        'ntfy test failed. The notification server answered with status 401. Check the server URL, topic and access token.',
+                        'Test failed for ntfy. The notification server answered with status 401. Check the server URL, topic and access token.',
                 },
             }),
         })
     )
-    await page
-        .getByRole('region', { name: en.personal_notifications_channel_ntfy, exact: true })
+    await ntfyRegion
         .getByRole('button', { name: en.personal_notifications_send_test, exact: true })
         .click()
-    await expect(page.getByRole('alert')).toContainText('ntfy test failed')
+    await expect(page.getByRole('alert')).toContainText('Test failed for ntfy')
     await page.unroute('**/api/user/notification-settings/channels/ntfy/test')
 
     await page.reload()
@@ -86,13 +90,17 @@ test('configures a personal notification channel and turns on its alerts', async
         page.getByRole('switch', {
             name: alertName(
                 en.personal_notifications_event_manual_due,
-                en.personal_notifications_channel_ntfy
+                en.personal_notifications_channel_ntfy_label
             ),
             exact: true,
         })
     ).toBeChecked()
+    await page
+        .getByRole('region', { name: en.personal_notifications_channel_ntfy_label, exact: true })
+        .getByRole('button', { name: en.common_edit, exact: true })
+        .click()
     await expect(
-        page.getByLabel(en.personal_notifications_ntfy_topic, { exact: true })
+        page.getByLabel(en.personal_notifications_ntfy_topic_label, { exact: true })
     ).toHaveValue('postdot-alerts')
 
     for (const theme of ['light', 'dark'] as const) {
@@ -103,4 +111,7 @@ test('configures a personal notification channel and turns on its alerts', async
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
         await captureEvidenceScreenshot(page, testInfo, `personal-notifications-${theme}.png`)
     }
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await captureEvidenceScreenshot(page, testInfo, 'personal-notifications-phone.png')
 })

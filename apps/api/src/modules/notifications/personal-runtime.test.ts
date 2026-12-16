@@ -12,6 +12,10 @@ import {
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import type { SendMailOptions } from 'nodemailer'
 
+import { createTelegramPersonalAlertAdapter } from '../../providers/telegram/personal-alert-adapter'
+import type { PersonalChannelAdapter } from './channels/adapter'
+import { createEmailChannelAdapter } from './channels/email-adapter'
+import { createNtfyChannelAdapter } from './channels/ntfy-adapter'
 import { createPersonalNotificationRuntime } from './personal-runtime'
 import { PersonalNotificationTestError, createPersonalNotificationSender } from './personal-sender'
 
@@ -35,6 +39,8 @@ async function fixture() {
             keyId: 'personal-runtime-test-v1',
             key: new Uint8Array(32).fill(11),
         }),
+        channelIds: ['email', 'ntfy', 'telegram'],
+        emailChannelId: 'email',
     })
     const journal = createEventJournalStore(database)
     const append = (name: string) =>
@@ -77,12 +83,35 @@ function fakeRequester(
 
 const resolvePublic = async () => [{ address: '93.184.216.34', family: 4 as const }]
 
+function testAdapters(transport?: {
+    sendMail(message: SendMailOptions): Promise<unknown>
+}): ReadonlyMap<string, PersonalChannelAdapter> {
+    return new Map([
+        [
+            'email',
+            createEmailChannelAdapter({
+                id: 'email',
+                getSmtp: () => ({
+                    host: 'smtp.example.test',
+                    port: 25,
+                    secure: false,
+                    from: 'alerts@example.test',
+                }),
+                ...(transport === undefined ? {} : { transport }),
+            }),
+        ],
+        ['ntfy', createNtfyChannelAdapter()],
+        ['telegram', createTelegramPersonalAlertAdapter()],
+    ])
+}
+
 describe('personal notification sender', () => {
     it('delivers manual due alerts to ntfy with title, priority and click URL', async () => {
         const f = await fixture()
         const seen = fakeRequester(() => ({ status: 200, body: '{"id":"msg-1"}' }))
         const sender = createPersonalNotificationSender({
             store: f.store,
+            adapters: testAdapters(),
             webOrigin: 'https://postdot.example.test',
             requester: seen.requester,
             resolveHostname: resolvePublic,
@@ -112,7 +141,8 @@ describe('personal notification sender', () => {
                 `https://postdot.example.test/dashboard/projects/${f.projectId}/publications/publication-1`
             )
             expect(request.headers.Authorization).toBe('Bearer tk_secret_value')
-            expect(seen.bodies[0]).toContain('manual publication is due now')
+            expect(seen.bodies[0]).toContain('manual publication is due')
+            expect(seen.requests[0]!.sensitivePath).toBe(true)
         } finally {
             await runtime.stop()
             await closeTestDatabase(f.database)
@@ -133,6 +163,7 @@ describe('personal notification sender', () => {
             const failing = fakeRequester(() => ({ status: 500, body: 'oops' }))
             const failingSender = createPersonalNotificationSender({
                 store: f.store,
+                adapters: testAdapters(),
                 webOrigin: 'https://postdot.example.test',
                 requester: failing.requester,
                 resolveHostname: resolvePublic,
@@ -143,6 +174,7 @@ describe('personal notification sender', () => {
             const refused = fakeRequester(() => ({ status: 400, body: 'bad request' }))
             const refusedSender = createPersonalNotificationSender({
                 store: f.store,
+                adapters: testAdapters(),
                 webOrigin: 'https://postdot.example.test',
                 requester: refused.requester,
                 resolveHostname: resolvePublic,
@@ -166,6 +198,7 @@ describe('personal notification sender', () => {
             const seen = fakeRequester(() => ({ status: 401, body: 'unauthorized' }))
             const sender = createPersonalNotificationSender({
                 store: f.store,
+                adapters: testAdapters(),
                 webOrigin: 'https://postdot.example.test',
                 requester: seen.requester,
                 resolveHostname: resolvePublic,
@@ -181,8 +214,11 @@ describe('personal notification sender', () => {
                 error = caught
             }
             expect(error).toBeInstanceOf(PersonalNotificationTestError)
-            expect((error as Error).message).toContain('ntfy test failed')
+            expect((error as Error).message).toContain('Test failed for ntfy')
             expect((error as Error).message).toContain('401')
+            expect((error as Error).message).toContain(
+                'Check the server URL, topic and access token.'
+            )
             expect((error as Error).message).not.toContain('tk_do_not_leak')
         } finally {
             await closeTestDatabase(f.database)
@@ -194,19 +230,13 @@ describe('personal notification sender', () => {
         const sent: SendMailOptions[] = []
         const sender = createPersonalNotificationSender({
             store: f.store,
-            webOrigin: 'https://postdot.example.test',
-            getSmtp: () => ({
-                host: 'smtp.example.test',
-                port: 25,
-                secure: false,
-                from: 'alerts@example.test',
-            }),
-            transport: {
-                async sendMail(message) {
+            adapters: testAdapters({
+                async sendMail(message: SendMailOptions) {
                     sent.push(message)
                     return { accepted: [message.to] }
                 },
-            },
+            }),
+            webOrigin: 'https://postdot.example.test',
             resolveHostname: resolvePublic,
         })
         const runtime = createPersonalNotificationRuntime({ store: f.store, sender })
@@ -221,6 +251,65 @@ describe('personal notification sender', () => {
             expect(String(sent[0]!.from)).toContain('alerts@example.test')
         } finally {
             await runtime.stop()
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('never sends a stored secret to a different server origin', async () => {
+        const f = await fixture()
+        const seen = fakeRequester(() => ({ status: 200, body: '{"id":"msg-1"}' }))
+        const sender = createPersonalNotificationSender({
+            store: f.store,
+            adapters: testAdapters(),
+            webOrigin: 'https://postdot.example.test',
+            requester: seen.requester,
+            resolveHostname: resolvePublic,
+        })
+        try {
+            await f.store.setChannelConfig('owner', 'ntfy', {
+                configuration: { serverUrl: 'https://ntfy.sh', topic: 'stored-topic' },
+                secret: 'tk_stored_secret',
+            })
+            await sender.sendTest('owner', 'ntfy', {
+                configuration: { serverUrl: 'https://other.example.test', topic: 'other-topic' },
+            })
+            expect(seen.requests[0]!.url.href).toBe('https://other.example.test/other-topic')
+            expect(seen.requests[0]!.headers.Authorization).toBeUndefined()
+            await sender.sendTest('owner', 'ntfy', {
+                configuration: { serverUrl: 'https://ntfy.sh', topic: 'same-origin-topic' },
+            })
+            expect(seen.requests[1]!.headers.Authorization).toBe('Bearer tk_stored_secret')
+        } finally {
+            await closeTestDatabase(f.database)
+        }
+    })
+
+    it('renders the alert in the recipient language', async () => {
+        const f = await fixture()
+        const seen = fakeRequester(() => ({ status: 200, body: '{"id":"msg-1"}' }))
+        const sender = createPersonalNotificationSender({
+            store: f.store,
+            adapters: testAdapters(),
+            webOrigin: 'https://postdot.example.test',
+            requester: seen.requester,
+            resolveHostname: resolvePublic,
+        })
+        try {
+            await f.store.setUserLanguage('owner', 'de')
+            await f.store.setChannelConfig('owner', 'ntfy', {
+                configuration: { topic: 'postdot-alerts' },
+            })
+            await f.store.setPreference('owner', 'manual_due', 'ntfy', true)
+            await f.append('publication.due')
+            await f.store.project(f.projectId)
+            const [delivery] = await f.store.listDeliveries('owner')
+            expect(await sender.deliver(delivery!)).toEqual({
+                type: 'published',
+                externalId: 'msg-1',
+            })
+            expect(seen.requests[0]!.headers.Title).toBe('Veröffentlichung fällig')
+            expect(seen.bodies[0]).toContain('ist fällig')
+        } finally {
             await closeTestDatabase(f.database)
         }
     })

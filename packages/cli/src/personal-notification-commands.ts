@@ -81,6 +81,7 @@ export function registerPersonalNotificationCommands(program: Command) {
             lines.push(
                 `e-mail account\t${body.email.verified ? 'verified' : 'not verified'}\t${body.email.available ? 'delivery available' : 'delivery not configured'}`
             )
+            lines.push(`language\t${body.language ?? 'not set'}`)
             output(body, lines.join('\n'), options)
         })
 

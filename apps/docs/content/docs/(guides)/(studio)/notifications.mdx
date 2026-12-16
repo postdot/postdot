@@ -9,9 +9,10 @@ channel. The three events are an approval waiting for you, a publication that
 failed, and a manual publication that is due now. Each alert names the post and
 its channel and links to the publication in Studio.
 
-Alerts are off until you turn them on. Postdot sends each event once per
-channel and retries a failed send with backoff. Publishing never waits for an
-alert.
+Alerts are off until you turn them on. Postdot records each event once per
+channel and retries a failed send with backoff. Delivery is at-least-once: a
+retry after an unclear failure can send the same alert again. Publishing never
+waits for an alert.
 
 ## Set up a channel
 

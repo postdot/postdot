@@ -2,12 +2,12 @@ import { DomainInvariantError, type UserNotification } from '@postdot/core'
 import type {
     NotificationStore,
     NotificationEmailStore,
-    PersonalChannel,
     PersonalNotificationStore,
 } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { sessionSecurity } from '../../plugins/auth'
+import type { PersonalChannelAdapter } from '../notifications/channels/adapter'
 import {
     PersonalNotificationTestError,
     type PersonalNotificationSender,
@@ -43,15 +43,12 @@ const globalNotFoundResponse = {
 export interface PersonalNotificationRoutesOptions {
     readonly store: PersonalNotificationStore
     readonly sender?: PersonalNotificationSender
+    readonly adapters?: ReadonlyMap<string, PersonalChannelAdapter>
+    readonly emailChannelId: string
     readonly emailAvailable: boolean | (() => boolean)
 }
 
-const personalChannelSchema = Type.Union([
-    Type.Literal('email'),
-    Type.Literal('ntfy'),
-    Type.Literal('telegram'),
-])
-const personalConfigChannelSchema = Type.Union([Type.Literal('ntfy'), Type.Literal('telegram')])
+const personalChannelSchema = Type.String({ minLength: 1, maxLength: 64 })
 const personalEventKindSchema = Type.Union([
     Type.Literal('approval_waiting'),
     Type.Literal('publication_failed'),
@@ -84,6 +81,7 @@ const personalSettingsSchema = Type.Object({
         verified: Type.Boolean(),
         available: Type.Boolean(),
     }),
+    language: Type.Union([Type.String(), Type.Null()]),
 })
 const personalChannelConfigBody = Type.Object({
     configuration: Type.Record(Type.String(), Type.String()),
@@ -506,8 +504,10 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     security: sessionSecurity,
                 },
             },
-            async ({ user, status }) => {
+            async ({ user, status, authMethod, apiKeyProjectIds }) => {
                 if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
                 const settings = await personalNotifications.store.getSettings(user.id)
                 return {
                     preferences: settings.preferences.map(preference => ({ ...preference })),
@@ -519,6 +519,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                         ...settings.email,
                         available: personalEmailAvailable(personalNotifications),
                     },
+                    language: settings.language,
                 }
             }
         )
@@ -545,8 +546,10 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     security: sessionSecurity,
                 },
             },
-            async ({ body, status, user }) => {
+            async ({ body, status, user, authMethod, apiKeyProjectIds }) => {
                 if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
                 try {
                     return await personalNotifications.store.setPreference(
                         user.id,
@@ -559,12 +562,47 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 }
             }
         )
+        .patch(
+            '/api/user/notification-settings/language',
+            {
+                auth: true,
+                body: Type.Object({
+                    language: Type.Union([Type.String({ maxLength: 35 }), Type.Null()]),
+                }),
+                response: {
+                    200: Type.Object({ language: Type.Union([Type.String(), Type.Null()]) }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'setPersonalAccountLanguage',
+                    summary: 'Store the interface language used to render personal alerts',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                try {
+                    await personalNotifications.store.setUserLanguage(user.id, body.language)
+                    return {
+                        language: await personalNotifications.store.resolveUserLanguage(user.id),
+                    }
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
         .put(
             '/api/user/notification-settings/channels/:channel',
             {
                 auth: true,
                 body: personalChannelConfigBody,
-                params: Type.Object({ channel: personalConfigChannelSchema }),
+                params: Type.Object({ channel: personalChannelSchema }),
                 response: {
                     200: personalChannelSettingsSchema,
                     400: errorResponse,
@@ -579,15 +617,48 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     security: sessionSecurity,
                 },
             },
-            async ({ body, params, status, user }) => {
+            async ({ body, params, status, user, authMethod, apiKeyProjectIds }) => {
                 if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                if (params.channel === personalNotifications.emailChannelId) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'This channel follows your account email address',
+                        },
+                    })
+                }
                 try {
+                    const adapter = personalNotifications.adapters?.get(params.channel)
+                    const configuration =
+                        adapter === undefined
+                            ? body.configuration
+                            : adapter.validateConfiguration(body.configuration)
+                    let secret = body.secret
+                    if (adapter !== undefined && body.secret === undefined) {
+                        const stored = await personalNotifications.store.getStoredConfiguration(
+                            user.id,
+                            params.channel
+                        )
+                        if (
+                            stored !== null &&
+                            adapter.secretScope(configuration) !== adapter.secretScope(stored)
+                        ) {
+                            secret = null
+                        } else if (adapter.secretRequired && stored === null) {
+                            throw new DomainInvariantError(
+                                'invalid_input',
+                                'This channel needs its secret'
+                            )
+                        }
+                    }
                     return await personalNotifications.store.setChannelConfig(
                         user.id,
-                        params.channel as PersonalChannel,
+                        params.channel,
                         {
-                            configuration: body.configuration,
-                            ...(body.secret === undefined ? {} : { secret: body.secret }),
+                            configuration,
+                            ...(secret === undefined ? {} : { secret }),
                         }
                     )
                 } catch (error) {
@@ -599,9 +670,10 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
             '/api/user/notification-settings/channels/:channel',
             {
                 auth: true,
-                params: Type.Object({ channel: personalConfigChannelSchema }),
+                params: Type.Object({ channel: personalChannelSchema }),
                 response: {
                     200: Type.Object({ ok: Type.Literal(true) }),
+                    400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
@@ -613,12 +685,19 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     security: sessionSecurity,
                 },
             },
-            async ({ params, status, user }) => {
+            async ({ params, status, user, authMethod, apiKeyProjectIds }) => {
                 if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
-                await personalNotifications.store.clearChannelConfig(
-                    user.id,
-                    params.channel as PersonalChannel
-                )
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                if (params.channel === personalNotifications.emailChannelId) {
+                    return status(400, {
+                        error: {
+                            code: 'invalid_input',
+                            message: 'This channel follows your account email address',
+                        },
+                    })
+                }
+                await personalNotifications.store.clearChannelConfig(user.id, params.channel)
                 return { ok: true as const }
             }
         )
@@ -642,8 +721,10 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     security: sessionSecurity,
                 },
             },
-            async ({ body, params, status, user }) => {
+            async ({ body, params, status, user, authMethod, apiKeyProjectIds }) => {
                 if (personalNotifications === undefined) return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
                 if (personalNotifications.sender === undefined) {
                     return status(400, {
                         error: {
@@ -673,6 +754,20 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 }
             }
         )
+}
+
+const personalRefusedResponse = {
+    error: {
+        code: 'forbidden',
+        message: 'Project-restricted API keys cannot manage personal notification settings',
+    },
+} as const
+
+function personalKeyRefused(
+    authMethod: string | undefined,
+    apiKeyProjectIds: readonly string[] | null | undefined
+): boolean {
+    return authMethod === 'user_api_key' && apiKeyProjectIds != null
 }
 
 function personalEmailAvailable(options: PersonalNotificationRoutesOptions): boolean {

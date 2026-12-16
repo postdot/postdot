@@ -449,13 +449,30 @@ export function createNotificationStore(
             const events = await journal.readAfter({ projectId, after, limit })
             if (events.length === 0) return { scanned: 0, created: 0, hasMore: false }
 
-            const recipients = await listHumanActorsStatement.all(projectId)
+            // Live editors only, for every kind; memberships are read once.
+            const memberships = await access.listProjectMemberships(projectId)
+            const editorUserIds = new Set(
+                memberships
+                    .filter(
+                        membership => membership.role === 'owner' || membership.role === 'editor'
+                    )
+                    .map(membership => membership.userId)
+            )
+            const recipients = (await listHumanActorsStatement.all(projectId)).filter(recipient =>
+                editorUserIds.has(recipient.userId)
+            )
             let created = 0
             for (const event of events) {
                 const template = projectNotificationTemplate(event)
                 if (template === null) continue
 
+                const approvalRequesterId =
+                    template.kind === 'approval_waiting'
+                        ? (recipients.find(item => item.id === event.actorId)?.userId ?? null)
+                        : null
                 for (const recipient of recipients) {
+                    if (approvalRequesterId !== null && recipient.userId === approvalRequesterId)
+                        continue
                     const preference =
                         (await loadUserPreferenceStatement.get(recipient.userId, template.kind)) ??
                         (await loadPreferenceStatement.get(projectId, recipient.id, template.kind))

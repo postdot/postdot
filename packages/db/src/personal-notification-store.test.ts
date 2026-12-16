@@ -93,6 +93,8 @@ async function createFixture() {
             keyId: 'personal-test-v1',
             key: new Uint8Array(32).fill(7),
         }),
+        channelIds: ['email', 'ntfy', 'telegram'],
+        emailChannelId: 'email',
         createId,
         now,
     })
@@ -134,7 +136,10 @@ describe('personal notification store', () => {
             )
             const failed = deliveries.find(delivery => delivery.eventKind === 'publication_failed')!
             expect(failed.title).toBe('Publication failed')
-            expect(failed.body).toBe('Release notes are ready on Release notes failed to publish.')
+            expect(failed.context).toEqual({
+                postTitle: 'Release notes are ready',
+                channelName: 'Release notes',
+            })
             expect(failed.urlPath).toBe(
                 `/dashboard/projects/${project.id}/publications/${fixture.publication.id}`
             )
@@ -158,6 +163,7 @@ describe('personal notification store', () => {
                     secret: `token-${userId}`,
                 })
                 await store.setPreference(userId, 'approval_waiting', 'telegram', true)
+                await store.setPreference(userId, 'publication_failed', 'telegram', true)
             }
             // The owner requested the approval; the editor can decide it.
             const ownerActor = fixture.actor.id
@@ -286,21 +292,103 @@ describe('personal notification store', () => {
         }
     })
 
-    it('rejects invalid channel configuration', async () => {
+    it('rejects blank channel ids and non-string configuration values', async () => {
         const fixture = await createFixture()
         try {
             const { store } = fixture
             await expect(
-                store.setChannelConfig('owner', 'ntfy', { configuration: { topic: 'bad/topic' } })
-            ).rejects.toThrow('ntfy topic')
-            await expect(
-                store.setChannelConfig('owner', 'telegram', { configuration: { chatId: '1' } })
-            ).rejects.toThrow('bot token')
+                store.setChannelConfig('owner', ' ', { configuration: { topic: 'ok' } })
+            ).rejects.toThrow('channel')
             await expect(
                 store.setChannelConfig('owner', 'ntfy', {
-                    configuration: { serverUrl: 'https://user:pass@ntfy.sh', topic: 'ok' },
+                    configuration: { topic: 7 as unknown as string },
                 })
-            ).rejects.toThrow('credentials')
+            ).rejects.toThrow('configuration')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('retires the stored secret when the token is cleared', async () => {
+        const fixture = await createFixture()
+        try {
+            const { store } = fixture
+            await store.setChannelConfig('owner', 'telegram', {
+                configuration: { chatId: '42' },
+                secret: 'bot-token-one',
+            })
+            await store.setChannelConfig('owner', 'telegram', {
+                configuration: { chatId: '42' },
+                secret: null,
+            })
+            expect(await store.resolveChannelTarget('owner', 'telegram')).toMatchObject({
+                secret: null,
+            })
+            const state = await fixture.database.sql
+                .statement<{ state: string }, [string]>(`
+                    select state from user_notification_channel_secrets
+                    where user_id = ?1 and channel = 'telegram'
+                `)
+                .get('owner')
+            expect(state?.state).toBe('retired')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('fails pending deliveries of a retired project instead of leaving them pending', async () => {
+        const fixture = await createFixture()
+        try {
+            const { store, project } = fixture
+            await store.setChannelConfig('owner', 'ntfy', {
+                configuration: { topic: 'postdot-owner' },
+            })
+            await store.setPreference('owner', 'manual_due', 'ntfy', true)
+            await fixture.append('due-1', 'publication.due')
+            await store.project(project.id)
+            expect((await store.listDeliveries('owner'))[0]?.state).toBe('pending')
+            await fixture.database.sql
+                .statement(
+                    'insert into resource_lifecycles (kind, resource_id, name, state, actor_id, impact_json, updated_at) values (?, ?, ?, ?, ?, ?, ?)'
+                )
+                .run(
+                    'project',
+                    project.id,
+                    project.id,
+                    'archived',
+                    fixture.actor.id,
+                    '{}',
+                    eventTime
+                )
+            await store.recoverExpiredClaims(eventTime + 10_000)
+            expect((await store.listDeliveries('owner'))[0]?.state).toBe('failed')
+            expect(await store.getNextAttemptAt()).toBeNull()
+            expect(
+                await store.claimNextDueJob({
+                    actorId: 'worker-1',
+                    claimToken: 'claim-x',
+                    now: eventTime + 20_000,
+                    leaseExpiresAt: eventTime + 80_000,
+                })
+            ).toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('stores and resolves the account language', async () => {
+        const fixture = await createFixture()
+        try {
+            const { store } = fixture
+            expect(await store.resolveUserLanguage('owner')).toBeNull()
+            await store.setUserLanguage('owner', 'de')
+            expect(await store.resolveUserLanguage('owner')).toBe('de')
+            expect((await store.getSettings('owner')).language).toBe('de')
+            await expect(store.setUserLanguage('owner', 'deutsch-land!')).rejects.toThrow(
+                'language'
+            )
+            await store.setUserLanguage('owner', null)
+            expect(await store.resolveUserLanguage('owner')).toBeNull()
         } finally {
             await closeTestDatabase(fixture.database)
         }

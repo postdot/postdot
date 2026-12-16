@@ -100,6 +100,8 @@ import {
 } from './modules/media/runtime'
 import { createMediaUrlImporter } from './modules/media/url-import'
 import { createPostdotMetrics } from './modules/metrics/metrics'
+import { createEmailChannelAdapter } from './modules/notifications/channels/email-adapter'
+import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
 import { createNotificationEmailRuntime } from './modules/notifications/email-runtime'
 import { createPersonalNotificationRuntime } from './modules/notifications/personal-runtime'
 import { createPersonalNotificationSender } from './modules/notifications/personal-sender'
@@ -130,6 +132,7 @@ import {
     providerWorkerFactories,
     serverProviders,
 } from './providers/registry'
+import { createTelegramPersonalAlertAdapter } from './providers/telegram/personal-alert-adapter'
 import { createRecoveryService } from './recovery'
 import { printReleaseVersion, readReleaseInfo } from './release'
 import { registerServingHandle } from './serving'
@@ -393,6 +396,8 @@ async function startServerWithRuntimeLock(
     let personalSender: ReturnType<typeof createPersonalNotificationSender> | undefined
     const personalNotificationStore = createPersonalNotificationStore(database, {
         cipher: createSecretCipher({ domain: 'postdot.personal-notification', ...secretKey }),
+        channelIds: ['email', 'ntfy', 'telegram'],
+        emailChannelId: 'email',
     })
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
@@ -528,10 +533,21 @@ async function startServerWithRuntimeLock(
             })
         },
     })
+    const personalChannelAdapters = new Map([
+        [
+            'email',
+            createEmailChannelAdapter({
+                id: 'email',
+                getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
+                transport: emailSettings,
+            }),
+        ],
+        ['ntfy', createNtfyChannelAdapter()],
+        ['telegram', createTelegramPersonalAlertAdapter()],
+    ])
     personalSender = createPersonalNotificationSender({
         store: personalNotificationStore,
-        getSmtp: () => (recovery.held() ? undefined : emailSettings.current()),
-        transport: emailSettings,
+        adapters: personalChannelAdapters,
         webOrigin: config.web.origin,
         privateDestinations: config.network.privateDestinations,
     })
@@ -1145,6 +1161,8 @@ async function startServerWithRuntimeLock(
         personalNotifications: {
             store: personalNotificationStore,
             sender: personalSender,
+            adapters: personalChannelAdapters,
+            emailChannelId: 'email',
             emailAvailable: () => emailSettings.current() !== undefined,
         },
         projectChanges: {

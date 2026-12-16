@@ -371,7 +371,7 @@ const pages: readonly PageDefinition[] = [
         icon: BellIcon,
         title: m.notifications_title,
         keywords: () =>
-            `${m.personal_notifications_events_title()} ${m.personal_notifications_channels_title()} ntfy telegram`,
+            `${m.personal_notifications_events_title()} ${m.personal_notifications_channels_title()}`,
         path: globalPath('/dashboard/preferences/notifications'),
         visible: always,
         sections: [
@@ -383,7 +383,7 @@ const pages: readonly PageDefinition[] = [
             {
                 anchor: 'personal-notifications-channels',
                 title: m.personal_notifications_channels_title,
-                keywords: m.personal_notifications_channel_ntfy,
+                keywords: m.personal_notifications_channel_ntfy_label,
             },
         ],
     },

@@ -346,19 +346,25 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'updatePersonalNotificationPreference',
         confirm: true,
         guidance:
-            'Turns one personal alert on or off: one event (approval_waiting, publication_failed, manual_due) on one channel (email, ntfy, telegram).',
+            'Turns one personal alert on or off: one event on one channel.',
     },
     {
         operationId: 'setPersonalNotificationChannel',
         confirm: true,
         guidance:
-            'Saves the ntfy server and topic or the Telegram chat id, with an optional new secret. Secrets are write-only and never returned.',
+            'Saves one notification channel setup with an optional new secret. Secrets are write-only and never returned.',
     },
     {
         operationId: 'clearPersonalNotificationChannel',
         destructive: true,
         confirm: true,
         guidance: 'Removes one personal notification channel setup and its stored secret.',
+    },
+    {
+        operationId: 'setPersonalAccountLanguage',
+        confirm: true,
+        guidance:
+            'Stores the interface language used to render personal alerts in the recipient language.',
     },
     {
         operationId: 'testPersonalNotificationChannel',

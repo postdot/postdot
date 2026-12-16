@@ -113,9 +113,9 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
         case 'memory:write':
             return m.api_keys_action_write_memory()
         case 'notifications:read':
-            return m.api_keys_action_read_notifications()
+            return m.api_keys_action_read_notifications_title()
         case 'notifications:write':
-            return m.api_keys_action_write_notifications()
+            return m.api_keys_action_write_notifications_title()
     }
 }
 

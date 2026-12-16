@@ -432,13 +432,8 @@ export {
 } from './notification-email-store'
 export {
     createPersonalNotificationStore,
-    defaultNtfyServerUrl,
-    isPersonalChannel,
-    normalizeNtfyConfiguration,
-    normalizePersonalChannelConfiguration,
-    normalizeTelegramConfiguration,
-    type PersonalChannel,
     type PersonalChannelConfigInput,
+    type PersonalNotificationContext,
     type PersonalChannelSettings,
     type PersonalChannelTarget,
     type PersonalDeliveryState,

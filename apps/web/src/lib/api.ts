@@ -1511,16 +1511,20 @@ export const api = {
         return unwrap(await client.api.user['notification-settings'].get())
     },
 
+    async setAccountLanguage(language: string | null) {
+        return unwrap(await client.api.user['notification-settings'].language.patch({ language }))
+    },
+
     async setPersonalNotificationPreference(input: {
         eventKind: 'approval_waiting' | 'publication_failed' | 'manual_due'
-        channel: 'email' | 'ntfy' | 'telegram'
+        channel: string
         enabled: boolean
     }) {
         return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
     },
 
     async setPersonalNotificationChannel(
-        channel: 'ntfy' | 'telegram',
+        channel: string,
         configuration: Record<string, string>,
         secret?: string
     ) {
@@ -1531,12 +1535,12 @@ export const api = {
         )
     },
 
-    async clearPersonalNotificationChannel(channel: 'ntfy' | 'telegram') {
+    async clearPersonalNotificationChannel(channel: string) {
         return unwrap(await client.api.user['notification-settings'].channels({ channel }).delete())
     },
 
     async testPersonalNotificationChannel(
-        channel: 'email' | 'ntfy' | 'telegram',
+        channel: string,
         configuration?: Record<string, string>,
         secret?: string
     ) {
