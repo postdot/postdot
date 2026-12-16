@@ -19,7 +19,7 @@ export const PERSONAL_NOTIFICATION_TIMEOUT_MS = 10_000
 const maximumResponseBytes = 64 * 1024
 
 export class PersonalNotificationTestError extends Error {
-    readonly code = 'invalid_input' as const
+    readonly code = 'notification_test_failed' as const
 }
 
 export interface PersonalNotificationMessage {

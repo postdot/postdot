@@ -134,10 +134,10 @@ function EventsGrid({
         <div className="px-4">
             <div
                 aria-hidden="true"
-                className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-5 py-2 text-sm text-muted-foreground sm:gap-x-8">
+                className="grid grid-cols-[minmax(0,1fr)_3rem_3rem_5rem] items-center gap-x-3 py-2 text-sm text-muted-foreground sm:gap-x-5">
                 <span />
                 {channels.map(item => (
-                    <span key={item.channel} className="w-10 text-center">
+                    <span key={item.channel} className="text-center">
                         {item.label()}
                     </span>
                 ))}
@@ -146,10 +146,10 @@ function EventsGrid({
                 {events.map(event => (
                     <div
                         key={event.kind}
-                        className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-5 py-3 sm:gap-x-8">
+                        className="grid grid-cols-[minmax(0,1fr)_3rem_3rem_5rem] items-center gap-x-3 py-3 sm:gap-x-5">
                         <span className="min-w-0 text-sm font-medium">{event.label()}</span>
                         {channels.map(item => (
-                            <span key={item.channel} className="flex w-10 justify-center">
+                            <span key={item.channel} className="flex justify-center">
                                 <Switch
                                     aria-label={m.personal_notifications_alert_by({
                                         event: event.label(),

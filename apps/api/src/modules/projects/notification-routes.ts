@@ -661,6 +661,14 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                     })
                     return { ok: true as const }
                 } catch (error) {
+                    if (error instanceof PersonalNotificationTestError) {
+                        return status(400, {
+                            error: {
+                                code: 'notification_test_failed',
+                                message: error.message,
+                            },
+                        })
+                    }
                     personalError(error)
                 }
             }

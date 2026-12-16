@@ -64,7 +64,7 @@ test('configures a personal notification channel and turns on its alerts', async
             contentType: 'application/json',
             body: JSON.stringify({
                 error: {
-                    code: 'invalid_input',
+                    code: 'notification_test_failed',
                     message:
                         'ntfy test failed. The notification server answered with status 401. Check the server URL, topic and access token.',
                 },
@@ -72,10 +72,7 @@ test('configures a personal notification channel and turns on its alerts', async
         })
     )
     await page
-        .locator('section')
-        .filter({
-            has: page.getByLabel(en.personal_notifications_ntfy_topic, { exact: true }),
-        })
+        .getByRole('region', { name: en.personal_notifications_channel_ntfy, exact: true })
         .getByRole('button', { name: en.personal_notifications_send_test, exact: true })
         .click()
     await expect(page.getByRole('alert')).toContainText('ntfy test failed')
