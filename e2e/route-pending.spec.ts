@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test'
+
+import { createAuthenticatedProject } from './support/session'
+
+// One router-level pending signal for slow navigations: the previous page
+// stays visible under a thin line, the main region reports busy, and fast
+// navigations show nothing at all.
+
+const pendingBar = '[data-route-pending="true"]'
+
+test('a slow route chunk shows the pending bar, marks main busy, then clears', async ({ page }) => {
+    await createAuthenticatedProject(page, { navigateToOverview: true })
+
+    // Hold the first Queue script module back so the navigation commit waits
+    // on it; later modules in its import graph pass straight through.
+    let held = false
+    await page.route('**/*', async route => {
+        const url = new URL(route.request().url())
+        if (
+            held ||
+            route.request().resourceType() !== 'script' ||
+            !url.pathname.includes('queue')
+        ) {
+            return route.continue()
+        }
+        held = true
+        await new Promise(resolve => setTimeout(resolve, 2_500))
+        try {
+            await route.continue()
+        } catch {
+            // The router abandoned the load; Playwright disposed the route.
+        }
+    })
+
+    const queueLink = page.getByRole('link', { name: 'Queue', exact: true })
+    await expect(queueLink).toBeVisible()
+    await queueLink.click()
+
+    await expect(page.locator(pendingBar)).toBeVisible()
+    await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+    await expect(page).toHaveURL(/\/queue$/)
+
+    await expect(page.locator(pendingBar)).toHaveCount(0)
+    await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false')
+    await expect(page.getByRole('link', { name: 'Queue', exact: true })).toHaveAttribute(
+        'aria-current',
+        'page'
+    )
+})
+
+test('a fast navigation shows no pending bar', async ({ page }) => {
+    await createAuthenticatedProject(page, { navigateToOverview: true })
+
+    // Load the Queue chunk once so later navigations commit immediately.
+    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await expect(page).toHaveURL(/\/queue$/)
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    await expect(page).toHaveURL(/\/overview$/)
+
+    // Watch for the bar from here on; both chunks are loaded, so the next
+    // navigation must never raise it, not even for a flash.
+    await page.evaluate(() => {
+        const target = window as unknown as { __routePendingSeen?: boolean }
+        target.__routePendingSeen = document.querySelector('[data-route-pending="true"]') !== null
+        new MutationObserver(() => {
+            if (document.querySelector('[data-route-pending="true"]')) {
+                target.__routePendingSeen = true
+            }
+        }).observe(document.body, { childList: true, subtree: true })
+    })
+
+    await page.getByRole('link', { name: 'Queue', exact: true }).click()
+    await expect(page).toHaveURL(/\/queue$/)
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    await expect(page).toHaveURL(/\/overview$/)
+
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () => (window as unknown as { __routePendingSeen?: boolean }).__routePendingSeen
+            )
+        )
+        .toBe(false)
+    await expect(page.locator(pendingBar)).toHaveCount(0)
+})

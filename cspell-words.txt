@@ -86,6 +86,7 @@ moby
 modelcontextprotocol
 nama
 namor
+navigations
 nemotron
 networkidle
 NOEXIST
