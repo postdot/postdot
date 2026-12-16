@@ -1,4 +1,3 @@
-import { Icon } from '@iconify/react'
 import { useEffect, useRef } from 'react'
 
 import { useLanguage } from '@/lib/i18n'
@@ -102,7 +101,12 @@ export function AuthDispatchStage() {
                                     }}
                                     className="flex items-center gap-3 bg-surface-raised px-3 py-2.5 rounded-[3px]">
                                     <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-white">
-                                        <Icon icon={destination.icon} className="size-5" />
+                                        <svg
+                                            className="size-5"
+                                            fill={destination.mark.fill}
+                                            viewBox={`0 0 ${destination.mark.width} ${destination.mark.height}`}>
+                                            <path d={destination.mark.path} />
+                                        </svg>
                                     </span>
                                     <span className="flex min-w-0 flex-col">
                                         <span className="text-sm leading-tight font-medium">
