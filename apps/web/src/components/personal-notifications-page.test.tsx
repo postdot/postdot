@@ -62,7 +62,7 @@ function switchLabels(html: string) {
  * nine identical dead marks. What a person can act on is the only thing switchable, and the
  * table says nothing extra about the others: their own rows already name them.
  */
-test('a channel that is not set up offers nothing to switch and is not summarised again', () => {
+test('a channel that is not set up offers nothing to switch and is not summarized again', () => {
     const html = render(
         settings([
             channel('email', false),
