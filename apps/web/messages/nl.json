@@ -3292,6 +3292,7 @@
     "personal_notifications_set_up_button": "Instellen",
     "personal_notifications_not_set_up_label": "Niet ingesteld",
     "personal_notifications_email_settings_label": "E-mailinstellingen",
+    "personal_notifications_not_set_up_message": "niet ingesteld.",
     "api_keys_action_read_notifications_title": "Lees je meldingsinstellingen",
     "api_keys_action_write_notifications_title": "Wijzig je meldingsinstellingen",
     "two_factor_title": "Twee-factor-authenticatie",

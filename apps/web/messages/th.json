@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "ตั้งค่า",
     "personal_notifications_not_set_up_label": "ยังไม่ได้ตั้งค่า",
     "personal_notifications_email_settings_label": "การตั้งค่าอีเมล",
+    "personal_notifications_not_set_up_message": "ยังไม่ได้ตั้งค่า",
     "api_keys_action_read_notifications_title": "อ่านการตั้งค่าการแจ้งเตือนของคุณ",
     "api_keys_action_write_notifications_title": "เปลี่ยนการตั้งค่าการแจ้งเตือนของคุณ",
     "two_factor_title": "การยืนยันสองขั้น",

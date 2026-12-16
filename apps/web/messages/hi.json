@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "सेट करें",
     "personal_notifications_not_set_up_label": "सेट नहीं है",
     "personal_notifications_email_settings_label": "ईमेल सेटिंग्स",
+    "personal_notifications_not_set_up_message": "सेट नहीं है।",
     "api_keys_action_read_notifications_title": "अपनी अधिसूचना सेटिंग्स पढ़ें",
     "api_keys_action_write_notifications_title": "अपनी अधिसूचना सेटिंग्स बदलें",
     "two_factor_title": "दो-कारक प्रमाणीकरण",

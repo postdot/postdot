@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "Configura",
     "personal_notifications_not_set_up_label": "Non configurata",
     "personal_notifications_email_settings_label": "Impostazioni e-mail",
+    "personal_notifications_not_set_up_message": "non configurata/e.",
     "api_keys_action_read_notifications_title": "Leggere le tue impostazioni di notifica",
     "api_keys_action_write_notifications_title": "Cambiare le tue impostazioni di notifica",
     "two_factor_title": "Autenticazione a due fattori",

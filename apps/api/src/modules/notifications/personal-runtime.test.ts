@@ -16,6 +16,7 @@ import { createTelegramPersonalAlertAdapter } from '../../providers/telegram/per
 import type { PersonalChannelAdapter } from './channels/adapter'
 import { createEmailChannelAdapter } from './channels/email-adapter'
 import { createNtfyChannelAdapter } from './channels/ntfy-adapter'
+import { personalNotificationText } from './messages'
 import { createPersonalNotificationRuntime } from './personal-runtime'
 import { PersonalNotificationTestError, createPersonalNotificationSender } from './personal-sender'
 
@@ -307,8 +308,14 @@ describe('personal notification sender', () => {
                 type: 'published',
                 externalId: 'msg-1',
             })
-            expect(seen.requests[0]!.headers.Title).toBe('Veröffentlichung fällig')
-            expect(seen.bodies[0]).toContain('ist fällig')
+            const expected = personalNotificationText({
+                locale: 'de',
+                kind: 'manual_due',
+                postTitle: null,
+                channelName: null,
+            })
+            expect(seen.requests[0]!.headers.Title).toBe(expected.title)
+            expect(seen.bodies[0]).toContain(expected.body)
         } finally {
             await closeTestDatabase(f.database)
         }

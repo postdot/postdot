@@ -237,6 +237,28 @@ function EventsGrid({
                 </div>
             </div>
             <div className="divide-y divide-border/60 py-1 sm:hidden">
+                {settings.channels.some(channel => !channelConfigured(settings, channel)) ? (
+                    <p className="py-2 text-sm text-muted-foreground">
+                        {settings.channels
+                            .filter(channel => !channelConfigured(settings, channel))
+                            .map((channel, index, unavailable) => (
+                                <span key={channel.channel}>
+                                    {index > 0
+                                        ? index === unavailable.length - 1
+                                            ? ' and '
+                                            : ', '
+                                        : ''}
+                                    <button
+                                        type="button"
+                                        className="text-primary hover:underline"
+                                        onClick={() => onSetupChannel(channel.channel)}>
+                                        {descriptorFor(channel.channel).label()}
+                                    </button>
+                                </span>
+                            ))}
+                        {' ' + m.personal_notifications_not_set_up_message()}
+                    </p>
+                ) : null}
                 {events.map(event => (
                     <div key={event.kind} className="py-3">
                         <p className="text-sm font-medium">{event.label()}</p>
@@ -257,14 +279,6 @@ function EventsGrid({
                                             {descriptor.label()}
                                         </span>
                                         {switchControl(event.kind, channel, event.label())}
-                                        {!configured ? (
-                                            <button
-                                                type="button"
-                                                className="text-xs text-primary hover:underline"
-                                                onClick={() => onSetupChannel(channel.channel)}>
-                                                {m.personal_notifications_set_up_button()}
-                                            </button>
-                                        ) : null}
                                     </span>
                                 )
                             })}

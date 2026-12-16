@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "Thiết lập",
     "personal_notifications_not_set_up_label": "Chưa thiết lập",
     "personal_notifications_email_settings_label": "Cài đặt thư",
+    "personal_notifications_not_set_up_message": "chưa thiết lập.",
     "api_keys_action_read_notifications_title": "Đọc cài đặt thông báo của bạn",
     "api_keys_action_write_notifications_title": "Thay đổi cài đặt thông báo của bạn",
     "two_factor_title": "Xác thực hai lớp",

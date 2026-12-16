@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "سیٹ کریں",
     "personal_notifications_not_set_up_label": "سیٹ نہیں ہے",
     "personal_notifications_email_settings_label": "ای میل کی تنظیمات",
+    "personal_notifications_not_set_up_message": "سیٹ نہیں ہے۔",
     "api_keys_action_read_notifications_title": "اپنی اطلاعات کی تنظیمات پڑھیں",
     "api_keys_action_write_notifications_title": "اپنی اطلاعات کی تنظیمات بدلیں",
     "two_factor_title": "دو مرحلہ تصدیق",

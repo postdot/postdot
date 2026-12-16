@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "Kur",
     "personal_notifications_not_set_up_label": "Kurulu değil",
     "personal_notifications_email_settings_label": "E-posta ayarları",
+    "personal_notifications_not_set_up_message": "kurulu değil.",
     "api_keys_action_read_notifications_title": "Bildirim ayarlarınızı oku",
     "api_keys_action_write_notifications_title": "Bildirim ayarlarınızı değiştir",
     "two_factor_title": "İki adımlı doğrulama",

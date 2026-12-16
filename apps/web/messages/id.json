@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "Siapkan",
     "personal_notifications_not_set_up_label": "Belum disiapkan",
     "personal_notifications_email_settings_label": "Pengaturan email",
+    "personal_notifications_not_set_up_message": "belum disiapkan.",
     "api_keys_action_read_notifications_title": "Baca pengaturan notifikasi Anda",
     "api_keys_action_write_notifications_title": "Ubah pengaturan notifikasi Anda",
     "two_factor_title": "Autentikasi dua faktor",

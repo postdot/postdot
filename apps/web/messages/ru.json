@@ -3663,6 +3663,7 @@
     "personal_notifications_set_up_button": "Настроить",
     "personal_notifications_not_set_up_label": "Не настроен",
     "personal_notifications_email_settings_label": "Настройки почты",
+    "personal_notifications_not_set_up_message": "не настроен.",
     "api_keys_action_read_notifications_title": "Читать ваши настройки уведомлений",
     "api_keys_action_write_notifications_title": "Изменять ваши настройки уведомлений",
     "two_factor_title": "Двухфакторная аутентификация",

@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "설정",
     "personal_notifications_not_set_up_label": "설정되지 않음",
     "personal_notifications_email_settings_label": "이메일 설정",
+    "personal_notifications_not_set_up_message": "설정되지 않았습니다.",
     "api_keys_action_read_notifications_title": "알림 설정 읽기",
     "api_keys_action_write_notifications_title": "알림 설정 변경",
     "two_factor_title": "2단계 인증",

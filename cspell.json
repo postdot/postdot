@@ -13,6 +13,7 @@
         ".turbo/**",
         ".worktrees/**",
         "apps/web/messages/**",
+        "apps/api/src/modules/notifications/catalogs/**",
         "apps/docs/content/docs/**/*.fr.mdx",
         "apps/docs/content/docs/**/*.es.mdx",
         "apps/docs/content/docs/**/*.de.mdx",

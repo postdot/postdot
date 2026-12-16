@@ -95,14 +95,6 @@ test('configures a personal notification channel and turns on its alerts', async
             exact: true,
         })
     ).toBeChecked()
-    await page
-        .getByRole('region', { name: en.personal_notifications_channel_ntfy_label, exact: true })
-        .getByRole('button', { name: en.common_edit, exact: true })
-        .click()
-    await expect(
-        page.getByLabel(en.personal_notifications_ntfy_topic_label, { exact: true })
-    ).toHaveValue('postdot-alerts')
-
     for (const theme of ['light', 'dark'] as const) {
         if (!(await page.locator('html').getAttribute('class'))?.split(' ').includes(theme)) {
             await switchTheme(page, theme)
@@ -114,4 +106,16 @@ test('configures a personal notification channel and turns on its alerts', async
     await page.setViewportSize({ width: 390, height: 844 })
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await captureEvidenceScreenshot(page, testInfo, 'personal-notifications-phone.png')
+
+    await page
+        .getByRole('region', { name: en.personal_notifications_channel_ntfy_label, exact: true })
+        .getByRole('button', { name: en.common_edit, exact: true })
+        .click()
+    await expect(
+        page.getByLabel(en.personal_notifications_ntfy_topic_label, { exact: true })
+    ).toHaveValue('postdot-alerts')
+
+    await expect(
+        page.getByLabel(en.personal_notifications_ntfy_topic_label, { exact: true })
+    ).toHaveValue('postdot-alerts')
 })

@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "设置",
     "personal_notifications_not_set_up_label": "未设置",
     "personal_notifications_email_settings_label": "电子邮件设置",
+    "personal_notifications_not_set_up_message": "未设置。",
     "api_keys_action_read_notifications_title": "读取你的通知设置",
     "api_keys_action_write_notifications_title": "更改你的通知设置",
     "two_factor_title": "双因素认证",

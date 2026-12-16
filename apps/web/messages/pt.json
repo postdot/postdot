@@ -3292,6 +3292,7 @@
     "personal_notifications_set_up_button": "Configurar",
     "personal_notifications_not_set_up_label": "Não configurado",
     "personal_notifications_email_settings_label": "Definições de e-mail",
+    "personal_notifications_not_set_up_message": "não configurado(s).",
     "api_keys_action_read_notifications_title": "Ler as suas definições de notificação",
     "api_keys_action_write_notifications_title": "Alterar as suas definições de notificação",
     "two_factor_title": "Autenticação em dois fatores",

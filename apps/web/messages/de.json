@@ -3527,6 +3527,7 @@
     "personal_notifications_set_up_button": "Einrichten",
     "personal_notifications_not_set_up_label": "Nicht eingerichtet",
     "personal_notifications_email_settings_label": "E-Mail-Einstellungen",
+    "personal_notifications_not_set_up_message": "nicht eingerichtet.",
     "api_keys_action_read_notifications_title": "Lesen Sie Ihre Benachrichtigungseinstellungen",
     "api_keys_action_write_notifications_title": "Ändern Sie Ihre Benachrichtigungseinstellungen",
     "two_factor_title": "Zwei-Faktor-Authentifizierung",
