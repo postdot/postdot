@@ -729,13 +729,14 @@ function ApprovalCard({
                 </View>
             ) : (
                 <>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <ActionButton
                             label={primaryLabel}
                             icon="check"
                             loading={busy}
                             disabled={busy}
-                            style={{ flex: 1.35, minHeight: 44 }}
+                            fontSize={15}
+                            style={{ flex: 1.55, minHeight: 44, paddingHorizontal: 12 }}
                             onPress={() => {
                                 if (proposedPassed) openNewTime()
                                 else void decide('approve')
@@ -745,7 +746,7 @@ function ApprovalCard({
                             label={t('approval_requests_reject')}
                             variant="secondary"
                             disabled={busy}
-                            style={{ flex: 1, minHeight: 44 }}
+                            style={{ flex: 0.9, minHeight: 44 }}
                             onPress={openReject}
                         />
                         <Pressable

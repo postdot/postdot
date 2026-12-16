@@ -29,6 +29,7 @@ export function ActionButton({
     loading = false,
     icon,
     iconMirrored = false,
+    fontSize = 16,
     accessibilityLabel,
     style,
     testID,
@@ -41,6 +42,8 @@ export function ActionButton({
     readonly icon?: IconName
     /** Flips a directional glyph for a right-to-left interface. */
     readonly iconMirrored?: boolean
+    /** Label size for compact rows that share space with sibling actions. */
+    readonly fontSize?: number
     readonly accessibilityLabel?: string
     readonly style?: StyleProp<ViewStyle>
     readonly testID?: string
@@ -120,7 +123,7 @@ export function ActionButton({
                 style={{
                     color: palette.foreground,
                     fontFamily: fontFor(500),
-                    fontSize: 16,
+                    fontSize,
                 }}>
                 {label}
             </Text>
