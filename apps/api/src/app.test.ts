@@ -2159,7 +2159,10 @@ describe('Postdot API', () => {
                 cookie
             )
             expect(tagListResponse.status).toBe(200)
-            expect((await tagListResponse.json()).tags).toEqual(
+            const tagList = (await tagListResponse.json()) as {
+                tags: Array<{ id: string; postCount: number }>
+            }
+            expect(tagList.tags).toEqual(
                 expect.arrayContaining([expect.objectContaining({ id: tag.tag.id, postCount: 1 })])
             )
 
