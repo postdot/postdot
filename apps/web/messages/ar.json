@@ -2364,7 +2364,7 @@
             "match": {
                 "countPlural=zero": "+{cA} أخرى",
                 "countPlural=one": "+واحدة أخرى",
-                "countPlural=two": "+اثنتان أخريان",
+                "countPlural=two": "+{cA} أخريان",
                 "countPlural=few": "+{cA} أخرى",
                 "countPlural=many": "+{cA} أخرى",
                 "countPlural=other": "+{cA} أخرى"
@@ -3966,7 +3966,7 @@
             "match": {
                 "countPlural=zero": "{cA} أخرى",
                 "countPlural=one": "واحدة أخرى",
-                "countPlural=two": "اثنتان أخريان",
+                "countPlural=two": "{cA} أخريان",
                 "countPlural=few": "{cA} أخرى",
                 "countPlural=many": "{cA} أخرى",
                 "countPlural=other": "{cA} أخرى"
