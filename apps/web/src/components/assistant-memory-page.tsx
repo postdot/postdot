@@ -60,6 +60,7 @@ import {
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const memoriesKey = ['assistant-memories'] as const
@@ -635,7 +636,9 @@ export function AssistantMemoryPage() {
                         <DialogDescription>
                             {toDelete === 'all' ? (
                                 <>
-                                    {m.memory_delete_all_description({ count })}{' '}
+                                    {m.memory_delete_all_description({
+                                        count: formatMessageNumber(count),
+                                    })}{' '}
                                     {m.memory_search_erasure()}
                                 </>
                             ) : (

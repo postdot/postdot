@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { PublicationTagPicker } from '@/components/publication-tag-picker'
 import { api, formatApiError } from '@/lib/api'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectTagActions, useProjectTagCatalog } from '@/lib/project-tags'
 import * as m from '@/paraglide/messages.js'
 
@@ -83,7 +84,9 @@ export function ExistingPostTags({
                 ariaLabel={m.taxonomy_select_tags()}
                 emptyLabel={m.taxonomy_no_tags()}
                 archivedLabel={m.common_archived()}
-                selectedLabel={count => m.taxonomy_selected_tags({ count })}
+                selectedLabel={count =>
+                    m.taxonomy_selected_tags({ count: formatMessageNumber(count) })
+                }
                 showSelectedTags
                 manageTagsProjectId={projectId}
             />

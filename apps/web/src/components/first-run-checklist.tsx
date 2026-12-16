@@ -43,8 +43,8 @@ import {
     resolveChecklistTargetProjectId,
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
-import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** Window event the account menu and command palette use to reopen the guide. */
@@ -313,7 +313,6 @@ function ChecklistList({
     readonly onPickProjectStep?: (step: FirstRunChecklistStepId) => void
 }) {
     const navigate = useNavigate()
-    const { locale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
     const [pickerStep, setPickerStep] = useState<FirstRunChecklistStepId | null>(null)
     const { state } = model
@@ -445,8 +444,8 @@ function ChecklistList({
                 <span className="ms-auto flex items-center gap-2">
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
-                            done: formatNumber(doneCount, locale),
-                            total: formatNumber(firstRunChecklistStepIds.length, locale),
+                            done: formatMessageNumber(doneCount),
+                            total: formatMessageNumber(firstRunChecklistStepIds.length),
                         })}
                     </span>
                     <span
@@ -559,7 +558,6 @@ export function FirstRunChecklist({
     readonly workspaceId?: string | null
 }) {
     const queryClient = useQueryClient()
-    const { locale } = useLanguage()
     const global = useDashboardGlobal()
     const [rowHidden, setRowHidden] = useState(false)
     const model = useChecklistModel({
@@ -590,8 +588,8 @@ export function FirstRunChecklist({
                 </Button>
                 <span className="text-xs text-muted-foreground">
                     {m.checklist_progress_done({
-                        done: formatNumber(doneCount, locale),
-                        total: formatNumber(firstRunChecklistStepIds.length, locale),
+                        done: formatMessageNumber(doneCount),
+                        total: formatMessageNumber(firstRunChecklistStepIds.length),
                     })}
                 </span>
                 <Button
@@ -648,7 +646,6 @@ export function FirstRunChecklistLauncher({
     const navigate = useNavigate()
     const { pathname } = useLocation()
     const { dialogOpen } = useAgentConnect()
-    const { locale } = useLanguage()
     const model = useChecklistModel({ selectedProjectId, workspaceId })
     const wasDialogOpen = useRef(false)
     const [pickerStep, setPickerStep] = useState<FirstRunChecklistStepId | null>(null)
@@ -711,8 +708,8 @@ export function FirstRunChecklistLauncher({
     const radius = 17
     const circumference = 2 * Math.PI * radius
     const progressLabel = m.checklist_progress_done({
-        done: formatNumber(doneCount, locale),
-        total: formatNumber(total, locale),
+        done: formatMessageNumber(doneCount),
+        total: formatMessageNumber(total),
     })
 
     function handleOpenChange(nextOpen: boolean) {

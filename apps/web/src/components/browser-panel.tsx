@@ -59,6 +59,7 @@ import {
     type BrowserActionEvent,
     type BrowserPhase,
 } from '@/lib/browser-panel'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 
@@ -1678,7 +1679,7 @@ export function BrowserPanel({
 
     const phaseText: Record<BrowserPhase, string> = {
         starting: m.browser_state_starting(),
-        queued: m.browser_state_queued({ position: queuePosition }),
+        queued: m.browser_state_queued({ position: formatMessageNumber(queuePosition) }),
         'queue-cancelled': m.browser_state_queue_cancelled(),
         'live-agent': agentActing ? m.assistant_browser_state_assistant() : m.browser_state_ready(),
         'live-acting': m.assistant_browser_state_assistant(),
