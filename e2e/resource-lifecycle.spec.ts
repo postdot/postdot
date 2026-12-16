@@ -298,8 +298,10 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
     await page.getByRole('tab', { name: /^Cancelled/ }).click()
     await expect(page.locator(`[data-queue-post-group="${scheduled.post.id}"]`)).toBeVisible()
 
-    // A published post: the confirmation says it stays on the platform and links to it.
-    await page.goto(`/dashboard/projects/${project.id}/queue?filter=published`)
+    // A published post: the confirmation says it stays on the platform and links to it. The
+    // queue lists it once with its channels (QA1A-25), so it is reached from All rather than
+    // from a state tab that would count the post in one place only.
+    await page.goto(`/dashboard/projects/${project.id}/queue`)
     // UX-774: post actions are in the row's menu.
     await page
         .locator(`[data-queue-post-group="${published.post.id}"] [data-publication-row-actions]`)

@@ -61,22 +61,24 @@ export function BulkActionBar({
             aria-label={ariaLabel}
             data-bulk-action-bar="true"
             className={cn(
-                'flex flex-wrap items-center justify-between gap-2 max-page-sm:flex-col max-page-sm:items-stretch',
+                // One row on a page, stacked on a phone (QA2A-5): the bar states a count and the
+                // actions on it, and neither wraps onto a second line at a desktop width.
+                'flex flex-nowrap items-center justify-between gap-2 max-page-sm:flex-col max-page-sm:items-stretch',
                 // The bar floats over the list (DESIGN.md "floating selection").
                 quiet
                     ? 'px-0 py-0'
                     : 'rounded-lg border border-border bg-popover px-3 py-2 shadow-overlay',
                 className
             )}>
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
                 {leadingContent}
                 {selectionSummary !== null && selectionSummary !== undefined ? (
-                    <div className="min-w-0 text-sm font-medium">{selectionSummary}</div>
+                    <div className="min-w-0 truncate text-sm font-medium">{selectionSummary}</div>
                 ) : null}
             </div>
             {showActions ? (
                 <div
-                    className="flex flex-wrap items-center justify-end gap-2"
+                    className="flex shrink-0 items-center justify-end gap-2 max-page-sm:flex-wrap"
                     data-bulk-actions="true">
                     {onToggleAll !== undefined && toggleAllLabel !== undefined ? (
                         <ButtonGroup>
@@ -114,20 +116,21 @@ export function BulkActionBar({
                     ) : null}
                     {actions?.map(action => (
                         <Tooltip key={action.id}>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        type="button"
-                                        variant={action.variant ?? 'secondary'}
-                                        size="sm"
-                                        disabled={selectedCount === 0 || action.disabled === true}
-                                        data-bulk-action={action.id}
-                                        onClick={action.onSelect}>
-                                        {action.icon}
-                                        {action.label}
-                                    </Button>
-                                }
-                            />
+                            {/* A disabled button takes no pointer events, so the reason it is
+                                greyed out never appeared. The wrapper holds the hover; the
+                                button keeps its own focus ring and its own disabled state. */}
+                            <TooltipTrigger render={<span className="inline-flex shrink-0" />}>
+                                <Button
+                                    type="button"
+                                    variant={action.variant ?? 'secondary'}
+                                    size="sm"
+                                    disabled={selectedCount === 0 || action.disabled === true}
+                                    data-bulk-action={action.id}
+                                    onClick={action.onSelect}>
+                                    {action.icon}
+                                    {action.label}
+                                </Button>
+                            </TooltipTrigger>
                             <TooltipContent>
                                 {action.disabled ? action.disabledReason : undefined}
                             </TooltipContent>

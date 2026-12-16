@@ -217,6 +217,7 @@ setpcap
 unsandboxed
 userns
 académique
+androidx
 avant
 chatcmpl
 lancement
@@ -238,7 +239,11 @@ Calcutta
 fourcc
 JFIF
 IPTC
+Libsodium
+Nextcloud
 Strippable
+Sygnal
 teardowns
 unstrippable
 xmpmeta
+xcodeproj

@@ -1,0 +1,34 @@
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'app.postdot.mobile.push'
+version = '1.0.0'
+
+android {
+    namespace 'app.postdot.mobile.push'
+    compileSdk rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':expo-modules-core')
+    // Firebase Messaging: compile-time only need for the service class.
+    // Without google-services.json the app builds and runs with Firebase
+    // disabled (the service is declared but never receives messages).
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+}
