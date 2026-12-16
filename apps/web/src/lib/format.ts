@@ -185,8 +185,9 @@ for (let digit = 0; digit < 10; digit += 1) {
 
 /** Reads digits typed in Arabic-Indic or extended Arabic-Indic form as Latin digits. */
 export function normalizeLocaleDigits(text: string): string {
-    return text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, character =>
-        localeDigitValues.get(character) ?? character
+    return text.replace(
+        /[\u0660-\u0669\u06f0-\u06f9]/g,
+        character => localeDigitValues.get(character) ?? character
     )
 }
 

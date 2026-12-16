@@ -23,8 +23,6 @@ import {
     type Ref,
 } from 'react'
 
-import { localizeDigits } from '@/lib/format'
-
 import {
     EventCalendarViewContext,
     useEventCalendar,
@@ -58,6 +56,7 @@ import type {
     EventCalendarEventId,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { localizeDigits } from '@/lib/format'
 
 // Layout-effect on the client (measure before paint, no flash), plain effect on
 // the server (never runs there) to avoid the SSR useLayoutEffect warning.
@@ -873,9 +872,13 @@ function EventCalendarMonthCell({
                         viewConfig.classNames?.monthDayNumber
                     )}>
                     {localizeDigits(
-                        format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, {
-                            locale: settings.locale,
-                        }),
+                        format(
+                            toZoned(day, settings.timeZone),
+                            settings.i18n.formats.monthCellDay,
+                            {
+                                locale: settings.locale,
+                            }
+                        ),
                         settings.locale?.code ?? 'en'
                     )}
                 </span>
@@ -1179,9 +1182,13 @@ function EventCalendarMoreIndicator({
                 aria-label={
                     viewConfig.renderMoreContent
                         ? localizeDigits(
-                              format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
-                                  locale: settings.locale,
-                              }),
+                              format(
+                                  toZoned(day, settings.timeZone),
+                                  settings.i18n.formats.moreDayHeader,
+                                  {
+                                      locale: settings.locale,
+                                  }
+                              ),
                               settings.locale?.code ?? 'en'
                           )
                         : undefined

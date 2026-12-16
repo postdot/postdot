@@ -168,7 +168,11 @@ export function dateTimeLocalErrorMessage(
         // The message names the zone once in its own tail; the zone-less shape
         // keeps the two from doubling into "· UTC (UTC)".
         return m.editor_schedule_past({
-            now: formatDateTime(context?.now ?? Date.now(), timeZone, context?.locale ?? getLocale()),
+            now: formatDateTime(
+                context?.now ?? Date.now(),
+                timeZone,
+                context?.locale ?? getLocale()
+            ),
             timezone: timeZone,
         })
     }

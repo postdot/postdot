@@ -24,8 +24,6 @@ import {
     type PointerEvent as ReactPointerEvent,
 } from 'react'
 
-import { createDateTimeFormatter, localizeDigits } from '@/lib/format'
-
 import {
     EventCalendarViewContext,
     useEventCalendarDay,
@@ -52,6 +50,7 @@ import {
     getFirstVisibleTimedOccurrence,
     getInitialTimeGridAnchor,
 } from '@/lib/event-calendar-time-anchor'
+import { createDateTimeFormatter, localizeDigits } from '@/lib/format'
 
 // ADR-103 §7: a timeline's axis is linear, so every hour has the same height.
 const SLOT_HEIGHT = '3.5rem'

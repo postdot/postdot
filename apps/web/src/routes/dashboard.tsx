@@ -610,8 +610,9 @@ function EmptyProjectContent({ global }: { readonly global: DashboardGlobalConte
                     />
                     <PageColumn variant="management">
                         <Suspense fallback={null}>
+                            {/* No checklist create button: the page header already
+                                carries the one create action for this page. */}
                             <FirstRunChecklist
-                                onCreateProject={() => setCreateProjectOpen(true)}
                                 state={checklistQuery.data}
                                 workspaceId={global.selectedWorkspaceId}
                             />
@@ -852,13 +853,18 @@ function ProjectSelectionContent() {
                                 {m.nav_create_project()}
                             </Button>
                         }
-                        description={m.dashboard_select_project_description()}
+                        description={
+                            projects.length === 0
+                                ? undefined
+                                : m.dashboard_select_project_description()
+                        }
                         title={m.nav_projects()}
                     />
                     <PageColumn variant="management">
                         <Suspense fallback={null}>
+                            {/* No checklist create button: the page header already
+                                carries the one create action for this page. */}
                             <FirstRunChecklist
-                                onCreateProject={() => setCreateProjectOpen(true)}
                                 state={checklistQuery.data}
                                 workspaceId={global.selectedWorkspaceId}
                             />

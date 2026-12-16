@@ -27,7 +27,6 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
-import { UsersGroupTwoRoundedIcon } from '@solar-icons/react/linear/users-group-two-rounded'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -299,10 +298,6 @@ export function DashboardProjectContext({
             : projects.filter(project => project.workspaceId === selectedWorkspaceId)
     const selectedProject =
         workspaceProjects.find(project => project.id === selectedProjectId) ?? null
-    const selectedWorkspace =
-        workspaces.find(workspace => workspace.id === selectedWorkspaceId) ?? null
-    const canManageSelectedWorkspace =
-        selectedWorkspace?.role === 'owner' || selectedWorkspace?.role === 'admin'
     const workspaceOptions = workspaces.map<ContextSelectorItem>(workspace => ({
         description: workspaceRoleLabel(workspace.role),
         icon: (
@@ -404,24 +399,6 @@ export function DashboardProjectContext({
                             className="hidden md:flex"
                             createLabel={m.nav_create_workspace()}
                             emptyLabel={m.nav_no_matching_workspaces()}
-                            footerAction={close =>
-                                canManageSelectedWorkspace ? (
-                                    <Link
-                                        onClick={close}
-                                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-                                        search={{
-                                            projectId: selectedProjectId ?? 'none',
-                                            workspaceId: selectedWorkspaceId ?? undefined,
-                                        }}
-                                        to="/dashboard/settings/workspace/people">
-                                        <UsersGroupTwoRoundedIcon
-                                            aria-hidden="true"
-                                            className="size-4 shrink-0"
-                                        />
-                                        {m.nav_workspace_administration()}
-                                    </Link>
-                                ) : null
-                            }
                             items={workspaceOptions}
                             layout="breadcrumb"
                             onCreate={
@@ -566,24 +543,14 @@ function workspaceRoleLabel(role: WorkspaceListItem['role']) {
 
 /**
  * The workspace switcher at full width, for the phone drawer, where the header keeps only
- * the project it is working in (audit S16). Same destination list and footer as the
- * header's parent segment, so no capability depends on the viewport.
+ * the project it is working in (audit S16). Same workspace list as the header's parent
+ * segment, so no capability depends on the viewport.
  */
-export function DashboardWorkspaceSelector({
-    className,
-    selectedProjectId,
-}: {
-    readonly className?: string
-    /** The project the drawer belongs to, so Settings can offer the way back to it. */
-    readonly selectedProjectId: string | null
-}) {
+export function DashboardWorkspaceSelector({ className }: { readonly className?: string }) {
     useLanguage()
     const global = useDashboardGlobal()
     const [createOpen, setCreateOpen] = useState(false)
     const previousSelectedWorkspaceId = useRef(global.selectedWorkspaceId)
-    const selectedWorkspace =
-        global.workspaces.find(workspace => workspace.id === global.selectedWorkspaceId) ?? null
-    const canManage = selectedWorkspace?.role === 'owner' || selectedWorkspace?.role === 'admin'
     const options = global.workspaces.map<ContextSelectorItem>(workspace => ({
         description: workspaceRoleLabel(workspace.role),
         icon: (
@@ -615,24 +582,6 @@ export function DashboardWorkspaceSelector({
                 ariaLabel={m.nav_select_workspace()}
                 createLabel={m.nav_create_workspace()}
                 emptyLabel={m.nav_no_matching_workspaces()}
-                footerAction={close =>
-                    canManage ? (
-                        <Link
-                            onClick={close}
-                            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
-                            search={{
-                                projectId: selectedProjectId ?? 'none',
-                                workspaceId: global.selectedWorkspaceId ?? undefined,
-                            }}
-                            to="/dashboard/settings/workspace/people">
-                            <UsersGroupTwoRoundedIcon
-                                aria-hidden="true"
-                                className="size-4 shrink-0"
-                            />
-                            {m.nav_workspace_administration()}
-                        </Link>
-                    ) : null
-                }
                 items={options}
                 onCreate={global.canCreateWorkspace ? () => setCreateOpen(true) : undefined}
                 onValueChange={value => {

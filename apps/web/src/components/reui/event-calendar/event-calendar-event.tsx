@@ -16,8 +16,6 @@ import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { addDays, format } from 'date-fns'
 import { createContext, useContext, useMemo, type CSSProperties, type ReactNode } from 'react'
 
-import { localizeDigits } from '@/lib/format'
-
 import {
     useEventCalendar,
     useEventCalendarSelector,
@@ -38,6 +36,7 @@ import type {
     EventCalendarOccurrence,
     EventCalendarSegment,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { localizeDigits } from '@/lib/format'
 
 /** Event color presets; each stays legible on light and dark surfaces. */
 const EVENT_CALENDAR_COLORS: Array<{ name: string; value: string }> = [

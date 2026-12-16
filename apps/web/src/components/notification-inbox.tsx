@@ -18,8 +18,6 @@ import { ArrowLeftIcon } from '@solar-icons/react/linear/arrow-left'
 import { BellIcon } from '@solar-icons/react/linear/bell'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
-import { QuestionMarkIcon } from '@solar-icons/react/linear/question-mark'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -612,12 +610,6 @@ function NotificationItem({
         notification.projectId !== null &&
         (notification.subject.type === 'publication' ||
             notification.subject.type === 'webhook_subscription')
-    const StatusIcon =
-        notification.severity === 'error'
-            ? DangerTriangleIcon
-            : notification.severity === 'warning'
-              ? QuestionMarkIcon
-              : CheckIcon
     const sectionLabels = {
         today: m.notifications_today,
         yesterday: m.notifications_yesterday,
@@ -677,19 +669,13 @@ function NotificationItem({
                     className={`mt-3 size-1.5 shrink-0 rounded-full ${unread ? 'bg-primary' : 'bg-transparent'}`}
                 />
                 <div className="pointer-events-none mt-0.5 w-14 shrink-0" aria-hidden="true">
-                    <div className="flex w-fit items-center gap-1.5">
-                        {channels.length === 0 ? (
-                            <span className="flex size-6 items-center justify-center rounded-md bg-muted">
-                                <BellIcon className="size-4 text-muted-foreground" />
-                            </span>
-                        ) : (
-                            <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
-                        )}
-                        <span
-                            className={`flex size-4 items-center justify-center rounded-full bg-popover ring-1 ring-border ${severityClass(notification)}`}>
-                            <StatusIcon className="size-2.5" />
+                    {channels.length === 0 ? (
+                        <span className="flex size-6 items-center justify-center rounded-md bg-muted">
+                            <BellIcon className="size-4 text-muted-foreground" />
                         </span>
-                    </div>
+                    ) : (
+                        <ChannelAvatar channel={{ ...channels[0]!, profileId: '' }} size="sm" />
+                    )}
                 </div>
                 <div className="pointer-events-none min-w-0 flex-1 ps-1">
                     <p
@@ -859,12 +845,6 @@ function NotificationPreferencesPanel({
             })}
         </div>
     )
-}
-
-function severityClass(notification: Notification) {
-    if (notification.severity === 'error') return 'text-state-failed'
-    if (notification.severity === 'warning') return 'text-state-attention'
-    return 'text-state-published'
 }
 
 function preferenceCopy(kind: NotificationPreference['kind']) {

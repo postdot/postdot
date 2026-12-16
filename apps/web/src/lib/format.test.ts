@@ -1,6 +1,7 @@
+import { describe, expect, test } from 'bun:test'
+
 import { format } from 'date-fns'
 import { ar, enUS } from 'date-fns/locale'
-import { describe, expect, test } from 'bun:test'
 
 import { parseClockTime } from './date-time'
 import {
