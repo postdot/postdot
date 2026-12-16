@@ -13,8 +13,9 @@ function createFakeClock() {
             const due = [...timers.entries()]
                 .filter(([, timer]) => timer.atMs <= targetMs)
                 .sort((a, b) => a[1].atMs - b[1].atMs || a[0] - b[0])
-            if (due.length === 0) break
-            const [id, timer] = due[0]
+            const next = due[0]
+            if (next === undefined) break
+            const [id, timer] = next
             if (!timers.delete(id)) continue
             currentMs = timer.atMs
             timer.run()
