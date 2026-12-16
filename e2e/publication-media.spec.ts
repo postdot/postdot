@@ -32,6 +32,19 @@ const mediaBytes = Buffer.from(
     'base64'
 )
 
+/**
+ * Waits for the composer a calendar affordance opens.
+ *
+ * The composer is a code-split route: the router puts the new address in place, and keeps
+ * the calendar on screen, until the route's chunk arrives. A read of the composer started
+ * right after the click therefore runs against a page that is not painted yet, and the
+ * element expectation spends its whole budget on the chunk download. Covering the
+ * navigation here waits for the page the click opens, as a person sees it.
+ */
+async function waitForNewPublicationComposer(page: Page) {
+    await page.locator('[data-new-publication-form]').waitFor()
+}
+
 async function mockWebcam(page: Page) {
     await page.addInitScript(() => {
         const mediaDevices = navigator.mediaDevices ?? {}
@@ -262,6 +275,7 @@ test('keeps dashboard and composer media journeys reliable', async ({ page, requ
         /\/dashboard\/projects\/[^/]+\/publications\/new\?date=\d{4}-\d{2}-\d{2}&time=\d{2}%3A\d{2}$/
     )
     // Today proposes nine o'clock, or the next full hour once nine has passed (ADR-103 §6).
+    await waitForNewPublicationComposer(page)
     await expect(
         page.locator('[data-publication-schedule-disclosure="true"] > summary')
     ).toBeVisible()
@@ -1165,6 +1179,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await expect(page).toHaveURL(
         /\/dashboard\/projects\/[^/]+\/publications\/new\?date=\d{4}-\d{2}-\d{2}&time=\d{2}%3A\d{2}$/
     )
+    await waitForNewPublicationComposer(page)
     await expect(
         page.locator('[data-publication-schedule-disclosure="true"] > summary')
     ).toContainText(/9:00 AM/)
