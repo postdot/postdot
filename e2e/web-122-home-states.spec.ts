@@ -206,9 +206,11 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
+    // QA1A-25: a tab states the rows it lists, on one basis: the due row leads in Needs
+    // attention, so the three scheduled rows left add with the four drafts to All.
     await expect(page.getByRole('tab', { name: 'All 8', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Needs attention 1', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Scheduled 4', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Scheduled 3', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Drafts 4', exact: true })).toBeVisible()
     // Filters live in one Filter menu (DESIGN.md "Filters"); nothing is filtered yet.
     const filterMenu = page.locator('[data-filter-menu="true"]')
