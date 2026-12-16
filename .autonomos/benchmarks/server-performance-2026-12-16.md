@@ -171,7 +171,11 @@ All in `packages/db`, behaviour-preserving, both engines:
   PostgreSQL indexes there with `CREATE INDEX CONCURRENTLY IF NOT EXISTS`
   so writes are not blocked during a rolling release; an invalid index
   left by an interrupted build is detected, dropped concurrently, and
-  rebuilt. Migrations also set `lock_timeout` (30 s, `SET LOCAL` in the
+  rebuilt. No lock is held across maintenance statements (a reserved
+  connection would starve single-connection pools such as the transfer
+  quiescence handle): two racing builders converge by retrying the lost
+  race (deadlock/duplicate-table) and verifying every named index is valid
+  before the migration records. Migrations also set `lock_timeout` (30 s, `SET LOCAL` in the
   transaction and around the maintenance statements) so a migration fails
   fast instead of queueing behind long-running transactions. Runner tests
   cover the maintenance path and the invalid-index recovery on PostgreSQL.

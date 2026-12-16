@@ -102,11 +102,9 @@ async function buildOrReuseTemplate(
                     `create database ${staging} strategy ${context.cloneStrategy}`
                 )
                 try {
-                    // max > 1: migration maintenance holds one pooled
-                    // connection for its advisory lock while it executes.
                     const stagingDb = createPostgresDatabase(
                         postgresDatabaseUrl(serverUrl, staging),
-                        { max: 4 }
+                        { max: 1 }
                     )
                     try {
                         await runPortableMigrations(stagingDb)

@@ -250,33 +250,51 @@ async function runMaintenanceSections(
         return true
     }
     if (sql.dialect === 'postgres') {
-        // The exclusive lock reserves one pooled connection while the builds
-        // run on others, so PostgreSQL profiles need a pool size above 1
-        // when a migration has maintenance sections (the default is 10).
-        await sql.exclusive(`postdot-migration-maintenance-${migration.id}`, async () => {
-            await runPostgresMaintenance(sql, maintenanceSql)
-        })
+        await runPostgresMaintenance(sql, maintenanceSql)
     } else {
         await sql.exec(maintenanceSql)
     }
     return false
 }
 
+/**
+ * Runs PostgreSQL maintenance statements without holding any lock across
+ * statements: two instances starting together may race their concurrent
+ * builds (the loser gets a deadlock or duplicate-table error), so a lost
+ * race retries and every pass ends by verifying the named indexes are
+ * valid before the migration is recorded. No connection is reserved, so
+ * single-connection pools (the transfer quiescence handle) cannot starve.
+ */
 async function runPostgresMaintenance(sql: SqlDatabase, maintenanceSql: string): Promise<void> {
+    const names = concurrentlyIndexNames(maintenanceSql)
+    let lastError: unknown
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            await execPostgresMaintenance(sql, maintenanceSql, names)
+            lastError = undefined
+        } catch (error) {
+            if (!isConcurrentIndexRace(error)) throw error
+            lastError = error
+        }
+        if (await concurrentIndexesValid(sql, names)) return
+    }
+    throw lastError instanceof Error
+        ? lastError
+        : new Error(
+              `Maintenance index builds did not converge: ${names.join(', ') || 'unknown indexes'}`
+          )
+}
+
+async function execPostgresMaintenance(
+    sql: SqlDatabase,
+    maintenanceSql: string,
+    indexNames: readonly string[]
+): Promise<void> {
     const drops: string[] = []
-    for (const name of concurrentlyIndexNames(maintenanceSql)) {
-        const row = await sql
-            .statement<{ readonly valid: number }, [string]>(
-                `select x.indisvalid::int as valid
-                 from pg_index x
-                 join pg_class i on i.oid = x.indexrelid
-                 join pg_namespace n on n.oid = i.relnamespace and n.nspname = current_schema()
-                 where i.relname = ?1`
-            )
-            .get(name)
-        // An interrupted concurrent build leaves an invalid index behind;
-        // IF NOT EXISTS would keep it, so drop it and let the build re-run.
-        if (row !== null && row.valid !== 1) {
+    for (const name of indexNames) {
+        if ((await concurrentIndexValidity(sql, name)) === false) {
+            // An interrupted concurrent build leaves an invalid index
+            // behind; IF NOT EXISTS would keep it, so drop and rebuild.
             drops.push(`drop index concurrently if exists "${name}"`)
         }
     }
@@ -292,6 +310,37 @@ async function runPostgresMaintenance(sql: SqlDatabase, maintenanceSql: string):
         `set lock_timeout = '0'`,
     ]
     for (const statement of statements) await sql.exec(statement)
+}
+
+/** True when every named index exists and is valid; null when it is absent. */
+async function concurrentIndexValidity(sql: SqlDatabase, name: string): Promise<boolean | null> {
+    const row = await sql
+        .statement<{ readonly valid: number }, [string]>(
+            `select x.indisvalid::int as valid
+             from pg_index x
+             join pg_class i on i.oid = x.indexrelid
+             join pg_namespace n on n.oid = i.relnamespace and n.nspname = current_schema()
+             where i.relname = ?1`
+        )
+        .get(name)
+    return row === null ? null : row.valid === 1
+}
+
+async function concurrentIndexesValid(
+    sql: SqlDatabase,
+    names: readonly string[]
+): Promise<boolean> {
+    for (const name of names) {
+        if ((await concurrentIndexValidity(sql, name)) !== true) return false
+    }
+    return true
+}
+
+function isConcurrentIndexRace(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false
+    const errno = (error as { readonly errno?: unknown }).errno
+    // 40P01 deadlock detected, 42P07 duplicate table: another builder won.
+    return errno === '40P01' || errno === '42P07'
 }
 
 /** Splits maintenance SQL on top-level semicolons (strings and comments kept intact). */

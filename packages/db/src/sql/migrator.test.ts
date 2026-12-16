@@ -3,8 +3,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { closePostgresDatabase, createPostgresDatabase } from '../client'
 import { loadPortableMigrations, runPortableMigrations } from './migrator'
 import type { SqlDatabase } from './port'
+import {
+    dropPostgresTestDatabase,
+    getPostgresAdminContext,
+    postgresDatabaseUrl,
+} from './postgres-test-admin'
 import { postgresTestUrl, testEngines } from './test-engines'
 
 async function withMigrationFolder(run: (folder: string) => Promise<void>): Promise<void> {
@@ -100,6 +106,67 @@ describe('portable migrator maintenance sections', () => {
                     ).rejects.toThrow()
                 } finally {
                     await opened.close()
+                }
+            })
+        },
+        60_000
+    )
+
+    it.skipIf(postgresTestUrl === undefined)(
+        'applies maintenance sections on a single-connection pool',
+        async () => {
+            await withMigrationFolder(async folder => {
+                const migrations = loadPortableMigrations(folder)
+                const context = await getPostgresAdminContext(postgresTestUrl!)
+                const name = `postdot_test_${crypto.randomUUID().replaceAll('-', '')}`
+                await context.admin.unsafe(
+                    `create database ${name} strategy ${context.cloneStrategy}`
+                )
+                const database = createPostgresDatabase(
+                    postgresDatabaseUrl(postgresTestUrl!, name),
+                    { max: 1 }
+                )
+                try {
+                    const applied = await runPortableMigrations(database, migrations)
+                    expect(applied.applied).toEqual(['0000_widget', '0001_widget_label_idx'])
+                    expect(await indexValidity(database.sql)).toBe(true)
+                } finally {
+                    await closePostgresDatabase(database)
+                    await dropPostgresTestDatabase(context.admin, name)
+                }
+            })
+        },
+        60_000
+    )
+
+    it.skipIf(postgresTestUrl === undefined)(
+        'two racing instances both finish maintenance and leave a valid index',
+        async () => {
+            await withMigrationFolder(async folder => {
+                const migrations = loadPortableMigrations(folder)
+                const context = await getPostgresAdminContext(postgresTestUrl!)
+                const name = `postdot_test_${crypto.randomUUID().replaceAll('-', '')}`
+                await context.admin.unsafe(
+                    `create database ${name} strategy ${context.cloneStrategy}`
+                )
+                const url = postgresDatabaseUrl(postgresTestUrl!, name)
+                const first = createPostgresDatabase(url, { max: 2 })
+                const second = createPostgresDatabase(url, { max: 2 })
+                try {
+                    await runPortableMigrations(first, migrations.slice(0, 1))
+                    await first.sql.exec(
+                        'insert into widget (id, label) select g, md5(g::text) from generate_series(1, 300000) g'
+                    )
+                    const results = await Promise.allSettled([
+                        runPortableMigrations(first, migrations),
+                        runPortableMigrations(second, migrations),
+                    ])
+                    expect(results.map(result => result.status)).toEqual(['fulfilled', 'fulfilled'])
+                    expect(await indexValidity(first.sql)).toBe(true)
+                } finally {
+                    await closePostgresDatabase(first)
+                    await closePostgresDatabase(second)
+                    await dropPostgresTestDatabase(context.admin, name)
                 }
             })
         },

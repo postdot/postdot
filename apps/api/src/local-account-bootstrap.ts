@@ -108,10 +108,8 @@ export async function runLocalAccountBootstrap(
         }
         if (!released) throw new Error('Bootstrap runtime lock was retained')
     } else {
-        // max > 1: migration maintenance holds one pooled connection for
-        // its advisory lock while it executes (see sql/migrator.ts).
         const database = createPostgresDatabase(parsed.target.databaseUrl, {
-            max: 2,
+            max: 1,
         })
         try {
             const initialized = await database.sql
