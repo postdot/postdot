@@ -25,7 +25,6 @@ import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
-import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaInformationDialog({
@@ -387,7 +386,7 @@ function MediaUsageSection({
                     {usage.auditEventCount > 0 ? (
                         <p className="text-xs text-muted-foreground">
                             {m.media_usage_audit({
-                                count: formatMessageNumber(usage.auditEventCount),
+                                count: usage.auditEventCount,
                             })}
                         </p>
                     ) : null}

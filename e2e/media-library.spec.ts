@@ -8,6 +8,7 @@ import { accounts } from './composer-account-fixture'
 import { switchTheme } from './locale'
 import { file, waitForStoredUpload } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 
 // The media library around a chosen file: a failed upload reported outside the grid and the
@@ -368,7 +369,9 @@ for (const [locale, copy, theme] of [
             )
             await page.locator('input[type=file]').setInputFiles(file)
             const retry = page.getByRole('button', {
-                name: copy.media_upload_retry_file.replace('{filename}', file.name),
+                name: renderCatalogMessage(copy.media_upload_retry_file, locale, {
+                    filename: file.name,
+                }),
                 exact: true,
             })
             await expect(retry).toBeVisible()
@@ -382,7 +385,7 @@ for (const [locale, copy, theme] of [
             await retry.click()
             await expect(
                 page.getByRole('button', {
-                    name: copy.media_remove.replace('{filename}', file.name),
+                    name: renderCatalogMessage(copy.media_remove, locale, { filename: file.name }),
                     exact: true,
                 })
             ).toBeVisible()

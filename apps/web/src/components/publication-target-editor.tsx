@@ -233,9 +233,9 @@ function fieldValidationMessage(
     if (issue.code === 'schema.maxLength' && field.maxLength !== null)
         return m.editor_field_max_length({ count: formatMessageNumber(field.maxLength) })
     if (issue.code === 'schema.minItems' && field.minItems !== null)
-        return m.editor_field_min_items({ count: formatMessageNumber(field.minItems) })
+        return m.editor_field_min_items({ count: field.minItems })
     if (issue.code === 'schema.maxItems' && field.maxItems !== null)
-        return m.editor_field_max_items({ count: formatMessageNumber(field.maxItems) })
+        return m.editor_field_max_items({ count: field.maxItems })
     if (issue.code === 'schema.minimum' && field.minimum !== null)
         return m.editor_field_minimum({ count: formatMessageNumber(field.minimum) })
     if (typeof issue.code === 'string') {

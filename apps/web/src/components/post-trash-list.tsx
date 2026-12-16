@@ -16,7 +16,6 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, TrashedPost } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /**
@@ -59,7 +58,7 @@ export function PostTrashList({
             <EmptyState
                 title={m.post_trash_empty_title()}
                 description={m.post_trash_empty_description({
-                    days: formatMessageNumber(retentionDays),
+                    days: retentionDays,
                 })}
                 className="mt-4"
                 data-post-trash-empty="true"
@@ -71,7 +70,7 @@ export function PostTrashList({
     return (
         <>
             <p className="mt-4 text-sm text-muted-foreground">
-                {m.post_trash_intro({ days: formatMessageNumber(retentionDays) })}
+                {m.post_trash_intro({ days: retentionDays })}
             </p>
             {error ? (
                 <p role="alert" className="mt-2 text-sm text-state-failed">
@@ -182,7 +181,7 @@ export function PostTrashList({
                     {purgePublished.length > 0 ? (
                         <p className="text-sm text-muted-foreground">
                             {m.post_purge_published_stays({
-                                count: formatMessageNumber(purgePublished.length),
+                                count: purgePublished.length,
                             })}
                         </p>
                     ) : null}

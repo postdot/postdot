@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { startFakeOidcProvider } from '../packages/auth/src/testing'
+import { renderCatalogMessage } from './support/catalog'
 
 // What a person can add to their own sign-in beyond a password, and what the sign-in page says
 // when one method is missing (SPEC-015, AUTH-702): a passkey, an authenticator app with backup
@@ -64,7 +65,7 @@ test('adds a passkey, signs in with it, then removes it', async ({
     await page.goto(at('/dashboard/preferences/account'))
     await security
         .getByRole('button', {
-            name: en.passkeys_actions.replace('{name}', 'Test laptop'),
+            name: renderCatalogMessage(en.passkeys_actions, 'en', { name: 'Test laptop' }),
             exact: true,
         })
         .click()
@@ -257,7 +258,9 @@ test('configures single sign-on in Studio and signs in through the provider', as
             await signIn.goto('/login')
             await signIn
                 .getByRole('button', {
-                    name: en.sso_sign_in_with.replace('{provider}', 'Test provider'),
+                    name: renderCatalogMessage(en.sso_sign_in_with, 'en', {
+                        provider: 'Test provider',
+                    }),
                     exact: true,
                 })
                 .click()

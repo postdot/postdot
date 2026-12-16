@@ -389,7 +389,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             {panel === 'inbox' && unreadCount > 0 ? (
                                 <Badge variant="secondary">
                                     {m.notifications_unread({
-                                        count: formatMessageNumber(unreadCount),
+                                        count: unreadCount,
                                     })}
                                 </Badge>
                             ) : null}

@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { composerText } from './support/post-editor'
 import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
@@ -101,7 +102,10 @@ for (const [locale, messages] of [
             dialog.getByRole('button', { name: messages.lifecycle_delete, exact: true })
         ).toBeDisabled()
         await dialog
-            .getByLabel(messages.lifecycle_confirm_name.replace('{name}', name), { exact: true })
+            .getByLabel(
+                renderCatalogMessage(messages.lifecycle_confirm_name, locale, { name: name }),
+                { exact: true }
+            )
             .fill(name)
         await page.setViewportSize({ width: 390, height: 844 })
         await captureEvidenceScreenshot(page, info, `deletion-${locale}-mobile.png`)
@@ -180,26 +184,28 @@ for (const [locale, copy] of [
         const consequences = dialog.locator('[data-lifecycle-consequences] > p')
         await expect(consequences).toHaveCount(3)
         await expect(consequences.first()).toHaveText(
-            copy.lifecycle_scheduled_pending[0]!.match['countPlural=one']!.replace('{total}', '1')
+            renderCatalogMessage(copy.lifecycle_scheduled_pending, locale, { count: 1, total: 1 })
         )
         await expect(consequences.nth(1)).toHaveText(
-            copy.lifecycle_workspace_channels_deleted[0]!.match['countPlural=one']!.replace(
-                '{total}',
-                '1'
-            )
+            renderCatalogMessage(copy.lifecycle_workspace_channels_deleted, locale, {
+                count: 1,
+                total: 1,
+            })
         )
         await expect(dialog).not.toContainText(/audit|grant|pending work|the resource/i)
         const confirm = dialog.getByRole('button', { name: copy.lifecycle_delete, exact: true })
         await expect(confirm).toBeDisabled()
         await dialog
-            .getByLabel(copy.lifecycle_confirm_name.replace('{name}', name), { exact: true })
+            .getByLabel(renderCatalogMessage(copy.lifecycle_confirm_name, locale, { name: name }), {
+                exact: true,
+            })
             .fill(name)
         await expect(confirm).toBeDisabled()
         await dialog
             .getByRole('checkbox', { name: copy.lifecycle_cancel_pending, exact: true })
             .check()
         await expect(consequences.first()).toHaveText(
-            copy.lifecycle_scheduled_cancelled[0]!.match['countPlural=one']!.replace('{total}', '1')
+            renderCatalogMessage(copy.lifecycle_scheduled_cancelled, locale, { count: 1, total: 1 })
         )
         await expect(confirm).toBeEnabled()
         await confirm.click()

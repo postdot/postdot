@@ -6,6 +6,7 @@ import { accounts } from './composer-account-fixture'
 import { file, waitForStoredUpload } from './media-upload-fixture'
 // cspell:words filechooser
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 for (const [locale, copy, theme] of [
     ['en', en, 'dark'],
@@ -99,7 +100,9 @@ for (const [locale, copy, theme] of [
                 release()
                 await expect(
                     page.getByRole('button', {
-                        name: copy.media_remove.replace('{filename}', file.name),
+                        name: renderCatalogMessage(copy.media_remove, locale, {
+                            filename: file.name,
+                        }),
                         exact: true,
                     })
                 ).toBeVisible()

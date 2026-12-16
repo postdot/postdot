@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidencePath } from './support/evidence'
 for (const [locale, messages] of [
     ['en', en],
@@ -39,14 +40,18 @@ for (const [locale, messages] of [
         await page.goto(`/dashboard/projects/${project.id}/channels`)
         await page
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page.getByRole('menuitem', { name: messages.cadence_action }).click()
         const dialog = page.getByRole('dialog')
         await expect(
             dialog.getByRole('heading', {
-                name: messages.cadence_title.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.cadence_title, locale, {
+                    channel: channel.name,
+                }),
             })
         ).toBeVisible()
         await dialog.getByLabel(messages.cadence_daily, { exact: true }).fill('1')
@@ -71,7 +76,9 @@ for (const [locale, messages] of [
         // A concurrent rule edit requires an explicit reload of the saved configuration.
         await page
             .getByRole('button', {
-                name: messages.channel_manage.replace('{channel}', channel.name),
+                name: renderCatalogMessage(messages.channel_manage, locale, {
+                    channel: channel.name,
+                }),
             })
             .click()
         await page.getByRole('menuitem', { name: messages.cadence_action }).click()

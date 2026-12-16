@@ -8,8 +8,6 @@ import { projectQueryKeys } from '@/lib/project-query-keys'
 import { refreshPublicationResources } from '@/lib/project-resources'
 import * as m from '@/paraglide/messages.js'
 
-import { formatMessageNumber } from './message-number'
-
 export function useProjectPublicationActions() {
     const { project } = useProjectDashboard()
     const queryClient = useQueryClient()
@@ -105,7 +103,7 @@ export function useProjectPublicationActions() {
         if (cancelled)
             toast.add({
                 title: m.post_cancel_all_done({
-                    count: formatMessageNumber(publicationIds.length),
+                    count: publicationIds.length,
                 }),
                 type: 'success',
             })
