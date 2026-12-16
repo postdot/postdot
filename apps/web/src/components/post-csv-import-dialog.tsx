@@ -146,7 +146,10 @@ export function PostCsvImportDialog({
                     <DialogTitle>{m.csv_import_title()}</DialogTitle>
                 </DialogHeader>
                 <p className="text-sm text-muted-foreground">{m.csv_import_description()}</p>
-                <p className="text-sm text-muted-foreground">{m.csv_import_columns_help()}</p>
+                {/* The sheet's columns are named for a person, not for the storage
+                    contract (ADR-103 §1, QA1A-10). The downloaded template keeps its
+                    machine-readable header row. */}
+                <p className="text-sm text-muted-foreground">{m.csv_import_template_help()}</p>
 
                 <div className="flex flex-wrap items-center gap-2">
                     <Button type="button" variant="outline" onClick={downloadTemplate}>
