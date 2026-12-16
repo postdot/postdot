@@ -52,16 +52,14 @@ function ipv4FromMappedHostname(hostname: string): string | null {
 }
 
 /**
- * Relays are reached over a socket, not through the outbound fetcher that
- * governs provider HTTP traffic, so this package owns the destination rule.
- * This function only decides what shape a stored relay address may have: a
- * loopback host is a valid relay origin, which is how a development relay is
- * written down. Whether a socket may actually reach it is the destination
- * rule's decision: `checkNostrRelayDestination` applies the operator's
- * private-destination rules to the resolved address, so loopback and every
- * other private address stay closed unless a rule matches that host, port
- * and scheme. Private networks, link-local addresses and mDNS names are never
- * a legitimate public relay.
+ * Whether a hostname names a private, loopback, link-local or mDNS
+ * destination. Store-time normalization uses it for one decision only:
+ * plain `ws://` is accepted for such hosts (a development or LAN relay),
+ * never for a public one. Whether any relay may actually be reached is
+ * the destination rule's decision, not this one's: a private relay address
+ * is stored like any other, and `checkNostrRelayDestination` applies the
+ * operator's private-destination rules to the resolved address, so it
+ * stays closed unless a rule matches that host, port and scheme.
  */
 function isPrivateHostname(hostname: string): boolean {
     if (hostname.length === 0) return true
@@ -82,10 +80,14 @@ function isPrivateHostname(hostname: string): boolean {
 }
 
 /**
- * Normalize one relay address to its origin. `wss://` is the public protocol;
- * `ws://` is accepted only for a loopback relay, which is how a local test relay
- * runs. Embedded credentials, query strings, fragments and sub-paths are
- * rejected so a stored relay is always a plain socket origin.
+ * Normalize one relay address to its origin. `wss://` is accepted for any
+ * host; `ws://` only for a private, loopback, link-local or mDNS host,
+ * which is how a development or LAN relay runs. A private host is stored
+ * without prejudice: whether a socket may reach it is the destination
+ * policy's decision at connect time (a matching operator rule admits it,
+ * exactly like a custom HTTP channel, and a metadata address is refused
+ * under every rule). Embedded credentials, query strings, fragments and
+ * sub-paths are rejected so a stored relay is always a plain socket origin.
  */
 export function normalizeNostrRelayUrl(value: string): string {
     const exact = value.trim()
@@ -101,12 +103,8 @@ export function normalizeNostrRelayUrl(value: string): string {
     const hostname = unwrapHostname(url)
     if (hostname.length === 0) throw new TypeError('Nostr relay URL is invalid')
 
-    const loopback = isLoopbackHostname(hostname)
-    if (url.protocol !== 'wss:' && !(url.protocol === 'ws:' && loopback)) {
-        throw new TypeError('Nostr relay URL must be a wss: address')
-    }
-    if (isPrivateHostname(hostname) && !loopback) {
-        throw new TypeError('Nostr relay URL must be a public wss: address')
+    if (url.protocol !== 'wss:' && !(url.protocol === 'ws:' && isPrivateHostname(hostname))) {
+        throw new TypeError('Nostr relay URL must be a wss: address, or ws: to a private host')
     }
     if (
         url.username.length > 0 ||

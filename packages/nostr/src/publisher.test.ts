@@ -960,6 +960,35 @@ describe('Nostr relay destination rule', () => {
         expect(outcome).toMatchObject({ kind: 'published', duplicate: false })
         expect(relay.received).toHaveLength(1)
     })
+
+    it('publishes to a private LAN relay a matching operator rule admits', async () => {
+        const relay = startRelay('accept')
+        const port = new URL(relay.url).port
+        // A private name stored without prejudice: normalization accepts it,
+        // and the destination policy admits it because a rule names this
+        // host, port and scheme — the same deferral custom HTTP channels get.
+        const publisher = createNostrPublisher({
+            timeoutMs: 2_000,
+            resolveHostname: async () => [{ address: '127.0.0.1', family: 4 as const }],
+            privateDestinations: [
+                {
+                    kind: 'hostname',
+                    hostname: 'relay.internal',
+                    port: Number(port),
+                    schemes: ['http'],
+                },
+            ],
+        })
+        const outcome = await publisher.publishNote({
+            privateKey: PRIVATE_KEY_HEX,
+            relays: [`ws://relay.internal:${port}`],
+            text: 'A LAN relay under an operator rule',
+            createdAt: CREATED_AT,
+        })
+
+        expect(outcome.type).toBe('published')
+        expect(relay.received).toHaveLength(1)
+    })
 })
 
 describe('Nostr relay frame handling', () => {
