@@ -26,7 +26,7 @@ export function PageFrame({
     readonly title: string
 }) {
     return (
-        <main className="flex min-h-full min-w-0 flex-col px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10 [&>section]:flex [&>section]:flex-1 [&>section]:flex-col">
+        <main className="flex min-h-full min-w-0 flex-col px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10 [&>*]:min-w-0 [&>section]:flex [&>section]:flex-col [&>section]:min-w-0 [&>section:not([aria-labelledby])]:flex-1">
             <DashboardPageHeader
                 action={action}
                 back={back}

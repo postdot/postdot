@@ -24,7 +24,7 @@ export function PageColumn({
     return (
         <div
             className={cn(
-                'mx-auto flex w-full min-w-0 flex-1 flex-col [&>*]:flex [&>*]:flex-1 [&>*]:flex-col',
+                'mx-auto flex w-full min-w-0 flex-1 flex-col [&>*]:flex [&>*]:flex-1 [&>*]:min-w-0 [&>*]:flex-col',
                 columnWidths[variant],
                 className
             )}
