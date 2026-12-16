@@ -1,51 +1,138 @@
-# Postdot Mobile — Design System Contract
+# Postdot Mobile design contract
 
-Status: owner-accepted (2026-12-15)
-Scope: `apps/mobile` (iOS, Android, Web preview)
+Status: owner-accepted (2026-12-15), reviewed against the merged redesign (2026-12-16).
+Scope: `apps/mobile` on iOS, Android and the web preview.
 
-This contract adapts Postdot Studio's visual identity (`DESIGN.md` & `ADR-103`) to native mobile ergonomics without importing web chrome or generic rounded-card templates.
+This contract adapts Studio's identity (`DESIGN.md`, ADR-103) to native ergonomics. These are
+decisions, not suggestions: change the code or change this file, never ignore the difference.
 
-## 1. Navigation & Screen Map
+## 1. Shell
 
-- **Bottom bar (3 destinations)**: `Queue`, `Calendar`, `Approvals` (with a crisp counter badge only when count > 0; `Inbox` takes slot 4 when added).
-- **Compose is an action, not a tab**: a dedicated `+` button in the bottom-right thumb zone (`borderRadius: 6`) opens `/compose` as a focused modal/stack screen and pre-fills the selected date when opened from `Calendar`.
-- **Top header**: official `PostdotLogo` + project switcher on the leading side (`PostdotLogo` replaces any generic `layers` icon), and a monochrome Settings button on the trailing side.
-- **One job per screen**: every destination has a clear title matching its navigation label (`ADR-103 §2`).
+- Three tabs: Queue, Calendar, Approvals. The Approvals tab carries a count badge only above zero
+  (attention fill, 4 px corner, `99+` cap) and tab switches never animate. Composing is an action,
+  not a tab.
+- Top bar: the Postdot mark, then the project name (17 / 600), which opens the project sheet. The
+  chevron appears only when more than one project exists, and the settings control sits at the end.
+  One flat row on the page surface with a bottom border. No `/` breadcrumb.
+- The floating create button (48, radius 6) opens Compose from the bottom-end thumb zone above the
+  tab bar, carrying the selected calendar day. Its fill is always `theme.action`.
+- Lists that end above that button reserve its clearance (16 dp edge + 48 dp control + 24 dp), so no
+  row, thumbnail or last card rests under it.
+- Compose and Settings are stack screens with their own header, so no tab bar sits below them.
+- One job per screen, with a title that matches its tab label (22 / 600).
 
-## 2. Surfaces, Palette & Typography (100% Studio DNA)
+## 2. Type and colour
 
-- **Typeface**: `Host Grotesk` (shared with Studio, weights 400 / 500 / 600 / 700, `tabular-nums` for all times and counters).
-- **Light surfaces**: page `#F4F4F4`, active surface `#FFFFFF`, recessed `#EDEDED`, selected `#E4E4E4`, hairline border `#E2E2E2`, ink `#1C1C1C`, muted `#666666`, primary action `#1C1C1C` (white ink), cobalt `#2457D6` (selection/focus only).
-- **Dark surfaces**: page `#171717`, active surface `#202020`, recessed `#252525`, selected `#323232`, hairline border `#2E2E2E`, ink `#F4F4F4`, muted `#AAAAAA`, primary action `#F4F4F4` (`#1C1C1C` ink), cobalt `#94B5FF` (selection/focus only).
-- **No decorative drop shadows**: hierarchy comes from surface luminance shifts, hairline borders (`StyleSheet.hairlineWidth`), and typography weight.
+- Host Grotesk, four static instances (400 / 500 / 600 / 700); native selects the family per weight
+  instead of varying a weight. Times, counters and day numbers use `tabular-nums`.
+- Light: page `#f4f4f4`, surface `#ffffff`, recessed `#ededed`, selected `#e4e4e4`, border
+  `#e2e2e2`, ink `#1c1c1c`, muted `#666666`, action `#1c1c1c`, action ink `#ffffff`, accent
+  `#2457d6`, danger `#c62828`, attention `#b35c12`, queued `#2e6b7a`, published `#1e7d46`, draft
+  `#6d6d64`.
+- Dark: page `#171717`, surface `#202020`, recessed `#252525`, selected `#323232`, border
+  `#2e2e2e`, ink `#f4f4f4`, muted `#aaaaaa`, action `#f4f4f4`, action ink `#1c1c1c`, accent
+  `#94b5ff`, danger `#f2857f`, attention `#f0b26b`, queued `#8fd0dd`, published `#7fd6a4`, draft
+  `#b8b8ae`.
+- Primary action fills stay neutral: `action` with `actionInk`. Accent marks links, selected
+  controls (rings, check marks, the selected day rule), today's number and the calendar empty-day
+  action. Danger, attention, queued, published and draft only colour the state they name.
+- No decorative shadow. Hierarchy comes from surface value, `StyleSheet.hairlineWidth` borders and
+  weight.
 
-## 3. Strict Radius Scale (Anti-Slop)
+## 3. Radius
 
-- **`4px`**: thumbnails, channel avatars, filter controls, text inputs, counter badges, selected day cell, channel chips.
-- **`6px`**: primary action buttons (`48–52dp`), `+` compose action button, grouped settings containers.
-- **`12px`**: top corners of `BottomSheet` only.
-- **Zero `999px` pills** on filters, status indicators, or buttons. **Zero `16–20px` stacked floating cards** in Queue or Calendar.
+- `4` for avatars, thumbnails, inputs, chips, icon buttons, counter badges, segmented controls and
+  day cells.
+- `6` for a primary action fill, a grouped settings container and the create button.
+- `12` for the top corners of a bottom sheet, nowhere else.
+- Nothing is a capsule. A `999` pill reads as generic mobile chrome, not as Postdot.
 
-## 4. Publication Row Anatomy (Queue & Calendar Agenda)
+## 4. Publication row (Queue and Calendar agenda)
 
-- **Full-bleed edge-to-edge row** on `#FFFFFF` / `#202020` separated by `StyleSheet.hairlineWidth` dividers.
-- **Leading**: `ChannelAvatar` (`32×32`, `4px`) with real `ProviderLogo` badge (`14×14`, `3px`).
-- **Center (3 typographic tiers)**:
-    1. Channel name (`12px / 500 / muted`) + tabular time (`08:30`) on trailing edge. Colored status text appears ONLY when action is needed (`Failed`, `Needs review`, `Manual`) — never a `Scheduled` pill or dot.
-    2. Title or opening line (`15px / 600 / ink`, 1 line).
-    3. Excerpt (`13px / 400 / muted`, 1 line), replaced by the concrete error reason in `--state-failed` when failed.
-- **Trailing**: `44×44` (`4px`) thumbnail only when media is attached.
-- **Attention accent**: a `3px` start-edge vertical bar ONLY on `failed`, `needs_review`, or `manual_due` rows.
-- **Gestures**: tap opens `PublicationSheet`; horizontal swipe exposes 1 contextual quick action with light haptic feedback.
+- Full-bleed on the surface, separated by hairlines: no card, no rounded container, no elevation.
+- Leading avatar (32, radius 4) with the channel's real profile image, otherwise initials without
+  `@`, taken from the first two name segments. The provider badge sits at the bottom-end (14,
+  radius 3) inside a 1.5 ring of the surface colour. One identity per account: one avatar and one
+  name, never a second handle line.
+- First line: channel name (12 / 500, muted), a state word only when a person must act, then the
+  time at the end (tabular). Tap opens the sheet and fires one light haptic; press scales to 0.99.
+  Rows carry no swipe actions.
+- Title 15 / 600 on one line, then the excerpt 13 / 400 muted on one line, replaced by the concrete
+  error reason in danger.
+- A 44 thumbnail (radius 4) appears only with media, carrying `+n` when there are more.
 
-## 5. Calendar & Language Picker
+## 5. Publication sheet
 
-- **Calendar**: edge-to-edge week strip anchored directly under the header (no floating card, no giant circular arrow buttons), `4px` filled square for the selected day, subtle `2px` activity bars beneath busy days, compact `Week | Month` toggle (`4px`), full-bleed agenda rows below, and a clean schedule action on empty days.
-- **Language picker**: shows each language's country flag beside its native name (owner decision 2026-12-15, matching Studio).
+- Order: header, one state line, content with media, one action row, destructive action last.
+- The header names the channel once (avatar, name, platform or delivery mode, close). No row repeats
+  that identity, and no chevron marks a row that does not navigate.
+- The state line says one thing: published or scheduled with its time, or the failure reason in
+  danger.
+- The action row holds the contextual primary (retry, mark published, reschedule, undo), one copy
+  icon, and an overflow `⋯` for the second copy action. Cancel publication is red text at the end.
+- A time in the project zone reads `16 Dec, 10:00, Paris time`. The `, <City> time` suffix appears
+  only when that zone's offset differs from the device's at that instant, so a reader in the same
+  offset never sees a redundant label.
 
-## 6. Explicit Anti-Slop Prohibitions
+## 6. Queue
 
-- Never use `uppercase + wide letter-spacing` on section headers or labels (`DESIGN.md`).
-- Never use decorative middle dots (`·`) in section titles.
-- Never repeat `● Scheduled` colored-dot pills across list rows.
-- Always support Light, Dark, and RTL (`ar`, `fa`, `ur`) with logical properties (`marginStart`/`paddingEnd`, `direction` on `Modal` roots).
+- Groups in this order: Needs attention, then one group per day, then No date, then Published.
+- Needs attention holds failures, ambiguous outcomes, review-required work and manual posts whose
+  time has come. A day heading reads Today, Tomorrow, or weekday and date.
+- Rows keep time order and show the time only; the Published group adds the date, and an undated
+  draft shows no time at all.
+- Filter tabs are underlined text with plain muted counts. An empty group emits no heading, and an
+  empty view states the situation and offers one action.
+- A 3 px start bar marks failed, ambiguous, review-required and due manual rows. A healthy row
+  carries no colour beyond its hairline.
+
+## 7. Calendar
+
+- One surface carries the month label, the date stepper (previous, Today, next), the Week | Month
+  control and the day strip, attached under the top bar. Stepper segments are 36, toggle options 32,
+  both inside one bordered control at radius 4.
+- Selected day is a filled `action` square (radius 4) with action ink, today is a 600 accent number,
+  and out-of-month days sit at 45 percent.
+- A 12 x 2 mark under a day means work: danger for a failure, accent while the day is selected,
+  muted otherwise.
+- Undated drafts never appear in Calendar. A day with nothing reads "Nothing scheduled" and offers
+  an accent "Schedule a post" action that opens Compose on that date.
+
+## 8. Compose
+
+- The channel picker is a row of 40 avatars: a selected one carries a 2 px accent ring, an unselected
+  one sits at 40 percent opacity. Preselect the channel the composer was opened from, else the
+  last-used selection for this project, else none. Never every channel.
+- The counter reads `n / limit` against the strictest limit among the selected channels, plain `n`
+  when none publishes one, and turns danger past the limit.
+- The docked toolbar holds media, schedule and the primary action, and owns the bottom inset because
+  no tab bar sits below. The primary action schedules at the chosen time when a schedule is set, and
+  saves a draft otherwise.
+
+## 9. Approvals
+
+- The same full-bleed surface and hairline as Queue at a larger scale: a 40 avatar, the channel name
+  at 15 / 600, the proposed time at 13 muted, then the title and excerpt with a 64 thumbnail.
+- One inline action row: the contextual primary (approve, or schedule a new time when the proposed
+  one has passed), reject, and an overflow `⋯`.
+- A proposed time already past shows as a warning chip.
+- Reject opens a sheet with an optional note and its red confirm action at the end. Errors and
+  confirmations stay inside the row.
+
+## 10. Wording and accessibility
+
+- The language picker shows each language's country flag beside its native name. The flag is
+  decoration, hidden from screen readers, because the row is named by the language itself.
+- No middle dot `·` separator in UI text. Separate with a line break, a comma or a period. A time
+  zone is written `, <City> time`.
+- No uppercase with letter-spacing on labels or headings, no coloured state pill repeated on every
+  row, no stacked 16 to 20 px floating cards in Queue or Calendar.
+- Light, dark and RTL are all required. Use logical properties (`marginStart`, `paddingEnd`), set
+  `direction` at the root and in a sheet, and mirror directional glyphs.
+
+## 11. Review a surface before accepting it
+
+- Render it with realistic data: several channels, one post fanned out, long names, both themes and
+  both text directions.
+- A passing test or a satisfied line in this file is not evidence that a screen reads well. When a
+  rule here makes the product worse, report it and propose the revision instead of complying.
