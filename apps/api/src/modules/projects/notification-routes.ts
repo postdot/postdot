@@ -1,8 +1,11 @@
 import { DomainInvariantError, type UserNotification } from '@postdot/core'
-import type {
-    NotificationStore,
-    NotificationEmailStore,
-    PersonalNotificationStore,
+import {
+    mobilePushChannelId,
+    type NotificationStore,
+    type NotificationEmailStore,
+    type PersonalNotificationStore,
+    type PushDevice,
+    type PushDeviceStore,
 } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -46,7 +49,25 @@ export interface PersonalNotificationRoutesOptions {
     readonly adapters?: ReadonlyMap<string, PersonalChannelAdapter>
     readonly emailChannelId: string
     readonly emailAvailable: boolean | (() => boolean)
+    /** Mobile push devices (ADR-115); absent hides the mobile channel. */
+    readonly pushDevices?: PushDeviceStore
+    /** Instance-admin check for push key rotation (ADR-115 review L4). */
+    readonly isInstanceAdmin?: (userId: string) => Promise<boolean>
 }
+
+const pushDeviceSchema = Type.Object({
+    id: Type.String(),
+    platform: Type.Union([Type.Literal('android'), Type.Literal('ios')]),
+    publicKey: Type.String(),
+    createdAt: Type.Number(),
+    updatedAt: Type.Number(),
+    lastSeenAt: Type.Number(),
+})
+const registerPushDeviceBody = Type.Object({
+    platform: Type.Union([Type.Literal('android'), Type.Literal('ios')]),
+    deviceToken: Type.String({ minLength: 1, maxLength: 512 }),
+    publicKey: Type.String({ minLength: 1, maxLength: 256 }),
+})
 
 const personalChannelSchema = Type.String({ minLength: 1, maxLength: 64 })
 const personalEventKindSchema = Type.Union([
@@ -509,9 +530,21 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 if (personalKeyRefused(authMethod, apiKeyProjectIds))
                     return status(403, personalRefusedResponse)
                 const settings = await personalNotifications.store.getSettings(user.id)
+                // The Mobile app column appears only with a registered device
+                // (ADR-115): without one there is nothing to toggle.
+                const channels =
+                    personalNotifications.pushDevices === undefined
+                        ? settings.channels.filter(
+                              channel => channel.channel !== mobilePushChannelId
+                          )
+                        : (await personalNotifications.pushDevices.hasDevices(user.id))
+                          ? settings.channels
+                          : settings.channels.filter(
+                                channel => channel.channel !== mobilePushChannelId
+                            )
                 return {
                     preferences: settings.preferences.map(preference => ({ ...preference })),
-                    channels: settings.channels.map(channel => ({
+                    channels: channels.map(channel => ({
                         ...channel,
                         configuration: { ...channel.configuration },
                     })),
@@ -754,6 +787,164 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                 }
             }
         )
+        .get(
+            '/api/user/push-devices',
+            {
+                auth: true,
+                response: {
+                    200: Type.Object({ devices: Type.Array(pushDeviceSchema) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'listPushDevices',
+                    summary: 'List the signed-in user mobile push devices',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications?.pushDevices === undefined) {
+                    return status(404, globalNotFoundResponse)
+                }
+                if (personalKeyRefused(authMethod, apiKeyProjectIds)) {
+                    return status(403, personalRefusedResponse)
+                }
+                const devices = await personalNotifications.pushDevices.listDevices(user.id)
+                return { devices: devices.map(toPushDeviceResponse) }
+            }
+        )
+        .post(
+            '/api/user/push-devices',
+            {
+                auth: true,
+                body: registerPushDeviceBody,
+                response: {
+                    201: pushDeviceSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'registerPushDevice',
+                    summary: 'Register one mobile push device for encrypted alerts',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications?.pushDevices === undefined) {
+                    return status(404, globalNotFoundResponse)
+                }
+                if (personalKeyRefused(authMethod, apiKeyProjectIds)) {
+                    return status(403, personalRefusedResponse)
+                }
+                try {
+                    const device = await personalNotifications.pushDevices.registerDevice(
+                        user.id,
+                        body
+                    )
+                    return status(201, toPushDeviceResponse(device))
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
+        .delete(
+            '/api/user/push-devices/:deviceId',
+            {
+                auth: true,
+                params: Type.Object({
+                    deviceId: Type.String({ minLength: 1, maxLength: 128 }),
+                }),
+                response: {
+                    200: Type.Object({ ok: Type.Literal(true) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'removePushDevice',
+                    summary: 'Remove one mobile push device',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ params, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications?.pushDevices === undefined) {
+                    return status(404, globalNotFoundResponse)
+                }
+                if (personalKeyRefused(authMethod, apiKeyProjectIds)) {
+                    return status(403, personalRefusedResponse)
+                }
+                const removed = await personalNotifications.pushDevices.removeDevice(
+                    user.id,
+                    params.deviceId
+                )
+                return removed ? { ok: true as const } : status(404, globalNotFoundResponse)
+            }
+        )
+        .post(
+            '/api/instance/push-identity/rotate',
+            {
+                auth: true,
+                response: {
+                    200: Type.Object({ rotated: Type.Literal(true) }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    502: errorResponse,
+                },
+                detail: {
+                    operationId: 'rotatePushInstallationKey',
+                    summary: 'Rotate the installation push signing key at the relay',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ status, user }) => {
+                if (
+                    personalNotifications?.isInstanceAdmin === undefined ||
+                    personalNotifications.sender === undefined
+                ) {
+                    return status(404, globalNotFoundResponse)
+                }
+                if (!(await personalNotifications.isInstanceAdmin(user.id))) {
+                    return status(403, pushRotationForbiddenResponse)
+                }
+                const rotated =
+                    await personalNotifications.sender.rotateMobileInstallationIdentity()
+                return rotated
+                    ? { rotated: true as const }
+                    : status(502, pushRotationRefusedResponse)
+            }
+        )
+}
+
+const pushRotationRefusedResponse = {
+    error: {
+        code: 'push_rotation_refused',
+        message: 'The push relay refused the rotated installation key',
+    },
+} as const
+const pushRotationForbiddenResponse = {
+    error: {
+        code: 'forbidden',
+        message: 'Only installation administrators can rotate the push installation key',
+    },
+} as const
+
+function toPushDeviceResponse(device: PushDevice) {
+    return {
+        id: device.id,
+        platform: device.platform,
+        publicKey: device.publicKey,
+        createdAt: device.createdAt,
+        updatedAt: device.updatedAt,
+        lastSeenAt: device.lastSeenAt,
+    }
 }
 
 const personalRefusedResponse = {

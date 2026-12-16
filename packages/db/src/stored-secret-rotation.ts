@@ -206,6 +206,17 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
         recordId: 'archive_id',
         columns: [column('', '$user_id', '$profile_name', 'browser-profile-key')],
     },
+    // Installation push signing identity (ADR-115): same purpose parts the
+    // push device store encrypts with.
+    {
+        table: 'installation_push_identity',
+        domain: 'postdot.push',
+        key: 'encryption_key_id',
+        version: 'encryption_version',
+        identity: ['id'],
+        recordId: 'id',
+        columns: [column('private_key_', 'installation-push-key')],
+    },
     // browser_archive_purges is deliberately absent: it holds no key
     // material (sign-out destroys the wrapped key row first), so there is
     // nothing to rotate.

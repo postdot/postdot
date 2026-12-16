@@ -58,6 +58,7 @@ describe('Postdot configuration', () => {
                 POSTDOT_MEDIA_PUBLIC_URL_SECRET: mediaPublicUrlSecret,
                 POSTDOT_PUBLISHER_ENCRYPTION_KEY: publisherEncryptionKey,
                 POSTDOT_WEB_ORIGIN: 'http://localhost:5173/dashboard',
+                POSTDOT_PUSH_RELAY_URL: 'https://relay.example.test',
                 LOG_LEVEL: 'debug',
                 LOG_PRETTY: 'false',
             })
@@ -117,6 +118,9 @@ describe('Postdot configuration', () => {
                 enabled: true,
                 origin: 'http://localhost:5173',
                 assetsDirectory: '/tmp/postdot-web',
+            },
+            push: {
+                relayUrl: 'https://relay.example.test',
             },
             logging: {
                 enabled: true,

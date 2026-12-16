@@ -40,6 +40,15 @@ alerts. If it fails, Postdot shows the reason next to the channel. Common
 causes are a wrong ntfy topic or token, a silent Telegram bot (message the bot
 first so it may reply), and an unverified email address.
 
+**Mobile app** needs no setup in Studio. When you sign in to the Postdot
+mobile app, it registers itself with your Postdot and creates its own device
+key. Alerts for this channel are encrypted to that key on your server, sent
+through a push relay as ciphertext, and decrypted on the phone. The relay
+never sees the title, body, or link. The Mobile app column appears in the
+grid only while you have a registered device, and signing out of the app (or
+removing the device) removes it again. Choose **Send test** in the channel
+setup to confirm pushes arrive.
+
 ## Manage it from scripts
 
 The same settings are available through the HTTP API, MCP, and the CLI. API
@@ -51,3 +60,4 @@ keys need the `notifications:read` or `notifications:write` capability.
 | Turn an alert on or off        | `PATCH /api/user/notification-settings/preferences`              | `update_personal_notification_preference`                                  | `postdot notifications preference <event> <channel> <on\|off>`                                 |
 | Save or remove a channel setup | `PUT`/`DELETE /api/user/notification-settings/channels/:channel` | `set_personal_notification_channel`, `clear_personal_notification_channel` | `postdot notifications channel set <channel>`, `postdot notifications channel clear <channel>` |
 | Send a test alert              | `POST /api/user/notification-settings/channels/:channel/test`    | `test_personal_notification_channel`                                       | `postdot notifications test <channel>`                                                         |
+| List or remove push devices    | `GET`/`DELETE /api/user/push-devices`                            | `list_push_devices`, `remove_push_device`                                  | `postdot notifications devices`, `postdot notifications remove-device <id>`                    |

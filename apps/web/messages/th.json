@@ -3522,6 +3522,8 @@
     "personal_notifications_channel_email": "อีเมล",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "แอปมือถือ",
+    "personal_notifications_mobile_summary": "การแจ้งเตือนที่เข้ารหัสจะไปยังอุปกรณ์ที่คุณลงชื่อเข้าใช้ด้วยแอปมือถือ",
     "personal_notifications_alert_by": "{event} ทาง {channel}",
     "personal_notifications_setup_needed_description": "ตั้งค่าช่องทางนี้เพื่อเปิดการแจ้งเตือน",
     "personal_notifications_email_unverified": "ยืนยันอีเมลบัญชีเพื่อรับการแจ้งเตือน",

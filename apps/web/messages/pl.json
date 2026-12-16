@@ -3660,6 +3660,8 @@
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "Aplikacja mobilna",
+    "personal_notifications_mobile_summary": "Zaszyfrowane powiadomienia trafiają na urządzenia, na których logujesz się w aplikacji mobilnej.",
     "personal_notifications_alert_by": "{event} przez {channel}",
     "personal_notifications_setup_needed_description": "Skonfiguruj ten kanał, aby włączyć powiadomienia.",
     "personal_notifications_email_unverified": "Zweryfikuj adres e-mail konta, aby otrzymywać powiadomienia.",

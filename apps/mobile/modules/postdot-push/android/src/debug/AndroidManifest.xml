@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: `src/debug` manifests merge solely into debug
+     variants, so the release app never declares this receiver. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="app.postdot.mobile.push.debug.DebugPushReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="app.postdot.mobile.push.DEBUG_ENVELOPE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

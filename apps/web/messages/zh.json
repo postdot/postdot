@@ -3522,6 +3522,8 @@
     "personal_notifications_channel_email": "电子邮件",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "移动应用",
+    "personal_notifications_mobile_summary": "加密提醒会发送到你登录移动应用的设备。",
     "personal_notifications_alert_by": "通过{channel}接收{event}",
     "personal_notifications_setup_needed_description": "设置此渠道即可开启其提醒。",
     "personal_notifications_email_unverified": "验证你的账户邮箱以接收提醒。",

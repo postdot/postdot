@@ -3522,6 +3522,8 @@
     "personal_notifications_channel_email": "البريد الإلكتروني",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "تيليغرام",
+    "personal_notifications_channel_mobile_label": "تطبيق الجوال",
+    "personal_notifications_mobile_summary": "تصل التنبيهات المشفرة إلى الأجهزة التي تسجل دخولك منها في تطبيق الجوال.",
     "personal_notifications_alert_by": "{event} عبر {channel}",
     "personal_notifications_setup_needed_description": "قم بإعداد هذه القناة لتفعيل تنبيهاتها.",
     "personal_notifications_email_unverified": "تحقق من بريد حسابك لتلقي التنبيهات.",

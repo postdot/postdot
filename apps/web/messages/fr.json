@@ -3522,6 +3522,8 @@
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "Application mobile",
+    "personal_notifications_mobile_summary": "Les alertes chiffrées sont envoyées aux appareils avec lesquels vous vous connectez dans l’application mobile.",
     "personal_notifications_alert_by": "{event} par {channel}",
     "personal_notifications_setup_needed_description": "Configurez ce canal pour activer ses alertes.",
     "personal_notifications_email_unverified": "Vérifiez votre e-mail de compte pour recevoir des alertes.",
