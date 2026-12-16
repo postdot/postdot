@@ -59,3 +59,81 @@ export async function consumeNonce(
 export async function deleteExpiredNonces(db: D1Database, cutoff: number): Promise<void> {
     await db.prepare('delete from installation_nonces where created_at < ?1').bind(cutoff).run()
 }
+
+export async function touchInstallation(
+    db: D1Database,
+    installationId: string,
+    now: number
+): Promise<void> {
+    await db
+        .prepare('update installations set last_seen_at = ?1 where installation_id = ?2')
+        .bind(now, installationId)
+        .run()
+}
+
+export async function replaceInstallationKey(
+    db: D1Database,
+    installationId: string,
+    publicKey: string,
+    now: number
+): Promise<void> {
+    await db
+        .prepare(
+            'update installations set public_key = ?1, last_seen_at = ?2 where installation_id = ?3'
+        )
+        .bind(publicKey, now, installationId)
+        .run()
+}
+
+/**
+ * Deletes installations unused since before the cutoff, with their nonces
+ * and token bindings. Runs opportunistically on register and push.
+ */
+export async function pruneExpiredInstallations(db: D1Database, cutoff: number): Promise<void> {
+    const stale = await db
+        .prepare(
+            'select installation_id as installationId from installations where coalesce(last_seen_at, created_at) < ?1'
+        )
+        .bind(cutoff)
+        .all<{ installationId: string }>()
+    for (const row of stale.results) {
+        await db
+            .prepare('delete from installation_nonces where installation_id = ?1')
+            .bind(row.installationId)
+            .run()
+        await db
+            .prepare('delete from device_bindings where installation_id = ?1')
+            .bind(row.installationId)
+            .run()
+        await db
+            .prepare('delete from installations where installation_id = ?1')
+            .bind(row.installationId)
+            .run()
+    }
+}
+
+/**
+ * Pins a device token hash to its first sending installation.
+ * Returns 'bound' when this installation now owns (or already owned) the
+ * token, 'conflict' when another installation owns it.
+ */
+export async function bindDeviceToken(
+    db: D1Database,
+    tokenHash: string,
+    installationId: string,
+    now: number
+): Promise<'bound' | 'conflict'> {
+    await db
+        .prepare(
+            'insert into device_bindings (token_hash, installation_id, created_at) values (?1, ?2, ?3) on conflict(token_hash) do nothing'
+        )
+        .bind(tokenHash, installationId, now)
+        .run()
+    const row = await db
+        .prepare(
+            'select installation_id as installationId from device_bindings where token_hash = ?1'
+        )
+        .bind(tokenHash)
+        .first<{ installationId: string }>()
+    return row !== null && row.installationId === installationId ? 'bound' : 'conflict'
+}

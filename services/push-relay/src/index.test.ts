@@ -123,7 +123,8 @@ describe('push relay', () => {
     async function fakeFetch(input: string | URL, init?: RequestInit): Promise<Response> {
         const url = String(input)
         const headers: Record<string, string> = {}
-        for (const [key, value] of new Headers(init?.headers).entries()) headers[key] = value
+        for (const [key, value] of Object.entries((init?.headers ?? {}) as Record<string, string>))
+            headers[key] = value
         const body = typeof init?.body === 'string' ? init.body : ''
         calls.push({ url, method: init?.method ?? 'GET', headers, body })
         if (url === 'https://oauth2.googleapis.com/token') {
@@ -135,7 +136,7 @@ describe('push relay', () => {
                 headers: { 'content-type': 'application/json', 'apns-id': 'unused' },
             })
         }
-        if (url.startsWith('https://api.push.apple.com/')) {
+        if (url.includes('push.apple.com/')) {
             return new Response(apnsSendBody, {
                 status: apnsSendStatus,
                 headers: { 'content-type': 'application/json', 'apns-id': 'apns-test-id' },
@@ -159,12 +160,13 @@ describe('push relay', () => {
 
     beforeEach(async () => {
         database = new Database(':memory:')
-        const schema = readFileSync(
-            join(import.meta.dir, '../migrations/0001_installations.sql'),
-            'utf8'
-        )
-        database.exec(schema)
-        const keyPair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+        for (const migration of ['0001_installations.sql', '0002_binding_expiry_rotation.sql']) {
+            database.exec(readFileSync(join(import.meta.dir, '../migrations', migration), 'utf8'))
+        }
+        const keyPair = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
         privateKey = keyPair.privateKey
         publicKeyBase64Url = encodeBase64Url(
             new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey))
@@ -196,7 +198,7 @@ describe('push relay', () => {
     it('answers health without auth', async () => {
         const response = await handleFetch(new Request('https://push.test/health'), env, fakeFetch)
         expect(response.status).toBe(200)
-        await expect(response.json()).resolves.toEqual({ ok: true })
+        expect(await response.json()).toEqual({ ok: true })
     })
 
     it('registers an installation once and refuses a key change', async () => {
@@ -204,7 +206,10 @@ describe('push relay', () => {
         // Same key again with a fresh nonce stays fine.
         expect((await registerInstallation()).status).toBe(200)
         // A different key for the same id conflicts.
-        const other = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+        const other = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
         const otherPublic = encodeBase64Url(
             new Uint8Array(await crypto.subtle.exportKey('raw', other.publicKey))
         )
@@ -222,7 +227,7 @@ describe('push relay', () => {
             fakeFetch
         )
         expect(response.status).toBe(409)
-        await expect(response.json()).resolves.toEqual({ error: 'installation_conflict' })
+        expect(await response.json()).toEqual({ error: 'installation_conflict' })
     })
 
     it('forwards Android ciphertext to FCM as a high-priority data message', async () => {
@@ -245,7 +250,7 @@ describe('push relay', () => {
             fakeFetch
         )
         expect(response.status).toBe(200)
-        await expect(response.json()).resolves.toEqual({
+        expect(await response.json()).toEqual({
             ok: true,
             provider: 'fcm',
             messageId: 'projects/test/messages/abc',
@@ -284,7 +289,7 @@ describe('push relay', () => {
             fakeFetch
         )
         expect(response.status).toBe(200)
-        await expect(response.json()).resolves.toEqual({
+        expect(await response.json()).toEqual({
             ok: true,
             provider: 'apns',
             messageId: 'apns-test-id',
@@ -300,8 +305,8 @@ describe('push relay', () => {
         expect(parsed.aps['mutable-content']).toBe(1)
         expect(parsed.ciphertext).toBe(ciphertext)
         const alert = parsed.aps.alert as Record<string, unknown>
-        expect(String(alert.title ?? '').trim()).toBe('')
-        expect(String(alert.body ?? '').trim()).toBe('')
+        expect(alert.title).toBe('')
+        expect(alert.body).toBe('')
     })
 
     async function pushRequest(
@@ -335,7 +340,10 @@ describe('push relay', () => {
         })
         expect(unknown.status).toBe(401)
         // Signature from a different key.
-        const other = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])
+        const other = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
         const forged = await pushRequest(androidBody(), { key: other.privateKey })
         expect(forged.status).toBe(401)
         // Stale timestamp.
@@ -357,7 +365,7 @@ describe('push relay', () => {
         })
         const fcm = await pushRequest(androidBody())
         expect(fcm.status).toBe(410)
-        await expect(fcm.json()).resolves.toEqual({ error: 'invalid_token' })
+        expect(await fcm.json()).toEqual({ error: 'invalid_token' })
 
         apnsSendStatus = 410
         apnsSendBody = JSON.stringify({ reason: 'Unregistered' })
@@ -371,7 +379,7 @@ describe('push relay', () => {
         fcmSendBody = JSON.stringify({ error: { status: 'UNAVAILABLE' } })
         const response = await pushRequest(androidBody())
         expect(response.status).toBe(502)
-        await expect(response.json()).resolves.toEqual({ error: 'provider_unavailable' })
+        expect(await response.json()).toEqual({ error: 'provider_unavailable' })
     })
 
     it('enforces rate limits per installation', async () => {
@@ -384,7 +392,7 @@ describe('push relay', () => {
         }
         const response = await pushRequest(androidBody())
         expect(response.status).toBe(429)
-        await expect(response.json()).resolves.toEqual({ error: 'rate_limited' })
+        expect(await response.json()).toEqual({ error: 'rate_limited' })
     })
 
     it('rejects oversized bodies and invalid shapes', async () => {
@@ -409,6 +417,208 @@ describe('push relay', () => {
         env = { DB: env.DB }
         const response = await pushRequest(androidBody())
         expect(response.status).toBe(503)
-        await expect(response.json()).resolves.toEqual({ error: 'provider_not_configured' })
+        expect(await response.json()).toEqual({ error: 'provider_not_configured' })
+    })
+
+    it('sets a 28-day APNs expiration and honors the sandbox environment', async () => {
+        await registerInstallation()
+        const before = Math.floor(Date.now() / 1000)
+        const body = { ...androidBody(), platform: 'ios', token: 'apns-token' }
+        expect((await pushRequest(body)).status).toBe(200)
+        const send = calls.find(call => call.url.startsWith('https://api.push.apple.com/'))
+        expect(send).toBeDefined()
+        const expiration = Number(send!.headers['apns-expiration'])
+        expect(expiration).toBeGreaterThanOrEqual(before + 28 * 24 * 60 * 60 - 5)
+        expect(expiration).toBeLessThanOrEqual(
+            Math.floor(Date.now() / 1000) + 28 * 24 * 60 * 60 + 5
+        )
+
+        env = { ...env, APNS_ENVIRONMENT: 'sandbox' }
+        expect((await pushRequest(body)).status).toBe(200)
+        expect(calls.some(call => call.url.startsWith('https://api.sandbox.push.apple.com/'))).toBe(
+            true
+        )
+    })
+
+    it('only treats explicit FCM dead-token verdicts as invalid_token', async () => {
+        await registerInstallation()
+        fcmSendStatus = 400
+        fcmSendBody = JSON.stringify({
+            error: { code: 400, status: 'INVALID_ARGUMENT', message: 'bad collapse key' },
+        })
+        const generic = await pushRequest(androidBody())
+        expect(generic.status).toBe(502)
+        expect(await generic.json()).toEqual({ error: 'provider_rejected' })
+
+        fcmSendBody = JSON.stringify({
+            error: {
+                code: 400,
+                status: 'INVALID_ARGUMENT',
+                message: 'Invalid registration token provided',
+            },
+        })
+        const badToken = await pushRequest(androidBody())
+        expect(badToken.status).toBe(410)
+
+        fcmSendBody = JSON.stringify({
+            error: { code: 404, status: 'UNREGISTERED', message: 'gone' },
+        })
+        fcmSendStatus = 404
+        expect((await pushRequest(androidBody())).status).toBe(410)
+    })
+
+    it('enforces the per-device rate limit', async () => {
+        await registerInstallation()
+        env = {
+            ...env,
+            DEVICE_RATE_LIMIT: {
+                limit: async () => ({ success: false }),
+            } as unknown as RateLimit,
+        }
+        const response = await pushRequest(androidBody())
+        expect(response.status).toBe(429)
+    })
+
+    it('rate-limits registration by source address', async () => {
+        env = {
+            ...env,
+            IP_RATE_LIMIT: {
+                limit: async () => ({ success: false }),
+            } as unknown as RateLimit,
+        }
+        const body = JSON.stringify({ installationId, publicKey: publicKeyBase64Url })
+        const response = await handleFetch(
+            new Request('https://push.test/v1/installations', {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    'cf-connecting-ip': '203.0.113.9',
+                    ...(await sign(body)),
+                },
+                body,
+            }),
+            env,
+            fakeFetch
+        )
+        expect(response.status).toBe(429)
+    })
+
+    it('binds a token to its first installation and refuses others', async () => {
+        await registerInstallation()
+        expect((await pushRequest(androidBody())).status).toBe(200)
+        // A second installation entirely: own key pair, own id, same token.
+        const otherPair = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
+        const otherId = '22222222-3333-4444-8555-666666666666'
+        const otherPublic = encodeBase64Url(
+            new Uint8Array(await crypto.subtle.exportKey('raw', otherPair.publicKey))
+        )
+        const registerBody = JSON.stringify({ installationId: otherId, publicKey: otherPublic })
+        const registered = await handleFetch(
+            new Request('https://push.test/v1/installations', {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    ...(await sign(registerBody, {
+                        key: otherPair.privateKey,
+                        installation: otherId,
+                    })),
+                },
+                body: registerBody,
+            }),
+            env,
+            fakeFetch
+        )
+        expect(registered.status).toBe(200)
+        const foreign = await pushRequest(androidBody(), {
+            key: otherPair.privateKey,
+            installation: otherId,
+        })
+        expect(foreign.status).toBe(409)
+        expect(await foreign.json()).toEqual({ error: 'device_bound_elsewhere' })
+        // The owning installation keeps working.
+        expect((await pushRequest(androidBody())).status).toBe(200)
+    })
+
+    it('prunes installations unused for 90 days and stale nonces on register', async () => {
+        await registerInstallation()
+        const day = 24 * 60 * 60 * 1000
+        database.exec(
+            `update installations set last_seen_at = ${Date.now() - 91 * day}, created_at = ${Date.now() - 91 * day}`
+        )
+        // A push now sees the installation as expired.
+        expect((await pushRequest(androidBody())).status).toBe(401)
+        database.exec(
+            `insert into installation_nonces (installation_id, nonce, created_at) values ('${installationId}', 'stale-nonce-0001', ${Date.now() - 3600_000})`
+        )
+        // Registering again prunes the stale nonce row.
+        expect((await registerInstallation()).status).toBe(200)
+        const row = database
+            .query("select count(*) as n from installation_nonces where nonce like '%stale%'")
+            .get() as { n: number }
+        expect(row.n).toBe(0)
+    })
+
+    it('rotates an installation key only with proof from the old key', async () => {
+        await registerInstallation()
+        const nextPair = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
+        const nextPublic = encodeBase64Url(
+            new Uint8Array(await crypto.subtle.exportKey('raw', nextPair.publicKey))
+        )
+        const body = JSON.stringify({ installationId, publicKey: nextPublic })
+        const rotate = async (proofKey: CryptoKey): Promise<Response> => {
+            const timestamp = String(Math.floor(Date.now() / 1000))
+            const nonce = nextNonce()
+            const hash = await sha256Hex(body)
+            const message = `${timestamp}.${nonce}.${hash}`
+            const proofSignature = await crypto.subtle.sign(
+                'Ed25519',
+                proofKey,
+                new TextEncoder().encode(`${message}.rotate`)
+            )
+            const newSignature = await crypto.subtle.sign(
+                'Ed25519',
+                nextPair.privateKey,
+                new TextEncoder().encode(message)
+            )
+            return handleFetch(
+                new Request('https://push.test/v1/installations', {
+                    method: 'POST',
+                    headers: {
+                        'content-type': 'application/json',
+                        'x-postdot-installation': installationId,
+                        'x-postdot-timestamp': timestamp,
+                        'x-postdot-nonce': nonce,
+                        'x-postdot-signature': encodeBase64Url(new Uint8Array(newSignature)),
+                        'x-postdot-rotation-proof': encodeBase64Url(new Uint8Array(proofSignature)),
+                    },
+                    body,
+                }),
+                env,
+                fakeFetch
+            )
+        }
+        // Proof from an unrelated key is refused.
+        const stranger = (await crypto.subtle.generateKey('Ed25519', true, [
+            'sign',
+            'verify',
+        ])) as CryptoKeyPair
+        expect((await rotate(stranger.privateKey)).status).toBe(409)
+        // Proof from the stored key rotates, and only the new key can push.
+        expect((await rotate(privateKey)).status).toBe(200)
+        expect((await pushRequest(androidBody())).status).toBe(401)
+        expect((await pushRequest(androidBody(), { key: nextPair.privateKey })).status).toBe(200)
+    })
+
+    it('rejects ciphertext over the 3 KiB cap and invalid base64url lengths', async () => {
+        await registerInstallation()
+        const huge = encodeBase64Url(new Uint8Array(3 * 1024 + 1))
+        expect((await pushRequest({ ...androidBody(), ciphertext: huge })).status).toBe(400)
+        expect((await pushRequest({ ...androidBody(), ciphertext: 'abcde' })).status).toBe(400)
     })
 })

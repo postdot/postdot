@@ -10,8 +10,11 @@ export function encodeBase64Url(bytes: Uint8Array): string {
     return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
-export function decodeBase64Url(text: string): Uint8Array {
-    if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('invalid base64url')
+export function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> {
+    // A base64url length of 1 mod 4 can never decode to whole bytes.
+    if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) {
+        throw new Error('invalid base64url')
+    }
     const padded = text.replaceAll('-', '+').replaceAll('_', '/')
     const withPadding = padded + '='.repeat((4 - (padded.length % 4)) % 4)
     const binary = atob(withPadding)
@@ -20,9 +23,9 @@ export function decodeBase64Url(text: string): Uint8Array {
     return bytes
 }
 
-export async function sha256Hex(data: Uint8Array | string): Promise<string> {
+export async function sha256Hex(data: Uint8Array<ArrayBuffer> | string): Promise<string> {
     const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
-    const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource)
+    const digest = await crypto.subtle.digest('SHA-256', bytes)
     return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
@@ -39,7 +42,7 @@ export async function verifyEd25519(
     try {
         const key = await crypto.subtle.importKey(
             'raw',
-            decodeBase64Url(publicKeyBase64Url) as BufferSource,
+            decodeBase64Url(publicKeyBase64Url),
             { name: 'Ed25519' },
             false,
             ['verify']
@@ -47,15 +50,15 @@ export async function verifyEd25519(
         return await crypto.subtle.verify(
             'Ed25519',
             key,
-            decodeBase64Url(signatureBase64Url) as BufferSource,
-            new TextEncoder().encode(message) as BufferSource
+            decodeBase64Url(signatureBase64Url),
+            new TextEncoder().encode(message)
         )
     } catch {
         return false
     }
 }
 
-function pemToDer(pem: string): Uint8Array {
+function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
     const body = pem
         .replaceAll('\\n', '\n')
         .split('\n')
@@ -78,7 +81,7 @@ export async function signRs256Jwt(
 ): Promise<string> {
     const key = await crypto.subtle.importKey(
         'pkcs8',
-        pemToDer(privateKeyPem) as BufferSource,
+        pemToDer(privateKeyPem),
         { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
         false,
         ['sign']
@@ -87,7 +90,7 @@ export async function signRs256Jwt(
     const signature = await crypto.subtle.sign(
         'RSASSA-PKCS1-v1_5',
         key,
-        new TextEncoder().encode(signingInput) as BufferSource
+        new TextEncoder().encode(signingInput)
     )
     return `${signingInput}.${encodeBase64Url(new Uint8Array(signature))}`
 }
@@ -103,7 +106,7 @@ export async function signEs256Jwt(
 ): Promise<string> {
     const key = await crypto.subtle.importKey(
         'pkcs8',
-        pemToDer(privateKeyPem) as BufferSource,
+        pemToDer(privateKeyPem),
         { name: 'ECDSA', namedCurve: 'P-256' },
         false,
         ['sign']
@@ -112,7 +115,7 @@ export async function signEs256Jwt(
     const signature = await crypto.subtle.sign(
         { name: 'ECDSA', hash: 'SHA-256' },
         key,
-        new TextEncoder().encode(signingInput) as BufferSource
+        new TextEncoder().encode(signingInput)
     )
     return `${signingInput}.${encodeBase64Url(new Uint8Array(signature))}`
 }

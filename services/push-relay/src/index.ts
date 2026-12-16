@@ -7,7 +7,16 @@ import {
     type FetchFn,
     type PushUrgency,
 } from './providers.ts'
-import { consumeNonce, deleteExpiredNonces, getInstallation, insertInstallation } from './store.ts'
+import {
+    bindDeviceToken,
+    consumeNonce,
+    deleteExpiredNonces,
+    getInstallation,
+    insertInstallation,
+    pruneExpiredInstallations,
+    replaceInstallationKey,
+    touchInstallation,
+} from './store.ts'
 
 /**
  * Push relay (ADR-115). Accepts signed installation requests and forwards
@@ -19,18 +28,23 @@ export interface Env {
     readonly DB: D1Database
     readonly INSTALLATION_RATE_LIMIT?: RateLimit
     readonly DEVICE_RATE_LIMIT?: RateLimit
+    readonly IP_RATE_LIMIT?: RateLimit
     readonly FCM_PROJECT_ID?: string
     readonly FCM_SERVICE_ACCOUNT_JSON?: string
     readonly APNS_KEY_ID?: string
     readonly APNS_TEAM_ID?: string
     readonly APNS_BUNDLE_ID?: string
     readonly APNS_PRIVATE_KEY_P8?: string
+    /** 'production' (default) or 'sandbox' for APNs development builds. */
+    readonly APNS_ENVIRONMENT?: string
 }
 
 export const maxPushBodyBytes = 8 * 1024
-const maxCiphertextBytes = 6 * 1024
+const maxCiphertextBytes = 3 * 1024
 const maxTokenLength = 512
 const timestampSkewSeconds = 300
+/** Installations unused for 90 days are pruned with nonces and bindings. */
+export const installationExpiryMs = 90 * 24 * 60 * 60 * 1000
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
     return Response.json(body, {
@@ -39,7 +53,7 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
     })
 }
 
-async function readBodyLimited(request: Request): Promise<Uint8Array | null> {
+async function readBodyLimited(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
     const body = request.body
     if (body === null) {
         const bytes = new Uint8Array(await request.arrayBuffer())
@@ -104,7 +118,7 @@ function timestampInWindow(timestamp: string, nowMs: number): boolean {
 async function verifySignature(
     headers: SignedHeaders,
     publicKey: string,
-    bodyBytes: Uint8Array
+    bodyBytes: Uint8Array<ArrayBuffer>
 ): Promise<boolean> {
     const bodyHash = await sha256Hex(bodyBytes)
     return verifyEd25519(
@@ -114,7 +128,7 @@ async function verifySignature(
     )
 }
 
-function parseJson(bodyBytes: Uint8Array): Record<string, unknown> | null {
+function parseJson(bodyBytes: Uint8Array<ArrayBuffer>): Record<string, unknown> | null {
     try {
         const parsed: unknown = JSON.parse(new TextDecoder().decode(bodyBytes))
         if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
@@ -144,13 +158,30 @@ function apnsConfig(env: Env): ApnsConfig | null {
     ) {
         return null
     }
-    return { keyId, teamId, bundleId, privateKeyP8 }
+    const environmentRaw = (env.APNS_ENVIRONMENT?.trim().toLowerCase() ?? '') as string
+    if (environmentRaw !== '' && environmentRaw !== 'production' && environmentRaw !== 'sandbox') {
+        return null
+    }
+    return {
+        keyId,
+        teamId,
+        bundleId,
+        privateKeyP8,
+        environment: environmentRaw === 'sandbox' ? 'sandbox' : 'production',
+    }
+}
+
+async function ipRateLimited(request: Request, env: Env): Promise<boolean> {
+    if (env.IP_RATE_LIMIT === undefined) return false
+    const ip = request.headers.get('cf-connecting-ip')?.trim() || 'unknown'
+    const outcome = await env.IP_RATE_LIMIT.limit({ key: await sha256Hex(ip) })
+    return !outcome.success
 }
 
 async function handleRegisterInstallation(
     request: Request,
     env: Env,
-    bodyBytes: Uint8Array,
+    bodyBytes: Uint8Array<ArrayBuffer>,
     now: number
 ): Promise<Response> {
     const headers = readSignedHeaders(request)
@@ -169,18 +200,36 @@ async function handleRegisterInstallation(
         return json({ error: 'invalid_request' }, 400)
     }
     if (publicKeyBytes.byteLength !== 32) return json({ error: 'invalid_request' }, 400)
+    if (await ipRateLimited(request, env)) {
+        return json({ error: 'rate_limited' }, 429, { 'retry-after': '60' })
+    }
     if (!(await verifySignature(headers, publicKey, bodyBytes))) {
         return json({ error: 'unauthorized' }, 401)
     }
     const fresh = await consumeNonce(env.DB, headers.installationId, headers.nonce, now)
     if (!fresh) return json({ error: 'unauthorized' }, 401)
-    const inserted = await insertInstallation(env.DB, headers.installationId, publicKey, now)
-    if (!inserted) {
-        const existing = await getInstallation(env.DB, headers.installationId)
-        if (existing === null || existing.publicKey !== publicKey) {
-            return json({ error: 'installation_conflict' }, 409)
-        }
+    await deleteExpiredNonces(env.DB, now - timestampSkewSeconds * 1000)
+    await pruneExpiredInstallations(env.DB, now - installationExpiryMs)
+    const existing = await getInstallation(env.DB, headers.installationId)
+    if (existing === null) {
+        await insertInstallation(env.DB, headers.installationId, publicKey, now)
+        await touchInstallation(env.DB, headers.installationId, now)
+        return json({ ok: true })
     }
+    if (existing.publicKey === publicKey) {
+        await touchInstallation(env.DB, headers.installationId, now)
+        return json({ ok: true })
+    }
+    // Key rotation: the new key is already proven by the request signature;
+    // the stored (old) key must also sign this exact registration body with
+    // the `.rotate` suffix. Without that proof the id keeps its old key.
+    const proof = request.headers.get('x-postdot-rotation-proof')?.trim() ?? ''
+    const bodyHash = await sha256Hex(bodyBytes)
+    const rotationMessage = signedMessage(headers.timestamp, headers.nonce, bodyHash) + '.rotate'
+    if (proof.length === 0 || !(await verifyEd25519(existing.publicKey, rotationMessage, proof))) {
+        return json({ error: 'installation_conflict' }, 409)
+    }
+    await replaceInstallationKey(env.DB, headers.installationId, publicKey, now)
     return json({ ok: true })
 }
 
@@ -225,7 +274,7 @@ function parsePushBody(body: Record<string, unknown>): PushBody | null {
             typeof body.collapseId !== 'string' ||
             body.collapseId.length === 0 ||
             body.collapseId.length > 64 ||
-            !/^[A-Za-z0-9_-]+$/.test(body.collapseId)
+            !/^[A-Za-z0-9_:-]+$/.test(body.collapseId)
         ) {
             return null
         }
@@ -237,7 +286,7 @@ function parsePushBody(body: Record<string, unknown>): PushBody | null {
 async function handlePush(
     request: Request,
     env: Env,
-    bodyBytes: Uint8Array,
+    bodyBytes: Uint8Array<ArrayBuffer>,
     now: number,
     fetchFn: FetchFn
 ): Promise<Response> {
@@ -245,6 +294,7 @@ async function handlePush(
     if (headers === null || !timestampInWindow(headers.timestamp, now)) {
         return json({ error: 'unauthorized' }, 401)
     }
+    await pruneExpiredInstallations(env.DB, now - installationExpiryMs)
     const installation = await getInstallation(env.DB, headers.installationId)
     if (installation === null) return json({ error: 'unauthorized' }, 401)
     if (!(await verifySignature(headers, installation.publicKey, bodyBytes))) {
@@ -253,10 +303,22 @@ async function handlePush(
     const fresh = await consumeNonce(env.DB, headers.installationId, headers.nonce, now)
     if (!fresh) return json({ error: 'unauthorized' }, 401)
     await deleteExpiredNonces(env.DB, now - timestampSkewSeconds * 1000)
+    await touchInstallation(env.DB, headers.installationId, now)
 
     const body = parseJson(bodyBytes)
     const push = body === null ? null : parsePushBody(body)
     if (push === null) return json({ error: 'invalid_request' }, 400)
+
+    // A device token belongs to the first installation that pushes to it.
+    // Another installation sending to the same token is refused, so one
+    // installation cannot probe or spam another installation's devices.
+    const binding = await bindDeviceToken(
+        env.DB,
+        await sha256Hex(push.token),
+        headers.installationId,
+        now
+    )
+    if (binding === 'conflict') return json({ error: 'device_bound_elsewhere' }, 409)
 
     if (env.INSTALLATION_RATE_LIMIT !== undefined) {
         const outcome = await env.INSTALLATION_RATE_LIMIT.limit({

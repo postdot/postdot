@@ -34,5 +34,12 @@
             "namespace_id": "1102",
             "simple": { "limit": 60, "period": 60 },
         },
+        {
+            "name": "IP_RATE_LIMIT",
+            "namespace_id": "1103",
+            "simple": { "limit": 60, "period": 60 },
+        },
     ],
+    // APNS_ENVIRONMENT=production|sandbox selects the APNs host. Set it as a
+    // Worker variable (not a secret) when testing development builds.
 }

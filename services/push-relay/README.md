@@ -11,7 +11,9 @@ the app decrypts on the device.
 
 - `POST /v1/installations` registers an installation Ed25519 public key
   (proof of possession signature required). Re-registering the same key is
-  fine; a different key for the same installation id is refused.
+  fine; a different key for the same installation id is refused unless it
+  carries an `x-postdot-rotation-proof` signature from the stored key over
+  the same registration body with a `.rotate` suffix (key rotation).
 - `POST /v1/push` with `{ platform, token, ciphertext, urgency?, collapseId? }`
   forwards one ciphertext to FCM HTTP v1 or APNs. Android sends are
   high-priority data messages with the maximum FCM TTL. iOS sends carry
@@ -21,13 +23,18 @@ the app decrypts on the device.
 
 Every `/v1/*` request is signed by the installation (timestamp, single-use
 nonce, SHA-256 of the body; Ed25519). The relay verifies the signature,
-rejects replays and stale timestamps, and rate-limits per installation and
-per device token (keyed by token hash). Payloads are capped at 8 KiB.
-Observability and request logs stay off: bodies carry device tokens and
-ciphertext, which must never be kept.
+rejects replays and stale timestamps, prunes expired nonces, and
+rate-limits per source address (registration), per installation, and per
+device token (keyed by token hash). Payloads are capped at 8 KiB and
+ciphertext at 3 KiB. Installations unused for 90 days are pruned with
+their nonces and token bindings. A device token is bound to the first
+installation that pushes to it; other installations get `409`. APNs sends
+carry a 28-day `apns-expiration`. Observability and request logs stay off:
+bodies carry device tokens and ciphertext, which must never be kept.
 
 Responses: `200 { ok, provider, messageId }`, `410 invalid_token` for dead
-devices (the server deletes those device rows), `429 rate_limited`,
+devices (the server deletes those device rows), `409
+device_bound_elsewhere` or `installation_conflict`, `429 rate_limited`,
 `502 provider_unavailable` or `provider_rejected`, `503
 provider_not_configured`, `401 unauthorized`.
 
@@ -41,14 +48,15 @@ the title, body or deep link, the user, or the project.
 
 Worker secrets (set with `wrangler secret put`):
 
-| Secret | Purpose |
-| --- | --- |
-| `FCM_PROJECT_ID` | Firebase project id (variable, not really secret) |
+| Secret                     | Purpose                                                       |
+| -------------------------- | ------------------------------------------------------------- |
+| `FCM_PROJECT_ID`           | Firebase project id (variable, not really secret)             |
 | `FCM_SERVICE_ACCOUNT_JSON` | FCM service account JSON with `firebase.messaging` permission |
-| `APNS_KEY_ID` | APNs token key id |
-| `APNS_TEAM_ID` | Apple Developer team id |
-| `APNS_BUNDLE_ID` | App bundle id, e.g. `app.postdot.mobile` (variable) |
-| `APNS_PRIVATE_KEY_P8` | APNs `.p8` signing key (PEM) |
+| `APNS_KEY_ID`              | APNs token key id                                             |
+| `APNS_TEAM_ID`             | Apple Developer team id                                       |
+| `APNS_BUNDLE_ID`           | App bundle id, e.g. `app.postdot.mobile` (variable)           |
+| `APNS_PRIVATE_KEY_P8`      | APNs `.p8` signing key (PEM)                                  |
+| `APNS_ENVIRONMENT`         | `production` (default) or `sandbox` for development builds    |
 
 Owner checklist: create the Firebase project, create the Apple push key,
 create the D1 database (`wrangler d1 create postdot-push-relay`, put the id

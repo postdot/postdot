@@ -26,7 +26,12 @@ export interface ApnsConfig {
     readonly teamId: string
     readonly bundleId: string
     readonly privateKeyP8: string
+    /** 'production' uses api.push.apple.com; 'sandbox' uses the sandbox host. */
+    readonly environment: 'production' | 'sandbox'
 }
+
+/** APNs stores an undeliverable notification for at most 28 days. */
+export const apnsExpirationSeconds = 28 * 24 * 60 * 60
 
 const providerTimeoutMs = 10_000
 const fcmTokenUrl = 'https://oauth2.googleapis.com/token'
@@ -175,16 +180,25 @@ export async function sendFcm(
         }
         return { status: 'sent', messageId }
     }
-    if (response.status === 404) return { status: 'invalid_token' }
     if (response.status === 429 || response.status >= 500) return { status: 'unavailable' }
-    // 400 with UNREGISTERED or a bad token argument means the device is gone.
+    // Only an explicit dead-token verdict may delete a device server-side:
+    // 404, an UNREGISTERED status/reason, or FCM's invalid-registration-token
+    // detail. Every other 400 (bad payload, bad collapse key, ...) is a
+    // rejection that must never delete the device row.
+    if (response.status === 404) return { status: 'invalid_token' }
     let detail = ''
     try {
         detail = await response.text()
     } catch {
         detail = ''
     }
-    if (detail.includes('UNREGISTERED') || detail.includes('INVALID_ARGUMENT')) {
+    const lowered = detail.toLowerCase()
+    if (
+        detail.includes('UNREGISTERED') ||
+        lowered.includes('invalid registration token') ||
+        lowered.includes('registration token is not registered') ||
+        lowered.includes('requested entity was not found')
+    ) {
         return { status: 'invalid_token' }
     }
     return { status: 'rejected' }
@@ -229,29 +243,31 @@ export async function sendApns(
         return { status: 'unavailable' }
     }
     let response: Response
+    const host =
+        config.environment === 'sandbox' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com'
     try {
-        response = await fetchFn(
-            `https://api.push.apple.com/3/device/${encodeURIComponent(input.token)}`,
-            {
-                method: 'POST',
-                headers: {
-                    authorization: `Bearer ${jwt}`,
-                    'apns-topic': config.bundleId,
-                    'apns-priority': input.urgency === 'high' ? '10' : '5',
-                    'apns-push-type': 'alert',
-                    ...(input.collapseId === null ? {} : { 'apns-collapse-id': input.collapseId }),
-                },
-                // The alert text is an empty placeholder. The notification
-                // service extension replaces it with the decrypted alert
-                // before anything is shown (ADR-115).
-                body: JSON.stringify({
-                    aps: { 'mutable-content': 1, alert: { title: '', body: '' } },
-                    ciphertext: input.ciphertext,
-                    v: 1,
-                }),
-                signal: AbortSignal.timeout(providerTimeoutMs),
-            }
-        )
+        response = await fetchFn(`https://${host}/3/device/${encodeURIComponent(input.token)}`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${jwt}`,
+                'apns-topic': config.bundleId,
+                'apns-priority': input.urgency === 'high' ? '10' : '5',
+                'apns-push-type': 'alert',
+                // Without an expiration APNs drops the notification quickly;
+                // 28 days matches the FCM TTL so an idle phone still gets it.
+                'apns-expiration': String(Math.floor(now / 1000) + apnsExpirationSeconds),
+                ...(input.collapseId === null ? {} : { 'apns-collapse-id': input.collapseId }),
+            },
+            // The alert text is an empty placeholder. The notification
+            // service extension replaces it with the decrypted alert
+            // before anything is shown (ADR-115).
+            body: JSON.stringify({
+                aps: { 'mutable-content': 1, alert: { title: '', body: '' } },
+                ciphertext: input.ciphertext,
+                v: 1,
+            }),
+            signal: AbortSignal.timeout(providerTimeoutMs),
+        })
     } catch {
         return { status: 'unavailable' }
     }
