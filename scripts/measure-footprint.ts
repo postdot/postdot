@@ -4,6 +4,12 @@ import { dirname, join } from 'node:path'
 
 const API_ARTIFACT_BUDGET_BYTES = 15 * 1024 * 1024
 const WEB_INITIAL_JS_BUDGET_BYTES = 180 * 1024
+// Static-closure gzip budgets for the two list routes first-load measurement
+// flagged as carrying the provider registry. The registry chunk alone is
+// about 100 KiB gzip, far above the headroom these budgets leave.
+const WEB_QUEUE_JS_BUDGET_BYTES = 420 * 1024
+const WEB_OVERVIEW_JS_BUDGET_BYTES = 400 * 1024
+const PROVIDER_REGISTRY_MINIMUM_BYTES = 100 * 1024
 const IDLE_RSS_TARGET_KIB = 150 * 1024
 const IDLE_RSS_HARD_CEILING_KIB = 250 * 1024
 const RUNTIME_SAMPLES = 5
@@ -186,48 +192,103 @@ function collectManifestFiles(manifest: ViteManifest, entryKeys: string[]) {
     return [...files].toSorted()
 }
 
-async function measureWebInitialJavaScript() {
-    const manifestPath = 'apps/web/dist/.vite/manifest.json'
-    const manifest = (await Bun.file(manifestPath).json()) as ViteManifest
-    const applicationEntry = Object.entries(manifest).find(([, chunk]) => chunk.isEntry)?.[0]
-    // The index route redirects without a component; measure the anonymous entry screen.
-    const loginRouteEntry = Object.keys(manifest).find(key =>
-        key.startsWith('src/routes/login.tsx?')
-    )
-
-    if (!applicationEntry || !loginRouteEntry) {
-        throw new Error('Could not resolve the application and login route entries')
-    }
-
-    const files = collectManifestFiles(manifest, [applicationEntry, loginRouteEntry])
+async function measureWebRoute(
+    manifest: ViteManifest,
+    applicationEntry: string,
+    routeEntry: string
+) {
+    const files = collectManifestFiles(manifest, [applicationEntry, routeEntry])
     let rawBytes = 0
     let gzipBytes = 0
+    const fileSizes = new Map<string, number>()
 
     for (const file of files) {
         const bytes = await Bun.file(join('apps/web/dist', file)).bytes()
+        fileSizes.set(file, bytes.byteLength)
         rawBytes += bytes.byteLength
         gzipBytes += Bun.gzipSync(bytes).byteLength
     }
 
-    return { entryScreen: '/login', files, rawBytes, gzipBytes }
+    return { files, rawBytes, gzipBytes, fileSizes }
+}
+
+async function measureWebInitialJavaScript() {
+    const manifestPath = 'apps/web/dist/.vite/manifest.json'
+    const manifest = (await Bun.file(manifestPath).json()) as ViteManifest
+    const applicationEntry = Object.entries(manifest).find(([, chunk]) => chunk.isEntry)?.[0]
+    const routeEntries = {
+        login: Object.keys(manifest).find(key => key.startsWith('src/routes/login.tsx?')),
+        queue: Object.keys(manifest).find(key =>
+            key.startsWith('src/routes/dashboard/projects/$projectId/queue.tsx?')
+        ),
+        overview: Object.keys(manifest).find(key =>
+            key.startsWith('src/routes/dashboard/projects/$projectId/overview.tsx?')
+        ),
+    }
+
+    if (!applicationEntry || !routeEntries.login || !routeEntries.queue || !routeEntries.overview) {
+        throw new Error('Could not resolve the application and route entries')
+    }
+
+    const login = await measureWebRoute(manifest, applicationEntry, routeEntries.login)
+    const routes = {} as Record<
+        'queue' | 'overview',
+        {
+            files: string[]
+            rawBytes: number
+            gzipBytes: number
+            budgetGzipBytes: number
+            withinBudget: boolean
+            includesProviderRegistry: boolean
+        }
+    >
+    for (const [name, budgetGzipBytes] of [
+        ['queue', WEB_QUEUE_JS_BUDGET_BYTES],
+        ['overview', WEB_OVERVIEW_JS_BUDGET_BYTES],
+    ] as const) {
+        const measure = await measureWebRoute(manifest, applicationEntry, routeEntries[name]!)
+        const includesProviderRegistry = measure.files.some(
+            file =>
+                file.startsWith('assets/registry-') &&
+                (measure.fileSizes.get(file) ?? 0) > PROVIDER_REGISTRY_MINIMUM_BYTES
+        )
+        routes[name] = {
+            files: measure.files,
+            rawBytes: measure.rawBytes,
+            gzipBytes: measure.gzipBytes,
+            budgetGzipBytes,
+            withinBudget: measure.gzipBytes <= budgetGzipBytes && !includesProviderRegistry,
+            includesProviderRegistry,
+        }
+    }
+
+    return {
+        entryScreen: '/login',
+        files: login.files,
+        rawBytes: login.rawBytes,
+        gzipBytes: login.gzipBytes,
+        routes,
+    }
 }
 
 if (Bun.argv.includes('--web-only')) {
     const web = await measureWebInitialJavaScript()
+    const withinBudget =
+        web.gzipBytes <= WEB_INITIAL_JS_BUDGET_BYTES &&
+        web.routes.queue.withinBudget &&
+        web.routes.overview.withinBudget
     console.log(
         JSON.stringify(
             {
                 ...web,
                 budgetGzipBytes: WEB_INITIAL_JS_BUDGET_BYTES,
-                withinBudget: web.gzipBytes <= WEB_INITIAL_JS_BUDGET_BYTES,
+                withinBudget,
             },
             null,
             2
         )
     )
-    process.exit(
-        Bun.argv.includes('--check') && web.gzipBytes > WEB_INITIAL_JS_BUDGET_BYTES ? 1 : 0
-    )
+    process.exit(Bun.argv.includes('--check') && !withinBudget ? 1 : 0)
 }
 
 if (process.platform !== 'linux' || process.arch !== 'x64') {
@@ -317,7 +378,10 @@ async function measureFullFootprint(temporaryDirectory: string) {
             webInitialJavaScript: {
                 ...web,
                 budgetGzipBytes: WEB_INITIAL_JS_BUDGET_BYTES,
-                withinBudget: web.gzipBytes <= WEB_INITIAL_JS_BUDGET_BYTES,
+                withinBudget:
+                    web.gzipBytes <= WEB_INITIAL_JS_BUDGET_BYTES &&
+                    web.routes.queue.withinBudget &&
+                    web.routes.overview.withinBudget,
             },
             coldStartToHealthy: {
                 samplesMilliseconds: startupSamples,

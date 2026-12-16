@@ -15,14 +15,23 @@ function loadOnce(key: string, load: () => Promise<Locale>): Promise<Locale> {
 
     const promise = load()
         .then(locale => {
+            if (!locale) throw new Error(`Date locale ${key} chunk did not provide a locale`)
             loaded.set(key, locale)
             return locale
         })
+        // A failed chunk load falls back to English for this attempt without
+        // being cached, so the next call retries the import.
+        .catch(() => enUS)
         .finally(() => {
             pending.delete(key)
         })
     pending.set(key, promise)
     return promise
+}
+
+/** The locale object if its chunk already loaded, mirroring lib/i18n's catalog check. */
+export function getLoadedDateFnsLocale(key: string): Locale | undefined {
+    return loaded.get(key === 'pt-pt' ? 'pt' : key)
 }
 
 /**

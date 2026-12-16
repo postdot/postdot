@@ -11,6 +11,8 @@ import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
 import { enUS, type Locale } from 'date-fns/locale'
 import {
+    lazy,
+    Suspense,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -30,7 +32,6 @@ import {
     PublicationEntryMenu,
     PublicationHoverCard,
 } from '@/components/publication-calendar-entry'
-import { PublicationCalendarPreview } from '@/components/publication-calendar-preview'
 import {
     EventCalendar,
     type EventCalendarApi,
@@ -51,7 +52,7 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
-import { loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
+import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
 import { usesTwelveHourClock } from '@/lib/format'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
@@ -68,6 +69,14 @@ import {
 import { needsManualPublishConfirmation } from '@/lib/publication-lifecycle'
 import * as m from '@/paraglide/messages.js'
 
+// The quick view draws the selected channel with its full platform preview,
+// which pulls in the provider registry. It opens only on an entry click, so
+// it stays out of the calendar route's first-load bundle until then.
+const PublicationCalendarPreview = lazy(() =>
+    import('@/components/publication-calendar-preview').then(module => ({
+        default: module.PublicationCalendarPreview,
+    }))
+)
 const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day', 'agenda']
 const MOBILE_CALENDAR_QUERY = '(max-width: 47.999rem)'
 /** Fallback gap under the grid, for a page that carries no bottom padding of its own. */
@@ -176,7 +185,11 @@ export function PublicationCalendar({
         [channelsById, occupancy]
     )
     const activeDateLocale = calendarLocale(locale)
-    const [dateFnsLocale, setDateFnsLocale] = useState<Locale>(enUS)
+    // Seed synchronously from the already-loaded locale (the loader preloads
+    // at module load), so a French reader never sees an English calendar frame.
+    const [dateFnsLocale, setDateFnsLocale] = useState<Locale>(
+        () => getLoadedDateFnsLocale(activeDateLocale) ?? enUS
+    )
     useEffect(() => {
         let live = true
         void loadDateFnsLocale(activeDateLocale).then(loadedLocale => {
@@ -188,6 +201,12 @@ export function PublicationCalendar({
     }, [activeDateLocale])
     const i18n = useMemo(() => createCalendarI18n(locale, timeZone), [locale, timeZone])
     const [previewPublicationId, setPreviewPublicationId] = useState<string | null>(null)
+    // Mount the lazy preview only after the first open; keeping it mounted
+    // afterwards preserves the dialog's own open and close behaviour.
+    const [previewActivated, setPreviewActivated] = useState(false)
+    useEffect(() => {
+        if (previewPublicationId !== null) setPreviewActivated(true)
+    }, [previewPublicationId])
     const [confirmPublicationId, setConfirmPublicationId] = useState<string | null>(null)
     const [selectionMode, setSelectionModeState] = useState(false)
     // The click that follows a menu Select lands before React re-renders: the ref is
@@ -640,17 +659,21 @@ export function PublicationCalendar({
                     timeZone={timeZone}
                 />
             </EventCalendar>
-            <PublicationCalendarPreview
-                channelsById={channelsById}
-                duePublicationIds={duePublicationIds}
-                group={previewGroup}
-                locale={locale}
-                onOpenChange={setPreviewPublicationId}
-                onOpenPublication={openPublication}
-                projectId={projectId}
-                readOnly={readOnly}
-                timeZone={timeZone}
-            />
+            {previewActivated ? (
+                <Suspense fallback={null}>
+                    <PublicationCalendarPreview
+                        channelsById={channelsById}
+                        duePublicationIds={duePublicationIds}
+                        group={previewGroup}
+                        locale={locale}
+                        onOpenChange={setPreviewPublicationId}
+                        onOpenPublication={openPublication}
+                        projectId={projectId}
+                        readOnly={readOnly}
+                        timeZone={timeZone}
+                    />
+                </Suspense>
+            ) : null}
             {(() => {
                 const target = publications.find(item => item.id === confirmPublicationId)
                 return target === undefined ? null : (
