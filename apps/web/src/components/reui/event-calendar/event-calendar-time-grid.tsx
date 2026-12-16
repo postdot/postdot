@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
 import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
+import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { addDays, addMinutes, format } from 'date-fns'
 import {
     Fragment,
@@ -149,6 +151,15 @@ function EventCalendarTimeGrid<TData = unknown>({
         [endMinute, interval, startMinute]
     )
     const timeGridRef = useRef<HTMLDivElement | null>(null)
+    const scrollRef = useRef<HTMLDivElement | null>(null)
+    // A week is seven columns wide. On a page too narrow for all of them the grid pans, and
+    // the pager says where the person is and moves one day at a time, so every day is
+    // reachable without guessing that a hidden edge can be dragged (QA1B-3).
+    const [strip, setStrip] = useState<{
+        readonly end: number
+        readonly start: number
+        readonly total: number
+    } | null>(null)
     const firstVisibleTimedOccurrence = useMemo(
         () => getFirstVisibleTimedOccurrence(occurrences, visibleRange),
         [occurrences, visibleRange.end, visibleRange.start]
@@ -377,6 +388,61 @@ function EventCalendarTimeGrid<TData = unknown>({
         [persistColumnWidths, widthsForInteraction]
     )
 
+    // Which day columns the scroller shows. Null while all of them fit, so a page that
+    // already holds the whole week gains no extra control.
+    const measureStrip = useCallback(() => {
+        const scroller = scrollRef.current
+        if (scroller === null) return
+        const cells = Array.from(
+            scroller.querySelectorAll<HTMLElement>(
+                '[data-slot="event-calendar-time-grid-day-header"]'
+            )
+        )
+        const bounds = scroller.getBoundingClientRect()
+        const visible = cells.filter(cell => {
+            const rect = cell.getBoundingClientRect()
+            return rect.right > bounds.left + 1 && rect.left < bounds.right - 1
+        })
+        if (scroller.scrollWidth - scroller.clientWidth <= 1 || visible.length === cells.length) {
+            setStrip(current => (current === null ? current : null))
+            return
+        }
+        const start = cells.indexOf(visible[0]!) + 1
+        const end = cells.indexOf(visible[visible.length - 1]!) + 1
+        setStrip(current =>
+            current !== null && current.start === start && current.end === end
+                ? current
+                : { end, start, total: cells.length }
+        )
+    }, [])
+
+    useLayoutEffect(() => {
+        const scroller = scrollRef.current
+        if (scroller === null) return
+        measureStrip()
+        const observer = new ResizeObserver(measureStrip)
+        observer.observe(scroller)
+        return () => observer.disconnect()
+    }, [days.length, measureStrip, view])
+
+    // One day at a time, aligned to the start of the strip, so the pager is predictable.
+    const pageStrip = (direction: -1 | 1) => {
+        const scroller = scrollRef.current
+        if (scroller === null) return
+        const cells = Array.from(
+            scroller.querySelectorAll<HTMLElement>(
+                '[data-slot="event-calendar-time-grid-day-header"]'
+            )
+        )
+        const bounds = scroller.getBoundingClientRect()
+        const first = cells.findIndex(cell => cell.getBoundingClientRect().left >= bounds.left - 1)
+        const target = cells[Math.min(cells.length - 1, Math.max(0, first + direction))]
+        if (target === undefined) return
+        scroller.scrollTo({
+            left: scroller.scrollLeft + (target.getBoundingClientRect().left - bounds.left),
+        })
+    }
+
     if (view !== 'week' && view !== 'day') return null
 
     const gridTemplateColumns =
@@ -398,16 +464,45 @@ function EventCalendarTimeGrid<TData = unknown>({
                         '--ec-slot-min-height': SLOT_HEIGHT,
                     } as CSSProperties
                 }>
+                {strip === null ? null : (
+                    <div
+                        className="mb-1 flex items-center justify-end gap-1"
+                        data-slot="event-calendar-time-grid-pager">
+                        <IconButton
+                            disabled={strip.start <= 1}
+                            label={settings.i18n.labels.previous}
+                            onClick={() => pageStrip(-1)}
+                            size="icon-sm"
+                            variant="ghost">
+                            <AltArrowLeftIcon aria-hidden="true" />
+                        </IconButton>
+                        <span className="min-w-12 text-center text-xs tabular-nums text-muted-foreground">
+                            {`${strip.start}–${strip.end} / ${strip.total}`}
+                        </span>
+                        <IconButton
+                            disabled={strip.end >= strip.total}
+                            label={settings.i18n.labels.next}
+                            onClick={() => pageStrip(1)}
+                            size="icon-sm"
+                            variant="ghost">
+                            <AltArrowRightIcon aria-hidden="true" />
+                        </IconButton>
+                    </div>
+                )}
                 <div
                     className={
                         viewConfig.scrollMode === 'contained'
-                            ? 'max-h-[min(70vh,48rem)] overflow-auto overscroll-contain'
-                            : 'overflow-x-auto'
+                            ? 'max-h-[min(70vh,48rem)] touch-pan-x touch-pan-y overflow-auto overscroll-x-contain select-none'
+                            : 'touch-pan-x overflow-x-auto overscroll-x-contain select-none'
                     }
                     data-scroll-mode={viewConfig.scrollMode}
-                    data-slot="event-calendar-time-grid-scroll">
+                    data-slot="event-calendar-time-grid-scroll"
+                    onScroll={measureStrip}
+                    ref={scrollRef}>
                     <div className="overflow-visible pb-1">
-                        <div className={view === 'week' ? 'min-w-[64rem]' : undefined}>
+                        {/* The columns decide the width; a phone pans them instead of
+                            squeezing seven days into 390 px (QA1B-3). */}
+                        <div className={view === 'week' ? 'w-max min-w-full' : undefined}>
                             <div
                                 className={[
                                     'grid gap-0.5',

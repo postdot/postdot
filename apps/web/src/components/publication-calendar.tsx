@@ -1,6 +1,7 @@
 import { Button } from '@postdot/ui/components/button'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Kbd } from '@postdot/ui/components/kbd'
+import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/popover'
 import { toast } from '@postdot/ui/components/toast'
 import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
@@ -9,6 +10,7 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useNavigate } from '@tanstack/react-router'
+import { format } from 'date-fns'
 import {
     ar,
     de,
@@ -694,9 +696,36 @@ function EventCalendarToolbar({
     readonly selectionMode: boolean
     readonly shortcutsEnabled: boolean
 }) {
-    const { title, prev, next, today, isToday } = useEventCalendarNavigation()
+    const { title, prev, next, today, isToday, date, goTo } = useEventCalendarNavigation()
     const { view, availableViews, setView, dayCount } = useEventCalendarView()
     const settings = useEventCalendarSettings()
+    // QA1A-15: a month a person plans for is two clicks away, not ninety-nine. The title
+    // itself is the control, so the surface keeps one date control and no extra row.
+    const [jumpOpen, setJumpOpen] = useState(false)
+    // Null until the stepper is used: the panel then reads the year already in view.
+    const [jumpYear, setJumpYear] = useState<number | null>(null)
+    // The year field keeps what is being typed, so a far year is typed once instead of
+    // stepped through (QA1A-15).
+    const [yearDraft, setYearDraft] = useState<string | null>(null)
+    const stepperYear = jumpYear ?? date.getFullYear()
+    const commitYear = (value: string) => {
+        setYearDraft(value)
+        const year = Number.parseInt(value, 10)
+        if (Number.isFinite(year) && year >= 1900 && year <= 2200) setJumpYear(year)
+    }
+    const monthNames = useMemo(
+        () =>
+            Array.from({ length: 12 }, (_, month) =>
+                format(new Date(2024, month, 1), 'LLLL', { locale: settings.locale })
+            ),
+        [settings.locale]
+    )
+    const jumpToMonth = (month: number) => {
+        goTo(new Date(stepperYear, month, 1))
+        setJumpOpen(false)
+        setJumpYear(null)
+        setYearDraft(null)
+    }
 
     useHotkeys(
         [
@@ -766,11 +795,77 @@ function EventCalendarToolbar({
                     <AltArrowRightIcon aria-hidden="true" />
                 </IconButton>
             </div>
-            <h2
-                className="order-first w-full min-w-0 font-heading text-xl font-[580] leading-tight [overflow-wrap:normal] page-sm:order-none page-sm:w-auto page-sm:min-w-max page-sm:flex-1 page-sm:text-2xl"
-                id="calendar-title">
-                {title}
-            </h2>
+            <Popover
+                open={jumpOpen}
+                onOpenChange={open => {
+                    setJumpOpen(open)
+                    // Closing forgets the stepper, so the next opening starts on the month
+                    // in view rather than on the last year visited.
+                    if (!open) {
+                        setJumpYear(null)
+                        setYearDraft(null)
+                    }
+                }}>
+                <PopoverTrigger
+                    render={
+                        <Button
+                            aria-label={settings.i18n.labels.goToDate}
+                            className="order-first h-auto w-full min-w-0 justify-start px-0 text-start font-heading text-xl font-[580] leading-tight whitespace-normal [overflow-wrap:normal] hover:bg-transparent page-sm:order-none page-sm:w-auto page-sm:min-w-max page-sm:flex-1 page-sm:text-2xl"
+                            id="calendar-title"
+                            size="sm"
+                            variant="ghost">
+                            <h2 className="min-w-0 text-start">{title}</h2>
+                        </Button>
+                    }
+                />
+                <PopoverContent align="start" className="w-72 p-3">
+                    <div className="flex items-center justify-between">
+                        <IconButton
+                            label={settings.i18n.labels.previous}
+                            onClick={() => setJumpYear(stepperYear - 1)}
+                            size="icon-sm"
+                            variant="ghost">
+                            <AltArrowLeftIcon aria-hidden="true" />
+                        </IconButton>
+                        <input
+                            aria-label={settings.i18n.labels.goToDate}
+                            className="w-16 rounded-md bg-transparent py-0.5 text-center text-sm font-medium tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                            inputMode="numeric"
+                            onBlur={() => setYearDraft(null)}
+                            // A year field opens with its value selected, so a far year is
+                            // typed over it rather than after it.
+                            onFocus={event => event.currentTarget.select()}
+                            onChange={event => commitYear(event.target.value)}
+                            value={yearDraft ?? String(stepperYear)}
+                        />
+                        <IconButton
+                            label={settings.i18n.labels.next}
+                            onClick={() => setJumpYear(stepperYear + 1)}
+                            size="icon-sm"
+                            variant="ghost">
+                            <AltArrowRightIcon aria-hidden="true" />
+                        </IconButton>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-1">
+                        {monthNames.map((month, index) => (
+                            <Button
+                                aria-pressed={
+                                    index === date.getMonth() && jumpYear === date.getFullYear()
+                                }
+                                key={month}
+                                onClick={() => jumpToMonth(index)}
+                                size="sm"
+                                variant={
+                                    index === date.getMonth() && stepperYear === date.getFullYear()
+                                        ? 'secondary'
+                                        : 'ghost'
+                                }>
+                                {month}
+                            </Button>
+                        ))}
+                    </div>
+                </PopoverContent>
+            </Popover>
             <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 page-sm:ms-auto page-sm:w-auto page-sm:justify-end page-sm:gap-3">
                 {filterControl}
                 {selectionAvailable ? (
