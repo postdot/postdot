@@ -3,7 +3,7 @@ import type { PublicationApprovalRequest } from '@postdot/client'
 import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
@@ -298,7 +298,7 @@ export function ApprovalsScreen() {
     )
 }
 
-function ApprovalCard({
+const ApprovalCard = memo(function ApprovalCard({
     request,
     publication,
     channelImageSource: avatarSource,
@@ -843,4 +843,4 @@ function ApprovalCard({
             </BottomSheet>
         </View>
     )
-}
+})
