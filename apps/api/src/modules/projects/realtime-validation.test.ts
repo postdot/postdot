@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import type { DatabaseHandle } from '@postdot/db'
 import {
+    createAccessStore,
     createDatabase,
     defineTransaction,
     mapSequential,
@@ -62,6 +63,18 @@ async function createFixture(database: DatabaseHandle) {
         displayName: 'Realtime validation human',
     })
     if (project === null) throw new Error('The realtime validation project was not created')
+    // Inbox projection only reaches live project editors, so the fixture user owns the project.
+    await database.sql
+        .statement(
+            `insert into member (id, organization_id, user_id, role, created_at)
+             values ('workspace-member:realtime-106-human', 'test-workspace', 'realtime-106-human', 'member', ?1)
+             on conflict do nothing`
+        )
+        .run(eventTime)
+    await createAccessStore(database).ensureProjectOwnerMembership({
+        projectId: project.project.id,
+        userId: 'realtime-106-human',
+    })
 
     const journal = createEventJournalStore(database, { createId })
     const baselineCursor = await journal.latestCursor()

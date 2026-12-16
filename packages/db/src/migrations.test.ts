@@ -215,10 +215,13 @@ describe('database migrations', () => {
                 )
             ).toThrow()
             expect(
-                database.$client
-                    .query("select name from sqlite_master where type = 'trigger' order by name")
-                    .all()
-                    .map(row => row.name)
+                (
+                    database.$client
+                        .query(
+                            "select name from sqlite_master where type = 'trigger' order by name"
+                        )
+                        .all() as Array<{ readonly name: string }>
+                ).map(row => row.name)
             ).toContain('user_notification_deliveries_lifecycle_admission')
         })
     })
