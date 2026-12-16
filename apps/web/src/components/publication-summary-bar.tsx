@@ -66,6 +66,7 @@ export function PublicationSummaryBar({
                                 <span
                                     className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
                                     data-summary-item
+                                    dir="auto"
                                 />
                             }>
                             {nextLabel}

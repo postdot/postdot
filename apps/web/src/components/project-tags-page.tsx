@@ -335,7 +335,8 @@ function ProjectTagRow({
                         archived
                             ? 'truncate text-sm text-muted-foreground'
                             : 'truncate text-sm font-medium'
-                    }>
+                    }
+                    dir="auto">
                     {tag.name}
                 </span>
                 {archived ? <StatusText tone="neutral">{m.common_archived()}</StatusText> : null}

@@ -208,7 +208,8 @@ function EventCalendarEvent<TData = unknown>({
                 className={cn(
                     'font-medium',
                     stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : 'truncate'
-                )}>
+                )}
+                dir="auto">
                 {event.title}
             </span>
             {/* month cells are narrow: a compact never-shrinking start time keeps
@@ -294,7 +295,9 @@ function EventCalendarEvent<TData = unknown>({
                 data-slot="event-calendar-agenda-rule"
                 className="h-5 w-px shrink-0 bg-(--ec-event-color)"
             />
-            <span className="truncate text-sm">{event.title}</span>
+            <span className="truncate text-sm" dir="auto">
+                {event.title}
+            </span>
             {occurrence.isRecurring && (
                 <RepeatIcon
                     className="text-muted-foreground size-2.5 shrink-0"

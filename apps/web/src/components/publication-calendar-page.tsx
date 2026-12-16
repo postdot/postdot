@@ -85,8 +85,8 @@ export function PublicationCalendarPage({
         [calendarDateKey, project.timeZone]
     )
     const calendarRange = useMemo(
-        () => getCalendarViewportTimestampRange(calendarCursor, project.timeZone),
-        [calendarCursor, project.timeZone]
+        () => getCalendarViewportTimestampRange(calendarCursor, project.timeZone, locale),
+        [calendarCursor, locale, project.timeZone]
     )
     const calendarPublicationsQuery = useQuery({
         queryKey: [

@@ -603,7 +603,7 @@ function ExistingPostEditor({
             data-publication-context="true"
             className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <ChannelAvatar channel={activeEditor.channel} size="sm" />
-            <span className="min-w-0 truncate font-medium text-foreground">
+            <span className="min-w-0 truncate font-medium text-foreground" dir="auto">
                 {activeEditor.channel.name}
             </span>
             <PublicationStatus
@@ -1097,7 +1097,9 @@ function ExistingPostEditor({
                                         : undefined
                                 }>
                                 <ChannelAvatar channel={editor.channel} size="sm" />
-                                <span className="truncate">{editor.channel.name}</span>
+                                <span className="truncate" dir="auto">
+                                    {editor.channel.name}
+                                </span>
                             </Link>
                             <PublicationStatus
                                 due={isManualPublicationDue(editor.publication)}

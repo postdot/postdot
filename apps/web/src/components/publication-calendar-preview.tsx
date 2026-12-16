@@ -159,7 +159,9 @@ export function PublicationCalendarPreview({
                 data-calendar-preview="true"
                 showCloseButton={false}>
                 <header className="flex items-start gap-2 px-5 pt-4 pb-2">
-                    <DialogTitle className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug break-words">
+                    <DialogTitle
+                        className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug break-words"
+                        dir="auto">
                         {title}
                     </DialogTitle>
                     <div className="-mt-1 -me-2 flex shrink-0 items-center">
@@ -204,7 +206,9 @@ export function PublicationCalendarPreview({
                                 const row = (
                                     <>
                                         <ChannelAvatar channel={channelOf(item)} size="sm" />
-                                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                        <span
+                                            className="min-w-0 flex-1 truncate text-sm font-medium"
+                                            dir="auto">
                                             {item.channelName}
                                         </span>
                                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

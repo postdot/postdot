@@ -175,7 +175,9 @@ export function PublicationTagPicker({
                                       variant="secondary"
                                       data-selected-tag={tag.id}
                                       className="max-w-full gap-1 pe-1 font-normal">
-                                      <span className="truncate">{tagLabel}</span>
+                                      <span className="truncate" dir="auto">
+                                          {tagLabel}
+                                      </span>
                                       <IconButton
                                           variant="ghost"
                                           size="icon-xs"
