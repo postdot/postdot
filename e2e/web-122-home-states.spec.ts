@@ -233,9 +233,10 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Scheduled 4', exact: true }).click()
-    await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(4)
-    await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toBeVisible()
+    // QA1A-25: the due row is counted and listed under Needs attention, not again here.
+    await page.getByRole('tab', { name: 'Scheduled 3', exact: true }).click()
+    await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(3)
+    await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toHaveCount(0)
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 2' })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 4' })).toBeVisible()
 
