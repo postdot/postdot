@@ -262,6 +262,9 @@ jobs:
 
             - uses: ./.github/actions/ci-bun
 
+            # The disposable server is pulled anonymously from Docker Hub.
+            - uses: ./.github/actions/docker-hub-mirror
+
             - name: Run PostgreSQL unit test suites
               env:
                   SCOPE: ${{ needs.scope.outputs.postgres }}
@@ -315,6 +318,11 @@ jobs:
               env:
                   TMPDIR: /dev/shm
               run: npx --no-install playwright test --shard=${{ matrix.shard }}/7
+
+            # Mailpit, the only image this job pulls, is started here and is
+            # pulled anonymously from Docker Hub.
+            - uses: ./.github/actions/docker-hub-mirror
+              if: matrix.shard == 1
 
             - name: Password reset browser test
               if: matrix.shard == 1
@@ -375,7 +383,17 @@ jobs:
 
             - uses: ./.github/actions/ci-bun
 
+            - uses: ./.github/actions/docker-hub-mirror
+
+            # The builder image and the Dockerfile base images are pulled from
+            # Docker Hub, and BuildKit ignores the daemon's registry mirror.
             - uses: docker/setup-buildx-action@v4.4.1
+              with:
+                  driver-opts: |
+                      image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+                  buildkitd-config-inline: |
+                      [registry."docker.io"]
+                        mirrors = ["mirror.gcr.io"]
             - name: Build the recovery image
               uses: docker/build-push-action@v7.4.0
               with:
@@ -406,7 +424,17 @@ jobs:
               with:
                   fetch-depth: 2
 
+            - uses: ./.github/actions/docker-hub-mirror
+
+            # The builder image and the Dockerfile base images are pulled from
+            # Docker Hub, and BuildKit ignores the daemon's registry mirror.
             - uses: docker/setup-buildx-action@v4.4.1
+              with:
+                  driver-opts: |
+                      image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+                  buildkitd-config-inline: |
+                      [registry."docker.io"]
+                        mirrors = ["mirror.gcr.io"]
             - name: Build the candidate image
               uses: docker/build-push-action@v7.4.0
               with:
@@ -441,9 +469,21 @@ jobs:
             - name: Check out repository
               uses: actions/checkout@v7.0.1
 
+            - uses: ./.github/actions/docker-hub-mirror
+
+            # binfmt and the builder image are pulled from Docker Hub, and the
+            # emulated build pulls the Dockerfile base images from it as well.
             - uses: docker/setup-qemu-action@v4.4.0
+              with:
+                  image: mirror.gcr.io/tonistiigi/binfmt:latest
 
             - uses: docker/setup-buildx-action@v4.4.1
+              with:
+                  driver-opts: |
+                      image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+                  buildkitd-config-inline: |
+                      [registry."docker.io"]
+                        mirrors = ["mirror.gcr.io"]
 
             # The publisher builds linux/arm64 with QEMU emulation, and a break
             # there does not show up in the native amd64 image build that

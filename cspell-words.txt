@@ -9,6 +9,7 @@ Autonomos
 avifenc
 backfillable
 badgateway
+binfmt
 Bluesky
 bogeychan
 bunx
@@ -81,6 +82,7 @@ Mastodon
 Megh
 metasearch
 Mixpost
+moby
 modelcontextprotocol
 nama
 namor
@@ -167,6 +169,7 @@ subreddits
 Supabase
 TanStack
 tinyfish
+tonistiigi
 toSorted
 toolcall
 transactionally
