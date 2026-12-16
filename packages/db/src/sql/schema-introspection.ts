@@ -103,14 +103,19 @@ async function describeSqlite(database: DatabaseHandle): Promise<SchemaDescripti
         const indexes: Record<string, IndexDescription> = {}
         for (const index of indexList.filter(i => i.origin === 'c')) {
             const parts = await sql
-                .statement<{ name: string | null; key: number }>(
-                    `select name, key from pragma_index_xinfo('${index.name}') where key = 1 order by seqno`
+                .statement<{ name: string | null; key: number; desc: number }>(
+                    `select name, key, "desc" from pragma_index_xinfo('${index.name}') where key = 1 order by seqno`
                 )
                 .all()
             indexes[identifier(index.name)] = {
                 unique: index.unique === 1,
                 partial: index.partial === 1,
-                columns: parts.map(part => part.name ?? '<expression>'),
+                // Direction is part of the description (`<name> DESC`) so a
+                // direction drift between engines fails the parity check.
+                columns: parts.map(part => {
+                    const column = part.name ?? '<expression>'
+                    return part.desc === 1 ? `${column} DESC` : column
+                }),
             }
         }
         const foreignKeys = await sql
@@ -252,9 +257,19 @@ async function describePostgres(database: DatabaseHandle): Promise<SchemaDescrip
             indexes[index.name] = {
                 unique: index.unique === 1,
                 partial: index.partial === 1,
-                columns: splitTopLevel(list).map(part =>
-                    /^"?\w+"?$/.test(part.trim()) ? part.trim().replaceAll('"', '') : '<expression>'
-                ),
+                // Keep the DESC pg_get_indexdef renders: both engines
+                // normalize to `<name>` or `<name> DESC` (see SQLite above).
+                columns: splitTopLevel(list).map(part => {
+                    const trimmed = part.trim()
+                    const descending = /\bdesc(\s+nulls\s+(first|last))?$/i.test(trimmed)
+                    const bare = trimmed
+                        .replace(/\s+(asc|desc)(\s+nulls\s+(first|last))?$/i, '')
+                        .replace(/\s+nulls\s+(first|last)$/i, '')
+                    const column = /^"?\w+"?$/.test(bare)
+                        ? bare.replaceAll('"', '')
+                        : '<expression>'
+                    return descending ? `${column} DESC` : column
+                }),
             }
         }
         tables[table.name] = {
@@ -308,7 +323,7 @@ function columnList(definition: string): string[] {
 }
 
 /** Contents of the first top-level parenthesized group (the index key list). */
-function firstParenthesized(definition: string): string {
+export function firstParenthesized(definition: string): string {
     const start = definition.indexOf('(')
     let depth = 0
     for (let index = start; index < definition.length; index++) {
@@ -318,7 +333,7 @@ function firstParenthesized(definition: string): string {
     return ''
 }
 
-function splitTopLevel(list: string): string[] {
+export function splitTopLevel(list: string): string[] {
     const parts: string[] = []
     let depth = 0
     let current = ''

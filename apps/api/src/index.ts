@@ -11,6 +11,7 @@ import { createResourceLifecycleStore } from '@postdot/db'
 import {
     createNotificationEmailStore,
     createPersonalNotificationStore,
+    createPushDeviceStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
     createProjectBrowserAccessStore,
@@ -102,6 +103,7 @@ import {
 import { createMediaUrlImporter } from './modules/media/url-import'
 import { createPostdotMetrics } from './modules/metrics/metrics'
 import { createEmailChannelAdapter } from './modules/notifications/channels/email-adapter'
+import { createMobileChannelAdapter } from './modules/notifications/channels/mobile-adapter'
 import { createNtfyChannelAdapter } from './modules/notifications/channels/ntfy-adapter'
 import { createNotificationEmailRuntime } from './modules/notifications/email-runtime'
 import { createPersonalNotificationRuntime } from './modules/notifications/personal-runtime'
@@ -397,8 +399,11 @@ async function startServerWithRuntimeLock(
     let personalSender: ReturnType<typeof createPersonalNotificationSender> | undefined
     const personalNotificationStore = createPersonalNotificationStore(database, {
         cipher: createSecretCipher({ domain: 'postdot.personal-notification', ...secretKey }),
-        channelIds: ['email', 'ntfy', 'telegram'],
+        channelIds: ['email', 'ntfy', 'telegram', 'mobile'],
         emailChannelId: 'email',
+    })
+    const pushDeviceStore = createPushDeviceStore(database, {
+        cipher: createSecretCipher({ domain: 'postdot.push', ...secretKey }),
     })
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
@@ -545,12 +550,22 @@ async function startServerWithRuntimeLock(
         ],
         ['ntfy', createNtfyChannelAdapter()],
         ['telegram', createTelegramPersonalAlertAdapter()],
+        [
+            'mobile',
+            createMobileChannelAdapter({
+                relayUrl: config.push.relayUrl,
+                getIdentity: () => pushDeviceStore.getOrCreateInstallationIdentity(),
+                rotateInstallationIdentity: registrar =>
+                    pushDeviceStore.rotateInstallationIdentity(registrar),
+            }),
+        ],
     ])
     personalSender = createPersonalNotificationSender({
         store: personalNotificationStore,
         adapters: personalChannelAdapters,
         webOrigin: config.web.origin,
         privateDestinations: config.network.privateDestinations,
+        pushDevices: pushDeviceStore,
     })
     personalRuntime = createPersonalNotificationRuntime({
         store: personalNotificationStore,
@@ -1165,6 +1180,8 @@ async function startServerWithRuntimeLock(
             adapters: personalChannelAdapters,
             emailChannelId: 'email',
             emailAvailable: () => emailSettings.current() !== undefined,
+            pushDevices: pushDeviceStore,
+            isInstanceAdmin: userId => access.isInstanceAdmin(userId),
         },
         projectChanges: {
             ...realtime.hub,

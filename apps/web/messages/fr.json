@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "Fuseau horaire : {timeZone}",
     "date_time_picker_time": "Heure",
     "date_time_picker_placeholder": "Choisir une date",
+    "date_time_zone_label": "heure de {city}",
+    "date_time_zone_abbreviation_label": "heure {zone}",
     "common_never_expires": "N’expire jamais",
     "common_expires_on": "Expire le {date}",
     "common_created_on": "Créé le {date}",
@@ -3522,6 +3524,8 @@
     "personal_notifications_channel_email": "E-mail",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "Application mobile",
+    "personal_notifications_mobile_summary": "Les alertes chiffrées sont envoyées aux appareils avec lesquels vous vous connectez dans l’application mobile.",
     "personal_notifications_alert_by": "{event} par {channel}",
     "personal_notifications_setup_needed_description": "Configurez ce canal pour activer ses alertes.",
     "personal_notifications_email_unverified": "Vérifiez votre e-mail de compte pour recevoir des alertes.",
@@ -4955,5 +4959,14 @@
     "calendar_strip_later": "Jours suivants",
     "calendar_jump_previous_year_label": "Année précédente",
     "calendar_jump_next_year_label": "Année suivante",
-    "publication_outcome_external_url_invalid": "Saisissez le lien complet de la publication, en commençant par https://."
+    "publication_outcome_external_url_invalid": "Saisissez le lien complet de la publication, en commençant par https://.",
+    "checklist_step_done": "terminé",
+    "checklist_step_not_done": "pas terminé",
+    "composer_character_count_channel": "{channel} : {count} / {limit} caractères",
+    "composer_content_refused_message": "Un canal n’a pas accepté ce texte. Raccourcissez-le, puis réessayez.",
+    "composer_content_too_long_message": "{channel} accepte {limit} caractères. Raccourcissez le texte ou la version de ce canal.",
+    "composer_title_too_long_message": "{channel} accepte un titre de {limit} caractères au plus. Raccourcissez le titre.",
+    "composer_schedule_past": "Cette heure est passée. Choisissez une heure plus tardive.",
+    "composer_manual_schedule_label": "Quand publier à la main",
+    "composer_manual_schedule_hint": "Postdot vous prévient à cette heure ({timezone}) et vous publiez vous-même."
 }

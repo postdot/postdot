@@ -96,16 +96,18 @@ export function ChannelRow({
                     <p className="min-w-0 break-words text-sm font-medium">{channel.name}</p>
                     {status ? <StatusText tone={status.tone}>{status.label}</StatusText> : null}
                 </div>
-                <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-                    {visibleSecondary.map((part, index) => (
-                        <Fragment key={index}>
-                            {index > 0 ? <span aria-hidden="true">·</span> : null}
-                            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                                {part}
-                            </span>
-                        </Fragment>
-                    ))}
-                </p>
+                {visibleSecondary.length > 0 ? (
+                    <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 text-xs text-muted-foreground">
+                        {visibleSecondary.map((part, index) => (
+                            <Fragment key={index}>
+                                {index > 0 ? <span aria-hidden="true">·</span> : null}
+                                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                                    {part}
+                                </span>
+                            </Fragment>
+                        ))}
+                    </p>
+                ) : null}
                 {note ? (
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                         {note}

@@ -240,6 +240,7 @@
         "web-services"
     ],
     "words": [
+        "podspec",
         "Adwaita",
         "affordances",
         "apikey",
@@ -328,6 +329,7 @@
         "indexrelid",
         "indisprimary",
         "indisunique",
+        "indisvalid",
         "indpred",
         "indrelid",
         "inlang",

@@ -611,6 +611,19 @@ export function createAnalyticsStore(
         [projectId: string, from: number, to: number]
     >(
         String.raw`
+        -- A purged publication keeps its channel through its purge fact (ADR-107).
+        -- Materialized on purpose: as a plain join subquery PostgreSQL re-probes
+        -- the facts index for every history row and the read never finishes on
+        -- a year of facts; materialized once, the (few) purge facts hash-join.
+        with purged as materialized (
+            select facts.entity_id,
+                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['channelId'])} as channel_id,
+                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['deliveryMode'])} as delivery_mode
+            from audit_events as facts
+            where facts.project_id = ?1
+              and facts.entity_type = 'publication'
+              and facts.action = 'publication.purged'
+        )
         select audit_events.id,
                audit_events.sequence,
                audit_events.action,
@@ -625,16 +638,7 @@ export function createAnalyticsStore(
         left join publications
             on publications.project_id = audit_events.project_id
            and publications.id = audit_events.entity_id
-        -- A purged publication keeps its channel through its purge fact (ADR-107).
-        left join (
-            select facts.entity_id,
-                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['channelId'])} as channel_id,
-                   ${jsonExtractTextSql(sql.dialect, 'facts.metadata_json', ['deliveryMode'])} as delivery_mode
-            from audit_events as facts
-            where facts.project_id = ?1
-              and facts.entity_type = 'publication'
-              and facts.action = 'publication.purged'
-        ) as purged
+        left join purged
             on publications.id is null
            and purged.entity_id = audit_events.entity_id
         left join project_channel_contexts as channels

@@ -1,0 +1,10 @@
+{
+    "name": "PostdotPush",
+    "platforms": ["android", "ios"],
+    "ios": {
+        "modulesClassNames": ["PostdotPushModule"]
+    },
+    "android": {
+        "modules": ["app.postdot.mobile.push.PostdotPushModule"]
+    }
+}

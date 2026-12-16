@@ -91,6 +91,8 @@
     "date_time_picker_time_zone": "时区：{timeZone}",
     "date_time_picker_time": "时间",
     "date_time_picker_placeholder": "选择日期",
+    "date_time_zone_label": "{city}时间",
+    "date_time_zone_abbreviation_label": "{zone}时间",
     "common_never_expires": "永不过期",
     "common_expires_on": "{date} 到期",
     "common_created_on": "创建于 {date}",
@@ -3522,6 +3524,8 @@
     "personal_notifications_channel_email": "电子邮件",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "移动应用",
+    "personal_notifications_mobile_summary": "加密提醒会发送到你登录移动应用的设备。",
     "personal_notifications_alert_by": "通过{channel}接收{event}",
     "personal_notifications_setup_needed_description": "设置此渠道即可开启其提醒。",
     "personal_notifications_email_unverified": "验证你的账户邮箱以接收提醒。",
@@ -4955,5 +4959,14 @@
     "calendar_strip_later": "较晚的日期",
     "calendar_jump_previous_year_label": "上一年",
     "calendar_jump_next_year_label": "下一年",
-    "publication_outcome_external_url_invalid": "请输入指向帖子的完整链接，以 https:// 开头。"
+    "publication_outcome_external_url_invalid": "请输入指向帖子的完整链接，以 https:// 开头。",
+    "checklist_step_done": "已完成",
+    "checklist_step_not_done": "未完成",
+    "composer_character_count_channel": "{channel}：{count} / {limit} 个字符",
+    "composer_content_refused_message": "有渠道没有接受这段文字。请缩短后再试一次。",
+    "composer_content_too_long_message": "{channel}最多允许 {limit} 个字符。请缩短文字，或缩短该渠道的专属版本。",
+    "composer_title_too_long_message": "{channel}的标题最多 {limit} 个字符。请缩短标题。",
+    "composer_schedule_past": "这个时间已经过去了。请选择更晚的时间。",
+    "composer_manual_schedule_label": "手动发布的时间",
+    "composer_manual_schedule_hint": "Postdot 会在{timezone}的该时间提醒你，由你自行发布。"
 }
