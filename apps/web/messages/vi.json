@@ -60,11 +60,15 @@
     "project_tags_restore_done": "Đã khôi phục thẻ.",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bài đăng",
-                "countPlural=other": "{count} bài đăng"
+                "countPlural=one": "{c} bài đăng",
+                "countPlural=other": "{c} bài đăng"
             }
         }
     ],
@@ -98,112 +102,156 @@
     "common_profile_version": "Quy tắc {profile} v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bản đăng",
-                "countPlural=other": "{count} bản đăng"
+                "countPlural=one": "{c} bản đăng",
+                "countPlural=other": "{c} bản đăng"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} đã lên lịch",
-                "countPlural=other": "{count} đã lên lịch"
+                "countPlural=one": "{c} đã lên lịch",
+                "countPlural=other": "{c} đã lên lịch"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kênh",
-                "countPlural=other": "{count} kênh"
+                "countPlural=one": "{c} kênh",
+                "countPlural=other": "{c} kênh"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} đã kết nối",
-                "countPlural=other": "{count} đã kết nối"
+                "countPlural=one": "{c} đã kết nối",
+                "countPlural=other": "{c} đã kết nối"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} token",
-                "countPlural=other": "{count} token"
+                "countPlural=one": "{c} token",
+                "countPlural=other": "{c} token"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} khóa API",
-                "countPlural=other": "{count} khóa API"
+                "countPlural=one": "{c} khóa API",
+                "countPlural=other": "{c} khóa API"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} đã chọn",
-                "countPlural=other": "{count} đã chọn"
+                "countPlural=one": "{c} đã chọn",
+                "countPlural=other": "{c} đã chọn"
             }
         }
     ],
     "media_none_selected": "Chưa chọn phương tiện nào",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} chưa đọc",
-                "countPlural=other": "{count} chưa đọc"
+                "countPlural=one": "{c} chưa đọc",
+                "countPlural=other": "{c} chưa đọc"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} thay đổi quy tắc",
-                "countPlural=other": "{count} thay đổi quy tắc"
+                "countPlural=one": "{c} thay đổi quy tắc",
+                "countPlural=other": "{c} thay đổi quy tắc"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bản nháp bị ảnh hưởng",
-                "countPlural=other": "{count} bản nháp bị ảnh hưởng"
+                "countPlural=one": "{c} bản nháp bị ảnh hưởng",
+                "countPlural=other": "{c} bản nháp bị ảnh hưởng"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} phiên bản kênh bị ảnh hưởng",
-                "countPlural=other": "{count} phiên bản kênh bị ảnh hưởng"
+                "countPlural=one": "{c} phiên bản kênh bị ảnh hưởng",
+                "countPlural=other": "{c} phiên bản kênh bị ảnh hưởng"
             }
         }
     ],
@@ -477,11 +525,15 @@
     "calendar_selection_actions": "Thao tác với bản đăng trong lịch",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã chọn {count}",
-                "countPlural=other": "Đã chọn {count}"
+                "countPlural=one": "Đã chọn {c}",
+                "countPlural=other": "Đã chọn {c}"
             }
         }
     ],
@@ -508,11 +560,15 @@
     "csv_import_draft": "Bản nháp",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Nhập {count} bài đăng",
-                "countPlural=other": "Nhập {count} bài đăng"
+                "countPlural=one": "Nhập {c} bài đăng",
+                "countPlural=other": "Nhập {c} bài đăng"
             }
         }
     ],
@@ -520,21 +576,29 @@
     "csv_import_checking": "Đang kiểm tra tệp…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã nhập {count} bài đăng",
-                "countPlural=other": "Đã nhập {count} bài đăng"
+                "countPlural=one": "Đã nhập {c} bài đăng",
+                "countPlural=other": "Đã nhập {c} bài đăng"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} dòng lỗi",
-                "countPlural=other": "{count} dòng lỗi"
+                "countPlural=one": "{c} dòng lỗi",
+                "countPlural=other": "{c} dòng lỗi"
             }
         }
     ],
@@ -583,21 +647,29 @@
     "queue_bulk_selection_actions": "Thao tác với lựa chọn",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã chọn {count}",
-                "countPlural=other": "Đã chọn {count}"
+                "countPlural=one": "Đã chọn {c}",
+                "countPlural=other": "Đã chọn {c}"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã chọn {count}",
-                "countPlural=other": "Đã chọn {count}"
+                "countPlural=one": "Đã chọn {c}",
+                "countPlural=other": "Đã chọn {c}"
             }
         }
     ],
@@ -608,11 +680,15 @@
     "queue_reschedule": "Đổi lịch",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đổi lịch {count} bản đăng",
-                "countPlural=other": "Đổi lịch {count} bản đăng"
+                "countPlural=one": "Đổi lịch {c} bản đăng",
+                "countPlural=other": "Đổi lịch {c} bản đăng"
             }
         }
     ],
@@ -623,11 +699,15 @@
     "queue_cancel": "Hủy bản đăng",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Hủy {count} bản đăng",
-                "countPlural=other": "Hủy {count} bản đăng"
+                "countPlural=one": "Hủy {c} bản đăng",
+                "countPlural=other": "Hủy {c} bản đăng"
             }
         }
     ],
@@ -723,11 +803,15 @@
     "channels_title": "Kênh",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kênh",
-                "countPlural=other": "{count} kênh"
+                "countPlural=one": "{c} kênh",
+                "countPlural=other": "{c} kênh"
             }
         }
     ],
@@ -1083,21 +1167,29 @@
     "media_recovery_title": "Đã khôi phục bản nhập bị gián đoạn",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã khôi phục {count} tệp.",
-                "countPlural=other": "Đã khôi phục {count} tệp."
+                "countPlural=one": "Đã khôi phục {c} tệp.",
+                "countPlural=other": "Đã khôi phục {c} tệp."
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Cần chọn lại {count} tệp.",
-                "countPlural=other": "Cần chọn lại {count} tệp."
+                "countPlural=one": "Cần chọn lại {c} tệp.",
+                "countPlural=other": "Cần chọn lại {c} tệp."
             }
         }
     ],
@@ -1150,31 +1242,43 @@
     "media_usage_source": "Được dùng trong bài đăng",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bản đăng đang hoạt động",
-                "countPlural=other": "{count} bản đăng đang hoạt động"
+                "countPlural=one": "{c} bản đăng đang hoạt động",
+                "countPlural=other": "{c} bản đăng đang hoạt động"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bản đăng trong lịch sử",
-                "countPlural=other": "{count} bản đăng trong lịch sử"
+                "countPlural=one": "{c} bản đăng trong lịch sử",
+                "countPlural=other": "{c} bản đăng trong lịch sử"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} mục trong lịch sử dự án",
-                "countPlural=other": "{count} mục trong lịch sử dự án"
+                "countPlural=one": "{c} mục trong lịch sử dự án",
+                "countPlural=other": "{c} mục trong lịch sử dự án"
             }
         }
     ],
@@ -1194,22 +1298,30 @@
     "media_bulk_deselect_asset": "Bỏ chọn {filename}",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã chọn {count}",
-                "countPlural=other": "Đã chọn {count}"
+                "countPlural=one": "Đã chọn {c}",
+                "countPlural=other": "Đã chọn {c}"
             }
         }
     ],
     "media_bulk_select_visible": "Chọn tất cả",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Xóa tệp này?",
-                "countPlural=other": "Xóa {count} tệp?"
+                "countPlural=other": "Xóa {c} tệp?"
             }
         }
     ],
@@ -1226,51 +1338,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bị xóa vĩnh viễn, không thể khôi phục.",
-                "countPlural=other": "{count} tệp bị xóa vĩnh viễn, không thể khôi phục."
+                "countPlural=other": "{c} tệp bị xóa vĩnh viễn, không thể khôi phục."
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Đang kiểm tra nơi dùng tệp này…",
-                "countPlural=other": "Đang kiểm tra nơi dùng {count} tệp này…"
+                "countPlural=other": "Đang kiểm tra nơi dùng {c} tệp này…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Không kiểm tra được mức sử dụng của một tệp.",
-                "countPlural=other": "Không kiểm tra được mức sử dụng của {count} tệp."
+                "countPlural=other": "Không kiểm tra được mức sử dụng của {c} tệp."
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Một tệp đã chọn vẫn đang được dùng.",
-                "countPlural=other": "{count} tệp đã chọn vẫn đang được dùng."
+                "countPlural=other": "{c} tệp đã chọn vẫn đang được dùng."
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Còn một tệp bị chặn.",
-                "countPlural=other": "Còn {count} tệp bị chặn."
+                "countPlural=other": "Còn {c} tệp bị chặn."
             }
         }
     ],
@@ -1278,11 +1410,15 @@
     "media_bulk_delete_pending": "Đang xóa…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Không xóa được một tệp. Mức sử dụng có thể đã đổi.",
-                "countPlural=other": "Không xóa được {count} tệp. Mức sử dụng của chúng có thể đã đổi."
+                "countPlural=other": "Không xóa được {c} tệp. Mức sử dụng của chúng có thể đã đổi."
             }
         }
     ],
@@ -1332,51 +1468,71 @@
     "media_trash_delete_success": "Đã chuyển tệp vào thùng rác.",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Đã chuyển tệp vào thùng rác.",
-                "countPlural=other": "Đã chuyển {count} tệp vào thùng rác."
+                "countPlural=other": "Đã chuyển {c} tệp vào thùng rác."
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} giây",
-                "countPlural=other": "{count} giây"
+                "countPlural=one": "{c} giây",
+                "countPlural=other": "{c} giây"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} phút",
-                "countPlural=other": "{count} phút"
+                "countPlural=one": "{c} phút",
+                "countPlural=other": "{c} phút"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} giờ",
-                "countPlural=other": "{count} giờ"
+                "countPlural=one": "{c} giờ",
+                "countPlural=other": "{c} giờ"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ngày",
-                "countPlural=other": "{count} ngày"
+                "countPlural=one": "{c} ngày",
+                "countPlural=other": "{c} ngày"
             }
         }
     ],
@@ -1464,11 +1620,15 @@
     "media_bytes": "{size} byte",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} lần tải lên thất bại",
-                "countPlural=other": "{count} lần tải lên thất bại"
+                "countPlural=one": "{c} lần tải lên thất bại",
+                "countPlural=other": "{c} lần tải lên thất bại"
             }
         }
     ],
@@ -1506,11 +1666,15 @@
     "notifications_back": "Quay lại thông báo",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} chưa đọc",
-                "countPlural=other": "{count} chưa đọc"
+                "countPlural=one": "{c} chưa đọc",
+                "countPlural=other": "{c} chưa đọc"
             }
         }
     ],
@@ -1538,42 +1702,59 @@
     "api_keys_projects_search": "Tìm dự án…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 dự án",
-                "countPlural=other": "{count} dự án"
+                "countPlural=other": "{c} dự án"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 dự án: {projects}",
-                "countPlural=other": "{count} dự án: {projects}"
+                "countPlural=other": "{c} dự án: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 dự án",
-                "countPlural=other": "{count} dự án"
+                "countPlural=other": "{c} dự án"
             }
         }
     ],
     "api_keys_capability_all_chip": "Mọi thao tác",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 thao tác",
-                "countPlural=other": "{count} thao tác"
+                "countPlural=other": "{c} thao tác"
             }
         }
     ],
@@ -1796,11 +1977,16 @@
     "access_workspace_group_delete_label": "Xóa {name}",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} lời mời đang chờ có nhóm này. Thành viên sẽ vào không gian làm việc mà không có nhóm.",
-                "countPlural=other": "{total} lời mời đang chờ có nhóm này. Họ sẽ vào không gian làm việc mà không có nhóm."
+                "countPlural=one": "{t} lời mời đang chờ có nhóm này. Thành viên sẽ vào không gian làm việc mà không có nhóm.",
+                "countPlural=other": "{t} lời mời đang chờ có nhóm này. Họ sẽ vào không gian làm việc mà không có nhóm."
             }
         }
     ],
@@ -1961,11 +2147,15 @@
     "calendar_event": "bản đăng",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bản đăng",
-                "countPlural=other": "{count} bản đăng"
+                "countPlural=one": "{c} bản đăng",
+                "countPlural=other": "{c} bản đăng"
             }
         }
     ],
@@ -1973,11 +2163,15 @@
     "calendar_loading": "Đang tải",
     "calendar_more": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "thêm 1",
-                "countPlural=other": "thêm {count}"
+                "countPlural=other": "thêm {c}"
             }
         }
     ],
@@ -1995,11 +2189,15 @@
     "calendar_view_day": "Ngày",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ngày",
-                "countPlural=other": "{count} ngày"
+                "countPlural=one": "{c} ngày",
+                "countPlural=other": "{c} ngày"
             }
         }
     ],
@@ -2050,11 +2248,15 @@
     "publication_new_preview_empty": "Viết nội dung hoặc thêm phương tiện để xem kết quả tại đây.",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kênh",
-                "countPlural=other": "{count} kênh"
+                "countPlural=one": "{c} kênh",
+                "countPlural=other": "{c} kênh"
             }
         }
     ],
@@ -2065,11 +2267,15 @@
     "publication_new_schedule_manual": "Lên lịch",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Lên lịch",
-                "countPlural=other": "Lên lịch trên {count} kênh"
+                "countPlural=other": "Lên lịch trên {c} kênh"
             }
         }
     ],
@@ -2317,21 +2523,29 @@
     "editor_validation_diagnostics": "Chi tiết kiểm tra",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Chọn ít nhất {count} mục",
-                "countPlural=other": "Chọn ít nhất {count} mục"
+                "countPlural=one": "Chọn ít nhất {c} mục",
+                "countPlural=other": "Chọn ít nhất {c} mục"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Chọn tối đa {count} mục",
-                "countPlural=other": "Chọn tối đa {count} mục"
+                "countPlural=one": "Chọn tối đa {c} mục",
+                "countPlural=other": "Chọn tối đa {c} mục"
             }
         }
     ],
@@ -2478,21 +2692,29 @@
     "source_review_action": "Kiểm tra và cập nhật",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Bài đăng đã đổi. {count} kênh vẫn dùng phiên bản trước.",
-                "countPlural=other": "Bài đăng đã đổi. {count} kênh vẫn dùng phiên bản trước."
+                "countPlural=one": "Bài đăng đã đổi. {c} kênh vẫn dùng phiên bản trước.",
+                "countPlural=other": "Bài đăng đã đổi. {c} kênh vẫn dùng phiên bản trước."
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Cập nhật {count} kênh",
-                "countPlural=other": "Cập nhật {count} kênh"
+                "countPlural=one": "Cập nhật {c} kênh",
+                "countPlural=other": "Cập nhật {c} kênh"
             }
         }
     ],
@@ -2509,11 +2731,15 @@
     "source_review_source": "Bài đăng",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} tệp phương tiện",
-                "countPlural=other": "{count} tệp phương tiện"
+                "countPlural=one": "{c} tệp phương tiện",
+                "countPlural=other": "{c} tệp phương tiện"
             }
         }
     ],
@@ -2535,11 +2761,15 @@
     "post_cancel_all": "Hủy tất cả",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Hủy kênh đã lên lịch?",
-                "countPlural=other": "Hủy {count} kênh đã lên lịch?"
+                "countPlural=other": "Hủy {c} kênh đã lên lịch?"
             }
         }
     ],
@@ -2555,22 +2785,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Hủy {count} kênh",
-                "countPlural=other": "Hủy {count} kênh"
+                "countPlural=one": "Hủy {c} kênh",
+                "countPlural=other": "Hủy {c} kênh"
             }
         }
     ],
     "post_cancel_all_keep": "Giữ lịch",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã hủy {count} kênh.",
-                "countPlural=other": "Đã hủy {count} kênh."
+                "countPlural=one": "Đã hủy {c} kênh.",
+                "countPlural=other": "Đã hủy {c} kênh."
             }
         }
     ],
@@ -3260,81 +3498,121 @@
     "lifecycle_no_scheduled": "Không bản đăng đã lên lịch nào bị hủy.",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} bản đăng đã lên lịch sẽ bị hủy.",
-                "countPlural=other": "{total} bản đăng đã lên lịch sẽ bị hủy."
+                "countPlural=one": "{t} bản đăng đã lên lịch sẽ bị hủy.",
+                "countPlural=other": "{t} bản đăng đã lên lịch sẽ bị hủy."
             }
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} bản đăng đã lên lịch vẫn giữ lịch cho đến khi bạn đánh dấu ô bên dưới.",
-                "countPlural=other": "{total} bản đăng đã lên lịch vẫn giữ lịch cho đến khi bạn đánh dấu ô bên dưới."
+                "countPlural=one": "{t} bản đăng đã lên lịch vẫn giữ lịch cho đến khi bạn đánh dấu ô bên dưới.",
+                "countPlural=other": "{t} bản đăng đã lên lịch vẫn giữ lịch cho đến khi bạn đánh dấu ô bên dưới."
             }
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kênh sẽ bị ngắt liên kết. Kênh vẫn dùng được trong không gian làm việc.",
-                "countPlural=other": "{total} kênh sẽ bị ngắt liên kết. Chúng vẫn dùng được trong không gian làm việc."
+                "countPlural=one": "{t} kênh sẽ bị ngắt liên kết. Kênh vẫn dùng được trong không gian làm việc.",
+                "countPlural=other": "{t} kênh sẽ bị ngắt liên kết. Chúng vẫn dùng được trong không gian làm việc."
             }
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kênh sẽ bị xóa vĩnh viễn trên mọi dự án.",
-                "countPlural=other": "{total} kênh sẽ bị xóa vĩnh viễn trên mọi dự án."
+                "countPlural=one": "{t} kênh sẽ bị xóa vĩnh viễn trên mọi dự án.",
+                "countPlural=other": "{t} kênh sẽ bị xóa vĩnh viễn trên mọi dự án."
             }
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kênh sẽ ngừng đăng trong dự án này.",
-                "countPlural=other": "{total} kênh sẽ ngừng đăng trong dự án này."
+                "countPlural=one": "{t} kênh sẽ ngừng đăng trong dự án này.",
+                "countPlural=other": "{t} kênh sẽ ngừng đăng trong dự án này."
             }
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kênh sẽ ngừng đăng trên mọi dự án.",
-                "countPlural=other": "{total} kênh sẽ ngừng đăng trên mọi dự án."
+                "countPlural=one": "{t} kênh sẽ ngừng đăng trên mọi dự án.",
+                "countPlural=other": "{t} kênh sẽ ngừng đăng trên mọi dự án."
             }
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} tệp phương tiện và mọi bài cục bộ sẽ bị xóa vĩnh viễn. Bài đã đăng vẫn ở trên mạng.",
-                "countPlural=other": "{total} tệp phương tiện và mọi bài cục bộ sẽ bị xóa vĩnh viễn. Bài đã đăng vẫn ở trên mạng."
+                "countPlural=one": "{t} tệp phương tiện và mọi bài cục bộ sẽ bị xóa vĩnh viễn. Bài đã đăng vẫn ở trên mạng.",
+                "countPlural=other": "{t} tệp phương tiện và mọi bài cục bộ sẽ bị xóa vĩnh viễn. Bài đã đăng vẫn ở trên mạng."
             }
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} tệp phương tiện và mọi bài sẽ được giữ để khôi phục.",
-                "countPlural=other": "{total} tệp phương tiện và mọi bài sẽ được giữ để khôi phục."
+                "countPlural=one": "{t} tệp phương tiện và mọi bài sẽ được giữ để khôi phục.",
+                "countPlural=other": "{t} tệp phương tiện và mọi bài sẽ được giữ để khôi phục."
             }
         }
     ],
@@ -3399,11 +3677,15 @@
     "notifications_confirmed_failed_on": "Đã xác nhận thất bại trên {channels}",
     "notifications_more_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "thêm 1",
-                "countPlural=other": "thêm {count}"
+                "countPlural=other": "thêm {c}"
             }
         }
     ],
@@ -3703,21 +3985,29 @@
     "diagnostics_checks_summary_ok": "Mọi thứ hoạt động.",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} mục kiểm tra thất bại.",
-                "countPlural=other": "{count} mục kiểm tra thất bại."
+                "countPlural=one": "{c} mục kiểm tra thất bại.",
+                "countPlural=other": "{c} mục kiểm tra thất bại."
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} mục kiểm tra cần chú ý.",
-                "countPlural=other": "{count} mục kiểm tra cần chú ý."
+                "countPlural=one": "{c} mục kiểm tra cần chú ý.",
+                "countPlural=other": "{c} mục kiểm tra cần chú ý."
             }
         }
     ],
@@ -3768,11 +4058,15 @@
     "editor_see_their_version": "Xem bản của họ",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kênh đã thay đổi",
-                "countPlural=other": "{count} kênh đã thay đổi"
+                "countPlural=one": "{c} kênh đã thay đổi",
+                "countPlural=other": "{c} kênh đã thay đổi"
             }
         }
     ],
@@ -4007,11 +4301,15 @@
     "assistant_connection_api_key_stored": "Đã lưu khóa API",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} mô hình",
-                "countPlural=other": "{count} mô hình"
+                "countPlural=one": "{c} mô hình",
+                "countPlural=other": "{c} mô hình"
             }
         }
     ],
@@ -4021,22 +4319,30 @@
     "assistant_connection_remove_confirm_unused": "Việc này gỡ kết nối nhà cung cấp và khóa API đã lưu.",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} cuộc trò chuyện dùng nhà cung cấp này. Lịch sử được giữ. Khóa API sẽ bị xóa.",
-                "countPlural=other": "{count} cuộc trò chuyện dùng nhà cung cấp này. Lịch sử được giữ. Khóa API sẽ bị xóa."
+                "countPlural=one": "{c} cuộc trò chuyện dùng nhà cung cấp này. Lịch sử được giữ. Khóa API sẽ bị xóa.",
+                "countPlural=other": "{c} cuộc trò chuyện dùng nhà cung cấp này. Lịch sử được giữ. Khóa API sẽ bị xóa."
             }
         }
     ],
     "assistant_connection_disable_title": "Tắt {name}?",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} cuộc trò chuyện dùng nhà cung cấp này. Sẽ đổi mô hình khác. Bật lại để khôi phục.",
-                "countPlural=other": "{count} cuộc trò chuyện dùng nhà cung cấp này. Sẽ đổi mô hình khác. Bật lại để khôi phục."
+                "countPlural=one": "{c} cuộc trò chuyện dùng nhà cung cấp này. Sẽ đổi mô hình khác. Bật lại để khôi phục.",
+                "countPlural=other": "{c} cuộc trò chuyện dùng nhà cung cấp này. Sẽ đổi mô hình khác. Bật lại để khôi phục."
             }
         }
     ],
@@ -4142,11 +4448,15 @@
     "memory_delete_all_title": "Xóa mọi tùy chọn của bạn?",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Thao tác này xóa {count} tùy chọn cùng lúc. Không thể hoàn tác.",
-                "countPlural=other": "Thao tác này xóa {count} tùy chọn cùng lúc. Không thể hoàn tác."
+                "countPlural=one": "Thao tác này xóa {c} tùy chọn cùng lúc. Không thể hoàn tác.",
+                "countPlural=other": "Thao tác này xóa {c} tùy chọn cùng lúc. Không thể hoàn tác."
             }
         }
     ],
@@ -4169,11 +4479,15 @@
     "settings_limits_out_of_range": "Các giá trị này nằm ngoài khoảng cho phép.",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} tùy chọn đã lưu trên bản cài này",
-                "countPlural=other": "{count} tùy chọn đã lưu trên bản cài này"
+                "countPlural=one": "{c} tùy chọn đã lưu trên bản cài này",
+                "countPlural=other": "{c} tùy chọn đã lưu trên bản cài này"
             }
         }
     ],
@@ -4181,22 +4495,30 @@
     "memory_settings_delete_all_title": "Xóa bộ nhớ của mọi thành viên?",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Thao tác này xóa {count} tùy chọn đã lưu của mọi thành viên cùng lúc. Không thể hoàn tác.",
-                "countPlural=other": "Thao tác này xóa {count} tùy chọn đã lưu của mọi thành viên cùng lúc. Không thể hoàn tác."
+                "countPlural=one": "Thao tác này xóa {c} tùy chọn đã lưu của mọi thành viên cùng lúc. Không thể hoàn tác.",
+                "countPlural=other": "Thao tác này xóa {c} tùy chọn đã lưu của mọi thành viên cùng lúc. Không thể hoàn tác."
             }
         }
     ],
     "memory_settings_save_failed": "Không lưu được cài đặt bộ nhớ.",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} tùy chọn trợ lý đã lưu",
-                "countPlural=other": "{count} tùy chọn trợ lý đã lưu"
+                "countPlural=one": "{c} tùy chọn trợ lý đã lưu",
+                "countPlural=other": "{c} tùy chọn trợ lý đã lưu"
             }
         }
     ],
@@ -4204,11 +4526,15 @@
     "memory_member_delete_title": "Xóa bộ nhớ trợ lý của {name}?",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Thao tác này xóa {count} tùy chọn đã lưu. Bạn không bao giờ thấy nội dung của nó.",
-                "countPlural=other": "Thao tác này xóa {count} tùy chọn đã lưu. Bạn không bao giờ thấy nội dung của chúng."
+                "countPlural=one": "Thao tác này xóa {c} tùy chọn đã lưu. Bạn không bao giờ thấy nội dung của nó.",
+                "countPlural=other": "Thao tác này xóa {c} tùy chọn đã lưu. Bạn không bao giờ thấy nội dung của chúng."
             }
         }
     ],
@@ -4247,32 +4573,44 @@
     "post_delete_title": "Chuyển bài đăng này vào thùng rác?",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Bài ở trong thùng rác {days} ngày rồi bị xóa vĩnh viễn. Trước đó bạn vẫn khôi phục được.",
-                "daysPlural=other": "Bài ở trong thùng rác {days} ngày rồi bị xóa vĩnh viễn. Trước đó bạn vẫn khôi phục được."
+                "daysPlural=one": "Bài ở trong thùng rác {d} ngày rồi bị xóa vĩnh viễn. Trước đó bạn vẫn khôi phục được.",
+                "daysPlural=other": "Bài ở trong thùng rác {d} ngày rồi bị xóa vĩnh viễn. Trước đó bạn vẫn khôi phục được."
             }
         }
     ],
     "post_delete_description_default": "Bài ở trong thùng rác một thời gian rồi bị xóa vĩnh viễn. Trước đó bạn vẫn khôi phục được.",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Kênh đã lên lịch này bị hủy:",
-                "countPlural=other": "{count} kênh đã lên lịch này bị hủy:"
+                "countPlural=other": "{c} kênh đã lên lịch này bị hủy:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Đã đăng trên kênh này:",
-                "countPlural=other": "Đã đăng trên {count} kênh này:"
+                "countPlural=other": "Đã đăng trên {c} kênh này:"
             }
         }
     ],
@@ -4290,11 +4628,15 @@
     "post_purge_description": "Bài đăng, các kênh và lịch sử của chúng bị xóa. Không thể hoàn tác. Số lần gửi vẫn ở trong phân tích.",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Bài đã đăng trên {count} kênh: nó vẫn ở nền tảng đó.",
-                "countPlural=other": "Bài đã đăng trên {count} kênh: nó vẫn ở các nền tảng đó."
+                "countPlural=one": "Bài đã đăng trên {c} kênh: nó vẫn ở nền tảng đó.",
+                "countPlural=other": "Bài đã đăng trên {c} kênh: nó vẫn ở các nền tảng đó."
             }
         }
     ],
@@ -4303,21 +4645,29 @@
     "post_trash_empty_title": "Thùng rác trống",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Bài đã xóa ở đây {days} ngày trước khi bị xóa vĩnh viễn.",
-                "daysPlural=other": "Bài đã xóa ở đây {days} ngày trước khi bị xóa vĩnh viễn."
+                "daysPlural=one": "Bài đã xóa ở đây {d} ngày trước khi bị xóa vĩnh viễn.",
+                "daysPlural=other": "Bài đã xóa ở đây {d} ngày trước khi bị xóa vĩnh viễn."
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Bài đã xóa ở đây {days} ngày. Khôi phục một bài để lấy lại như cũ. Kênh đã hủy vẫn bị hủy.",
-                "daysPlural=other": "Bài đã xóa ở đây {days} ngày. Khôi phục một bài để lấy lại như cũ. Kênh đã hủy vẫn bị hủy."
+                "daysPlural=one": "Bài đã xóa ở đây {d} ngày. Khôi phục một bài để lấy lại như cũ. Kênh đã hủy vẫn bị hủy.",
+                "daysPlural=other": "Bài đã xóa ở đây {d} ngày. Khôi phục một bài để lấy lại như cũ. Kênh đã hủy vẫn bị hủy."
             }
         }
     ],
@@ -4814,11 +5164,15 @@
     "shared_scope_info": "Ai đọc được cuộc trò chuyện này",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 dự án",
-                "countPlural=other": "{count} dự án"
+                "countPlural=other": "{c} dự án"
             }
         }
     ],
@@ -4836,11 +5190,17 @@
     "shared_restore": "Khôi phục cuộc trò chuyện",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã chọn 1 trong {max} dự án",
-                "countPlural=other": "Đã chọn {count} trong {max} dự án"
+                "countPlural=one": "Đã chọn 1 trong {m} dự án",
+                "countPlural=other": "Đã chọn {c} trong {m} dự án"
             }
         }
     ],
@@ -4959,11 +5319,15 @@
     "tiktok_brand_toggles_conflict": "Bật nội dung gắn nhãn thương hiệu hoặc nội dung thương hiệu tự nhiên, không bật cả hai.",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đã chọn {count} bài đăng",
-                "countPlural=other": "Đã chọn {count} bài đăng"
+                "countPlural=one": "Đã chọn {c} bài đăng",
+                "countPlural=other": "Đã chọn {c} bài đăng"
             }
         }
     ],

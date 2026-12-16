@@ -24,6 +24,52 @@ async function isNotificationListRequest(route: Route): Promise<boolean> {
     return false
 }
 
+/**
+ * Renders one structured plural catalog entry the way the compiled runtime
+ * does: `Intl.PluralRules` selects the branch from the numeric value, and
+ * `:number` locals format the displayed digits in the locale's numbering
+ * system. Specs must not read plural entries as plain strings.
+ */
+function renderCatalogPlural(
+    entry: unknown,
+    locale: string,
+    values: Readonly<Record<string, number>>
+): string {
+    if (!Array.isArray(entry) || entry.length !== 1 || typeof entry[0] !== 'object') {
+        throw new Error('Expected a structured plural catalog entry')
+    }
+    const { declarations, match } = entry[0] as {
+        declarations: string[]
+        match: Record<string, string>
+    }
+    const selector = declarations
+        .map(declaration => declaration.match(/^local (\w+) = (\w+): plural/))
+        .find(Boolean)
+    if (!selector) throw new Error('Plural catalog entry has no selector declaration')
+    const [, selectorName, selectorInput] = selector
+    const category = new Intl.PluralRules(locale).select(values[selectorInput!]!)
+    const template = match[`${selectorName}=${category}`] ?? match[`${selectorName}=other`]
+    if (template === undefined) throw new Error(`No ${category} branch for ${selectorName}`)
+    const displayLocals = new Map<string, string>()
+    for (const declaration of declarations) {
+        const local = declaration.match(/^local (\w+) = (\w+): number(?: numberingSystem=(\w+))?/)
+        if (!local) continue
+        const [, localName, inputName, numberingSystem] = local
+        displayLocals.set(
+            localName!,
+            new Intl.NumberFormat(locale, {
+                numberingSystem: numberingSystem ?? undefined,
+            }).format(values[inputName!]!)
+        )
+    }
+    return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => {
+        const display = displayLocals.get(name)
+        if (display !== undefined) return display
+        const numeric = values[name]
+        return numeric === undefined ? placeholder : new Intl.NumberFormat(locale).format(numeric)
+    })
+}
+
 type TestEventSourceController = {
     readonly url: string
     readonly withCredentials: boolean
@@ -954,7 +1000,7 @@ test('reads grouped post outcomes and applies inbox actions to every member', as
                 type: 'conjunction',
             }).format([
                 ...names.slice(0, 2),
-                copy.notifications_more_channels.replace('{count}', '2'),
+                renderCatalogPlural(copy.notifications_more_channels, locale, { count: 2 }),
             ])
             await expect(
                 group.getByText(copy.notifications_published_on.replace('{channels}', channels), {

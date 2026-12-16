@@ -1,7 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 
-import { formatMessageNumber } from '@/lib/message-number'
 import type { PostdotMediaUppyFile } from '@/lib/postdot-media-upload'
 import * as m from '@/paraglide/messages.js'
 
@@ -28,10 +27,10 @@ export function MediaUploadRecoveryNotice({
             className="mb-4 border-state-attention/35 bg-state-attention/10">
             <AlertTitle>{m.media_recovery_title()}</AlertTitle>
             <AlertDescription>
-                <p>{m.media_recovery_description({ count: formatMessageNumber(files.length) })}</p>
+                <p>{m.media_recovery_description({ count: files.length })}</p>
                 {missingFileCount > 0 ? (
                     <p className="mt-1 text-state-attention">
-                        {m.media_recovery_missing({ count: formatMessageNumber(missingFileCount) })}
+                        {m.media_recovery_missing({ count: missingFileCount })}
                     </p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">

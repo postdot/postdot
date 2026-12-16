@@ -62,7 +62,6 @@ import {
     type MediaLibraryViewMode,
     writeMediaLibraryViewMode,
 } from '@/lib/media-library-view'
-import { formatMessageNumber } from '@/lib/message-number'
 import {
     completePostdotMediaUpload,
     createPostdotMediaUploadController,
@@ -1301,7 +1300,7 @@ function MediaAttachmentPickerView({
                 setListRefreshKey(current => current + 1)
                 setStatusMessage(
                     m.media_bulk_trash_delete_success({
-                        count: formatMessageNumber(completedAssetIds.size),
+                        count: completedAssetIds.size,
                     })
                 )
             }
@@ -1312,7 +1311,7 @@ function MediaAttachmentPickerView({
                 setBulkDeletionAssets(failedAssets)
                 setBulkDeletionError(
                     m.media_bulk_delete_partial_error({
-                        count: formatMessageNumber(failedAssets.length),
+                        count: failedAssets.length,
                     })
                 )
             }

@@ -60,11 +60,15 @@
     "project_tags_restore_done": "กู้คืนแท็กแล้ว",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} โพสต์",
-                "countPlural=other": "{count} โพสต์"
+                "countPlural=one": "{c} โพสต์",
+                "countPlural=other": "{c} โพสต์"
             }
         }
     ],
@@ -98,112 +102,156 @@
     "common_profile_version": "กฎของ {profile} v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} การเผยแพร่",
-                "countPlural=other": "{count} การเผยแพร่"
+                "countPlural=one": "{c} การเผยแพร่",
+                "countPlural=other": "{c} การเผยแพร่"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ตั้งเวลาแล้ว {count}",
-                "countPlural=other": "ตั้งเวลาแล้ว {count}"
+                "countPlural=one": "ตั้งเวลาแล้ว {c}",
+                "countPlural=other": "ตั้งเวลาแล้ว {c}"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ช่องทาง",
-                "countPlural=other": "{count} ช่องทาง"
+                "countPlural=one": "{c} ช่องทาง",
+                "countPlural=other": "{c} ช่องทาง"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เชื่อมต่อแล้ว {count}",
-                "countPlural=other": "เชื่อมต่อแล้ว {count}"
+                "countPlural=one": "เชื่อมต่อแล้ว {c}",
+                "countPlural=other": "เชื่อมต่อแล้ว {c}"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} โทเคน",
-                "countPlural=other": "{count} โทเคน"
+                "countPlural=one": "{c} โทเคน",
+                "countPlural=other": "{c} โทเคน"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} คีย์ API",
-                "countPlural=other": "{count} คีย์ API"
+                "countPlural=one": "{c} คีย์ API",
+                "countPlural=other": "{c} คีย์ API"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก {count}",
-                "countPlural=other": "เลือก {count}"
+                "countPlural=one": "เลือก {c}",
+                "countPlural=other": "เลือก {c}"
             }
         }
     ],
     "media_none_selected": "ยังไม่ได้เลือกสื่อ",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ยังไม่ได้อ่าน {count}",
-                "countPlural=other": "ยังไม่ได้อ่าน {count}"
+                "countPlural=one": "ยังไม่ได้อ่าน {c}",
+                "countPlural=other": "ยังไม่ได้อ่าน {c}"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} การเปลี่ยนกฎ",
-                "countPlural=other": "{count} การเปลี่ยนกฎ"
+                "countPlural=one": "{c} การเปลี่ยนกฎ",
+                "countPlural=other": "{c} การเปลี่ยนกฎ"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "มีผลกับฉบับร่าง {count} รายการ",
-                "countPlural=other": "มีผลกับฉบับร่าง {count} รายการ"
+                "countPlural=one": "มีผลกับฉบับร่าง {c} รายการ",
+                "countPlural=other": "มีผลกับฉบับร่าง {c} รายการ"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "มีผลกับ {count} เวอร์ชันของช่องทาง",
-                "countPlural=other": "มีผลกับ {count} เวอร์ชันของช่องทาง"
+                "countPlural=one": "มีผลกับ {c} เวอร์ชันของช่องทาง",
+                "countPlural=other": "มีผลกับ {c} เวอร์ชันของช่องทาง"
             }
         }
     ],
@@ -477,11 +525,15 @@
     "calendar_selection_actions": "การกระทำกับการเผยแพร่ในปฏิทิน",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก {count}",
-                "countPlural=other": "เลือก {count}"
+                "countPlural=one": "เลือก {c}",
+                "countPlural=other": "เลือก {c}"
             }
         }
     ],
@@ -508,11 +560,15 @@
     "csv_import_draft": "ฉบับร่าง",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "นำเข้า {count} โพสต์",
-                "countPlural=other": "นำเข้า {count} โพสต์"
+                "countPlural=one": "นำเข้า {c} โพสต์",
+                "countPlural=other": "นำเข้า {c} โพสต์"
             }
         }
     ],
@@ -520,21 +576,29 @@
     "csv_import_checking": "กำลังตรวจสอบไฟล์…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "นำเข้า {count} โพสต์แล้ว",
-                "countPlural=other": "นำเข้า {count} โพสต์แล้ว"
+                "countPlural=one": "นำเข้า {c} โพสต์แล้ว",
+                "countPlural=other": "นำเข้า {c} โพสต์แล้ว"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} แถวล้มเหลว",
-                "countPlural=other": "{count} แถวล้มเหลว"
+                "countPlural=one": "{c} แถวล้มเหลว",
+                "countPlural=other": "{c} แถวล้มเหลว"
             }
         }
     ],
@@ -583,21 +647,29 @@
     "queue_bulk_selection_actions": "การกระทำกับรายการที่เลือก",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก {count}",
-                "countPlural=other": "เลือก {count}"
+                "countPlural=one": "เลือก {c}",
+                "countPlural=other": "เลือก {c}"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก {count}",
-                "countPlural=other": "เลือก {count}"
+                "countPlural=one": "เลือก {c}",
+                "countPlural=other": "เลือก {c}"
             }
         }
     ],
@@ -608,11 +680,15 @@
     "queue_reschedule": "เปลี่ยนเวลา",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เปลี่ยนเวลา {count} การเผยแพร่",
-                "countPlural=other": "เปลี่ยนเวลา {count} การเผยแพร่"
+                "countPlural=one": "เปลี่ยนเวลา {c} การเผยแพร่",
+                "countPlural=other": "เปลี่ยนเวลา {c} การเผยแพร่"
             }
         }
     ],
@@ -623,11 +699,15 @@
     "queue_cancel": "ยกเลิกการเผยแพร่",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ยกเลิก {count} การเผยแพร่",
-                "countPlural=other": "ยกเลิก {count} การเผยแพร่"
+                "countPlural=one": "ยกเลิก {c} การเผยแพร่",
+                "countPlural=other": "ยกเลิก {c} การเผยแพร่"
             }
         }
     ],
@@ -723,11 +803,15 @@
     "channels_title": "ช่องทาง",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ช่องทาง",
-                "countPlural=other": "{count} ช่องทาง"
+                "countPlural=one": "{c} ช่องทาง",
+                "countPlural=other": "{c} ช่องทาง"
             }
         }
     ],
@@ -1083,21 +1167,29 @@
     "media_recovery_title": "กู้คืนการนำเข้าที่ถูกขัดจังหวะแล้ว",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "กู้คืน {count} ไฟล์แล้ว",
-                "countPlural=other": "กู้คืน {count} ไฟล์แล้ว"
+                "countPlural=one": "กู้คืน {c} ไฟล์แล้ว",
+                "countPlural=other": "กู้คืน {c} ไฟล์แล้ว"
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ต้องเลือก {count} ไฟล์อีกครั้ง",
-                "countPlural=other": "ต้องเลือก {count} ไฟล์อีกครั้ง"
+                "countPlural=one": "ต้องเลือก {c} ไฟล์อีกครั้ง",
+                "countPlural=other": "ต้องเลือก {c} ไฟล์อีกครั้ง"
             }
         }
     ],
@@ -1150,31 +1242,43 @@
     "media_usage_source": "ใช้ในโพสต์",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} การเผยแพร่ที่ใช้งานอยู่",
-                "countPlural=other": "{count} การเผยแพร่ที่ใช้งานอยู่"
+                "countPlural=one": "{c} การเผยแพร่ที่ใช้งานอยู่",
+                "countPlural=other": "{c} การเผยแพร่ที่ใช้งานอยู่"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} การเผยแพร่ในประวัติ",
-                "countPlural=other": "{count} การเผยแพร่ในประวัติ"
+                "countPlural=one": "{c} การเผยแพร่ในประวัติ",
+                "countPlural=other": "{c} การเผยแพร่ในประวัติ"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} รายการในประวัติโปรเจกต์",
-                "countPlural=other": "{count} รายการในประวัติโปรเจกต์"
+                "countPlural=one": "{c} รายการในประวัติโปรเจกต์",
+                "countPlural=other": "{c} รายการในประวัติโปรเจกต์"
             }
         }
     ],
@@ -1194,22 +1298,30 @@
     "media_bulk_deselect_asset": "ยกเลิกการเลือก {filename}",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก {count}",
-                "countPlural=other": "เลือก {count}"
+                "countPlural=one": "เลือก {c}",
+                "countPlural=other": "เลือก {c}"
             }
         }
     ],
     "media_bulk_select_visible": "เลือกทั้งหมด",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ลบไฟล์นี้หรือไม่",
-                "countPlural=other": "ลบ {count} ไฟล์หรือไม่"
+                "countPlural=other": "ลบ {c} ไฟล์หรือไม่"
             }
         }
     ],
@@ -1226,51 +1338,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ถูกลบถาวรโดยกู้คืนไม่ได้",
-                "countPlural=other": "{count} ไฟล์ถูกลบถาวรโดยกู้คืนไม่ได้"
+                "countPlural=other": "{c} ไฟล์ถูกลบถาวรโดยกู้คืนไม่ได้"
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "กำลังตรวจสอบว่าไฟล์นี้ใช้ที่ไหน…",
-                "countPlural=other": "กำลังตรวจสอบว่า {count} ไฟล์นี้ใช้ที่ไหน…"
+                "countPlural=other": "กำลังตรวจสอบว่า {c} ไฟล์นี้ใช้ที่ไหน…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ตรวจสอบการใช้งานของไฟล์หนึ่งไม่ได้",
-                "countPlural=other": "ตรวจสอบการใช้งานของ {count} ไฟล์ไม่ได้"
+                "countPlural=other": "ตรวจสอบการใช้งานของ {c} ไฟล์ไม่ได้"
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ไฟล์ที่เลือกหนึ่งไฟล์ยังถูกใช้อยู่",
-                "countPlural=other": "ไฟล์ที่เลือก {count} ไฟล์ยังถูกใช้อยู่"
+                "countPlural=other": "ไฟล์ที่เลือก {c} ไฟล์ยังถูกใช้อยู่"
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "มีไฟล์ถูกบล็อกอีกหนึ่งไฟล์",
-                "countPlural=other": "มีไฟล์ถูกบล็อกอีก {count} ไฟล์"
+                "countPlural=other": "มีไฟล์ถูกบล็อกอีก {c} ไฟล์"
             }
         }
     ],
@@ -1278,11 +1410,15 @@
     "media_bulk_delete_pending": "กำลังลบ…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ลบไฟล์หนึ่งไม่ได้ การใช้งานอาจเปลี่ยนไป",
-                "countPlural=other": "ลบ {count} ไฟล์ไม่ได้ การใช้งานอาจเปลี่ยนไป"
+                "countPlural=other": "ลบ {c} ไฟล์ไม่ได้ การใช้งานอาจเปลี่ยนไป"
             }
         }
     ],
@@ -1332,51 +1468,71 @@
     "media_trash_delete_success": "ย้ายไฟล์ไปถังขยะแล้ว",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ย้ายไฟล์ไปถังขยะแล้ว",
-                "countPlural=other": "ย้าย {count} ไฟล์ไปถังขยะแล้ว"
+                "countPlural=other": "ย้าย {c} ไฟล์ไปถังขยะแล้ว"
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} วินาที",
-                "countPlural=other": "{count} วินาที"
+                "countPlural=one": "{c} วินาที",
+                "countPlural=other": "{c} วินาที"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} นาที",
-                "countPlural=other": "{count} นาที"
+                "countPlural=one": "{c} นาที",
+                "countPlural=other": "{c} นาที"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ชั่วโมง",
-                "countPlural=other": "{count} ชั่วโมง"
+                "countPlural=one": "{c} ชั่วโมง",
+                "countPlural=other": "{c} ชั่วโมง"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} วัน",
-                "countPlural=other": "{count} วัน"
+                "countPlural=one": "{c} วัน",
+                "countPlural=other": "{c} วัน"
             }
         }
     ],
@@ -1464,11 +1620,15 @@
     "media_bytes": "{size} ไบต์",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} การอัปโหลดล้มเหลว",
-                "countPlural=other": "{count} การอัปโหลดล้มเหลว"
+                "countPlural=one": "{c} การอัปโหลดล้มเหลว",
+                "countPlural=other": "{c} การอัปโหลดล้มเหลว"
             }
         }
     ],
@@ -1506,11 +1666,15 @@
     "notifications_back": "กลับไปที่การแจ้งเตือน",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ยังไม่ได้อ่าน {count}",
-                "countPlural=other": "ยังไม่ได้อ่าน {count}"
+                "countPlural=one": "ยังไม่ได้อ่าน {c}",
+                "countPlural=other": "ยังไม่ได้อ่าน {c}"
             }
         }
     ],
@@ -1538,42 +1702,59 @@
     "api_keys_projects_search": "ค้นหาโปรเจกต์…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 โปรเจกต์",
-                "countPlural=other": "{count} โปรเจกต์"
+                "countPlural=other": "{c} โปรเจกต์"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 โปรเจกต์: {projects}",
-                "countPlural=other": "{count} โปรเจกต์: {projects}"
+                "countPlural=other": "{c} โปรเจกต์: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 โปรเจกต์",
-                "countPlural=other": "{count} โปรเจกต์"
+                "countPlural=other": "{c} โปรเจกต์"
             }
         }
     ],
     "api_keys_capability_all_chip": "ทุกการกระทำ",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 การกระทำ",
-                "countPlural=other": "{count} การกระทำ"
+                "countPlural=other": "{c} การกระทำ"
             }
         }
     ],
@@ -1796,11 +1977,16 @@
     "access_workspace_group_delete_label": "ลบ {name}",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "มีคำเชิญที่รออยู่ {total} รายการอ้างถึงกลุ่มนี้ จะเข้าร่วมเวิร์กสเปซโดยไม่มีกลุ่ม",
-                "countPlural=other": "มีคำเชิญที่รออยู่ {total} รายการอ้างถึงกลุ่มนี้ พวกเขาจะเข้าร่วมเวิร์กสเปซโดยไม่มีกลุ่ม"
+                "countPlural=one": "มีคำเชิญที่รออยู่ {t} รายการอ้างถึงกลุ่มนี้ จะเข้าร่วมเวิร์กสเปซโดยไม่มีกลุ่ม",
+                "countPlural=other": "มีคำเชิญที่รออยู่ {t} รายการอ้างถึงกลุ่มนี้ พวกเขาจะเข้าร่วมเวิร์กสเปซโดยไม่มีกลุ่ม"
             }
         }
     ],
@@ -1961,11 +2147,15 @@
     "calendar_event": "การเผยแพร่",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} การเผยแพร่",
-                "countPlural=other": "{count} การเผยแพร่"
+                "countPlural=one": "{c} การเผยแพร่",
+                "countPlural=other": "{c} การเผยแพร่"
             }
         }
     ],
@@ -1973,11 +2163,15 @@
     "calendar_loading": "กำลังโหลด",
     "calendar_more": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "อีก 1",
-                "countPlural=other": "อีก {count}"
+                "countPlural=other": "อีก {c}"
             }
         }
     ],
@@ -1995,11 +2189,15 @@
     "calendar_view_day": "วัน",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} วัน",
-                "countPlural=other": "{count} วัน"
+                "countPlural=one": "{c} วัน",
+                "countPlural=other": "{c} วัน"
             }
         }
     ],
@@ -2050,11 +2248,15 @@
     "publication_new_preview_empty": "เขียนบางอย่างหรือเพิ่มสื่อเพื่อดูผลลัพธ์ที่นี่",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ช่องทาง",
-                "countPlural=other": "{count} ช่องทาง"
+                "countPlural=one": "{c} ช่องทาง",
+                "countPlural=other": "{c} ช่องทาง"
             }
         }
     ],
@@ -2065,11 +2267,15 @@
     "publication_new_schedule_manual": "ตั้งเวลา",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ตั้งเวลา",
-                "countPlural=other": "ตั้งเวลาบน {count} ช่องทาง"
+                "countPlural=other": "ตั้งเวลาบน {c} ช่องทาง"
             }
         }
     ],
@@ -2317,21 +2523,29 @@
     "editor_validation_diagnostics": "รายละเอียดการตรวจสอบ",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือกอย่างน้อย {count} รายการ",
-                "countPlural=other": "เลือกอย่างน้อย {count} รายการ"
+                "countPlural=one": "เลือกอย่างน้อย {c} รายการ",
+                "countPlural=other": "เลือกอย่างน้อย {c} รายการ"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือกไม่เกิน {count} รายการ",
-                "countPlural=other": "เลือกไม่เกิน {count} รายการ"
+                "countPlural=one": "เลือกไม่เกิน {c} รายการ",
+                "countPlural=other": "เลือกไม่เกิน {c} รายการ"
             }
         }
     ],
@@ -2478,21 +2692,29 @@
     "source_review_action": "ตรวจและอัปเดต",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "โพสต์เปลี่ยนแล้ว {count} ช่องทางยังใช้เวอร์ชันก่อนหน้า",
-                "countPlural=other": "โพสต์เปลี่ยนแล้ว {count} ช่องทางยังใช้เวอร์ชันก่อนหน้า"
+                "countPlural=one": "โพสต์เปลี่ยนแล้ว {c} ช่องทางยังใช้เวอร์ชันก่อนหน้า",
+                "countPlural=other": "โพสต์เปลี่ยนแล้ว {c} ช่องทางยังใช้เวอร์ชันก่อนหน้า"
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "อัปเดต {count} ช่องทาง",
-                "countPlural=other": "อัปเดต {count} ช่องทาง"
+                "countPlural=one": "อัปเดต {c} ช่องทาง",
+                "countPlural=other": "อัปเดต {c} ช่องทาง"
             }
         }
     ],
@@ -2509,11 +2731,15 @@
     "source_review_source": "โพสต์",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ไฟล์สื่อ {count} ไฟล์",
-                "countPlural=other": "ไฟล์สื่อ {count} ไฟล์"
+                "countPlural=one": "ไฟล์สื่อ {c} ไฟล์",
+                "countPlural=other": "ไฟล์สื่อ {c} ไฟล์"
             }
         }
     ],
@@ -2535,11 +2761,15 @@
     "post_cancel_all": "ยกเลิกทั้งหมด",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ยกเลิกช่องทางที่ตั้งเวลาไว้หรือไม่",
-                "countPlural=other": "ยกเลิก {count} ช่องทางที่ตั้งเวลาไว้หรือไม่"
+                "countPlural=other": "ยกเลิก {c} ช่องทางที่ตั้งเวลาไว้หรือไม่"
             }
         }
     ],
@@ -2555,22 +2785,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ยกเลิก {count} ช่องทาง",
-                "countPlural=other": "ยกเลิก {count} ช่องทาง"
+                "countPlural=one": "ยกเลิก {c} ช่องทาง",
+                "countPlural=other": "ยกเลิก {c} ช่องทาง"
             }
         }
     ],
     "post_cancel_all_keep": "เก็บไว้ในกำหนดการ",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ยกเลิก {count} ช่องทางแล้ว",
-                "countPlural=other": "ยกเลิก {count} ช่องทางแล้ว"
+                "countPlural=one": "ยกเลิก {c} ช่องทางแล้ว",
+                "countPlural=other": "ยกเลิก {c} ช่องทางแล้ว"
             }
         }
     ],
@@ -3260,81 +3498,121 @@
     "lifecycle_no_scheduled": "ไม่มีการเผยแพร่ที่ตั้งเวลาไว้ถูกยกเลิก",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การเผยแพร่ที่ตั้งเวลาไว้ {total} รายการจะถูกยกเลิก",
-                "countPlural=other": "การเผยแพร่ที่ตั้งเวลาไว้ {total} รายการจะถูกยกเลิก"
+                "countPlural=one": "การเผยแพร่ที่ตั้งเวลาไว้ {t} รายการจะถูกยกเลิก",
+                "countPlural=other": "การเผยแพร่ที่ตั้งเวลาไว้ {t} รายการจะถูกยกเลิก"
             }
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การเผยแพร่ที่ตั้งเวลาไว้ {total} รายการจะยังอยู่ในกำหนดการจนคุณทำเครื่องหมายในช่องด้านล่าง",
-                "countPlural=other": "การเผยแพร่ที่ตั้งเวลาไว้ {total} รายการจะยังอยู่ในกำหนดการจนคุณทำเครื่องหมายในช่องด้านล่าง"
+                "countPlural=one": "การเผยแพร่ที่ตั้งเวลาไว้ {t} รายการจะยังอยู่ในกำหนดการจนคุณทำเครื่องหมายในช่องด้านล่าง",
+                "countPlural=other": "การเผยแพร่ที่ตั้งเวลาไว้ {t} รายการจะยังอยู่ในกำหนดการจนคุณทำเครื่องหมายในช่องด้านล่าง"
             }
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ช่องทาง {total} แห่งจะถูกยกเลิกการเชื่อมโยง ยังใช้ได้ในเวิร์กสเปซ",
-                "countPlural=other": "ช่องทาง {total} แห่งจะถูกยกเลิกการเชื่อมโยง ยังใช้ได้ในเวิร์กสเปซ"
+                "countPlural=one": "ช่องทาง {t} แห่งจะถูกยกเลิกการเชื่อมโยง ยังใช้ได้ในเวิร์กสเปซ",
+                "countPlural=other": "ช่องทาง {t} แห่งจะถูกยกเลิกการเชื่อมโยง ยังใช้ได้ในเวิร์กสเปซ"
             }
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ช่องทาง {total} แห่งจะถูกลบถาวรในทุกโปรเจกต์",
-                "countPlural=other": "ช่องทาง {total} แห่งจะถูกลบถาวรในทุกโปรเจกต์"
+                "countPlural=one": "ช่องทาง {t} แห่งจะถูกลบถาวรในทุกโปรเจกต์",
+                "countPlural=other": "ช่องทาง {t} แห่งจะถูกลบถาวรในทุกโปรเจกต์"
             }
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ช่องทาง {total} แห่งจะหยุดเผยแพร่ในโปรเจกต์นี้",
-                "countPlural=other": "ช่องทาง {total} แห่งจะหยุดเผยแพร่ในโปรเจกต์นี้"
+                "countPlural=one": "ช่องทาง {t} แห่งจะหยุดเผยแพร่ในโปรเจกต์นี้",
+                "countPlural=other": "ช่องทาง {t} แห่งจะหยุดเผยแพร่ในโปรเจกต์นี้"
             }
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ช่องทาง {total} แห่งจะหยุดเผยแพร่ในทุกโปรเจกต์",
-                "countPlural=other": "ช่องทาง {total} แห่งจะหยุดเผยแพร่ในทุกโปรเจกต์"
+                "countPlural=one": "ช่องทาง {t} แห่งจะหยุดเผยแพร่ในทุกโปรเจกต์",
+                "countPlural=other": "ช่องทาง {t} แห่งจะหยุดเผยแพร่ในทุกโปรเจกต์"
             }
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ไฟล์สื่อ {total} ไฟล์และโพสต์ในเครื่องทั้งหมดจะถูกลบถาวร โพสต์ที่เผยแพร่แล้วยังออนไลน์",
-                "countPlural=other": "ไฟล์สื่อ {total} ไฟล์และโพสต์ในเครื่องทั้งหมดจะถูกลบถาวร โพสต์ที่เผยแพร่แล้วยังออนไลน์"
+                "countPlural=one": "ไฟล์สื่อ {t} ไฟล์และโพสต์ในเครื่องทั้งหมดจะถูกลบถาวร โพสต์ที่เผยแพร่แล้วยังออนไลน์",
+                "countPlural=other": "ไฟล์สื่อ {t} ไฟล์และโพสต์ในเครื่องทั้งหมดจะถูกลบถาวร โพสต์ที่เผยแพร่แล้วยังออนไลน์"
             }
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ไฟล์สื่อ {total} ไฟล์และโพสต์ทั้งหมดจะถูกเก็บไว้เพื่อกู้คืน",
-                "countPlural=other": "ไฟล์สื่อ {total} ไฟล์และโพสต์ทั้งหมดจะถูกเก็บไว้เพื่อกู้คืน"
+                "countPlural=one": "ไฟล์สื่อ {t} ไฟล์และโพสต์ทั้งหมดจะถูกเก็บไว้เพื่อกู้คืน",
+                "countPlural=other": "ไฟล์สื่อ {t} ไฟล์และโพสต์ทั้งหมดจะถูกเก็บไว้เพื่อกู้คืน"
             }
         }
     ],
@@ -3399,11 +3677,15 @@
     "notifications_confirmed_failed_on": "ยืนยันแล้วว่าล้มเหลวบน {channels}",
     "notifications_more_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "อีก 1",
-                "countPlural=other": "อีก {count}"
+                "countPlural=other": "อีก {c}"
             }
         }
     ],
@@ -3703,21 +3985,29 @@
     "diagnostics_checks_summary_ok": "ทุกอย่างทำงาน",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การตรวจ {count} รายการล้มเหลว",
-                "countPlural=other": "การตรวจ {count} รายการล้มเหลว"
+                "countPlural=one": "การตรวจ {c} รายการล้มเหลว",
+                "countPlural=other": "การตรวจ {c} รายการล้มเหลว"
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การตรวจ {count} รายการต้องดูแล",
-                "countPlural=other": "การตรวจ {count} รายการต้องดูแล"
+                "countPlural=one": "การตรวจ {c} รายการต้องดูแล",
+                "countPlural=other": "การตรวจ {c} รายการต้องดูแล"
             }
         }
     ],
@@ -3768,11 +4058,15 @@
     "editor_see_their_version": "ดูเวอร์ชันของเขา",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เปลี่ยน {count} ช่องแล้ว",
-                "countPlural=other": "เปลี่ยน {count} ช่องแล้ว"
+                "countPlural=one": "เปลี่ยน {c} ช่องแล้ว",
+                "countPlural=other": "เปลี่ยน {c} ช่องแล้ว"
             }
         }
     ],
@@ -4007,11 +4301,15 @@
     "assistant_connection_api_key_stored": "บันทึกคีย์ API แล้ว",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} โมเดล",
-                "countPlural=other": "{count} โมเดล"
+                "countPlural=one": "{c} โมเดล",
+                "countPlural=other": "{c} โมเดล"
             }
         }
     ],
@@ -4021,22 +4319,30 @@
     "assistant_connection_remove_confirm_unused": "การทำเช่นนี้จะเอาภารเชื่อมต่อผู้ให้บริการและคีย์ API ที่บันทึกไว้ออก",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "บทสนทนา {count} รายการใช้ผู้ให้บริการนี้ จะเก็บประวัติไว้และขอให้เลือกโมเดลอื่นก่อนทำต่อ คีย์ API ที่บันทึกไว้จะถูกลบ",
-                "countPlural=other": "บทสนทนา {count} รายการใช้ผู้ให้บริการนี้ จะเก็บประวัติไว้และขอให้เลือกโมเดลอื่นก่อนทำต่อ คีย์ API ที่บันทึกไว้จะถูกลบ"
+                "countPlural=one": "บทสนทนา {c} รายการใช้ผู้ให้บริการนี้ จะเก็บประวัติไว้และขอให้เลือกโมเดลอื่นก่อนทำต่อ คีย์ API ที่บันทึกไว้จะถูกลบ",
+                "countPlural=other": "บทสนทนา {c} รายการใช้ผู้ให้บริการนี้ จะเก็บประวัติไว้และขอให้เลือกโมเดลอื่นก่อนทำต่อ คีย์ API ที่บันทึกไว้จะถูกลบ"
             }
         }
     ],
     "assistant_connection_disable_title": "ปิดใช้งาน {name} หรือไม่",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "บทสนทนา {count} รายการใช้ผู้ให้บริการนี้ จะขอให้เลือกโมเดลอื่นก่อนทำต่อ เปิดผู้ให้บริการอีกครั้งเพื่อคืนค่า",
-                "countPlural=other": "บทสนทนา {count} รายการใช้ผู้ให้บริการนี้ จะขอให้เลือกโมเดลอื่นก่อนทำต่อ เปิดผู้ให้บริการอีกครั้งเพื่อคืนค่า"
+                "countPlural=one": "บทสนทนา {c} รายการใช้ผู้ให้บริการนี้ จะขอให้เลือกโมเดลอื่นก่อนทำต่อ เปิดผู้ให้บริการอีกครั้งเพื่อคืนค่า",
+                "countPlural=other": "บทสนทนา {c} รายการใช้ผู้ให้บริการนี้ จะขอให้เลือกโมเดลอื่นก่อนทำต่อ เปิดผู้ให้บริการอีกครั้งเพื่อคืนค่า"
             }
         }
     ],
@@ -4142,11 +4448,15 @@
     "memory_delete_all_title": "ลบการตั้งค่าทั้งหมดของคุณหรือไม่",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การทำเช่นนี้จะลบการตั้งค่า {count} รายการพร้อมกัน ยกเลิกไม่ได้",
-                "countPlural=other": "การทำเช่นนี้จะลบการตั้งค่า {count} รายการพร้อมกัน ยกเลิกไม่ได้"
+                "countPlural=one": "การทำเช่นนี้จะลบการตั้งค่า {c} รายการพร้อมกัน ยกเลิกไม่ได้",
+                "countPlural=other": "การทำเช่นนี้จะลบการตั้งค่า {c} รายการพร้อมกัน ยกเลิกไม่ได้"
             }
         }
     ],
@@ -4169,11 +4479,15 @@
     "settings_limits_out_of_range": "ค่าเหล่านี้อยู่นอกช่วงที่อนุญาต",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "มีการตั้งค่าที่บันทึกไว้ {count} รายการบนการติดตั้งนี้",
-                "countPlural=other": "มีการตั้งค่าที่บันทึกไว้ {count} รายการบนการติดตั้งนี้"
+                "countPlural=one": "มีการตั้งค่าที่บันทึกไว้ {c} รายการบนการติดตั้งนี้",
+                "countPlural=other": "มีการตั้งค่าที่บันทึกไว้ {c} รายการบนการติดตั้งนี้"
             }
         }
     ],
@@ -4181,22 +4495,30 @@
     "memory_settings_delete_all_title": "ลบความจำของทุกสมาชิกหรือไม่",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {count} รายการของทุกสมาชิกพร้อมกัน ยกเลิกไม่ได้",
-                "countPlural=other": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {count} รายการของทุกสมาชิกพร้อมกัน ยกเลิกไม่ได้"
+                "countPlural=one": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {c} รายการของทุกสมาชิกพร้อมกัน ยกเลิกไม่ได้",
+                "countPlural=other": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {c} รายการของทุกสมาชิกพร้อมกัน ยกเลิกไม่ได้"
             }
         }
     ],
     "memory_settings_save_failed": "บันทึกการตั้งค่าความจำไม่ได้",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การตั้งค่าผู้ช่วยที่บันทึกไว้ {count} รายการ",
-                "countPlural=other": "การตั้งค่าผู้ช่วยที่บันทึกไว้ {count} รายการ"
+                "countPlural=one": "การตั้งค่าผู้ช่วยที่บันทึกไว้ {c} รายการ",
+                "countPlural=other": "การตั้งค่าผู้ช่วยที่บันทึกไว้ {c} รายการ"
             }
         }
     ],
@@ -4204,11 +4526,15 @@
     "memory_member_delete_title": "ลบความจำของผู้ช่วยของ {name} หรือไม่",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {count} รายการ คุณจะไม่เห็นข้อความของมัน",
-                "countPlural=other": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {count} รายการ คุณจะไม่เห็นข้อความของมัน"
+                "countPlural=one": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {c} รายการ คุณจะไม่เห็นข้อความของมัน",
+                "countPlural=other": "การทำเช่นนี้จะลบการตั้งค่าที่บันทึกไว้ {c} รายการ คุณจะไม่เห็นข้อความของมัน"
             }
         }
     ],
@@ -4247,32 +4573,44 @@
     "post_delete_title": "ย้ายโพสต์นี้ไปถังขยะหรือไม่",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "โพสต์จะอยู่ในถังขยะ {days} วัน แล้วถูกลบถาวร ก่อนหน้านั้นกู้คืนได้",
-                "daysPlural=other": "โพสต์จะอยู่ในถังขยะ {days} วัน แล้วถูกลบถาวร ก่อนหน้านั้นกู้คืนได้"
+                "daysPlural=one": "โพสต์จะอยู่ในถังขยะ {d} วัน แล้วถูกลบถาวร ก่อนหน้านั้นกู้คืนได้",
+                "daysPlural=other": "โพสต์จะอยู่ในถังขยะ {d} วัน แล้วถูกลบถาวร ก่อนหน้านั้นกู้คืนได้"
             }
         }
     ],
     "post_delete_description_default": "โพสต์จะอยู่ในถังขยะระยะหนึ่ง แล้วถูกลบถาวร ก่อนหน้านั้นกู้คืนได้",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ช่องทางที่ตั้งเวลาไว้นี้ถูกยกเลิก:",
-                "countPlural=other": "ช่องทางที่ตั้งเวลาไว้ {count} แห่งนี้ถูกยกเลิก:"
+                "countPlural=other": "ช่องทางที่ตั้งเวลาไว้ {c} แห่งนี้ถูกยกเลิก:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "เผยแพร่บนช่องทางนี้:",
-                "countPlural=other": "เผยแพร่บน {count} ช่องทางนี้:"
+                "countPlural=other": "เผยแพร่บน {c} ช่องทางนี้:"
             }
         }
     ],
@@ -4290,11 +4628,15 @@
     "post_purge_description": "โพสต์ ช่องทาง และประวัติจะถูกลบ ยกเลิกไม่ได้ ยอดการนำส่งยังอยู่ในการวิเคราะห์",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เผยแพร่บนช่องทาง {count} แห่ง: ยังอยู่บนแพลตฟอร์มนั้น",
-                "countPlural=other": "เผยแพร่บนช่องทาง {count} แห่ง: ยังอยู่บนแพลตฟอร์มเหล่านั้น"
+                "countPlural=one": "เผยแพร่บนช่องทาง {c} แห่ง: ยังอยู่บนแพลตฟอร์มนั้น",
+                "countPlural=other": "เผยแพร่บนช่องทาง {c} แห่ง: ยังอยู่บนแพลตฟอร์มเหล่านั้น"
             }
         }
     ],
@@ -4303,21 +4645,29 @@
     "post_trash_empty_title": "ถังขยะว่าง",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {days} วันก่อนถูกลบถาวร",
-                "daysPlural=other": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {days} วันก่อนถูกลบถาวร"
+                "daysPlural=one": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {d} วันก่อนถูกลบถาวร",
+                "daysPlural=other": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {d} วันก่อนถูกลบถาวร"
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {days} วัน กู้คืนหนึ่งรายการเพื่อให้กลับมาอย่างเดิม ช่องทางที่ยกเลิกแล้วยังคงยกเลิก",
-                "daysPlural=other": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {days} วัน กู้คืนหนึ่งรายการเพื่อให้กลับมาอย่างเดิม ช่องทางที่ยกเลิกแล้วยังคงยกเลิก"
+                "daysPlural=one": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {d} วัน กู้คืนหนึ่งรายการเพื่อให้กลับมาอย่างเดิม ช่องทางที่ยกเลิกแล้วยังคงยกเลิก",
+                "daysPlural=other": "โพสต์ที่ลบแล้วจะอยู่ที่นี่ {d} วัน กู้คืนหนึ่งรายการเพื่อให้กลับมาอย่างเดิม ช่องทางที่ยกเลิกแล้วยังคงยกเลิก"
             }
         }
     ],
@@ -4814,11 +5164,15 @@
     "shared_scope_info": "ใครอ่านบทสนทนานี้ได้",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 โปรเจกต์",
-                "countPlural=other": "{count} โปรเจกต์"
+                "countPlural=other": "{c} โปรเจกต์"
             }
         }
     ],
@@ -4836,11 +5190,17 @@
     "shared_restore": "กู้คืนบทสนทนา",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก 1 จาก {max} โปรเจกต์",
-                "countPlural=other": "เลือก {count} จาก {max} โปรเจกต์"
+                "countPlural=one": "เลือก 1 จาก {m} โปรเจกต์",
+                "countPlural=other": "เลือก {c} จาก {m} โปรเจกต์"
             }
         }
     ],
@@ -4959,11 +5319,15 @@
     "tiktok_brand_toggles_conflict": "เปิดเนื้อหาที่เป็นแบรนด์หรือเนื้อหาอินทรีย์ที่เป็นแบรนด์ อย่างใดอย่างหนึ่งเท่านั้น",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เลือก {count} โพสต์",
-                "countPlural=other": "เลือก {count} โพสต์"
+                "countPlural=one": "เลือก {c} โพสต์",
+                "countPlural=other": "เลือก {c} โพสต์"
             }
         }
     ],

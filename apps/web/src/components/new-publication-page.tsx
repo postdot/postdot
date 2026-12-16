@@ -30,7 +30,6 @@ import {
     type PublicationComposerDraft,
 } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     calendarDateTimeLocal,
@@ -1181,9 +1180,7 @@ export function NewPublicationPage({
                                             <CalendarAddIcon aria-hidden="true" />
                                             <span>
                                                 {m.publication_new_schedule_count({
-                                                    count: formatMessageNumber(
-                                                        selectedPublicationCount
-                                                    ),
+                                                    count: selectedPublicationCount,
                                                 })}
                                             </span>
                                             <Kbd className="ms-1 hidden font-mono text-[10px] opacity-75 page-sm:inline-flex">

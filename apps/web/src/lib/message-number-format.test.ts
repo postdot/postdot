@@ -3,13 +3,22 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 /**
- * Guard for ADR-103 §7 ("one formatter per locale"): a number interpolated
- * into a catalog sentence must arrive already formatted in the locale's
- * pinned digits. Passing the raw number renders Latin digits in Arabic and
- * Persian, split from every other count on the surface. This scan fails when
- * a message call hands a numeric parameter anything that is not visibly
- * formatted at the call site; pre-formatted strings must be wrapped (or the
- * parameter is not numeric — see the one exception below).
+ * Guard for ADR-103 §7 ("one formatter per locale"), split by message kind:
+ *
+ * - Plain messages interpolate numbers as text, so a numeric parameter must
+ *   arrive already formatted in the locale's pinned digits. Passing the raw
+ *   number renders Latin digits in Arabic and Persian.
+ * - Plural messages select a CLDR category from the numeric value itself and
+ *   format the displayed number inside the compiled message (a `:number`
+ *   local pinned to the locale's numbering system). Their numeric parameters
+ *   must stay raw numbers: a pre-formatted string cannot be parsed back
+ *   (`Number('١١')` is NaN), so selection would collapse to `other` and the
+ *   displayed digits would still come from the call site instead of the
+ *   message.
+ *
+ * This scan fails when a plain message call hands a numeric parameter
+ * anything that is not visibly formatted at the call site, or when a plural
+ * message call hands one a visibly formatted value.
  */
 const numericParams = new Set([
     'attempt',
@@ -54,6 +63,20 @@ const formatterCalls = [
 ]
 
 const sourceDirectory = join(import.meta.dir, '..')
+
+const pluralKeys = new Set<string>()
+{
+    const catalog = JSON.parse(
+        readFileSync(join(import.meta.dir, '../../messages/en.json'), 'utf8')
+    ) as Record<string, unknown>
+    for (const [key, value] of Object.entries(catalog)) {
+        if (!Array.isArray(value) || value.length !== 1) continue
+        const declarations = (value[0] as { declarations?: string[] }).declarations ?? []
+        if (declarations.some(declaration => /: plural/.test(declaration))) {
+            pluralKeys.add(key)
+        }
+    }
+}
 
 function sourceFiles(directory: string): string[] {
     return readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -143,8 +166,8 @@ function lineOf(text: string, index: number): number {
     return text.slice(0, index).split('\n').length
 }
 
-describe('catalog messages receive formatted numbers', () => {
-    test('no message call passes a raw number for a numeric parameter', () => {
+describe('catalog messages receive numbers in the form their kind needs', () => {
+    test('plain messages get formatted numbers and plural messages get raw ones', () => {
         const violations: string[] = []
         for (const path of sourceFiles(sourceDirectory)) {
             const text = readFileSync(path, 'utf8')
@@ -163,7 +186,12 @@ describe('catalog messages receive formatted numbers', () => {
                     if (param === undefined || !numericParams.has(param)) continue
                     if (exceptions.has(`${key}:${param}`)) continue
                     const value = (labelled?.[2] ?? slice).trim()
-                    if (!formatterCalls.some(wrapper => value.includes(wrapper))) {
+                    const formatted = formatterCalls.some(wrapper => value.includes(wrapper))
+                    if (pluralKeys.has(key) && formatted) {
+                        violations.push(
+                            `${relativePath}:${lineOf(text, callIndex)} ${key} ${param} = ${value} (plural parameters stay numeric; the message formats its display)`
+                        )
+                    } else if (!pluralKeys.has(key) && !formatted) {
                         violations.push(
                             `${relativePath}:${lineOf(text, callIndex)} ${key} ${param} = ${value}`
                         )

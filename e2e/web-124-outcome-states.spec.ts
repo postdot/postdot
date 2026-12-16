@@ -1260,7 +1260,7 @@ test('resolves an ambiguous publication without retrying the provider', async ({
                 return externalIdInput.inputValue()
             })
             .toBe('provider-publication-124')
-        const publishedUrlInput = page.getByLabel('Published URL (optional)')
+        const publishedUrlInput = page.getByLabel('Link to the published post (optional)')
         await expect
             .poll(async () => {
                 await publishedUrlInput.fill('https://example.test/postdot/recovery')

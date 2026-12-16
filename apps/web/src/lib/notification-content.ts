@@ -4,8 +4,6 @@ import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { Notification } from './api'
-import { localizeDigits } from './format'
-import { formatMessageNumber } from './message-number'
 
 interface NotificationCopy {
     readonly title: string
@@ -102,15 +100,7 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
 export function notificationChannelSummary(names: readonly string[], locale: Locale) {
     const parts = names.slice(0, 2)
     if (names.length > 2)
-        parts.push(
-            localizeDigits(
-                m.notifications_more_channels(
-                    { count: formatMessageNumber(names.length - 2) },
-                    { locale }
-                ),
-                locale
-            )
-        )
+        parts.push(m.notifications_more_channels({ count: names.length - 2 }, { locale }))
     return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(parts)
 }
 

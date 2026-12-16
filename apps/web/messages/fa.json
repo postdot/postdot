@@ -60,11 +60,15 @@
     "project_tags_restore_done": "برچسب بازیابی شد.",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پست",
-                "countPlural=other": "{count} پست"
+                "countPlural=one": "{cE} پست",
+                "countPlural=other": "{cE} پست"
             }
         }
     ],
@@ -98,112 +102,156 @@
     "common_profile_version": "قواعد {profile} نسخه {version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتشار",
-                "countPlural=other": "{count} انتشار"
+                "countPlural=one": "{cE} انتشار",
+                "countPlural=other": "{cE} انتشار"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} زمان‌بندی‌شده",
-                "countPlural=other": "{count} زمان‌بندی‌شده"
+                "countPlural=one": "{cE} زمان‌بندی‌شده",
+                "countPlural=other": "{cE} زمان‌بندی‌شده"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} کانال",
-                "countPlural=other": "{count} کانال"
+                "countPlural=one": "{cE} کانال",
+                "countPlural=other": "{cE} کانال"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} متصل",
-                "countPlural=other": "{count} متصل"
+                "countPlural=one": "{cE} متصل",
+                "countPlural=other": "{cE} متصل"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} توکن",
-                "countPlural=other": "{count} توکن"
+                "countPlural=one": "{cE} توکن",
+                "countPlural=other": "{cE} توکن"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} کلید API",
-                "countPlural=other": "{count} کلید API"
+                "countPlural=one": "{cE} کلید API",
+                "countPlural=other": "{cE} کلید API"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتخاب‌شده",
-                "countPlural=other": "{count} انتخاب‌شده"
+                "countPlural=one": "{cE} انتخاب‌شده",
+                "countPlural=other": "{cE} انتخاب‌شده"
             }
         }
     ],
     "media_none_selected": "رسانه‌ای انتخاب نشده",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} خوانده‌نشده",
-                "countPlural=other": "{count} خوانده‌نشده"
+                "countPlural=one": "{cE} خوانده‌نشده",
+                "countPlural=other": "{cE} خوانده‌نشده"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} تغییر قاعده",
-                "countPlural=other": "{count} تغییر قاعده"
+                "countPlural=one": "{cE} تغییر قاعده",
+                "countPlural=other": "{cE} تغییر قاعده"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} اثر بر پیش‌نویس کاری",
-                "countPlural=other": "{count} اثر بر پیش‌نویس‌های کاری"
+                "countPlural=one": "{cE} اثر بر پیش‌نویس کاری",
+                "countPlural=other": "{cE} اثر بر پیش‌نویس‌های کاری"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} نسخه کانال متاثر",
-                "countPlural=other": "{count} نسخه کانال متاثر"
+                "countPlural=one": "{cE} نسخه کانال متاثر",
+                "countPlural=other": "{cE} نسخه کانال متاثر"
             }
         }
     ],
@@ -477,11 +525,15 @@
     "calendar_selection_actions": "کنش‌های انتشار تقویم",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتخاب‌شده",
-                "countPlural=other": "{count} انتخاب‌شده"
+                "countPlural=one": "{cE} انتخاب‌شده",
+                "countPlural=other": "{cE} انتخاب‌شده"
             }
         }
     ],
@@ -508,11 +560,15 @@
     "csv_import_draft": "پیش‌نویس",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ورود {count} پست",
-                "countPlural=other": "ورود {count} پست"
+                "countPlural=one": "ورود {cE} پست",
+                "countPlural=other": "ورود {cE} پست"
             }
         }
     ],
@@ -520,21 +576,29 @@
     "csv_import_checking": "بررسی فایل…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پست وارد شد",
-                "countPlural=other": "{count} پست وارد شد"
+                "countPlural=one": "{cE} پست وارد شد",
+                "countPlural=other": "{cE} پست وارد شد"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ردیف ناموفق",
-                "countPlural=other": "{count} ردیف ناموفق"
+                "countPlural=one": "{cE} ردیف ناموفق",
+                "countPlural=other": "{cE} ردیف ناموفق"
             }
         }
     ],
@@ -583,21 +647,29 @@
     "queue_bulk_selection_actions": "کنش‌های انتخاب",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتخاب‌شده",
-                "countPlural=other": "{count} انتخاب‌شده"
+                "countPlural=one": "{cE} انتخاب‌شده",
+                "countPlural=other": "{cE} انتخاب‌شده"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتخاب‌شده",
-                "countPlural=other": "{count} انتخاب‌شده"
+                "countPlural=one": "{cE} انتخاب‌شده",
+                "countPlural=other": "{cE} انتخاب‌شده"
             }
         }
     ],
@@ -608,11 +680,15 @@
     "queue_reschedule": "زمان‌بندی دوباره",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "زمان‌بندی دوباره {count} انتشار",
-                "countPlural=other": "زمان‌بندی دوباره {count} انتشار"
+                "countPlural=one": "زمان‌بندی دوباره {cE} انتشار",
+                "countPlural=other": "زمان‌بندی دوباره {cE} انتشار"
             }
         }
     ],
@@ -623,11 +699,15 @@
     "queue_cancel": "لغو انتشارها",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "لغو {count} انتشار",
-                "countPlural=other": "لغو {count} انتشار"
+                "countPlural=one": "لغو {cE} انتشار",
+                "countPlural=other": "لغو {cE} انتشار"
             }
         }
     ],
@@ -723,11 +803,15 @@
     "channels_title": "کانال‌ها",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} کانال",
-                "countPlural=other": "{count} کانال"
+                "countPlural=one": "{cE} کانال",
+                "countPlural=other": "{cE} کانال"
             }
         }
     ],
@@ -1083,21 +1167,29 @@
     "media_recovery_title": "ورود قطع‌شده بازیابی شد",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فایل بازیابی شد.",
-                "countPlural=other": "{count} فایل بازیابی شد."
+                "countPlural=one": "{cE} فایل بازیابی شد.",
+                "countPlural=other": "{cE} فایل بازیابی شد."
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فایل باید دوباره انتخاب شود.",
-                "countPlural=other": "{count} فایل باید دوباره انتخاب شود."
+                "countPlural=one": "{cE} فایل باید دوباره انتخاب شود.",
+                "countPlural=other": "{cE} فایل باید دوباره انتخاب شود."
             }
         }
     ],
@@ -1150,31 +1242,43 @@
     "media_usage_source": "استفاده‌شده در پست",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتشار فعال",
-                "countPlural=other": "{count} انتشار فعال"
+                "countPlural=one": "{cE} انتشار فعال",
+                "countPlural=other": "{cE} انتشار فعال"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتشار در تاریخچه",
-                "countPlural=other": "{count} انتشار در تاریخچه"
+                "countPlural=one": "{cE} انتشار در تاریخچه",
+                "countPlural=other": "{cE} انتشار در تاریخچه"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} مورد در تاریخچه پروژه",
-                "countPlural=other": "{count} مورد در تاریخچه پروژه"
+                "countPlural=one": "{cE} مورد در تاریخچه پروژه",
+                "countPlural=other": "{cE} مورد در تاریخچه پروژه"
             }
         }
     ],
@@ -1194,22 +1298,30 @@
     "media_bulk_deselect_asset": "لغو انتخاب {filename}",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتخاب‌شده",
-                "countPlural=other": "{count} انتخاب‌شده"
+                "countPlural=one": "{cE} انتخاب‌شده",
+                "countPlural=other": "{cE} انتخاب‌شده"
             }
         }
     ],
     "media_bulk_select_visible": "انتخاب همه",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "این فایل حذف شود؟",
-                "countPlural=other": "{count} فایل حذف شود؟"
+                "countPlural=other": "{cE} فایل حذف شود؟"
             }
         }
     ],
@@ -1226,51 +1338,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "برای همیشه و بدون امکان بازیابی حذف می‌شود.",
-                "countPlural=other": "{count} فایل برای همیشه و بدون امکان بازیابی حذف می‌شود."
+                "countPlural=other": "{cE} فایل برای همیشه و بدون امکان بازیابی حذف می‌شود."
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "بررسی محل استفاده این فایل…",
-                "countPlural=other": "بررسی محل استفاده این {count} فایل…"
+                "countPlural=other": "بررسی محل استفاده این {cE} فایل…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "کاربرد یک فایل بررسی نشد.",
-                "countPlural=other": "کاربرد {count} فایل بررسی نشد."
+                "countPlural=other": "کاربرد {cE} فایل بررسی نشد."
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "یک فایل انتخاب‌شده هنوز استفاده می‌شود.",
-                "countPlural=other": "{count} فایل انتخاب‌شده هنوز استفاده می‌شود."
+                "countPlural=other": "{cE} فایل انتخاب‌شده هنوز استفاده می‌شود."
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "یک فایل دیگر مسدود است.",
-                "countPlural=other": "{count} فایل دیگر مسدود است."
+                "countPlural=other": "{cE} فایل دیگر مسدود است."
             }
         }
     ],
@@ -1278,11 +1410,15 @@
     "media_bulk_delete_pending": "در حال حذف…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "یک فایل حذف نشد. شاید کاربردش تغییر کرده است.",
-                "countPlural=other": "{count} فایل حذف نشد. شاید کاربردشان تغییر کرده است."
+                "countPlural=other": "{cE} فایل حذف نشد. شاید کاربردشان تغییر کرده است."
             }
         }
     ],
@@ -1332,51 +1468,71 @@
     "media_trash_delete_success": "فایل به سطل زباله منتقل شد.",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "فایل به سطل زباله منتقل شد.",
-                "countPlural=other": "{count} فایل به سطل زباله منتقل شد."
+                "countPlural=other": "{cE} فایل به سطل زباله منتقل شد."
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ثانیه",
-                "countPlural=other": "{count} ثانیه"
+                "countPlural=one": "{cE} ثانیه",
+                "countPlural=other": "{cE} ثانیه"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} دقیقه",
-                "countPlural=other": "{count} دقیقه"
+                "countPlural=one": "{cE} دقیقه",
+                "countPlural=other": "{cE} دقیقه"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ساعت",
-                "countPlural=other": "{count} ساعت"
+                "countPlural=one": "{cE} ساعت",
+                "countPlural=other": "{cE} ساعت"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} روز",
-                "countPlural=other": "{count} روز"
+                "countPlural=one": "{cE} روز",
+                "countPlural=other": "{cE} روز"
             }
         }
     ],
@@ -1464,11 +1620,15 @@
     "media_bytes": "{size} بایت",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} بارگذاری ناموفق",
-                "countPlural=other": "{count} بارگذاری ناموفق"
+                "countPlural=one": "{cE} بارگذاری ناموفق",
+                "countPlural=other": "{cE} بارگذاری ناموفق"
             }
         }
     ],
@@ -1506,11 +1666,15 @@
     "notifications_back": "بازگشت به اعلان‌ها",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} خوانده‌نشده",
-                "countPlural=other": "{count} خوانده‌نشده"
+                "countPlural=one": "{cE} خوانده‌نشده",
+                "countPlural=other": "{cE} خوانده‌نشده"
             }
         }
     ],
@@ -1538,42 +1702,59 @@
     "api_keys_projects_search": "جستجوی پروژه‌ها…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 پروژه",
-                "countPlural=other": "{count} پروژه"
+                "countPlural=other": "{cE} پروژه"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 پروژه: {projects}",
-                "countPlural=other": "{count} پروژه: {projects}"
+                "countPlural=other": "{cE} پروژه: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 پروژه",
-                "countPlural=other": "{count} پروژه"
+                "countPlural=other": "{cE} پروژه"
             }
         }
     ],
     "api_keys_capability_all_chip": "همه کنش‌ها",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 کنش",
-                "countPlural=other": "{count} کنش"
+                "countPlural=other": "{cE} کنش"
             }
         }
     ],
@@ -1796,10 +1977,15 @@
     "access_workspace_group_delete_label": "حذف {name}",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} دعوت در انتظار این گروه را نام می‌برد. بدون گروه به فضای کاری می‌پیوندد.",
-                "countPlural=other": "{total} دعوت در انتظار این گروه را نام می‌برند. بدون گروه به فضای کاری می‌پیوندند."
+                "countPlural=one": "{tE} دعوت در انتظار این گروه را نام می‌برد. بدون گروه به فضای کاری می‌پیوندد.",
+                "countPlural=other": "{tE} دعوت در انتظار این گروه را نام می‌برند. بدون گروه به فضای کاری می‌پیوندند."
             },
             "selectors": ["countPlural"]
         }
@@ -1961,11 +2147,15 @@
     "calendar_event": "انتشار",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} انتشار",
-                "countPlural=other": "{count} انتشار"
+                "countPlural=one": "{cE} انتشار",
+                "countPlural=other": "{cE} انتشار"
             }
         }
     ],
@@ -1973,11 +2163,15 @@
     "calendar_loading": "در حال بارگذاری",
     "calendar_more": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 مورد دیگر",
-                "countPlural=other": "{count} مورد دیگر"
+                "countPlural=other": "{cE} مورد دیگر"
             }
         }
     ],
@@ -1995,11 +2189,15 @@
     "calendar_view_day": "روز",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} روز",
-                "countPlural=other": "{count} روز"
+                "countPlural=one": "{cE} روز",
+                "countPlural=other": "{cE} روز"
             }
         }
     ],
@@ -2050,11 +2248,15 @@
     "publication_new_preview_empty": "چیزی بنویسید یا رسانه اضافه کنید تا نتیجه اینجا دیده شود.",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} کانال",
-                "countPlural=other": "{count} کانال"
+                "countPlural=one": "{cE} کانال",
+                "countPlural=other": "{cE} کانال"
             }
         }
     ],
@@ -2065,11 +2267,15 @@
     "publication_new_schedule_manual": "زمان‌بندی",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "زمان‌بندی",
-                "countPlural=other": "زمان‌بندی در {count} کانال"
+                "countPlural=other": "زمان‌بندی در {cE} کانال"
             }
         }
     ],
@@ -2317,21 +2523,29 @@
     "editor_validation_diagnostics": "جزئیات اعتبارسنجی",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "دست‌کم {count} مورد انتخاب کنید.",
-                "countPlural=other": "دست‌کم {count} مورد انتخاب کنید."
+                "countPlural=one": "دست‌کم {cE} مورد انتخاب کنید.",
+                "countPlural=other": "دست‌کم {cE} مورد انتخاب کنید."
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "حداکثر {count} مورد انتخاب کنید.",
-                "countPlural=other": "حداکثر {count} مورد انتخاب کنید."
+                "countPlural=one": "حداکثر {cE} مورد انتخاب کنید.",
+                "countPlural=other": "حداکثر {cE} مورد انتخاب کنید."
             }
         }
     ],
@@ -2478,21 +2692,29 @@
     "source_review_action": "بررسی و به‌روزرسانی",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "پست تغییر کرد. {count} کانال هنوز از نسخه پیشین استفاده می‌کند.",
-                "countPlural=other": "پست تغییر کرد. {count} کانال هنوز از نسخه پیشین استفاده می‌کند."
+                "countPlural=one": "پست تغییر کرد. {cE} کانال هنوز از نسخه پیشین استفاده می‌کند.",
+                "countPlural=other": "پست تغییر کرد. {cE} کانال هنوز از نسخه پیشین استفاده می‌کند."
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "به‌روزرسانی {count} کانال",
-                "countPlural=other": "به‌روزرسانی {count} کانال"
+                "countPlural=one": "به‌روزرسانی {cE} کانال",
+                "countPlural=other": "به‌روزرسانی {cE} کانال"
             }
         }
     ],
@@ -2509,11 +2731,15 @@
     "source_review_source": "پست",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} فایل رسانه",
-                "countPlural=other": "{count} فایل رسانه"
+                "countPlural=one": "{cE} فایل رسانه",
+                "countPlural=other": "{cE} فایل رسانه"
             }
         }
     ],
@@ -2535,11 +2761,15 @@
     "post_cancel_all": "لغو همه",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "کانال زمان‌بندی‌شده لغو شود؟",
-                "countPlural=other": "لغو {count} کانال زمان‌بندی‌شده؟"
+                "countPlural=other": "لغو {cE} کانال زمان‌بندی‌شده؟"
             }
         }
     ],
@@ -2555,22 +2785,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "لغو {count} کانال",
-                "countPlural=other": "لغو {count} کانال"
+                "countPlural=one": "لغو {cE} کانال",
+                "countPlural=other": "لغو {cE} کانال"
             }
         }
     ],
     "post_cancel_all_keep": "نگه داشتن زمان‌بندی",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "انتشار {count} کانال لغو شد.",
-                "countPlural=other": "انتشار {count} کانال لغو شد."
+                "countPlural=one": "انتشار {cE} کانال لغو شد.",
+                "countPlural=other": "انتشار {cE} کانال لغو شد."
             }
         }
     ],
@@ -3260,80 +3498,120 @@
     "lifecycle_no_scheduled": "هیچ انتشار زمان‌بندی‌شده‌ای لغو نمی‌شود.",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "انتشار {total} زمان‌بندی‌شده لغو می‌شود.",
-                "countPlural=other": "انتشار {total} زمان‌بندی‌شده لغو می‌شود."
+                "countPlural=one": "انتشار {tE} زمان‌بندی‌شده لغو می‌شود.",
+                "countPlural=other": "انتشار {tE} زمان‌بندی‌شده لغو می‌شود."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} انتشار زمان‌بندی‌شده تا زمانی که کادر زیر را تیک بزنید زمان‌بندی‌شده می‌ماند.",
-                "countPlural=other": "{total} انتشار زمان‌بندی‌شده تا زمانی که کادر زیر را تیک بزنید زمان‌بندی‌شده می‌ماند."
+                "countPlural=one": "{tE} انتشار زمان‌بندی‌شده تا زمانی که کادر زیر را تیک بزنید زمان‌بندی‌شده می‌ماند.",
+                "countPlural=other": "{tE} انتشار زمان‌بندی‌شده تا زمانی که کادر زیر را تیک بزنید زمان‌بندی‌شده می‌ماند."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "پیوند {total} کانال برداشته می‌شود. کانال در فضای کاری در دسترس می‌ماند.",
-                "countPlural=other": "پیوند {total} کانال برداشته می‌شود. کانال در فضای کاری در دسترس می‌ماند."
+                "countPlural=one": "پیوند {tE} کانال برداشته می‌شود. کانال در فضای کاری در دسترس می‌ماند.",
+                "countPlural=other": "پیوند {tE} کانال برداشته می‌شود. کانال در فضای کاری در دسترس می‌ماند."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} کانال در همه پروژه‌ها برای همیشه حذف می‌شود.",
-                "countPlural=other": "{total} کانال در همه پروژه‌ها برای همیشه حذف می‌شود."
+                "countPlural=one": "{tE} کانال در همه پروژه‌ها برای همیشه حذف می‌شود.",
+                "countPlural=other": "{tE} کانال در همه پروژه‌ها برای همیشه حذف می‌شود."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} کانال انتشار در این پروژه را متوقف می‌کند.",
-                "countPlural=other": "{total} کانال انتشار در این پروژه را متوقف می‌کند."
+                "countPlural=one": "{tE} کانال انتشار در این پروژه را متوقف می‌کند.",
+                "countPlural=other": "{tE} کانال انتشار در این پروژه را متوقف می‌کند."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} کانال انتشار در همه پروژه‌ها را متوقف می‌کند.",
-                "countPlural=other": "{total} کانال انتشار در همه پروژه‌ها را متوقف می‌کند."
+                "countPlural=one": "{tE} کانال انتشار در همه پروژه‌ها را متوقف می‌کند.",
+                "countPlural=other": "{tE} کانال انتشار در همه پروژه‌ها را متوقف می‌کند."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} فایل رسانه و همه پست‌های محلی برای همیشه حذف می‌شوند. پست‌های منتشرشده آنلاین می‌مانند.",
-                "countPlural=other": "{total} فایل رسانه و همه پست‌های محلی برای همیشه حذف می‌شوند. پست‌های منتشرشده آنلاین می‌مانند."
+                "countPlural=one": "{tE} فایل رسانه و همه پست‌های محلی برای همیشه حذف می‌شوند. پست‌های منتشرشده آنلاین می‌مانند.",
+                "countPlural=other": "{tE} فایل رسانه و همه پست‌های محلی برای همیشه حذف می‌شوند. پست‌های منتشرشده آنلاین می‌مانند."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local tE = total: number numberingSystem=arabext"
+            ],
             "match": {
-                "countPlural=one": "{total} فایل رسانه و همه پست‌ها برای بازیابی نگه داشته می‌شوند.",
-                "countPlural=other": "{total} فایل رسانه و همه پست‌ها برای بازیابی نگه داشته می‌شوند."
+                "countPlural=one": "{tE} فایل رسانه و همه پست‌ها برای بازیابی نگه داشته می‌شوند.",
+                "countPlural=other": "{tE} فایل رسانه و همه پست‌ها برای بازیابی نگه داشته می‌شوند."
             },
             "selectors": ["countPlural"]
         }
@@ -3399,11 +3677,15 @@
     "notifications_confirmed_failed_on": "تایید شکست: {channels}",
     "notifications_more_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 مورد دیگر",
-                "countPlural=other": "{count} مورد دیگر"
+                "countPlural=other": "{cE} مورد دیگر"
             }
         }
     ],
@@ -3703,21 +3985,29 @@
     "diagnostics_checks_summary_ok": "همه چیز کار می‌کند.",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "بررسی {count} ناموفق بود.",
-                "countPlural=other": "بررسی {count} ناموفق بود."
+                "countPlural=one": "بررسی {cE} ناموفق بود.",
+                "countPlural=other": "بررسی {cE} ناموفق بود."
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "بررسی {count} به توجه نیاز دارد.",
-                "countPlural=other": "بررسی {count} به توجه نیاز دارد."
+                "countPlural=one": "بررسی {cE} به توجه نیاز دارد.",
+                "countPlural=other": "بررسی {cE} به توجه نیاز دارد."
             }
         }
     ],
@@ -3768,11 +4058,15 @@
     "editor_see_their_version": "دیدن نسخه آن‌ها",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} کانال تغییر کرد",
-                "countPlural=other": "{count} کانال تغییر کرد"
+                "countPlural=one": "{cE} کانال تغییر کرد",
+                "countPlural=other": "{cE} کانال تغییر کرد"
             }
         }
     ],
@@ -4007,11 +4301,15 @@
     "assistant_connection_api_key_stored": "کلید API ذخیره شد",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} مدل",
-                "countPlural=other": "{count} مدل"
+                "countPlural=one": "{cE} مدل",
+                "countPlural=other": "{cE} مدل"
             }
         }
     ],
@@ -4021,22 +4319,30 @@
     "assistant_connection_remove_confirm_unused": "این کار اتصال سرویس‌دهنده و کلید API ذخیره‌شده‌اش را حذف می‌کند.",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} گفتگو از این سرویس‌دهنده استفاده می‌کند. تاریخچه‌اش می‌ماند و پیش از ادامه مدل دیگری می‌خواهد. کلید API ذخیره‌شده پاک می‌شود.",
-                "countPlural=other": "{count} گفتگو از این سرویس‌دهنده استفاده می‌کند. تاریخچه‌اش می‌ماند و پیش از ادامه مدل دیگری می‌خواهد. کلید API ذخیره‌شده پاک می‌شود."
+                "countPlural=one": "{cE} گفتگو از این سرویس‌دهنده استفاده می‌کند. تاریخچه‌اش می‌ماند و پیش از ادامه مدل دیگری می‌خواهد. کلید API ذخیره‌شده پاک می‌شود.",
+                "countPlural=other": "{cE} گفتگو از این سرویس‌دهنده استفاده می‌کند. تاریخچه‌اش می‌ماند و پیش از ادامه مدل دیگری می‌خواهد. کلید API ذخیره‌شده پاک می‌شود."
             }
         }
     ],
     "assistant_connection_disable_title": "{name} غیرفعال شود؟",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} گفتگو از این سرویس‌دهنده استفاده می‌کند. پیش از ادامه مدل دیگری می‌خواهد. برای بازگرداندن، آن را دوباره روشن کنید.",
-                "countPlural=other": "{count} گفتگو از این سرویس‌دهنده استفاده می‌کند. پیش از ادامه مدل دیگری می‌خواهد. برای بازگرداندن، آن را دوباره روشن کنید."
+                "countPlural=one": "{cE} گفتگو از این سرویس‌دهنده استفاده می‌کند. پیش از ادامه مدل دیگری می‌خواهد. برای بازگرداندن، آن را دوباره روشن کنید.",
+                "countPlural=other": "{cE} گفتگو از این سرویس‌دهنده استفاده می‌کند. پیش از ادامه مدل دیگری می‌خواهد. برای بازگرداندن، آن را دوباره روشن کنید."
             }
         }
     ],
@@ -4142,11 +4448,15 @@
     "memory_delete_all_title": "همه ترجیحات شما حذف شود؟",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "این کار {count} ترجیح را یک‌جا حذف می‌کند. بازگشتی ندارد.",
-                "countPlural=other": "این کار {count} ترجیح را یک‌جا حذف می‌کند. بازگشتی ندارد."
+                "countPlural=one": "این کار {cE} ترجیح را یک‌جا حذف می‌کند. بازگشتی ندارد.",
+                "countPlural=other": "این کار {cE} ترجیح را یک‌جا حذف می‌کند. بازگشتی ندارد."
             }
         }
     ],
@@ -4169,11 +4479,15 @@
     "settings_limits_out_of_range": "این مقدارها بیرون از محدوده مجاز هستند.",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ترجیح ذخیره‌شده در این نصب",
-                "countPlural=other": "{count} ترجیح ذخیره‌شده در این نصب"
+                "countPlural=one": "{cE} ترجیح ذخیره‌شده در این نصب",
+                "countPlural=other": "{cE} ترجیح ذخیره‌شده در این نصب"
             }
         }
     ],
@@ -4181,22 +4495,30 @@
     "memory_settings_delete_all_title": "حافظه همه اعضا حذف شود؟",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "این کار {count} ترجیح ذخیره‌شده از همه اعضا را یک‌جا حذف می‌کند. بازگشتی ندارد.",
-                "countPlural=other": "این کار {count} ترجیح ذخیره‌شده از همه اعضا را یک‌جا حذف می‌کند. بازگشتی ندارد."
+                "countPlural=one": "این کار {cE} ترجیح ذخیره‌شده از همه اعضا را یک‌جا حذف می‌کند. بازگشتی ندارد.",
+                "countPlural=other": "این کار {cE} ترجیح ذخیره‌شده از همه اعضا را یک‌جا حذف می‌کند. بازگشتی ندارد."
             }
         }
     ],
     "memory_settings_save_failed": "تنظیمات حافظه ذخیره نشد.",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ترجیح ذخیره‌شده دستیار",
-                "countPlural=other": "{count} ترجیح ذخیره‌شده دستیار"
+                "countPlural=one": "{cE} ترجیح ذخیره‌شده دستیار",
+                "countPlural=other": "{cE} ترجیح ذخیره‌شده دستیار"
             }
         }
     ],
@@ -4204,11 +4526,15 @@
     "memory_member_delete_title": "حافظه دستیار {name} حذف شود؟",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "این کار {count} ترجیح ذخیره‌شده را حذف می‌کند. متن آن هرگز به شما نشان داده نمی‌شود.",
-                "countPlural=other": "این کار {count} ترجیح ذخیره‌شده را حذف می‌کند. متن آن هرگز به شما نشان داده نمی‌شود."
+                "countPlural=one": "این کار {cE} ترجیح ذخیره‌شده را حذف می‌کند. متن آن هرگز به شما نشان داده نمی‌شود.",
+                "countPlural=other": "این کار {cE} ترجیح ذخیره‌شده را حذف می‌کند. متن آن هرگز به شما نشان داده نمی‌شود."
             }
         }
     ],
@@ -4247,32 +4573,44 @@
     "post_delete_title": "این پست به زباله‌دان منتقل شود؟",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local dE = days: number numberingSystem=arabext"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "این پست {days} روز در زباله‌دان می‌ماند و سپس برای همیشه حذف می‌شود. تا آن زمان می‌توانید بازیابی‌اش کنید.",
-                "daysPlural=other": "این پست {days} روز در زباله‌دان می‌ماند و سپس برای همیشه حذف می‌شود. تا آن زمان می‌توانید بازیابی‌اش کنید."
+                "daysPlural=one": "این پست {dE} روز در زباله‌دان می‌ماند و سپس برای همیشه حذف می‌شود. تا آن زمان می‌توانید بازیابی‌اش کنید.",
+                "daysPlural=other": "این پست {dE} روز در زباله‌دان می‌ماند و سپس برای همیشه حذف می‌شود. تا آن زمان می‌توانید بازیابی‌اش کنید."
             }
         }
     ],
     "post_delete_description_default": "این پست مدتی در زباله‌دان می‌ماند و سپس برای همیشه حذف می‌شود. تا آن زمان می‌توانید بازیابی‌اش کنید.",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "این کانال زمان‌بندی‌شده لغو می‌شود:",
-                "countPlural=other": "این {count} کانال زمان‌بندی‌شده لغو می‌شوند:"
+                "countPlural=other": "این {cE} کانال زمان‌بندی‌شده لغو می‌شوند:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "در این کانال منتشر شده:",
-                "countPlural=other": "در این {count} کانال منتشر شده:"
+                "countPlural=other": "در این {cE} کانال منتشر شده:"
             }
         }
     ],
@@ -4290,11 +4628,15 @@
     "post_purge_description": "پست، کانال‌هایش و تاریخچه‌شان حذف می‌شوند. بازگشتی ندارد. شمارش تحویل‌ها در آمار می‌ماند.",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "این پست در {count} کانال منتشر شده بود: در آن پلتفرم می‌ماند.",
-                "countPlural=other": "این پست در {count} کانال منتشر شده بود: در آن پلتفرم می‌ماند."
+                "countPlural=one": "این پست در {cE} کانال منتشر شده بود: در آن پلتفرم می‌ماند.",
+                "countPlural=other": "این پست در {cE} کانال منتشر شده بود: در آن پلتفرم می‌ماند."
             }
         }
     ],
@@ -4303,21 +4645,29 @@
     "post_trash_empty_title": "زباله‌دان خالی است",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local dE = days: number numberingSystem=arabext"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "پست‌های حذف‌شده پیش از حذف همیشگی، {days} روز اینجا می‌مانند.",
-                "daysPlural=other": "پست‌های حذف‌شده پیش از حذف همیشگی، {days} روز اینجا می‌مانند."
+                "daysPlural=one": "پست‌های حذف‌شده پیش از حذف همیشگی، {dE} روز اینجا می‌مانند.",
+                "daysPlural=other": "پست‌های حذف‌شده پیش از حذف همیشگی، {dE} روز اینجا می‌مانند."
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local dE = days: number numberingSystem=arabext"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "پست‌های حذف‌شده {days} روز اینجا می‌مانند. با بازیابی، پست به همان حال پیشین برمی‌گردد. کانال‌های لغوشده لغوشده می‌مانند.",
-                "daysPlural=other": "پست‌های حذف‌شده {days} روز اینجا می‌مانند. با بازیابی، پست به همان حال پیشین برمی‌گردد. کانال‌های لغوشده لغوشده می‌مانند."
+                "daysPlural=one": "پست‌های حذف‌شده {dE} روز اینجا می‌مانند. با بازیابی، پست به همان حال پیشین برمی‌گردد. کانال‌های لغوشده لغوشده می‌مانند.",
+                "daysPlural=other": "پست‌های حذف‌شده {dE} روز اینجا می‌مانند. با بازیابی، پست به همان حال پیشین برمی‌گردد. کانال‌های لغوشده لغوشده می‌مانند."
             }
         }
     ],
@@ -4814,11 +5164,15 @@
     "shared_scope_info": "چه کسی این گفتگو را می‌خواند",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 پروژه",
-                "countPlural=other": "{count} پروژه"
+                "countPlural=other": "{cE} پروژه"
             }
         }
     ],
@@ -4836,11 +5190,17 @@
     "shared_restore": "بازیابی گفتگو",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local mE = max: number numberingSystem=arabext",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 از {max} پروژه انتخاب شد",
-                "countPlural=other": "{count} از {max} پروژه انتخاب شد"
+                "countPlural=one": "1 از {mE} پروژه انتخاب شد",
+                "countPlural=other": "{cE} از {mE} پروژه انتخاب شد"
             }
         }
     ],
@@ -4959,11 +5319,15 @@
     "tiktok_brand_toggles_conflict": "محتوای برندشده یا محتوای ارگانیک برندشده را روشن کنید، نه هر دو.",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} پست انتخاب‌شده",
-                "countPlural=other": "{count} پست انتخاب‌شده"
+                "countPlural=one": "{cE} پست انتخاب‌شده",
+                "countPlural=other": "{cE} پست انتخاب‌شده"
             }
         }
     ],
