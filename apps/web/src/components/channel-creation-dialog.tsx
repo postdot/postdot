@@ -47,6 +47,7 @@ import {
 } from '@/lib/channel-profile-presets'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
 import * as m from '@/paraglide/messages.js'
 import { installedProviders, providerRegistry, type BuiltInProviderId } from '@/providers/registry'
@@ -325,7 +326,7 @@ export function ChannelCreationDialog({
 
                     <div
                         data-channel-dialog-body
-                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pe-1">
+                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pe-1 pb-4">
                         {step === 'identity' ? (
                             <>
                                 <Field className="gap-1.5">
@@ -486,8 +487,9 @@ export function ChannelCreationDialog({
                                     {definitionIssueCount > definitionIssues.length ? (
                                         <p className="mt-2">
                                             {m.profile_issue_more({
-                                                count:
-                                                    definitionIssueCount - definitionIssues.length,
+                                                count: formatMessageNumber(
+                                                    definitionIssueCount - definitionIssues.length
+                                                ),
                                             })}
                                         </p>
                                     ) : null}

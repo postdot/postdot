@@ -116,9 +116,13 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     await expect(dashboard.locator('[data-delivery-counter="published"]')).toHaveText('1')
     const period = dashboard.locator('[data-delivery-period="true"]')
     await expect(period).toContainText('Last 7 days')
-    // The period names the period; the dates carry the zone they are read in, once (audit R1).
+    // The period names the period; the dates carry the zone they are read in, once (audit R1),
+    // and name it in words rather than as an IANA id.
     await expect(period).not.toContainText('Europe/Paris')
-    await expect(dashboard.locator('[data-delivery-range="true"]')).toContainText('Europe/Paris')
+    await expect(dashboard.locator('[data-delivery-range="true"]')).toContainText('Paris time')
+    await expect(dashboard.locator('[data-delivery-range="true"]')).not.toContainText(
+        'Europe/Paris'
+    )
     await captureEvidenceScreenshot(page, info, 'delivery-desktop.png', { fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

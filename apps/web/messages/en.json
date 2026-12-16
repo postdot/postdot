@@ -60,11 +60,15 @@
     "project_tags_restore_done": "Tag restored.",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} post",
-                "countPlural=other": "{count} posts"
+                "countPlural=one": "{c} post",
+                "countPlural=other": "{c} posts"
             }
         }
     ],
@@ -91,6 +95,8 @@
     "date_time_picker_time_zone": "Time zone: {timeZone}",
     "date_time_picker_time": "Time",
     "date_time_picker_placeholder": "Choose a date",
+    "date_time_zone_label": "{city} time",
+    "date_time_zone_abbreviation_label": "{zone} time",
     "common_never_expires": "Never expires",
     "common_expires_on": "Expires {date}",
     "common_created_on": "Created {date}",
@@ -98,112 +104,156 @@
     "common_profile_version": "{profile} rules v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} publication",
-                "countPlural=other": "{count} publications"
+                "countPlural=one": "{c} publication",
+                "countPlural=other": "{c} publications"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} scheduled",
-                "countPlural=other": "{count} scheduled"
+                "countPlural=one": "{c} scheduled",
+                "countPlural=other": "{c} scheduled"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel",
-                "countPlural=other": "{count} channels"
+                "countPlural=one": "{c} channel",
+                "countPlural=other": "{c} channels"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} connected",
-                "countPlural=other": "{count} connected"
+                "countPlural=one": "{c} connected",
+                "countPlural=other": "{c} connected"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} token",
-                "countPlural=other": "{count} tokens"
+                "countPlural=one": "{c} token",
+                "countPlural=other": "{c} tokens"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} API key",
-                "countPlural=other": "{count} API keys"
+                "countPlural=one": "{c} API key",
+                "countPlural=other": "{c} API keys"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selected",
-                "countPlural=other": "{count} selected"
+                "countPlural=one": "{c} selected",
+                "countPlural=other": "{c} selected"
             }
         }
     ],
     "media_none_selected": "No media selected",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} unread",
-                "countPlural=other": "{count} unread"
+                "countPlural=one": "{c} unread",
+                "countPlural=other": "{c} unread"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} rule change",
-                "countPlural=other": "{count} rule changes"
+                "countPlural=one": "{c} rule change",
+                "countPlural=other": "{c} rule changes"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} working draft impact",
-                "countPlural=other": "{count} working draft impacts"
+                "countPlural=one": "{c} working draft impact",
+                "countPlural=other": "{c} working draft impacts"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel version affected",
-                "countPlural=other": "{count} channel versions affected"
+                "countPlural=one": "{c} channel version affected",
+                "countPlural=other": "{c} channel versions affected"
             }
         }
     ],
@@ -477,11 +527,15 @@
     "calendar_selection_actions": "Calendar publication actions",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selected",
-                "countPlural=other": "{count} selected"
+                "countPlural=one": "{c} selected",
+                "countPlural=other": "{c} selected"
             }
         }
     ],
@@ -508,11 +562,15 @@
     "csv_import_draft": "Draft",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Import {count} post",
-                "countPlural=other": "Import {count} posts"
+                "countPlural=one": "Import {c} post",
+                "countPlural=other": "Import {c} posts"
             }
         }
     ],
@@ -520,21 +578,29 @@
     "csv_import_checking": "Checking the file…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} post imported",
-                "countPlural=other": "{count} posts imported"
+                "countPlural=one": "{c} post imported",
+                "countPlural=other": "{c} posts imported"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} row failed",
-                "countPlural=other": "{count} rows failed"
+                "countPlural=one": "{c} row failed",
+                "countPlural=other": "{c} rows failed"
             }
         }
     ],
@@ -583,21 +649,29 @@
     "queue_bulk_selection_actions": "Selection actions",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selected",
-                "countPlural=other": "{count} selected"
+                "countPlural=one": "{c} selected",
+                "countPlural=other": "{c} selected"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selected",
-                "countPlural=other": "{count} selected"
+                "countPlural=one": "{c} selected",
+                "countPlural=other": "{c} selected"
             }
         }
     ],
@@ -608,11 +682,15 @@
     "queue_reschedule": "Reschedule",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Reschedule {count} publication",
-                "countPlural=other": "Reschedule {count} publications"
+                "countPlural=one": "Reschedule {c} publication",
+                "countPlural=other": "Reschedule {c} publications"
             }
         }
     ],
@@ -623,11 +701,15 @@
     "queue_cancel": "Cancel publications",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Cancel {count} publication",
-                "countPlural=other": "Cancel {count} publications"
+                "countPlural=one": "Cancel {c} publication",
+                "countPlural=other": "Cancel {c} publications"
             }
         }
     ],
@@ -689,7 +771,7 @@
     "publication_outcome_external_id_label": "Provider publication ID",
     "publication_outcome_external_id_placeholder": "The ID returned by the provider",
     "publication_outcome_external_id_required": "Enter the provider publication ID before marking it published.",
-    "publication_outcome_external_url_label": "Published URL (optional)",
+    "publication_outcome_external_url_label": "Link to the published post (optional)",
     "publication_outcome_external_url_placeholder": "https://…",
     "publication_outcome_mark_published": "Mark as published",
     "publication_outcome_mark_failed": "Mark as failed",
@@ -723,11 +805,15 @@
     "channels_title": "Channels",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel",
-                "countPlural=other": "{count} channels"
+                "countPlural=one": "{c} channel",
+                "countPlural=other": "{c} channels"
             }
         }
     ],
@@ -1085,21 +1171,29 @@
     "media_recovery_title": "Interrupted import recovered",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} file was recovered.",
-                "countPlural=other": "{count} files were recovered."
+                "countPlural=one": "{c} file was recovered.",
+                "countPlural=other": "{c} files were recovered."
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} file must be selected again.",
-                "countPlural=other": "{count} files must be selected again."
+                "countPlural=one": "{c} file must be selected again.",
+                "countPlural=other": "{c} files must be selected again."
             }
         }
     ],
@@ -1152,31 +1246,43 @@
     "media_usage_source": "Used in the post",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} active publication",
-                "countPlural=other": "{count} active publications"
+                "countPlural=one": "{c} active publication",
+                "countPlural=other": "{c} active publications"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} publication in history",
-                "countPlural=other": "{count} publications in history"
+                "countPlural=one": "{c} publication in history",
+                "countPlural=other": "{c} publications in history"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} entry in project history",
-                "countPlural=other": "{count} entries in project history"
+                "countPlural=one": "{c} entry in project history",
+                "countPlural=other": "{c} entries in project history"
             }
         }
     ],
@@ -1196,22 +1302,30 @@
     "media_bulk_deselect_asset": "Deselect {filename}",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} selected",
-                "countPlural=other": "{count} selected"
+                "countPlural=one": "{c} selected",
+                "countPlural=other": "{c} selected"
             }
         }
     ],
     "media_bulk_select_visible": "Select all",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Delete this file?",
-                "countPlural=other": "Delete {count} files?"
+                "countPlural=other": "Delete {c} files?"
             }
         }
     ],
@@ -1228,51 +1342,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Permanently deleted with no option to restore.",
-                "countPlural=other": "{count} files permanently deleted with no option to restore."
+                "countPlural=other": "{c} files permanently deleted with no option to restore."
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Checking where this file is used…",
-                "countPlural=other": "Checking where these {count} files are used…"
+                "countPlural=other": "Checking where these {c} files are used…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Usage for one file could not be checked.",
-                "countPlural=other": "Usage for {count} files could not be checked."
+                "countPlural=other": "Usage for {c} files could not be checked."
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "One selected file is still used.",
-                "countPlural=other": "{count} selected files are still used."
+                "countPlural=other": "{c} selected files are still used."
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "One more file is blocked.",
-                "countPlural=other": "{count} more files are blocked."
+                "countPlural=other": "{c} more files are blocked."
             }
         }
     ],
@@ -1280,11 +1414,15 @@
     "media_bulk_delete_pending": "Deleting…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "One file could not be deleted. Its usage may have changed.",
-                "countPlural=other": "{count} files could not be deleted. Their usage may have changed."
+                "countPlural=other": "{c} files could not be deleted. Their usage may have changed."
             }
         }
     ],
@@ -1334,51 +1472,71 @@
     "media_trash_delete_success": "File moved to the trash.",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "File moved to the trash.",
-                "countPlural=other": "{count} files moved to the trash."
+                "countPlural=other": "{c} files moved to the trash."
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} second",
-                "countPlural=other": "{count} seconds"
+                "countPlural=one": "{c} second",
+                "countPlural=other": "{c} seconds"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} minute",
-                "countPlural=other": "{count} minutes"
+                "countPlural=one": "{c} minute",
+                "countPlural=other": "{c} minutes"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} hour",
-                "countPlural=other": "{count} hours"
+                "countPlural=one": "{c} hour",
+                "countPlural=other": "{c} hours"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} day",
-                "countPlural=other": "{count} days"
+                "countPlural=one": "{c} day",
+                "countPlural=other": "{c} days"
             }
         }
     ],
@@ -1466,11 +1624,15 @@
     "media_bytes": "{size} bytes",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} failed upload",
-                "countPlural=other": "{count} failed uploads"
+                "countPlural=one": "{c} failed upload",
+                "countPlural=other": "{c} failed uploads"
             }
         }
     ],
@@ -1508,11 +1670,15 @@
     "notifications_back": "Back to notifications",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} unread",
-                "countPlural=other": "{count} unread"
+                "countPlural=one": "{c} unread",
+                "countPlural=other": "{c} unread"
             }
         }
     ],
@@ -1540,42 +1706,59 @@
     "api_keys_projects_search": "Search projects…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 project",
-                "countPlural=other": "{count} projects"
+                "countPlural=other": "{c} projects"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 project: {projects}",
-                "countPlural=other": "{count} projects: {projects}"
+                "countPlural=other": "{c} projects: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 project",
-                "countPlural=other": "{count} projects"
+                "countPlural=other": "{c} projects"
             }
         }
     ],
     "api_keys_capability_all_chip": "All actions",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 action",
-                "countPlural=other": "{count} actions"
+                "countPlural=other": "{c} actions"
             }
         }
     ],
@@ -1798,10 +1981,15 @@
     "access_workspace_group_delete_label": "Delete {name}",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} pending invitation names this group. It will join the workspace without a group.",
-                "countPlural=other": "{total} pending invitations name this group. They will join the workspace without a group."
+                "countPlural=one": "{t} pending invitation names this group. It will join the workspace without a group.",
+                "countPlural=other": "{t} pending invitations name this group. They will join the workspace without a group."
             },
             "selectors": ["countPlural"]
         }
@@ -1963,17 +2151,34 @@
     "calendar_event": "publication",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} publication",
-                "countPlural=other": "{count} publications"
+                "countPlural=one": "{c} publication",
+                "countPlural=other": "{c} publications"
             }
         }
     ],
     "calendar_go_to_date": "Go to date",
     "calendar_loading": "Loading",
-    "calendar_more": "+{count} more",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "+1 more",
+                "countPlural=other": "+{c} more"
+            }
+        }
+    ],
     "calendar_next": "Next period",
     "calendar_no_events": "No publications",
     "calendar_previous": "Previous period",
@@ -1988,11 +2193,15 @@
     "calendar_view_day": "Day",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} day",
-                "countPlural=other": "{count} days"
+                "countPlural=one": "{c} day",
+                "countPlural=other": "{c} days"
             }
         }
     ],
@@ -2043,11 +2252,15 @@
     "publication_new_preview_empty": "Write something or add media to see the result here.",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel",
-                "countPlural=other": "{count} channels"
+                "countPlural=one": "{c} channel",
+                "countPlural=other": "{c} channels"
             }
         }
     ],
@@ -2058,11 +2271,15 @@
     "publication_new_schedule_manual": "Schedule",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Schedule",
-                "countPlural=other": "Schedule on {count} channels"
+                "countPlural=other": "Schedule on {c} channels"
             }
         }
     ],
@@ -2308,21 +2525,29 @@
     "editor_validation_diagnostics": "Validation details",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Select at least {count} item.",
-                "countPlural=other": "Select at least {count} items."
+                "countPlural=one": "Select at least {c} item.",
+                "countPlural=other": "Select at least {c} items."
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Select at most {count} item.",
-                "countPlural=other": "Select at most {count} items."
+                "countPlural=one": "Select at most {c} item.",
+                "countPlural=other": "Select at most {c} items."
             }
         }
     ],
@@ -2469,21 +2694,29 @@
     "source_review_action": "Review and update",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "The post changed. {count} channel still uses the previous version.",
-                "countPlural=other": "The post changed. {count} channels still use the previous version."
+                "countPlural=one": "The post changed. {c} channel still uses the previous version.",
+                "countPlural=other": "The post changed. {c} channels still use the previous version."
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Update {count} channel",
-                "countPlural=other": "Update {count} channels"
+                "countPlural=one": "Update {c} channel",
+                "countPlural=other": "Update {c} channels"
             }
         }
     ],
@@ -2500,11 +2733,15 @@
     "source_review_source": "Post",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} media file",
-                "countPlural=other": "{count} media files"
+                "countPlural=one": "{c} media file",
+                "countPlural=other": "{c} media files"
             }
         }
     ],
@@ -2526,11 +2763,15 @@
     "post_cancel_all": "Cancel all",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Cancel the scheduled channel?",
-                "countPlural=other": "Cancel {count} scheduled channels?"
+                "countPlural=other": "Cancel {c} scheduled channels?"
             }
         }
     ],
@@ -2546,22 +2787,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Cancel {count} channel",
-                "countPlural=other": "Cancel {count} channels"
+                "countPlural=one": "Cancel {c} channel",
+                "countPlural=other": "Cancel {c} channels"
             }
         }
     ],
     "post_cancel_all_keep": "Keep scheduled",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel cancelled.",
-                "countPlural=other": "{count} channels cancelled."
+                "countPlural=one": "{c} channel cancelled.",
+                "countPlural=other": "{c} channels cancelled."
             }
         }
     ],
@@ -2987,7 +3236,7 @@
     "channel_transfer_saved": "Channel management transferred",
     "publication_move_action": "Change channel…",
     "publication_move_title": "Change channel",
-    "publication_move_description": "Cancels this publication and keeps the post and its time. Text that doesn’t fit waits as a draft.",
+    "publication_move_description": "Moves the publication to the new channel at the same time. Text that does not fit stays unscheduled until you fix it.",
     "publication_move_channel": "New channel",
     "publication_move_choose": "Choose another channel",
     "publication_move_mode": "How to publish",
@@ -3251,80 +3500,120 @@
     "lifecycle_no_scheduled": "No scheduled publications will be cancelled.",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} scheduled publication will be cancelled.",
-                "countPlural=other": "{total} scheduled publications will be cancelled."
+                "countPlural=one": "{t} scheduled publication will be cancelled.",
+                "countPlural=other": "{t} scheduled publications will be cancelled."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} scheduled publication stays scheduled until you check the box below.",
-                "countPlural=other": "{total} scheduled publications stay scheduled until you check the box below."
+                "countPlural=one": "{t} scheduled publication stays scheduled until you check the box below.",
+                "countPlural=other": "{t} scheduled publications stay scheduled until you check the box below."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} channel will be unlinked. It stays available in the workspace.",
-                "countPlural=other": "{total} channels will be unlinked. They stay available in the workspace."
+                "countPlural=one": "{t} channel will be unlinked. It stays available in the workspace.",
+                "countPlural=other": "{t} channels will be unlinked. They stay available in the workspace."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} channel will be permanently deleted across all projects.",
-                "countPlural=other": "{total} channels will be permanently deleted across all projects."
+                "countPlural=one": "{t} channel will be permanently deleted across all projects.",
+                "countPlural=other": "{t} channels will be permanently deleted across all projects."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} channel will stop publishing in this project.",
-                "countPlural=other": "{total} channels will stop publishing in this project."
+                "countPlural=one": "{t} channel will stop publishing in this project.",
+                "countPlural=other": "{t} channels will stop publishing in this project."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} channel will stop publishing across all projects.",
-                "countPlural=other": "{total} channels will stop publishing across all projects."
+                "countPlural=one": "{t} channel will stop publishing across all projects.",
+                "countPlural=other": "{t} channels will stop publishing across all projects."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} media file and all local posts will be permanently deleted. Published posts stay online.",
-                "countPlural=other": "{total} media files and all local posts will be permanently deleted. Published posts stay online."
+                "countPlural=one": "{t} media file and all local posts will be permanently deleted. Published posts stay online.",
+                "countPlural=other": "{t} media files and all local posts will be permanently deleted. Published posts stay online."
             },
             "selectors": ["countPlural"]
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "match": {
-                "countPlural=one": "{total} media file and all posts will be kept for restoration.",
-                "countPlural=other": "{total} media files and all posts will be kept for restoration."
+                "countPlural=one": "{t} media file and all posts will be kept for restoration.",
+                "countPlural=other": "{t} media files and all posts will be kept for restoration."
             },
             "selectors": ["countPlural"]
         }
@@ -3388,7 +3677,20 @@
     "notifications_ambiguous_on": "Not confirmed: {channels}",
     "notifications_confirmed_published_on": "Confirmed published: {channels}",
     "notifications_confirmed_failed_on": "Confirmed failed: {channels}",
-    "notifications_more_channels": "{count} more",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 more",
+                "countPlural=other": "{c} more"
+            }
+        }
+    ],
     "notifications_today": "Today",
     "notifications_yesterday": "Yesterday",
     "notifications_earlier": "Earlier",
@@ -3522,6 +3824,8 @@
     "personal_notifications_channel_email": "Email",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "Mobile app",
+    "personal_notifications_mobile_summary": "Encrypted alerts go to devices signed in with the mobile app.",
     "personal_notifications_alert_by": "{event} by {channel}",
     "personal_notifications_setup_needed_description": "Set up this channel to turn on its alerts.",
     "personal_notifications_email_unverified": "Verify your account email to receive alerts.",
@@ -3685,21 +3989,29 @@
     "diagnostics_checks_summary_ok": "Everything works.",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} check failed.",
-                "countPlural=other": "{count} checks failed."
+                "countPlural=one": "{c} check failed.",
+                "countPlural=other": "{c} checks failed."
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} check needs attention.",
-                "countPlural=other": "{count} checks need attention."
+                "countPlural=one": "{c} check needs attention.",
+                "countPlural=other": "{c} checks need attention."
             }
         }
     ],
@@ -3750,11 +4062,15 @@
     "editor_see_their_version": "See their version",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} channel changed",
-                "countPlural=other": "{count} channels changed"
+                "countPlural=one": "{c} channel changed",
+                "countPlural=other": "{c} channels changed"
             }
         }
     ],
@@ -3989,11 +4305,15 @@
     "assistant_connection_api_key_stored": "API key saved",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} model",
-                "countPlural=other": "{count} models"
+                "countPlural=one": "{c} model",
+                "countPlural=other": "{c} models"
             }
         }
     ],
@@ -4003,22 +4323,30 @@
     "assistant_connection_remove_confirm_unused": "This removes the provider connection and its stored API key.",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} conversation uses this provider. It keeps its history and asks to choose another model before continuing. The stored API key will be deleted.",
-                "countPlural=other": "{count} conversations use this provider. They keep their history and ask to choose another model before continuing. The stored API key will be deleted."
+                "countPlural=one": "{c} conversation uses this provider. It keeps its history and asks to choose another model before continuing. The stored API key will be deleted.",
+                "countPlural=other": "{c} conversations use this provider. They keep their history and ask to choose another model before continuing. The stored API key will be deleted."
             }
         }
     ],
     "assistant_connection_disable_title": "Disable {name}?",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} conversation uses this provider. It will ask to choose another model before continuing. Turn this provider back on to restore it.",
-                "countPlural=other": "{count} conversations use this provider. They will ask to choose another model before continuing. Turn this provider back on to restore it."
+                "countPlural=one": "{c} conversation uses this provider. It will ask to choose another model before continuing. Turn this provider back on to restore it.",
+                "countPlural=other": "{c} conversations use this provider. They will ask to choose another model before continuing. Turn this provider back on to restore it."
             }
         }
     ],
@@ -4124,11 +4452,15 @@
     "memory_delete_all_title": "Delete all your preferences?",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "This deletes {count} preference at once. It cannot be undone.",
-                "countPlural=other": "This deletes {count} preferences at once. It cannot be undone."
+                "countPlural=one": "This deletes {c} preference at once. It cannot be undone.",
+                "countPlural=other": "This deletes {c} preferences at once. It cannot be undone."
             }
         }
     ],
@@ -4151,11 +4483,15 @@
     "settings_limits_out_of_range": "These values are outside the allowed range.",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} saved preference on this installation",
-                "countPlural=other": "{count} saved preferences on this installation"
+                "countPlural=one": "{c} saved preference on this installation",
+                "countPlural=other": "{c} saved preferences on this installation"
             }
         }
     ],
@@ -4163,22 +4499,30 @@
     "memory_settings_delete_all_title": "Delete every member’s memory?",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "This deletes {count} saved preference of every member at once. It cannot be undone.",
-                "countPlural=other": "This deletes {count} saved preferences of every member at once. It cannot be undone."
+                "countPlural=one": "This deletes {c} saved preference of every member at once. It cannot be undone.",
+                "countPlural=other": "This deletes {c} saved preferences of every member at once. It cannot be undone."
             }
         }
     ],
     "memory_settings_save_failed": "The memory settings could not be saved.",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} saved Assistant preference",
-                "countPlural=other": "{count} saved Assistant preferences"
+                "countPlural=one": "{c} saved Assistant preference",
+                "countPlural=other": "{c} saved Assistant preferences"
             }
         }
     ],
@@ -4186,11 +4530,15 @@
     "memory_member_delete_title": "Delete {name}’s Assistant memory?",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "This deletes {count} saved preference. You never see its text.",
-                "countPlural=other": "This deletes {count} saved preferences. You never see their text."
+                "countPlural=one": "This deletes {c} saved preference. You never see its text.",
+                "countPlural=other": "This deletes {c} saved preferences. You never see their text."
             }
         }
     ],
@@ -4229,32 +4577,44 @@
     "post_delete_title": "Move this post to the trash?",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "It stays in the trash for {days} day, then it is deleted permanently. You can restore it until then.",
-                "daysPlural=other": "It stays in the trash for {days} days, then it is deleted permanently. You can restore it until then."
+                "daysPlural=one": "It stays in the trash for {d} day, then it is deleted permanently. You can restore it until then.",
+                "daysPlural=other": "It stays in the trash for {d} days, then it is deleted permanently. You can restore it until then."
             }
         }
     ],
     "post_delete_description_default": "It stays in the trash for a while, then it is deleted permanently. You can restore it until then.",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "This scheduled channel is cancelled:",
-                "countPlural=other": "These {count} scheduled channels are cancelled:"
+                "countPlural=other": "These {c} scheduled channels are cancelled:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Published on this channel:",
-                "countPlural=other": "Published on these {count} channels:"
+                "countPlural=other": "Published on these {c} channels:"
             }
         }
     ],
@@ -4272,11 +4632,15 @@
     "post_purge_description": "The post, its channels and their history are deleted. This cannot be undone. Delivery counts stay in analytics.",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "It was published on {count} channel: it stays on that platform.",
-                "countPlural=other": "It was published on {count} channels: it stays on those platforms."
+                "countPlural=one": "It was published on {c} channel: it stays on that platform.",
+                "countPlural=other": "It was published on {c} channels: it stays on those platforms."
             }
         }
     ],
@@ -4285,21 +4649,29 @@
     "post_trash_empty_title": "The trash is empty",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Deleted posts stay here for {days} day before they are deleted permanently.",
-                "daysPlural=other": "Deleted posts stay here for {days} days before they are deleted permanently."
+                "daysPlural=one": "Deleted posts stay here for {d} day before they are deleted permanently.",
+                "daysPlural=other": "Deleted posts stay here for {d} days before they are deleted permanently."
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Deleted posts stay here for {days} day. Restore one to bring it back as it was. Cancelled channels stay cancelled.",
-                "daysPlural=other": "Deleted posts stay here for {days} days. Restore one to bring it back as it was. Cancelled channels stay cancelled."
+                "daysPlural=one": "Deleted posts stay here for {d} day. Restore one to bring it back as it was. Cancelled channels stay cancelled.",
+                "daysPlural=other": "Deleted posts stay here for {d} days. Restore one to bring it back as it was. Cancelled channels stay cancelled."
             }
         }
     ],
@@ -4796,11 +5168,15 @@
     "shared_scope_info": "Who can read this conversation",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 project",
-                "countPlural=other": "{count} projects"
+                "countPlural=other": "{c} projects"
             }
         }
     ],
@@ -4818,11 +5194,17 @@
     "shared_restore": "Restore conversation",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "1 of {max} project selected",
-                "countPlural=other": "{count} of {max} projects selected"
+                "countPlural=one": "1 of {m} project selected",
+                "countPlural=other": "{c} of {m} projects selected"
             }
         }
     ],
@@ -4941,11 +5323,15 @@
     "tiktok_brand_toggles_conflict": "Turn on branded content or branded organic content, not both.",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} post selected",
-                "countPlural=other": "{count} posts selected"
+                "countPlural=one": "{c} post selected",
+                "countPlural=other": "{c} posts selected"
             }
         }
     ],
@@ -4954,5 +5340,37 @@
     "calendar_strip_earlier": "Earlier days",
     "calendar_strip_later": "Later days",
     "calendar_jump_previous_year_label": "Previous year",
-    "calendar_jump_next_year_label": "Next year"
+    "calendar_jump_next_year_label": "Next year",
+    "publication_outcome_external_url_invalid": "Enter the full link to the post, starting with https://.",
+    "checklist_step_done": "done",
+    "checklist_step_not_done": "not done",
+    "composer_character_count_channel": "{channel}: {count} / {limit} characters",
+    "composer_content_refused_message": "A channel did not accept this text. Shorten it, then try again.",
+    "composer_content_too_long_message": "{channel} allows {limit} characters. Shorten the text or shorten that channel’s version.",
+    "composer_title_too_long_message": "{channel} allows a title of up to {limit} characters. Shorten the title.",
+    "composer_schedule_past": "That time has passed. Choose a later time.",
+    "composer_manual_schedule_label": "When to publish by hand",
+    "composer_manual_schedule_hint": "Postdot reminds you at this time in {timezone}, and you publish it yourself.",
+    "publication_activity_state_change": "Changed from {from} to {to}",
+    "publication_activity_rescheduled_message": "Rescheduled from {from} to {to}",
+    "publication_activity_by": "by {name}",
+    "publication_activity_manual_delivery": "By hand",
+    "publication_activity_delivery_changed": "Delivery changed",
+    "post_channel_schedule_finished_message": "This channel version is finished, so its time can no longer change.",
+    "post_channel_finished_notice": "This channel version is finished. Its text and its schedule can no longer change.",
+    "publication_preview_linkedin_like": "Like",
+    "publication_preview_linkedin_comment": "Comment",
+    "publication_preview_linkedin_repost": "Repost",
+    "publication_preview_linkedin_send": "Send",
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Details from the server",
+    "api_error_unavailable": "Postdot hit an error on its side. Try again later. Your administrator can find it in Diagnostics.",
+    "api_error_unexpected_message": "Postdot could not complete this action. Try again. If it keeps failing, ask your administrator.",
+    "personal_notifications_saved": "Saved.",
+    "personal_notifications_test_failed": "The test message did not reach the server. Check the address, topic and access token.",
+    "personal_notifications_test_next_hint": "If nothing arrives in a minute, check the values above and send another test.",
+    "personal_notifications_test_proven_message": "Test message sent to {where}.",
+    "personal_notifications_test_unsaved": "Save to keep this setup.",
+    "personal_notifications_events_empty": "Set up a channel below to choose which events reach you.",
+    "calendar_marks_heading": "Marks"
 }

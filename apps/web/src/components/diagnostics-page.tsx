@@ -159,9 +159,13 @@ function ChecksSection() {
                 <>
                     <p role="status" className="text-sm">
                         {failing > 0
-                            ? m.diagnostics_checks_summary_failed({ count: failing })
+                            ? m.diagnostics_checks_summary_failed({
+                                  count: failing,
+                              })
                             : warnings > 0
-                              ? m.diagnostics_checks_summary_warning({ count: warnings })
+                              ? m.diagnostics_checks_summary_warning({
+                                    count: warnings,
+                                })
                               : m.diagnostics_checks_summary_ok()}{' '}
                         <span className="text-muted-foreground">
                             {m.diagnostics_checked_at({

@@ -10,6 +10,7 @@
         "docker-swarm",
         "provider-configuration",
         "stability",
+        "push-relay",
         "releases"
     ],
     "icon": "server"

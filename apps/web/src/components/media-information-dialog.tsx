@@ -20,7 +20,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
-import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
+import { formatViewerDateTime, getBrowserTimeZone } from '@/lib/date-time'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
@@ -74,7 +75,7 @@ export function MediaInformationDialog({
     if (asset === null) return null
 
     const representation = readyRepresentation(asset)
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    const timeZone = getBrowserTimeZone()
     const dimensions =
         representation?.width !== null &&
         representation?.width !== undefined &&
@@ -167,13 +168,24 @@ export function MediaInformationDialog({
                                         locale={locale}
                                     />
                                 ) : null}
+                                {/* When the file was added belongs to the reader, not to a
+                                    schedule: it prints in the reader's own zone and needs no
+                                    zone label (the rule lives in lib/format). */}
                                 <InfoRow
                                     label={m.media_info_created()}
-                                    value={formatDateTime(asset.asset.createdAt, timeZone, locale)}
+                                    value={formatViewerDateTime(
+                                        asset.asset.createdAt,
+                                        locale,
+                                        timeZone
+                                    )}
                                 />
                                 <InfoRow
                                     label={m.media_info_updated()}
-                                    value={formatDateTime(asset.asset.updatedAt, timeZone, locale)}
+                                    value={formatViewerDateTime(
+                                        asset.asset.updatedAt,
+                                        locale,
+                                        timeZone
+                                    )}
                                 />
                                 {hasAccessibilityText ? (
                                     <InfoRow
@@ -228,7 +240,7 @@ function VideoRetention({
     const { temporary, retentionMs, expiresAt } = policy.data
     const fieldId = `video-retention-${assetId}`
 
-    const days = formatNumber(Math.max(1, Math.round(retentionMs / 86_400_000)), locale)
+    const days = Math.max(1, Math.round(retentionMs / 86_400_000))
 
     return (
         <section className="mt-7 grid gap-2" aria-labelledby={`${fieldId}-heading`}>
@@ -248,9 +260,11 @@ function VideoRetention({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p className="text-foreground" data-video-retention-notice="true">
                         {expiresAt === null
-                            ? m.media_video_retention_scheduled({ days })
+                            ? m.media_video_retention_scheduled({
+                                  days: formatNumber(days, locale),
+                              })
                             : m.media_video_retention_date({
-                                  date: formatDateTime(expiresAt, timeZone, locale),
+                                  date: formatViewerDateTime(expiresAt, locale, timeZone),
                               })}
                     </p>
                     {canEdit ? (
@@ -265,7 +279,7 @@ function VideoRetention({
                 </div>
             ) : (
                 <p className="text-sm text-muted-foreground">
-                    {m.media_video_retention_hint({ days })}
+                    {m.media_video_retention_hint({ days: formatNumber(days, locale) })}
                 </p>
             )}
             {update.isError ? (
@@ -371,7 +385,9 @@ function MediaUsageSection({
                     ) : null}
                     {usage.auditEventCount > 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            {m.media_usage_audit({ count: usage.auditEventCount })}
+                            {m.media_usage_audit({
+                                count: usage.auditEventCount,
+                            })}
                         </p>
                     ) : null}
                 </div>

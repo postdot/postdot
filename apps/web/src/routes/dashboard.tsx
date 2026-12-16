@@ -725,7 +725,9 @@ function ProjectDirectoryList({
                 const hiddenChannelCount = projectChannels.length - visibleChannels.length
                 const scheduledText =
                     project.upcomingScheduledCount > 0
-                        ? m.common_scheduled_count({ count: project.upcomingScheduledCount })
+                        ? m.common_scheduled_count({
+                              count: project.upcomingScheduledCount,
+                          })
                         : m.queue_no_scheduled_title()
                 return (
                     <Link

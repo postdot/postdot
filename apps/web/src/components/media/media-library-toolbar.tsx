@@ -12,6 +12,7 @@ import { useHotkeys } from '@tanstack/react-hotkeys'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { type MediaListDateFilter, type MediaListFamilyFilter, type MediaListSort } from '@/lib/api'
 import type { MediaLibraryViewMode } from '@/lib/media-library-view'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const MEDIA_VIEW_SHORTCUTS = {
@@ -143,14 +144,17 @@ export function MediaLibraryToolbar({
                         />
                     </div>
                 ) : null}
-                <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                     {showResultCount && searchPending ? (
                         <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
                             {m.media_searching()}
                         </p>
                     ) : showResultCount && assetCount > 0 && totalAssets > assetCount ? (
                         <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
-                            {m.media_visible_count({ shown: assetCount, total: totalAssets })}
+                            {m.media_visible_count({
+                                shown: formatMessageNumber(assetCount),
+                                total: formatMessageNumber(totalAssets),
+                            })}
                         </p>
                     ) : null}
                     {showFilters ? (

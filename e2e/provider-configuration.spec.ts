@@ -9,6 +9,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { openChannelOption } from './support/post-editor'
 
@@ -445,15 +446,13 @@ test('confirms before disabling an active platform application and shows channel
     await row.getByRole('button', { name: fr.provider_apps_disable, exact: true }).click()
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText(
-        fr.provider_apps_disable_impact_other_named
-            .replace('{count}', '2')
-            .replace(
-                '{projects}',
-                new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format([
-                    'Launch',
-                    'Docs',
-                ])
-            )
+        renderCatalogMessage(fr.provider_apps_disable_impact_other_named, 'fr', {
+            count: 2,
+            projects: new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format([
+                'Launch',
+                'Docs',
+            ]),
+        })
     )
     await expect(dialog).toContainText(fr.provider_apps_disable_confirm_consequence)
     await expect(dialog).toContainText(fr.provider_apps_disable_confirm_undo)

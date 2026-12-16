@@ -35,7 +35,6 @@ import { StatusText, type StatusTone } from '@/components/status-text'
 import { ApiError, api, formatApiError } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatProjectDate } from '@/lib/date-time'
-import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { useOptionalProjectAccess } from '@/lib/project-access'
 import { projectQueryKeys } from '@/lib/project-query-keys'
@@ -330,11 +329,11 @@ export function ResourceLifecycleSection({
                                         none: m.lifecycle_no_scheduled(),
                                         cancelled: m.lifecycle_scheduled_cancelled({
                                             count: scheduled,
-                                            total: formatNumber(scheduled, locale),
+                                            total: scheduled,
                                         }),
                                         pending: m.lifecycle_scheduled_pending({
                                             count: scheduled,
-                                            total: formatNumber(scheduled, locale),
+                                            total: scheduled,
                                         }),
                                     })}
                                 </p>
@@ -343,20 +342,20 @@ export function ResourceLifecycleSection({
                                         ? kind === 'project'
                                             ? m.lifecycle_project_channels_removed({
                                                   count: channels,
-                                                  total: formatNumber(channels, locale),
+                                                  total: channels,
                                               })
                                             : m.lifecycle_workspace_channels_deleted({
                                                   count: channels,
-                                                  total: formatNumber(channels, locale),
+                                                  total: channels,
                                               })
                                         : kind === 'project'
                                           ? m.lifecycle_project_channels_stopped({
                                                 count: channels,
-                                                total: formatNumber(channels, locale),
+                                                total: channels,
                                             })
                                           : m.lifecycle_workspace_channels_stopped({
                                                 count: channels,
-                                                total: formatNumber(channels, locale),
+                                                total: channels,
                                             })}
                                 </p>
                                 <p>
@@ -367,11 +366,11 @@ export function ResourceLifecycleSection({
                                         : action === 'delete'
                                           ? m.lifecycle_media_deleted({
                                                 count: media,
-                                                total: formatNumber(media, locale),
+                                                total: media,
                                             })
                                           : m.lifecycle_media_retained({
                                                 count: media,
-                                                total: formatNumber(media, locale),
+                                                total: media,
                                             })}
                                 </p>
                             </DialogDescription>

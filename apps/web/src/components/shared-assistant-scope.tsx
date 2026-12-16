@@ -69,7 +69,9 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
                         label()
                     )
                 ) : (
-                    m.shared_pill_project_count({ count: scope.projectIds.length })
+                    m.shared_pill_project_count({
+                        count: scope.projectIds.length,
+                    })
                 )}
             </span>
         </span>
@@ -192,7 +194,9 @@ export function SharedScopePill({
               ? (projectName(scope.projectId) ?? scopes.project.label())
               : scope.kind === 'channel'
                 ? (scopeChannelName ?? scopes.channel.label())
-                : m.shared_pill_project_count({ count: scope.projectIds.length })
+                : m.shared_pill_project_count({
+                      count: scope.projectIds.length,
+                  })
     const TriggerIcon = scopes[scope.kind].Icon
 
     const query = search.trim().toLowerCase()

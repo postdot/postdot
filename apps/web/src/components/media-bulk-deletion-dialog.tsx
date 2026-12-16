@@ -149,26 +149,36 @@ export function MediaBulkDeletionDialog({
                                   count: assets.length,
                                   duration: formatMediaRetentionDuration(retentionMs),
                               })
-                            : m.media_bulk_delete_immediate({ count: assets.length })}
+                            : m.media_bulk_delete_immediate({
+                                  count: assets.length,
+                              })}
                     </DialogDescription>
 
                     {usageLoading ? (
                         <p
                             data-media-bulk-delete-usage="checking"
                             className="text-sm text-muted-foreground">
-                            {m.media_bulk_usage_checking({ count: assets.length })}
+                            {m.media_bulk_usage_checking({
+                                count: assets.length,
+                            })}
                         </p>
                     ) : usageErrorIds.size > 0 ? (
                         <div
                             data-media-bulk-delete-usage="unavailable"
                             className="rounded-md bg-state-attention/10 px-3 py-2 text-sm text-state-attention">
-                            {m.media_bulk_delete_unavailable({ count: usageErrorIds.size })}
+                            {m.media_bulk_delete_unavailable({
+                                count: usageErrorIds.size,
+                            })}
                         </div>
                     ) : blockedAssets.length > 0 ? (
                         <div
                             data-media-bulk-delete-usage="blocked"
                             className="rounded-md bg-state-attention/10 px-3 py-2 text-sm text-state-attention">
-                            <p>{m.media_bulk_delete_blocked({ count: blockedAssets.length })}</p>
+                            <p>
+                                {m.media_bulk_delete_blocked({
+                                    count: blockedAssets.length,
+                                })}
+                            </p>
                             <ul className="mt-2 space-y-1 text-xs">
                                 {blockedAssets.slice(0, 4).map(asset => (
                                     <li key={asset.asset.id} className="truncate">

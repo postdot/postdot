@@ -1,5 +1,6 @@
 import { readMastodonPoll } from '@postdot/mastodon/poll'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import { mastodonPollDuration } from './poll-format'
@@ -19,7 +20,7 @@ export function MastodonPollPreview({ poll: value }: { readonly poll: unknown })
                         aria-hidden="true"
                         className={`size-3 shrink-0 border border-muted-foreground ${poll.multiple ? 'rounded-xs' : 'rounded-full'}`}
                     />
-                    {option || m.poll_option({ number: index + 1 })}
+                    {option || m.poll_option({ number: formatMessageNumber(index + 1) })}
                 </div>
             ))}
             <p className="text-xs text-muted-foreground">

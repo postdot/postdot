@@ -58,6 +58,13 @@ export type {
 } from './coordination'
 export type { RuntimeQuiescenceLock, RuntimeQuiescenceOwner } from './runtime-quiescence'
 export { defaultMigrationsFolder, runMigrations } from './migrations'
+export {
+    analyzeAppliedMigrationNames,
+    analyzeAppliedMigrations,
+    analyzePostgresTables,
+    tablesTouchedByMigrations,
+    type PostgresAnalyzeResult,
+} from './postgres-analyze'
 export { createWorkflowStore, type ReadConfirmedPublicationReceipt } from './workflow-store'
 export {
     createEventJournalStore,
@@ -444,6 +451,17 @@ export {
     type PersonalNotificationStore,
     type PersonalNotificationStoreOptions,
 } from './personal-notification-store'
+export {
+    createPushDeviceStore,
+    maxPushDevicesPerUser,
+    mobilePushChannelId,
+    type InstallationPushIdentity,
+    type PushDevice,
+    type PushDevicePlatform,
+    type PushDeviceStore,
+    type PushDeviceStoreOptions,
+    type RegisterPushDeviceInput,
+} from './push-device-store'
 export {
     createInstallationAssistantSettingsStore,
     createInstallationTranscriptionSettingsStore,

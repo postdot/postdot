@@ -214,7 +214,7 @@ export function MediaLibraryManagementSurface({
                 where it cannot be read as "delete" (audit). It keeps the toolbar's own
                 visibility rule, plus the bin's, which an empty library does not show. */}
             {view === 'library' && trashButton !== undefined && (showToolbar || trashCount > 0) ? (
-                <div className="mt-2 flex justify-end">{trashButton}</div>
+                <div className="mt-2 flex justify-start">{trashButton}</div>
             ) : null}
 
             {statusMessage !== null ? (
@@ -254,7 +254,9 @@ export function MediaLibraryManagementSurface({
                             visibleReadyAssetCount > 0 ? onToggleVisibleBulkSelection : undefined
                         }
                         selectedCount={bulkSelectedCount}
-                        selectionSummary={m.media_bulk_selected({ count: bulkSelectedCount })}
+                        selectionSummary={m.media_bulk_selected({
+                            count: bulkSelectedCount,
+                        })}
                         toggleAllLabel={
                             visibleReadyAssetCount > 0 ? m.media_bulk_select_visible() : undefined
                         }

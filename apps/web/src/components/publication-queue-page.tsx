@@ -9,7 +9,7 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
@@ -25,11 +25,12 @@ import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-sch
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
 import { QueryErrorState } from '@/components/query-error-state'
-import { QueueAgenda } from '@/components/queue-agenda'
+import { QueueAgenda, type QueueAgendaActions } from '@/components/queue-agenda'
 import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { loadPostPublications } from '@/lib/post-publications'
 import {
     useProjectPostPolicy,
@@ -44,9 +45,11 @@ import {
     defaultPublicationQueueSort,
     filterQueueByTags,
     filterQueuePublications,
+    groupQueuePublicationsByPost,
     isQueueFilter,
     isPublicationQueueSort,
     prioritizeQueuePublications,
+    queueRowState,
     uniformScheduledAt,
     type PublicationQueueSort,
     type QueueFilter,
@@ -130,40 +133,54 @@ export function PublicationQueuePage({
         readonly error?: string
     } | null>(null)
     // Deleting acts on the whole post, so the confirmation reads every channel, not the group's.
-    async function openPostDeletion(postId: string, visible: readonly PublicationSummary[]) {
-        setPostToDelete({ postId, publications: visible, complete: false })
-        try {
-            const all = await loadPostPublications(project.id, postId)
-            setPostToDelete(current =>
-                current?.postId === postId ? { postId, publications: all, complete: true } : current
-            )
-        } catch (error) {
-            setPostToDelete(current =>
-                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
-            )
-        }
-    }
+    const openPostDeletion = useCallback(
+        async (postId: string, visible: readonly PublicationSummary[]) => {
+            setPostToDelete({ postId, publications: visible, complete: false })
+            try {
+                const all = await loadPostPublications(project.id, postId)
+                setPostToDelete(current =>
+                    current?.postId === postId
+                        ? { postId, publications: all, complete: true }
+                        : current
+                )
+            } catch (error) {
+                setPostToDelete(current =>
+                    current?.postId === postId
+                        ? { ...current, error: formatApiError(error) }
+                        : current
+                )
+            }
+        },
+        [project.id]
+    )
     // A group shows only the loaded, filtered channels; "Cancel all" confirms the whole post.
-    async function openPostCancellation(postId: string, visible: readonly PublicationSummary[]) {
-        setPostToCancel({ postId, publications: visible, complete: false })
-        try {
-            const scheduled = (await loadPostPublications(project.id, postId)).filter(
-                publication => publication.state === 'scheduled'
-            )
-            setPostToCancel(current =>
-                current?.postId === postId
-                    ? { postId, publications: scheduled, complete: true }
-                    : current
-            )
-        } catch (error) {
-            setPostToCancel(current =>
-                current?.postId === postId ? { ...current, error: formatApiError(error) } : current
-            )
-        }
-    }
+    const openPostCancellation = useCallback(
+        async (postId: string, visible: readonly PublicationSummary[]) => {
+            setPostToCancel({ postId, publications: visible, complete: false })
+            try {
+                const scheduled = (await loadPostPublications(project.id, postId)).filter(
+                    publication => publication.state === 'scheduled'
+                )
+                setPostToCancel(current =>
+                    current?.postId === postId
+                        ? { postId, publications: scheduled, complete: true }
+                        : current
+                )
+            } catch (error) {
+                setPostToCancel(current =>
+                    current?.postId === postId
+                        ? { ...current, error: formatApiError(error) }
+                        : current
+                )
+            }
+        },
+        [project.id]
+    )
     useEffect(() => {
-        setFilter(initialFilter)
-        setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
+        startTransition(() => {
+            setFilter(initialFilter)
+            setSort(initialSort ?? defaultPublicationQueueSort(initialFilter))
+        })
         setSelectedPublicationIds(new Set())
     }, [channelId, initialFilter, initialSort])
     const initialTagIdsKey = initialTagIds.join('\u0000')
@@ -202,120 +219,117 @@ export function PublicationQueuePage({
         (filter === 'all' || filter === 'draft') &&
         channelId === undefined &&
         tagIds.length === 0
-    const composerDraftItem = composerDraftVisible
-        ? (() => {
-              const content = composerDraft.content
-              const targetText =
-                  content.publicationTargets.find(target => target.content.trim() !== '')
-                      ?.content ?? ''
-              const bodyText = content.postContent.trim() !== '' ? content.postContent : targetText
-              const labelled = content.postTitle.trim() !== '' || bodyText.trim() !== ''
-              const title =
-                  content.postTitle.trim() !== ''
-                      ? content.postTitle.trim()
-                      : bodyText.trim() !== ''
-                        ? shortExcerpt(bodyText, 90)
-                        : content.sourceMedia.length > 0
-                          ? m.publication_media_count({ count: content.sourceMedia.length })
-                          : m.publication_untitled()
-              return {
-                  id: composerDraft.id,
-                  projectId: project.id,
-                  updatedAt: composerDraft.updatedAt,
-                  title,
-                  excerpt:
-                      labelled && content.postTitle.trim() !== '' && bodyText.trim() !== ''
-                          ? shortExcerpt(bodyText, 140)
-                          : null,
-                  channelIds: [
-                      ...new Set(
-                          content.publicationTargets
-                              .map(target => target.channelId)
-                              .filter(channelId => channelId !== '')
-                      ),
-                  ],
-                  hasMedia: content.sourceMedia.length > 0,
-              }
-          })()
-        : undefined
+    const composerDraftItem = useMemo(
+        () =>
+            composerDraftVisible
+                ? (() => {
+                      const content = composerDraft.content
+                      const targetText =
+                          content.publicationTargets.find(target => target.content.trim() !== '')
+                              ?.content ?? ''
+                      const bodyText =
+                          content.postContent.trim() !== '' ? content.postContent : targetText
+                      const labelled = content.postTitle.trim() !== '' || bodyText.trim() !== ''
+                      const title =
+                          content.postTitle.trim() !== ''
+                              ? content.postTitle.trim()
+                              : bodyText.trim() !== ''
+                                ? shortExcerpt(bodyText, 90)
+                                : content.sourceMedia.length > 0
+                                  ? m.publication_media_count({
+                                        count: formatMessageNumber(content.sourceMedia.length),
+                                    })
+                                  : m.publication_untitled()
+                      return {
+                          id: composerDraft.id,
+                          projectId: project.id,
+                          updatedAt: composerDraft.updatedAt,
+                          title,
+                          excerpt:
+                              labelled && content.postTitle.trim() !== '' && bodyText.trim() !== ''
+                                  ? shortExcerpt(bodyText, 140)
+                                  : null,
+                          channelIds: [
+                              ...new Set(
+                                  content.publicationTargets
+                                      .map(target => target.channelId)
+                                      .filter(channelId => channelId !== '')
+                              ),
+                          ],
+                          hasMedia: content.sourceMedia.length > 0,
+                      }
+                  })()
+                : undefined,
+        [composerDraft, composerDraftVisible, project.id]
+    )
     const queueHasWork =
         publicationSummary.total > 0 ||
         composerDraft !== null ||
         hasActiveFilters ||
         filter !== 'all' ||
         trashedPosts.length > 0
-    const serverState =
-        filter === 'draft' ||
-        filter === 'scheduled' ||
-        filter === 'published' ||
-        filter === 'cancelled'
-            ? filter
-            : undefined
-    const scopeUsesServer = tagIds.length > 0 || sort !== 'queue' || channelId !== undefined
-    const useServerQueue = serverState !== undefined || scopeUsesServer
-    function publicationQueueQuery(state: typeof serverState, enabled: boolean) {
-        return {
-            queryKey: [
-                ...projectQueryKeys.publicationQueues(project.id),
-                state ?? 'all',
+    // One scope set per queue, whatever tab is open (QA1A-25). Every tab states what it lists
+    // from these rows, so no count can promise rows the list does not hold, and no row is
+    // counted twice. The server pages the set when a filter narrows it.
+    const useServerQueue = tagIds.length > 0 || sort !== 'queue' || channelId !== undefined
+    const queueQuery = useInfiniteQuery({
+        queryKey: [
+            ...projectQueryKeys.publicationQueues(project.id),
+            channelId,
+            sort,
+            tagIds.join('\u0000'),
+        ],
+        queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
+            api.listPublications(project.id, {
+                cursor: pageParam,
                 channelId,
+                // 50 rows bounds one gesture's mount work at ~1.3 ms/row.
+                limit: 50,
                 sort,
-                tagIds.join('\u0000'),
-            ],
-            queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
-                api.listPublications(project.id, {
-                    cursor: pageParam,
-                    channelId,
-                    limit: 100,
-                    sort,
-                    state,
-                    tagIds: tagIds.length > 0 ? tagIds : undefined,
-                }),
-            initialPageParam: undefined as string | undefined,
-            getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,
-            enabled,
-            staleTime: Number.POSITIVE_INFINITY,
-            retry: 1,
-        }
-    }
-    const queueQuery = useInfiniteQuery(publicationQueueQuery(serverState, useServerQueue))
-    // Action required spans every state, so its count never reads the state-filtered page:
-    // otherwise selecting Drafts or Published would hide the counter and shift the tabs.
-    const scopeQuery = useInfiniteQuery(
-        publicationQueueQuery(undefined, serverState !== undefined && scopeUsesServer)
-    )
-    const queuePublications = useServerQueue
-        ? (queueQuery.data?.pages.flatMap(page => page.publications) ?? [])
-        : publications
-    const scopePublications =
-        serverState === undefined
-            ? queuePublications
-            : scopeUsesServer
-              ? (scopeQuery.data?.pages.flatMap(page => page.publications) ?? [])
-              : publications
-    const queueSummary = useServerQueue
-        ? (queueQuery.data?.pages[0]?.summary ?? publicationSummary)
-        : publicationSummary
-    const taggedPublications = filterQueueByTags(queuePublications, tagIds)
-    // The tabs count what the view lists, on one basis throughout (QA1A-12).
-    const attentionRows = new Set(
-        filterQueuePublications(
-            filterQueueByTags(scopePublications, tagIds),
-            duePublicationIds,
-            'attention'
-        ).map(publication => (view === 'posts' ? publication.postId : publication.id))
-    ).size
-    const filterCounts = queueTabCounts({
-        attentionRows,
-        composerDraftRows: composerDraftItem === undefined ? 0 : 1,
-        summary: queueSummary,
-        trashedRows: trashedPosts.length,
-        view,
+                tagIds: tagIds.length > 0 ? tagIds : undefined,
+            }),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,
+        enabled: useServerQueue,
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: 1,
     })
+    // Memoized derivations: with 1,000+ loaded rows these arrays feed the
+    // agenda's section memo, so a fresh array per render would re-render
+    // every row on any page-local state change (selection, search typing).
+    const scopePublications = useMemo(
+        () =>
+            useServerQueue
+                ? (queueQuery.data?.pages.flatMap(page => page.publications) ?? [])
+                : publications,
+        [publications, queueQuery.data, useServerQueue]
+    )
+    const taggedPublications = useMemo(
+        () => filterQueueByTags(scopePublications, tagIds),
+        [scopePublications, tagIds]
+    )
+    const filterCounts = useMemo(
+        () =>
+            queueTabCounts({
+                composerDraftRows: composerDraftItem === undefined ? 0 : 1,
+                duePublicationIds,
+                publications: taggedPublications,
+                trashedRows: trashedPosts.length,
+                view,
+            }),
+        [composerDraftItem, duePublicationIds, taggedPublications, trashedPosts.length, view]
+    )
     // Every tab states its number, the empty ones included (QA1A-12): a tab without one,
     // next to tabs that have one, reads as "not counted" rather than as "empty". History
     // and the trash stay out until they hold something.
-    const queueTabs: readonly { count: number; label: string; value: QueueFilter }[] = [
+    // The first five tabs are the active queue and add up to All (QA1A-25); cancelled work and
+    // the trash are separate lists, drawn after a divider so no one reads them as part of it.
+    const queueTabs: readonly {
+        count: number
+        history?: boolean
+        label: string
+        value: QueueFilter
+    }[] = [
         { count: filterCounts.all, label: m.queue_all(), value: 'all' },
         { count: filterCounts.attention, label: m.queue_attention(), value: 'attention' },
         { count: filterCounts.scheduled, label: m.queue_scheduled(), value: 'scheduled' },
@@ -325,6 +339,7 @@ export function PublicationQueuePage({
             ? [
                   {
                       count: filterCounts.cancelled,
+                      history: true,
                       label: m.queue_cancelled(),
                       value: 'cancelled' as const,
                   },
@@ -334,27 +349,31 @@ export function PublicationQueuePage({
             ? [
                   {
                       count: filterCounts.deleted,
+                      history: true,
                       label: m.queue_deleted(),
                       value: 'deleted' as const,
                   },
               ]
             : []),
     ]
-    const filteredPublications = filterQueuePublications(
-        taggedPublications,
-        duePublicationIds,
-        filter
+    const filteredPublications = useMemo(
+        () => queueTabPublications(taggedPublications, duePublicationIds, view, filter),
+        [duePublicationIds, filter, taggedPublications, view]
     )
-    const visiblePublications =
-        sort === 'queue'
-            ? prioritizeQueuePublications(filteredPublications, duePublicationIds)
-            : filteredPublications
+    const visiblePublications = useMemo(
+        () =>
+            sort === 'queue'
+                ? prioritizeQueuePublications(filteredPublications, duePublicationIds)
+                : filteredPublications,
+        [duePublicationIds, filteredPublications, sort]
+    )
     // Only a first read has nothing to keep on screen. A refetch of a list that is
     // already shown keeps its rows, so it never falls back to a placeholder.
     const queueFirstRead = useServerQueue && queueQuery.isPending
     const loadingMore = useServerQueue ? queueQuery.isFetchingNextPage : loadingMorePublications
-    const selectedPublications = visiblePublications.filter(publication =>
-        selectedPublicationIds.has(publication.id)
+    const selectedPublications = useMemo(
+        () => visiblePublications.filter(publication => selectedPublicationIds.has(publication.id)),
+        [selectedPublicationIds, visiblePublications]
     )
     // Actions act on publications, the bar counts the rows a person ticked (QA1A-13).
     const selectedCount = selectedPublications.length
@@ -374,26 +393,31 @@ export function PublicationQueuePage({
     const canCancelSelection = canRescheduleSelection
 
     /** A row is a post (every visible channel of it) or one channel. */
-    function changeRowSelection(rows: readonly PublicationSummary[], selected: boolean) {
-        setSelectedPublicationIds(current => {
-            const next = new Set(current)
-            for (const publication of rows) {
-                if (selected) next.add(publication.id)
-                else next.delete(publication.id)
-            }
-            return next
-        })
-    }
-
-    function toggleComposerDraftSelection(selected: boolean) {
-        if (composerDraftItem === undefined) return
-        setSelectedPublicationIds(current => {
-            const next = new Set(current)
-            if (selected) next.add(composerDraftItem.id)
-            else next.delete(composerDraftItem.id)
-            return next
-        })
-    }
+    const changeRowSelection = useCallback(
+        (rows: readonly PublicationSummary[], selected: boolean) => {
+            setSelectedPublicationIds(current => {
+                const next = new Set(current)
+                for (const publication of rows) {
+                    if (selected) next.add(publication.id)
+                    else next.delete(publication.id)
+                }
+                return next
+            })
+        },
+        []
+    )
+    const toggleComposerDraftSelection = useCallback(
+        (selected: boolean) => {
+            if (composerDraftItem === undefined) return
+            setSelectedPublicationIds(current => {
+                const next = new Set(current)
+                if (selected) next.add(composerDraftItem.id)
+                else next.delete(composerDraftItem.id)
+                return next
+            })
+        },
+        [composerDraftItem]
+    )
 
     function toggleAllVisiblePublications() {
         setSelectedPublicationIds(current => {
@@ -463,28 +487,79 @@ export function PublicationQueuePage({
         }
     }
 
-    function duplicatePost(postId: string) {
-        void onDuplicatePost(postId).then(copy => {
-            if (copy === null) return
-            void navigate({
-                to: '/dashboard/projects/$projectId/posts/$postId',
-                params: { projectId: project.id, postId: copy },
+    const duplicatePost = useCallback(
+        (postId: string) => {
+            void onDuplicatePost(postId).then(copy => {
+                if (copy === null) return
+                void navigate({
+                    to: '/dashboard/projects/$projectId/posts/$postId',
+                    params: { projectId: project.id, postId: copy },
+                })
             })
-        })
-    }
+        },
+        [navigate, onDuplicatePost, project.id]
+    )
+    const duplicateDraft = useCallback(
+        (publicationId: string) => {
+            void onDuplicateDraftPublication(publicationId).then(publication => {
+                if (publication === null) return
+                void navigate({
+                    to: '/dashboard/projects/$projectId/publications/$publicationId',
+                    params: {
+                        projectId: project.id,
+                        publicationId: publication.id,
+                    },
+                })
+            })
+        },
+        [navigate, onDuplicateDraftPublication, project.id]
+    )
 
-    function duplicateDraft(publicationId: string) {
-        void onDuplicateDraftPublication(publicationId).then(publication => {
-            if (publication === null) return
-            void navigate({
-                to: '/dashboard/projects/$projectId/publications/$publicationId',
-                params: {
-                    projectId: project.id,
-                    publicationId: publication.id,
-                },
-            })
-        })
-    }
+    const askDeleteDraft = useCallback((publication: PublicationSummary) => {
+        setDraftToDelete(publication.id)
+    }, [])
+    const askCancelPost = useCallback(
+        (postId: string, visible: readonly PublicationSummary[]) => {
+            void openPostCancellation(postId, visible)
+        },
+        [openPostCancellation]
+    )
+    const askDeletePost = useCallback(
+        (postId: string, visible: readonly PublicationSummary[]) => {
+            void openPostDeletion(postId, visible)
+        },
+        [openPostDeletion]
+    )
+    const askDiscardComposerDraft = useCallback(() => {
+        setComposerDiscardOpen(true)
+    }, [])
+    // Stable identity so memoized agenda rows skip re-rendering when only
+    // selection or another page-local state changes (1000+ loaded rows).
+    const agendaActions = useMemo<QueueAgendaActions>(
+        () => ({
+            onPublish: canEditProject ? onPublish : undefined,
+            onUndoPublish: canEditProject ? onUndoPublish : undefined,
+            onRetry: canEditProject ? onRetryPublication : undefined,
+            onDeleteDraft: canEditProject ? askDeleteDraft : undefined,
+            onDuplicateDraft: canEditProject ? duplicateDraft : undefined,
+            onDuplicatePost: canEditProject ? duplicatePost : undefined,
+            onCancelPost: canEditProject ? askCancelPost : undefined,
+            onDeletePost: canEditProject ? askDeletePost : undefined,
+            onDiscardComposerDraft: canEditProject ? askDiscardComposerDraft : undefined,
+        }),
+        [
+            askCancelPost,
+            askDeleteDraft,
+            askDeletePost,
+            askDiscardComposerDraft,
+            canEditProject,
+            duplicateDraft,
+            duplicatePost,
+            onPublish,
+            onRetryPublication,
+            onUndoPublish,
+        ]
+    )
 
     function changeTags(nextTagIds: string[]) {
         setTagIds(nextTagIds)
@@ -519,13 +594,19 @@ export function PublicationQueuePage({
     ]
 
     function changeFilter(nextFilter: QueueFilter) {
-        setFilter(nextFilter)
-        clearPublicationSelection()
-        void navigate({
-            search: current => ({
-                ...current,
-                filter: nextFilter === 'all' ? undefined : nextFilter,
-            }),
+        // Transition: the tab control paints immediately; the list
+        // re-sorts without blocking the input that asked for it. The
+        // navigation rides along: an urgent search-param update would flush
+        // the transition synchronously and block the paint again.
+        startTransition(() => {
+            setFilter(nextFilter)
+            clearPublicationSelection()
+            void navigate({
+                search: current => ({
+                    ...current,
+                    filter: nextFilter === 'all' ? undefined : nextFilter,
+                }),
+            })
         })
     }
 
@@ -605,6 +686,13 @@ export function PublicationQueuePage({
                                             count: formatNumber(tab.count, locale),
                                             label: tab.label,
                                         })}
+                                        className={
+                                            // The rule that says the sum has ended (QA1A-25).
+                                            tab.history === true
+                                                ? 'border-s border-border ps-4'
+                                                : undefined
+                                        }
+                                        data-queue-tab-history={tab.history === true || undefined}
                                         key={tab.value}
                                         value={tab.value}>
                                         {tab.label}{' '}
@@ -641,13 +729,17 @@ export function PublicationQueuePage({
                                         }
                                         key={option}
                                         onClick={() => {
-                                            setView(option)
-                                            void navigate({
-                                                search: current => ({
-                                                    ...current,
-                                                    view:
-                                                        option === 'queue' ? 'channels' : undefined,
-                                                }),
+                                            startTransition(() => {
+                                                setView(option)
+                                                void navigate({
+                                                    search: current => ({
+                                                        ...current,
+                                                        view:
+                                                            option === 'queue'
+                                                                ? 'channels'
+                                                                : undefined,
+                                                    }),
+                                                })
                                             })
                                         }}
                                         size="sm"
@@ -679,13 +771,15 @@ export function PublicationQueuePage({
                                 <SortMenu
                                     onChange={value => {
                                         if (!isPublicationQueueSort(value)) return
-                                        setSort(value)
-                                        clearPublicationSelection()
-                                        void navigate({
-                                            search: current => ({
-                                                ...current,
-                                                sort: value === 'queue' ? undefined : value,
-                                            }),
+                                        startTransition(() => {
+                                            setSort(value)
+                                            clearPublicationSelection()
+                                            void navigate({
+                                                search: current => ({
+                                                    ...current,
+                                                    sort: value === 'queue' ? undefined : value,
+                                                }),
+                                            })
                                         })
                                     }}
                                     options={queueSortOptions(filter)}
@@ -756,10 +850,16 @@ export function PublicationQueuePage({
                                     // Named for what was ticked: posts in By post, publications
                                     // in By channel (QA1A-13).
                                     composerDraftSelected
-                                        ? m.queue_selected_items({ count: selectionCount })
+                                        ? m.queue_selected_items({
+                                              count: selectionCount,
+                                          })
                                         : view === 'posts'
-                                          ? m.queue_selected_posts({ count: selectionCount })
-                                          : m.queue_selected_publications({ count: selectionCount })
+                                          ? m.queue_selected_posts({
+                                                count: selectionCount,
+                                            })
+                                          : m.queue_selected_publications({
+                                                count: selectionCount,
+                                            })
                                 }
                             />
                         </div>
@@ -800,8 +900,10 @@ export function PublicationQueuePage({
                                     onClick={() => {
                                         const nextFilter = filter === 'manual' ? 'all' : filter
                                         setTagIds([])
-                                        setFilter(nextFilter)
-                                        setSort(defaultPublicationQueueSort(nextFilter))
+                                        startTransition(() => {
+                                            setFilter(nextFilter)
+                                            setSort(defaultPublicationQueueSort(nextFilter))
+                                        })
                                         clearPublicationSelection()
                                         void navigate({
                                             search: current => ({
@@ -843,7 +945,7 @@ export function PublicationQueuePage({
                             ) : (
                                 <Button
                                     onClick={() => {
-                                        setFilter('all')
+                                        startTransition(() => setFilter('all'))
                                         void navigate({
                                             search: current => ({
                                                 ...current,
@@ -875,26 +977,7 @@ export function PublicationQueuePage({
                 ) : (
                     <QueueAgenda
                         error={actionError}
-                        actions={{
-                            onPublish: canEditProject ? onPublish : undefined,
-                            onUndoPublish: canEditProject ? onUndoPublish : undefined,
-                            onRetry: canEditProject ? onRetryPublication : undefined,
-                            onDeleteDraft: canEditProject
-                                ? publication => setDraftToDelete(publication.id)
-                                : undefined,
-                            onDuplicateDraft: canEditProject ? duplicateDraft : undefined,
-                            onDuplicatePost: canEditProject ? duplicatePost : undefined,
-                            onCancelPost: canEditProject
-                                ? (postId, scheduled) =>
-                                      void openPostCancellation(postId, scheduled)
-                                : undefined,
-                            onDeletePost: canEditProject
-                                ? (postId, visible) => void openPostDeletion(postId, visible)
-                                : undefined,
-                            onDiscardComposerDraft: canEditProject
-                                ? () => setComposerDiscardOpen(true)
-                                : undefined,
-                        }}
+                        actions={agendaActions}
                         channelsById={channelsById}
                         composerDraft={composerDraftItem}
                         browserSignedOutPublicationIds={browserSignedOutPublicationIds}
@@ -1050,13 +1133,54 @@ export function queueSelectionRowCount(
 }
 
 /**
- * The number each state tab shows, on the basis the view lists (QA1A-12).
+ * The one state tab a row belongs to (QA1A-25).
  *
- * By post lists one row per post, so its tabs count posts; By channel lists one row per
- * channel, so its tabs count publications. Both bases come from the same summary, which
- * carries them side by side, so the tabs never promise fewer rows than the list shows.
- * `all` is the unit's All tab: work that is not cancelled, plus the composer's own draft row
- * when it is listed.
+ * A tab says how many rows it lists, so a row is counted in exactly one of them: first where it
+ * needs a hand, then by the state it leads with, the same word the row prints. A post fanned
+ * out to two channels that went two ways is one row in one tab, never a row in two tabs whose
+ * numbers then sum to more than All.
+ */
+export type QueueTabBucket = 'attention' | 'scheduled' | 'draft' | 'published' | 'cancelled'
+
+export function queueRowBucket(
+    publications: readonly PublicationSummary[],
+    duePublicationIds: ReadonlySet<string>
+): QueueTabBucket {
+    switch (queueRowState(publications, duePublicationIds)) {
+        case 'due':
+        case 'failed':
+        case 'ambiguous':
+        case 'review_required':
+            return 'attention'
+        case 'draft':
+            return 'draft'
+        case 'published':
+            return 'published'
+        case 'cancelled':
+            return 'cancelled'
+        default:
+            // Scheduled, due to no one yet, plus the short-lived states on the way there.
+            return 'scheduled'
+    }
+}
+
+/** The rows of a queue, one per post in By post and one per publication in By channel. */
+export function queueRows(
+    publications: readonly PublicationSummary[],
+    view: 'posts' | 'queue'
+): readonly (readonly PublicationSummary[])[] {
+    return view === 'posts'
+        ? groupQueuePublicationsByPost(publications).map(group => group.publications)
+        : publications.map(publication => [publication])
+}
+
+/**
+ * What each tab states, counted from the rows it lists.
+ *
+ * `all` is the active queue, so it is the sum of the tabs made from it: a cancelled row left the
+ * active queue for its own tab, as the product states, and the composer's draft row is listed
+ * with the drafts. The trash is a second list, not a state of this one, so it is counted on its
+ * own and never rolled into All.
  */
 export interface QueueTabCounts {
     readonly all: number
@@ -1064,53 +1188,69 @@ export interface QueueTabCounts {
     readonly cancelled: number
     readonly deleted: number
     readonly draft: number
-    readonly manual: number
     readonly published: number
     readonly scheduled: number
 }
 
 export function queueTabCounts({
-    attentionRows,
     composerDraftRows,
-    summary,
+    duePublicationIds,
+    publications,
     trashedRows,
     view,
 }: {
-    readonly attentionRows: number
     readonly composerDraftRows: number
-    readonly summary: {
-        readonly cancelled: number
-        readonly draft: number
-        readonly manual: number
-        readonly posts: {
-            readonly active: number
-            readonly cancelled: number
-            readonly draft: number
-            readonly manual: number
-            readonly published: number
-            readonly scheduled: number
-        }
-        readonly published: number
-        readonly scheduled: number
-        readonly total: number
-    }
+    readonly duePublicationIds: ReadonlySet<string>
+    readonly publications: readonly PublicationSummary[]
     readonly trashedRows: number
     readonly view: 'posts' | 'queue'
 }): QueueTabCounts {
-    const posts = view === 'posts'
-    const basis = posts ? summary.posts : summary
+    const counts: Record<QueueTabBucket, number> = {
+        attention: 0,
+        cancelled: 0,
+        draft: 0,
+        published: 0,
+        scheduled: 0,
+    }
+    for (const row of queueRows(publications, view)) {
+        const bucket = queueRowBucket(row, duePublicationIds)
+        counts[bucket] += 1
+    }
     return {
         all:
-            (posts ? summary.posts.active : Math.max(0, summary.total - summary.cancelled)) +
+            counts.attention +
+            counts.draft +
+            counts.published +
+            counts.scheduled +
             composerDraftRows,
-        attention: attentionRows,
-        cancelled: basis.cancelled,
+        attention: counts.attention,
+        cancelled: counts.cancelled,
         deleted: trashedRows,
-        draft: basis.draft + composerDraftRows,
-        manual: basis.manual,
-        published: basis.published,
-        scheduled: basis.scheduled,
+        draft: counts.draft + composerDraftRows,
+        published: counts.published,
+        scheduled: counts.scheduled,
     }
+}
+
+/**
+ * The publications a tab lists: the rows counted in that tab, so the number above the list and
+ * the list itself can never disagree. `manual` is a filter over the same rows rather than a
+ * state, and the trash is its own list.
+ */
+export function queueTabPublications(
+    publications: readonly PublicationSummary[],
+    duePublicationIds: ReadonlySet<string>,
+    view: 'posts' | 'queue',
+    filter: QueueFilter
+): readonly PublicationSummary[] {
+    if (filter === 'deleted') return []
+    if (filter === 'manual') return filterQueuePublications(publications, duePublicationIds, filter)
+    return queueRows(publications, view)
+        .filter(row => {
+            const bucket = queueRowBucket(row, duePublicationIds)
+            return filter === 'all' ? bucket !== 'cancelled' : bucket === filter
+        })
+        .flat()
 }
 
 function queueEmptyDescription(filter: QueueFilter) {

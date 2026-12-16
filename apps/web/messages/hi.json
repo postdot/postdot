@@ -60,11 +60,15 @@
     "project_tags_restore_done": "टैग बहाल हुआ।",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पोस्ट",
-                "countPlural=other": "{count} पोस्ट"
+                "countPlural=one": "{c} पोस्ट",
+                "countPlural=other": "{c} पोस्ट"
             }
         }
     ],
@@ -91,6 +95,8 @@
     "date_time_picker_time_zone": "टाइम ज़ोन: {timeZone}",
     "date_time_picker_time": "समय",
     "date_time_picker_placeholder": "तारीख़ चुनें",
+    "date_time_zone_label": "{city} समय",
+    "date_time_zone_abbreviation_label": "{zone} समय",
     "common_never_expires": "कभी समाप्त नहीं होता",
     "common_expires_on": "{date} को समाप्त होता है",
     "common_created_on": "{date} को बनाया गया",
@@ -98,112 +104,156 @@
     "common_profile_version": "{profile} के नियम v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पब्लिकेशन",
-                "countPlural=other": "{count} पब्लिकेशन"
+                "countPlural=one": "{c} पब्लिकेशन",
+                "countPlural=other": "{c} पब्लिकेशन"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} शेड्यूल किया गया",
-                "countPlural=other": "{count} शेड्यूल किए गए"
+                "countPlural=one": "{c} शेड्यूल किया गया",
+                "countPlural=other": "{c} शेड्यूल किए गए"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल",
-                "countPlural=other": "{count} चैनल"
+                "countPlural=one": "{c} चैनल",
+                "countPlural=other": "{c} चैनल"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} जुड़ा",
-                "countPlural=other": "{count} जुड़े"
+                "countPlural=one": "{c} जुड़ा",
+                "countPlural=other": "{c} जुड़े"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} टोकन",
-                "countPlural=other": "{count} टोकन"
+                "countPlural=one": "{c} टोकन",
+                "countPlural=other": "{c} टोकन"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} API कुंजी",
-                "countPlural=other": "{count} API कुंजियाँ"
+                "countPlural=one": "{c} API कुंजी",
+                "countPlural=other": "{c} API कुंजियाँ"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चुना गया",
-                "countPlural=other": "{count} चुने गए"
+                "countPlural=one": "{c} चुना गया",
+                "countPlural=other": "{c} चुने गए"
             }
         }
     ],
     "media_none_selected": "कोई मीडिया नहीं चुना गया",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} बिना पढ़ा",
-                "countPlural=other": "{count} बिना पढ़े"
+                "countPlural=one": "{c} बिना पढ़ा",
+                "countPlural=other": "{c} बिना पढ़े"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} नियम बदलाव",
-                "countPlural=other": "{count} नियम बदलाव"
+                "countPlural=one": "{c} नियम बदलाव",
+                "countPlural=other": "{c} नियम बदलाव"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} कामकाजी ड्राफ़्ट प्रभावित",
-                "countPlural=other": "{count} कामकाजी ड्राफ़्ट प्रभावित"
+                "countPlural=one": "{c} कामकाजी ड्राफ़्ट प्रभावित",
+                "countPlural=other": "{c} कामकाजी ड्राफ़्ट प्रभावित"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल वर्ज़न प्रभावित",
-                "countPlural=other": "{count} चैनल वर्ज़न प्रभावित"
+                "countPlural=one": "{c} चैनल वर्ज़न प्रभावित",
+                "countPlural=other": "{c} चैनल वर्ज़न प्रभावित"
             }
         }
     ],
@@ -477,11 +527,15 @@
     "calendar_selection_actions": "कैलेंडर में पब्लिकेशन की क्रियाएँ",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चुना गया",
-                "countPlural=other": "{count} चुने गए"
+                "countPlural=one": "{c} चुना गया",
+                "countPlural=other": "{c} चुने गए"
             }
         }
     ],
@@ -508,11 +562,15 @@
     "csv_import_draft": "ड्राफ़्ट",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पोस्ट आयात करें",
-                "countPlural=other": "{count} पोस्ट आयात करें"
+                "countPlural=one": "{c} पोस्ट आयात करें",
+                "countPlural=other": "{c} पोस्ट आयात करें"
             }
         }
     ],
@@ -520,21 +578,29 @@
     "csv_import_checking": "फ़ाइल जाँची जा रही है…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पोस्ट आयात हुआ",
-                "countPlural=other": "{count} पोस्ट आयात हुए"
+                "countPlural=one": "{c} पोस्ट आयात हुआ",
+                "countPlural=other": "{c} पोस्ट आयात हुए"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पंक्ति विफल",
-                "countPlural=other": "{count} पंक्तियाँ विफल"
+                "countPlural=one": "{c} पंक्ति विफल",
+                "countPlural=other": "{c} पंक्तियाँ विफल"
             }
         }
     ],
@@ -583,21 +649,29 @@
     "queue_bulk_selection_actions": "चयन की क्रियाएँ",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चुना गया",
-                "countPlural=other": "{count} चुने गए"
+                "countPlural=one": "{c} चुना गया",
+                "countPlural=other": "{c} चुने गए"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चुना गया",
-                "countPlural=other": "{count} चुने गए"
+                "countPlural=one": "{c} चुना गया",
+                "countPlural=other": "{c} चुने गए"
             }
         }
     ],
@@ -608,11 +682,15 @@
     "queue_reschedule": "समय बदलें",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पब्लिकेशन का समय बदलें",
-                "countPlural=other": "{count} पब्लिकेशन का समय बदलें"
+                "countPlural=one": "{c} पब्लिकेशन का समय बदलें",
+                "countPlural=other": "{c} पब्लिकेशन का समय बदलें"
             }
         }
     ],
@@ -623,11 +701,15 @@
     "queue_cancel": "पब्लिकेशन रद्द करें",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पब्लिकेशन रद्द करें",
-                "countPlural=other": "{count} पब्लिकेशन रद्द करें"
+                "countPlural=one": "{c} पब्लिकेशन रद्द करें",
+                "countPlural=other": "{c} पब्लिकेशन रद्द करें"
             }
         }
     ],
@@ -723,11 +805,15 @@
     "channels_title": "चैनल",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल",
-                "countPlural=other": "{count} चैनल"
+                "countPlural=one": "{c} चैनल",
+                "countPlural=other": "{c} चैनल"
             }
         }
     ],
@@ -1083,21 +1169,29 @@
     "media_recovery_title": "रुका हुआ आयात बहाल हुआ",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} फ़ाइल बहाल हुई।",
-                "countPlural=other": "{count} फ़ाइलें बहाल हुईं।"
+                "countPlural=one": "{c} फ़ाइल बहाल हुई।",
+                "countPlural=other": "{c} फ़ाइलें बहाल हुईं।"
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} फ़ाइल फिर से चुननी होगी।",
-                "countPlural=other": "{count} फ़ाइलें फिर से चुननी होंगी।"
+                "countPlural=one": "{c} फ़ाइल फिर से चुननी होगी।",
+                "countPlural=other": "{c} फ़ाइलें फिर से चुननी होंगी।"
             }
         }
     ],
@@ -1150,31 +1244,43 @@
     "media_usage_source": "पोस्ट में इस्तेमाल हुआ",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} सक्रिय पब्लिकेशन",
-                "countPlural=other": "{count} सक्रिय पब्लिकेशन"
+                "countPlural=one": "{c} सक्रिय पब्लिकेशन",
+                "countPlural=other": "{c} सक्रिय पब्लिकेशन"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "इतिहास में {count} पब्लिकेशन",
-                "countPlural=other": "इतिहास में {count} पब्लिकेशन"
+                "countPlural=one": "इतिहास में {c} पब्लिकेशन",
+                "countPlural=other": "इतिहास में {c} पब्लिकेशन"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "प्रोजेक्ट इतिहास में {count} प्रविष्टि",
-                "countPlural=other": "प्रोजेक्ट इतिहास में {count} प्रविष्टियाँ"
+                "countPlural=one": "प्रोजेक्ट इतिहास में {c} प्रविष्टि",
+                "countPlural=other": "प्रोजेक्ट इतिहास में {c} प्रविष्टियाँ"
             }
         }
     ],
@@ -1194,22 +1300,30 @@
     "media_bulk_deselect_asset": "{filename} का चयन हटाएँ",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चुना गया",
-                "countPlural=other": "{count} चुने गए"
+                "countPlural=one": "{c} चुना गया",
+                "countPlural=other": "{c} चुने गए"
             }
         }
     ],
     "media_bulk_select_visible": "सभी चुनें",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "यह फ़ाइल हटाएँ?",
-                "countPlural=other": "{count} फ़ाइलें हटाएँ?"
+                "countPlural=other": "{c} फ़ाइलें हटाएँ?"
             }
         }
     ],
@@ -1226,51 +1340,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "हमेशा के लिए हट जाती है, बहाली का विकल्प नहीं।",
-                "countPlural=other": "{count} फ़ाइलें हमेशा के लिए हट जाएँगी, बहाली का विकल्प नहीं।"
+                "countPlural=other": "{c} फ़ाइलें हमेशा के लिए हट जाएँगी, बहाली का विकल्प नहीं।"
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "देखा जा रहा है कि यह फ़ाइल कहाँ इस्तेमाल होती है…",
-                "countPlural=other": "देखा जा रहा है कि ये {count} फ़ाइलें कहाँ इस्तेमाल होती हैं…"
+                "countPlural=other": "देखा जा रहा है कि ये {c} फ़ाइलें कहाँ इस्तेमाल होती हैं…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "एक फ़ाइल का उपयोग जाँचा नहीं जा सका।",
-                "countPlural=other": "{count} फ़ाइलों का उपयोग जाँचा नहीं जा सका।"
+                "countPlural=other": "{c} फ़ाइलों का उपयोग जाँचा नहीं जा सका।"
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "चुनी गई एक फ़ाइल अभी भी इस्तेमाल हो रही है।",
-                "countPlural=other": "चुनी गई {count} फ़ाइलें अभी भी इस्तेमाल हो रही हैं।"
+                "countPlural=other": "चुनी गई {c} फ़ाइलें अभी भी इस्तेमाल हो रही हैं।"
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "एक और फ़ाइल रुकी हुई है।",
-                "countPlural=other": "{count} और फ़ाइलें रुकी हुई हैं।"
+                "countPlural=other": "{c} और फ़ाइलें रुकी हुई हैं।"
             }
         }
     ],
@@ -1278,11 +1412,15 @@
     "media_bulk_delete_pending": "हटाया जा रहा है…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "एक फ़ाइल हटाई नहीं जा सकी। इसका उपयोग बदल गया हो सकता है।",
-                "countPlural=other": "{count} फ़ाइलें हटाई नहीं जा सकीं। उनका उपयोग बदल गया हो सकता है।"
+                "countPlural=other": "{c} फ़ाइलें हटाई नहीं जा सकीं। उनका उपयोग बदल गया हो सकता है।"
             }
         }
     ],
@@ -1332,51 +1470,71 @@
     "media_trash_delete_success": "फ़ाइल ट्रैश में चली गई।",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "फ़ाइल ट्रैश में चली गई।",
-                "countPlural=other": "{count} फ़ाइलें ट्रैश में चली गईं।"
+                "countPlural=other": "{c} फ़ाइलें ट्रैश में चली गईं।"
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} सेकंड",
-                "countPlural=other": "{count} सेकंड"
+                "countPlural=one": "{c} सेकंड",
+                "countPlural=other": "{c} सेकंड"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} मिनट",
-                "countPlural=other": "{count} मिनट"
+                "countPlural=one": "{c} मिनट",
+                "countPlural=other": "{c} मिनट"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} घंटा",
-                "countPlural=other": "{count} घंटे"
+                "countPlural=one": "{c} घंटा",
+                "countPlural=other": "{c} घंटे"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} दिन",
-                "countPlural=other": "{count} दिन"
+                "countPlural=one": "{c} दिन",
+                "countPlural=other": "{c} दिन"
             }
         }
     ],
@@ -1464,11 +1622,15 @@
     "media_bytes": "{size} बाइट",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} अपलोड विफल",
-                "countPlural=other": "{count} अपलोड विफल"
+                "countPlural=one": "{c} अपलोड विफल",
+                "countPlural=other": "{c} अपलोड विफल"
             }
         }
     ],
@@ -1506,11 +1668,15 @@
     "notifications_back": "सूचनाओं पर वापस",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} बिना पढ़ा",
-                "countPlural=other": "{count} बिना पढ़े"
+                "countPlural=one": "{c} बिना पढ़ा",
+                "countPlural=other": "{c} बिना पढ़े"
             }
         }
     ],
@@ -1538,42 +1704,59 @@
     "api_keys_projects_search": "प्रोजेक्ट खोजें…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट",
-                "countPlural=other": "{count} प्रोजेक्ट"
+                "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट: {projects}",
-                "countPlural=other": "{count} प्रोजेक्ट: {projects}"
+                "countPlural=other": "{c} प्रोजेक्ट: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट",
-                "countPlural=other": "{count} प्रोजेक्ट"
+                "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
     ],
     "api_keys_capability_all_chip": "सभी क्रियाएँ",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 क्रिया",
-                "countPlural=other": "{count} क्रियाएँ"
+                "countPlural=other": "{c} क्रियाएँ"
             }
         }
     ],
@@ -1796,11 +1979,16 @@
     "access_workspace_group_delete_label": "{name} हटाएँ",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} बाकी न्योता इस समूह का नाम लेता है। वह बिना समूह के वर्कस्पेस में जुड़ेगा।",
-                "countPlural=other": "{total} बाकी न्योते इस समूह का नाम लेते हैं। वे बिना समूह के वर्कस्पेस में जुड़ेंगे।"
+                "countPlural=one": "{t} बाकी न्योता इस समूह का नाम लेता है। वह बिना समूह के वर्कस्पेस में जुड़ेगा।",
+                "countPlural=other": "{t} बाकी न्योते इस समूह का नाम लेते हैं। वे बिना समूह के वर्कस्पेस में जुड़ेंगे।"
             }
         }
     ],
@@ -1961,17 +2149,34 @@
     "calendar_event": "पब्लिकेशन",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पब्लिकेशन",
-                "countPlural=other": "{count} पब्लिकेशन"
+                "countPlural=one": "{c} पब्लिकेशन",
+                "countPlural=other": "{c} पब्लिकेशन"
             }
         }
     ],
     "calendar_go_to_date": "तारीख़ पर जाएँ",
     "calendar_loading": "लोड हो रहा है",
-    "calendar_more": "{count} और",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 और",
+                "countPlural=other": "{c} और"
+            }
+        }
+    ],
     "calendar_next": "अगली अवधि",
     "calendar_no_events": "कोई पब्लिकेशन नहीं",
     "calendar_previous": "पिछली अवधि",
@@ -1986,11 +2191,15 @@
     "calendar_view_day": "दिन",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} दिन",
-                "countPlural=other": "{count} दिन"
+                "countPlural=one": "{c} दिन",
+                "countPlural=other": "{c} दिन"
             }
         }
     ],
@@ -2041,11 +2250,15 @@
     "publication_new_preview_empty": "नतीजा यहाँ देखने के लिए कुछ लिखें या मीडिया जोड़ें।",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल",
-                "countPlural=other": "{count} चैनल"
+                "countPlural=one": "{c} चैनल",
+                "countPlural=other": "{c} चैनल"
             }
         }
     ],
@@ -2056,11 +2269,15 @@
     "publication_new_schedule_manual": "शेड्यूल करें",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "शेड्यूल करें",
-                "countPlural=other": "{count} चैनल पर शेड्यूल करें"
+                "countPlural=other": "{c} चैनल पर शेड्यूल करें"
             }
         }
     ],
@@ -2308,21 +2525,29 @@
     "editor_validation_diagnostics": "जाँच का विवरण",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "कम से कम {count} आइटम चुनें",
-                "countPlural=other": "कम से कम {count} आइटम चुनें"
+                "countPlural=one": "कम से कम {c} आइटम चुनें",
+                "countPlural=other": "कम से कम {c} आइटम चुनें"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "अधिकतम {count} आइटम चुनें",
-                "countPlural=other": "अधिकतम {count} आइटम चुनें"
+                "countPlural=one": "अधिकतम {c} आइटम चुनें",
+                "countPlural=other": "अधिकतम {c} आइटम चुनें"
             }
         }
     ],
@@ -2469,21 +2694,29 @@
     "source_review_action": "समीक्षा करें और अपडेट करें",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "पोस्ट बदल गया। {count} चैनल अब भी पिछला वर्ज़न इस्तेमाल करता है।",
-                "countPlural=other": "पोस्ट बदल गया। {count} चैनल अब भी पिछला वर्ज़न इस्तेमाल करते हैं।"
+                "countPlural=one": "पोस्ट बदल गया। {c} चैनल अब भी पिछला वर्ज़न इस्तेमाल करता है।",
+                "countPlural=other": "पोस्ट बदल गया। {c} चैनल अब भी पिछला वर्ज़न इस्तेमाल करते हैं।"
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल अपडेट करें",
-                "countPlural=other": "{count} चैनल अपडेट करें"
+                "countPlural=one": "{c} चैनल अपडेट करें",
+                "countPlural=other": "{c} चैनल अपडेट करें"
             }
         }
     ],
@@ -2500,11 +2733,15 @@
     "source_review_source": "पोस्ट",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} मीडिया फ़ाइल",
-                "countPlural=other": "{count} मीडिया फ़ाइल"
+                "countPlural=one": "{c} मीडिया फ़ाइल",
+                "countPlural=other": "{c} मीडिया फ़ाइल"
             }
         }
     ],
@@ -2526,11 +2763,15 @@
     "post_cancel_all": "सब रद्द करें",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "शेड्यूल किया चैनल रद्द करें?",
-                "countPlural=other": "{count} शेड्यूल किए चैनल रद्द करें?"
+                "countPlural=other": "{c} शेड्यूल किए चैनल रद्द करें?"
             }
         }
     ],
@@ -2546,22 +2787,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल रद्द करें",
-                "countPlural=other": "{count} चैनल रद्द करें"
+                "countPlural=one": "{c} चैनल रद्द करें",
+                "countPlural=other": "{c} चैनल रद्द करें"
             }
         }
     ],
     "post_cancel_all_keep": "शेड्यूल में रखें",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल रद्द हुआ।",
-                "countPlural=other": "{count} चैनल रद्द हुआ।"
+                "countPlural=one": "{c} चैनल रद्द हुआ।",
+                "countPlural=other": "{c} चैनल रद्द हुआ।"
             }
         }
     ],
@@ -2987,7 +3236,7 @@
     "channel_transfer_saved": "चैनल प्रबंधन हस्तांतरित हुआ",
     "publication_move_action": "चैनल बदलें…",
     "publication_move_title": "चैनल बदलें",
-    "publication_move_description": "यह प्रकाशन रद्द करता है और पोस्ट तथा उसका समय रखता है। जो टेक्स्ट नहीं बैठता वह ड्राफ़्ट में रुकता है।",
+    "publication_move_description": "यह प्रकाशन उसी समय नए चैनल पर ले जाता है। जो टेक्स्ट नहीं बैठता, वह ठीक करने तक बिना समय के रहता है।",
     "publication_move_channel": "नया चैनल",
     "publication_move_choose": "दूसरा चैनल चुनें",
     "publication_move_mode": "कैसे प्रकाशित करें",
@@ -3251,81 +3500,121 @@
     "lifecycle_no_scheduled": "कोई शेड्यूल किया प्रकाशन रद्द नहीं होगा।",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} शेड्यूल किया प्रकाशन रद्द हो जाएगा।",
-                "countPlural=other": "{total} शेड्यूल किए प्रकाशन रद्द हो जाएँगे।"
+                "countPlural=one": "{t} शेड्यूल किया प्रकाशन रद्द हो जाएगा।",
+                "countPlural=other": "{t} शेड्यूल किए प्रकाशन रद्द हो जाएँगे।"
             }
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} शेड्यूल किया प्रकाशन तब तक शेड्यूल में रहेगा जब तक आप नीचे बॉक्स चिह्नित नहीं करते।",
-                "countPlural=other": "{total} शेड्यूल किए प्रकाशन तब तक शेड्यूल में रहेंगे जब तक आप नीचे बॉक्स चिह्नित नहीं करते।"
+                "countPlural=one": "{t} शेड्यूल किया प्रकाशन तब तक शेड्यूल में रहेगा जब तक आप नीचे बॉक्स चिह्नित नहीं करते।",
+                "countPlural=other": "{t} शेड्यूल किए प्रकाशन तब तक शेड्यूल में रहेंगे जब तक आप नीचे बॉक्स चिह्नित नहीं करते।"
             }
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} चैनल अनलिंक हो जाएगा। यह वर्कस्पेस में उपलब्ध रहेगा।",
-                "countPlural=other": "{total} चैनल अनलिंक हो जाएँगे। ये वर्कस्पेस में उपलब्ध रहेंगे।"
+                "countPlural=one": "{t} चैनल अनलिंक हो जाएगा। यह वर्कस्पेस में उपलब्ध रहेगा।",
+                "countPlural=other": "{t} चैनल अनलिंक हो जाएँगे। ये वर्कस्पेस में उपलब्ध रहेंगे।"
             }
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} चैनल सभी प्रोजेक्ट में हमेशा के लिए हटाया जाएगा।",
-                "countPlural=other": "{total} चैनल सभी प्रोजेक्ट में हमेशा के लिए हटाए जाएँगे।"
+                "countPlural=one": "{t} चैनल सभी प्रोजेक्ट में हमेशा के लिए हटाया जाएगा।",
+                "countPlural=other": "{t} चैनल सभी प्रोजेक्ट में हमेशा के लिए हटाए जाएँगे।"
             }
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} चैनल इस प्रोजेक्ट में प्रकाशन बंद कर देगा।",
-                "countPlural=other": "{total} चैनल इस प्रोजेक्ट में प्रकाशन बंद कर देंगे।"
+                "countPlural=one": "{t} चैनल इस प्रोजेक्ट में प्रकाशन बंद कर देगा।",
+                "countPlural=other": "{t} चैनल इस प्रोजेक्ट में प्रकाशन बंद कर देंगे।"
             }
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} चैनल सभी प्रोजेक्ट में प्रकाशन बंद कर देगा।",
-                "countPlural=other": "{total} चैनल सभी प्रोजेक्ट में प्रकाशन बंद कर देंगे।"
+                "countPlural=one": "{t} चैनल सभी प्रोजेक्ट में प्रकाशन बंद कर देगा।",
+                "countPlural=other": "{t} चैनल सभी प्रोजेक्ट में प्रकाशन बंद कर देंगे।"
             }
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} मीडिया फ़ाइल और सभी स्थानीय पोस्ट हमेशा के लिए हटाए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।",
-                "countPlural=other": "{total} मीडिया फ़ाइलें और सभी स्थानीय पोस्ट हमेशा के लिए हटाए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।"
+                "countPlural=one": "{t} मीडिया फ़ाइल और सभी स्थानीय पोस्ट हमेशा के लिए हटाए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।",
+                "countPlural=other": "{t} मीडिया फ़ाइलें और सभी स्थानीय पोस्ट हमेशा के लिए हटाए जाएँगे। प्रकाशित पोस्ट ऑनलाइन रहते हैं।"
             }
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} मीडिया फ़ाइल और सभी पोस्ट बहाली के लिए रखे जाएँगे।",
-                "countPlural=other": "{total} मीडिया फ़ाइलें और सभी पोस्ट बहाली के लिए रखे जाएँगे।"
+                "countPlural=one": "{t} मीडिया फ़ाइल और सभी पोस्ट बहाली के लिए रखे जाएँगे।",
+                "countPlural=other": "{t} मीडिया फ़ाइलें और सभी पोस्ट बहाली के लिए रखे जाएँगे।"
             }
         }
     ],
@@ -3388,7 +3677,20 @@
     "notifications_ambiguous_on": "{channels} पर अपुष्ट",
     "notifications_confirmed_published_on": "{channels} पर प्रकाशित होने की पुष्टि",
     "notifications_confirmed_failed_on": "{channels} पर विफल होने की पुष्टि",
-    "notifications_more_channels": "{count} और",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 और",
+                "countPlural=other": "{c} और"
+            }
+        }
+    ],
     "notifications_today": "आज",
     "notifications_yesterday": "बीता कल",
     "notifications_earlier": "पहले",
@@ -3522,6 +3824,8 @@
     "personal_notifications_channel_email": "ईमेल",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "मोबाइल ऐप",
+    "personal_notifications_mobile_summary": "एन्क्रिप्ट किए गए अलर्ट उन डिवाइसों पर जाते हैं जिनसे आप मोबाइल ऐप में साइन इन करते हैं।",
     "personal_notifications_alert_by": "{channel} से {event}",
     "personal_notifications_setup_needed_description": "इसके अलर्ट चालू करने के लिए यह चैनल सेट करें।",
     "personal_notifications_email_unverified": "अलर्ट पाने के लिए अपना खाता ईमेल सत्यापित करें।",
@@ -3685,21 +3989,29 @@
     "diagnostics_checks_summary_ok": "सब कुछ काम करता है।",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} जाँच विफल।",
-                "countPlural=other": "{count} जाँचें विफल।"
+                "countPlural=one": "{c} जाँच विफल।",
+                "countPlural=other": "{c} जाँचें विफल।"
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} जाँच को ध्यान चाहिए।",
-                "countPlural=other": "{count} जाँचों को ध्यान चाहिए।"
+                "countPlural=one": "{c} जाँच को ध्यान चाहिए।",
+                "countPlural=other": "{c} जाँचों को ध्यान चाहिए।"
             }
         }
     ],
@@ -3750,11 +4062,15 @@
     "editor_see_their_version": "उनका वर्ज़न देखें",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} चैनल बदला गया",
-                "countPlural=other": "{count} चैनल बदले गए"
+                "countPlural=one": "{c} चैनल बदला गया",
+                "countPlural=other": "{c} चैनल बदले गए"
             }
         }
     ],
@@ -3989,11 +4305,15 @@
     "assistant_connection_api_key_stored": "API कुंजी सहेजी गई",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} मॉडल",
-                "countPlural=other": "{count} मॉडल"
+                "countPlural=one": "{c} मॉडल",
+                "countPlural=other": "{c} मॉडल"
             }
         }
     ],
@@ -4003,22 +4323,30 @@
     "assistant_connection_remove_confirm_unused": "इससे प्रोवाइडर कनेक्शन और सहेजी API कुंजी हट जाती है।",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} बातचीत इसे इस्तेमाल करती हैं। इतिहास रहेगा। API कुंजी हट जाएगी।",
-                "countPlural=other": "{count} बातचीत इसे इस्तेमाल करती हैं। इतिहास रहेगा। API कुंजी हट जाएगी।"
+                "countPlural=one": "{c} बातचीत इसे इस्तेमाल करती हैं। इतिहास रहेगा। API कुंजी हट जाएगी।",
+                "countPlural=other": "{c} बातचीत इसे इस्तेमाल करती हैं। इतिहास रहेगा। API कुंजी हट जाएगी।"
             }
         }
     ],
     "assistant_connection_disable_title": "{name} को अक्षम करें?",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} बातचीत इसे इस्तेमाल करती हैं। दूसरा मॉडल माँगा जाएगा। फिर चालू करके बहाल करें।",
-                "countPlural=other": "{count} बातचीत इसे इस्तेमाल करती हैं। दूसरा मॉडल माँगा जाएगा। फिर चालू करके बहाल करें।"
+                "countPlural=one": "{c} बातचीत इसे इस्तेमाल करती हैं। दूसरा मॉडल माँगा जाएगा। फिर चालू करके बहाल करें।",
+                "countPlural=other": "{c} बातचीत इसे इस्तेमाल करती हैं। दूसरा मॉडल माँगा जाएगा। फिर चालू करके बहाल करें।"
             }
         }
     ],
@@ -4124,11 +4452,15 @@
     "memory_delete_all_title": "आपकी सभी प्राथमिकताएँ हटाएँ?",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "इससे {count} प्राथमिकता एक साथ हटती है। इसे वापस नहीं लाया जा सकता।",
-                "countPlural=other": "इससे {count} प्राथमिकताएँ एक साथ हटती हैं। इसे वापस नहीं लाया जा सकता।"
+                "countPlural=one": "इससे {c} प्राथमिकता एक साथ हटती है। इसे वापस नहीं लाया जा सकता।",
+                "countPlural=other": "इससे {c} प्राथमिकताएँ एक साथ हटती हैं। इसे वापस नहीं लाया जा सकता।"
             }
         }
     ],
@@ -4151,11 +4483,15 @@
     "settings_limits_out_of_range": "ये मान अनुमत सीमा से बाहर हैं।",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "इस इंस्टॉलेशन पर {count} सहेजी प्राथमिकता",
-                "countPlural=other": "इस इंस्टॉलेशन पर {count} सहेजी प्राथमिकताएँ"
+                "countPlural=one": "इस इंस्टॉलेशन पर {c} सहेजी प्राथमिकता",
+                "countPlural=other": "इस इंस्टॉलेशन पर {c} सहेजी प्राथमिकताएँ"
             }
         }
     ],
@@ -4163,22 +4499,30 @@
     "memory_settings_delete_all_title": "हर सदस्य की स्मृति हटाएँ?",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "इससे हर सदस्य की {count} सहेजी प्राथमिकता एक साथ हटती है। इसे वापस नहीं लाया जा सकता।",
-                "countPlural=other": "इससे हर सदस्य की {count} सहेजी प्राथमिकताएँ एक साथ हटती हैं। इसे वापस नहीं लाया जा सकता।"
+                "countPlural=one": "इससे हर सदस्य की {c} सहेजी प्राथमिकता एक साथ हटती है। इसे वापस नहीं लाया जा सकता।",
+                "countPlural=other": "इससे हर सदस्य की {c} सहेजी प्राथमिकताएँ एक साथ हटती हैं। इसे वापस नहीं लाया जा सकता।"
             }
         }
     ],
     "memory_settings_save_failed": "स्मृति सेटिंग्स सहेजी नहीं जा सकीं।",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} सहेजी सहायक प्राथमिकता",
-                "countPlural=other": "{count} सहेजी सहायक प्राथमिकताएँ"
+                "countPlural=one": "{c} सहेजी सहायक प्राथमिकता",
+                "countPlural=other": "{c} सहेजी सहायक प्राथमिकताएँ"
             }
         }
     ],
@@ -4186,11 +4530,15 @@
     "memory_member_delete_title": "{name} की सहायक स्मृति हटाएँ?",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "इससे {count} सहेजी प्राथमिकता हटती है। आपको इसका टेक्स्ट कभी नहीं दिखता।",
-                "countPlural=other": "इससे {count} सहेजी प्राथमिकताएँ हटती हैं। आपको इनका टेक्स्ट कभी नहीं दिखता।"
+                "countPlural=one": "इससे {c} सहेजी प्राथमिकता हटती है। आपको इसका टेक्स्ट कभी नहीं दिखता।",
+                "countPlural=other": "इससे {c} सहेजी प्राथमिकताएँ हटती हैं। आपको इनका टेक्स्ट कभी नहीं दिखता।"
             }
         }
     ],
@@ -4229,32 +4577,44 @@
     "post_delete_title": "यह पोस्ट ट्रैश में ले जाएँ?",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "यह ट्रैश में {days} दिन रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।",
-                "daysPlural=other": "यह ट्रैश में {days} दिन रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।"
+                "daysPlural=one": "यह ट्रैश में {d} दिन रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।",
+                "daysPlural=other": "यह ट्रैश में {d} दिन रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।"
             }
         }
     ],
     "post_delete_description_default": "यह कुछ समय ट्रैश में रहता है, फिर हमेशा के लिए हट जाता है। तब तक आप इसे बहाल कर सकते हैं।",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "यह शेड्यूल किया चैनल रद्द होता है:",
-                "countPlural=other": "ये {count} शेड्यूल किए चैनल रद्द होते हैं:"
+                "countPlural=other": "ये {c} शेड्यूल किए चैनल रद्द होते हैं:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "इस चैनल पर प्रकाशित:",
-                "countPlural=other": "इन {count} चैनल पर प्रकाशित:"
+                "countPlural=other": "इन {c} चैनल पर प्रकाशित:"
             }
         }
     ],
@@ -4272,11 +4632,15 @@
     "post_purge_description": "पोस्ट, उसके चैनल और उनका इतिहास हट जाते हैं। इसे वापस नहीं लाया जा सकता। डिलीवरी गिनती एनालिटिक्स में रहती है।",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "यह {count} चैनल पर प्रकाशित हुआ: वह उस प्लैटफ़ॉर्म पर रहता है।",
-                "countPlural=other": "यह {count} चैनल पर प्रकाशित हुआ: वह उन प्लैटफ़ॉर्म पर रहता है।"
+                "countPlural=one": "यह {c} चैनल पर प्रकाशित हुआ: वह उस प्लैटफ़ॉर्म पर रहता है।",
+                "countPlural=other": "यह {c} चैनल पर प्रकाशित हुआ: वह उन प्लैटफ़ॉर्म पर रहता है।"
             }
         }
     ],
@@ -4285,21 +4649,29 @@
     "post_trash_empty_title": "ट्रैश खाली है",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "हटाए पोस्ट यहाँ {days} दिन रहते हैं, फिर हमेशा के लिए हट जाते हैं।",
-                "daysPlural=other": "हटाए पोस्ट यहाँ {days} दिन रहते हैं, फिर हमेशा के लिए हट जाते हैं।"
+                "daysPlural=one": "हटाए पोस्ट यहाँ {d} दिन रहते हैं, फिर हमेशा के लिए हट जाते हैं।",
+                "daysPlural=other": "हटाए पोस्ट यहाँ {d} दिन रहते हैं, फिर हमेशा के लिए हट जाते हैं।"
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "हटाए पोस्ट यहाँ {days} दिन रहते हैं। किसी को बहाल करके उसे पहले जैसा लौटाएँ। रद्द चैनल रद्द ही रहते हैं।",
-                "daysPlural=other": "हटाए पोस्ट यहाँ {days} दिन रहते हैं। किसी को बहाल करके उसे पहले जैसा लौटाएँ। रद्द चैनल रद्द ही रहते हैं।"
+                "daysPlural=one": "हटाए पोस्ट यहाँ {d} दिन रहते हैं। किसी को बहाल करके उसे पहले जैसा लौटाएँ। रद्द चैनल रद्द ही रहते हैं।",
+                "daysPlural=other": "हटाए पोस्ट यहाँ {d} दिन रहते हैं। किसी को बहाल करके उसे पहले जैसा लौटाएँ। रद्द चैनल रद्द ही रहते हैं।"
             }
         }
     ],
@@ -4796,11 +5168,15 @@
     "shared_scope_info": "यह बातचीत कौन पढ़ सकता है",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 प्रोजेक्ट",
-                "countPlural=other": "{count} प्रोजेक्ट"
+                "countPlural=other": "{c} प्रोजेक्ट"
             }
         }
     ],
@@ -4818,11 +5194,17 @@
     "shared_restore": "बातचीत बहाल करें",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{max} में से 1 प्रोजेक्ट चुना",
-                "countPlural=other": "{max} में से {count} प्रोजेक्ट चुने"
+                "countPlural=one": "{m} में से 1 प्रोजेक्ट चुना",
+                "countPlural=other": "{m} में से {c} प्रोजेक्ट चुने"
             }
         }
     ],
@@ -4941,11 +5323,15 @@
     "tiktok_brand_toggles_conflict": "ब्रांडेड सामग्री या ब्रांडेड ऑर्गेनिक सामग्री में से एक चालू करें, दोनों नहीं।",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} पोस्ट चुना गया",
-                "countPlural=other": "{count} पोस्ट चुने गए"
+                "countPlural=one": "{c} पोस्ट चुना गया",
+                "countPlural=other": "{c} पोस्ट चुने गए"
             }
         }
     ],
@@ -4954,5 +5340,37 @@
     "calendar_strip_earlier": "पिछले दिन",
     "calendar_strip_later": "अगले दिन",
     "calendar_jump_previous_year_label": "पिछला वर्ष",
-    "calendar_jump_next_year_label": "अगला वर्ष"
+    "calendar_jump_next_year_label": "अगला वर्ष",
+    "publication_outcome_external_url_invalid": "पोस्ट का पूरा लिंक दर्ज करें, जो https:// से शुरू हो।",
+    "checklist_step_done": "पूर्ण",
+    "checklist_step_not_done": "अपूर्ण",
+    "composer_character_count_channel": "{channel}: {count} / {limit} वर्ण",
+    "composer_content_refused_message": "किसी चैनल ने यह टेक्स्ट स्वीकार नहीं किया। इसे छोटा करके फिर कोशिश करें।",
+    "composer_content_too_long_message": "{channel} में {limit} वर्ण तक स्वीकार होते हैं। टेक्स्ट छोटा करें या उस चैनल का संस्करण छोटा करें।",
+    "composer_title_too_long_message": "{channel} में {limit} वर्ण तक का शीर्षक स्वीकार होता है। शीर्षक छोटा करें।",
+    "composer_schedule_past": "यह समय बीत चुका है। बाद का समय चुनें।",
+    "composer_manual_schedule_label": "हाथ से कब प्रकाशित करें",
+    "composer_manual_schedule_hint": "Postdot इस समय {timezone} में याद दिलाता है और आप खुद प्रकाशित करते हैं।",
+    "publication_activity_state_change": "{from} से {to} में बदला गया",
+    "publication_activity_rescheduled_message": "{from} से {to} पर पुनर्निर्धारित",
+    "publication_activity_by": "{name} द्वारा",
+    "publication_activity_manual_delivery": "हस्तचालित",
+    "publication_activity_delivery_changed": "डिलीवरी बदली गई",
+    "post_channel_schedule_finished_message": "इस चैनल संस्करण का अंत हो गया है, इसलिए इसका समय अब नहीं बदला जा सकता।",
+    "post_channel_finished_notice": "इस चैनल संस्करण का अंत हो गया है। इसका पाठ और समय अब नहीं बदला जा सकता।",
+    "publication_preview_linkedin_like": "पसंद",
+    "publication_preview_linkedin_comment": "टिप्पणी करें",
+    "publication_preview_linkedin_repost": "फिर से पोस्ट करें",
+    "publication_preview_linkedin_send": "भेजें",
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "सर्वर से विवरण",
+    "api_error_unavailable": "Postdot की अपनी ओर त्रुटि हुई। बाद में फिर कोशिश करें। व्यवस्थापक इसे निदान में पा सकता है।",
+    "api_error_unexpected_message": "Postdot यह क्रिया पूरी नहीं कर सका। फिर कोशिश करें। बार-बार विफल होने पर व्यवस्थापक से संपर्क करें।",
+    "personal_notifications_saved": "सहेजा गया।",
+    "personal_notifications_test_failed": "परीक्षण संदेश सर्वर तक नहीं पहुँचा। पता, विषय और एक्सेस टोकन जाँचें।",
+    "personal_notifications_test_next_hint": "एक मिनट में कुछ न आए तो ऊपर के मान जाँचें और फिर परीक्षण भेजें।",
+    "personal_notifications_test_proven_message": "परीक्षण संदेश {where} पर भेजा गया।",
+    "personal_notifications_test_unsaved": "यह सेटअप रखने के लिए सहेजें।",
+    "personal_notifications_events_empty": "नीचे एक चैनल सेट करें और चुनें कि कौन-सी घटनाएँ आपको पहुँचें।",
+    "calendar_marks_heading": "चिह्न"
 }

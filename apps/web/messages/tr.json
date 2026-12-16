@@ -60,11 +60,15 @@
     "project_tags_restore_done": "Etiket geri yüklendi.",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} gönderi",
-                "countPlural=other": "{count} gönderi"
+                "countPlural=one": "{c} gönderi",
+                "countPlural=other": "{c} gönderi"
             }
         }
     ],
@@ -91,6 +95,8 @@
     "date_time_picker_time_zone": "Saat dilimi: {timeZone}",
     "date_time_picker_time": "Saat",
     "date_time_picker_placeholder": "Bir tarih seçin",
+    "date_time_zone_label": "{city} saati",
+    "date_time_zone_abbreviation_label": "{zone} saati",
     "common_never_expires": "Süresi dolmaz",
     "common_expires_on": "{date} tarihinde sona erer",
     "common_created_on": "{date} tarihinde oluşturuldu",
@@ -98,112 +104,156 @@
     "common_profile_version": "{profile} kuralları v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} yayın",
-                "countPlural=other": "{count} yayın"
+                "countPlural=one": "{c} yayın",
+                "countPlural=other": "{c} yayın"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} zamanlandı",
-                "countPlural=other": "{count} zamanlandı"
+                "countPlural=one": "{c} zamanlandı",
+                "countPlural=other": "{c} zamanlandı"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal",
-                "countPlural=other": "{count} kanal"
+                "countPlural=one": "{c} kanal",
+                "countPlural=other": "{c} kanal"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} bağlı",
-                "countPlural=other": "{count} bağlı"
+                "countPlural=one": "{c} bağlı",
+                "countPlural=other": "{c} bağlı"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} token",
-                "countPlural=other": "{count} token"
+                "countPlural=one": "{c} token",
+                "countPlural=other": "{c} token"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} API anahtarı",
-                "countPlural=other": "{count} API anahtarı"
+                "countPlural=one": "{c} API anahtarı",
+                "countPlural=other": "{c} API anahtarı"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} seçili",
-                "countPlural=other": "{count} seçili"
+                "countPlural=one": "{c} seçili",
+                "countPlural=other": "{c} seçili"
             }
         }
     ],
     "media_none_selected": "Hiç medya seçilmedi",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} okunmamış",
-                "countPlural=other": "{count} okunmamış"
+                "countPlural=one": "{c} okunmamış",
+                "countPlural=other": "{c} okunmamış"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kural değişikliği",
-                "countPlural=other": "{count} kural değişikliği"
+                "countPlural=one": "{c} kural değişikliği",
+                "countPlural=other": "{c} kural değişikliği"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} çalışma taslağı etkilendi",
-                "countPlural=other": "{count} çalışma taslağı etkilendi"
+                "countPlural=one": "{c} çalışma taslağı etkilendi",
+                "countPlural=other": "{c} çalışma taslağı etkilendi"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal sürümü etkilendi",
-                "countPlural=other": "{count} kanal sürümü etkilendi"
+                "countPlural=one": "{c} kanal sürümü etkilendi",
+                "countPlural=other": "{c} kanal sürümü etkilendi"
             }
         }
     ],
@@ -477,11 +527,15 @@
     "calendar_selection_actions": "Takvim yayın eylemleri",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} seçili",
-                "countPlural=other": "{count} seçili"
+                "countPlural=one": "{c} seçili",
+                "countPlural=other": "{c} seçili"
             }
         }
     ],
@@ -508,11 +562,15 @@
     "csv_import_draft": "Taslak",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} gönderi içe aktar",
-                "countPlural=other": "{count} gönderi içe aktar"
+                "countPlural=one": "{c} gönderi içe aktar",
+                "countPlural=other": "{c} gönderi içe aktar"
             }
         }
     ],
@@ -520,21 +578,29 @@
     "csv_import_checking": "Dosya kontrol ediliyor…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} gönderi içe aktarıldı",
-                "countPlural=other": "{count} gönderi içe aktarıldı"
+                "countPlural=one": "{c} gönderi içe aktarıldı",
+                "countPlural=other": "{c} gönderi içe aktarıldı"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} satır başarısız",
-                "countPlural=other": "{count} satır başarısız"
+                "countPlural=one": "{c} satır başarısız",
+                "countPlural=other": "{c} satır başarısız"
             }
         }
     ],
@@ -583,21 +649,29 @@
     "queue_bulk_selection_actions": "Seçim eylemleri",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} seçili",
-                "countPlural=other": "{count} seçili"
+                "countPlural=one": "{c} seçili",
+                "countPlural=other": "{c} seçili"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} seçili",
-                "countPlural=other": "{count} seçili"
+                "countPlural=one": "{c} seçili",
+                "countPlural=other": "{c} seçili"
             }
         }
     ],
@@ -608,11 +682,15 @@
     "queue_reschedule": "Yeniden zamanla",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} yayını yeniden zamanla",
-                "countPlural=other": "{count} yayını yeniden zamanla"
+                "countPlural=one": "{c} yayını yeniden zamanla",
+                "countPlural=other": "{c} yayını yeniden zamanla"
             }
         }
     ],
@@ -623,11 +701,15 @@
     "queue_cancel": "Yayınları iptal et",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} yayını iptal et",
-                "countPlural=other": "{count} yayını iptal et"
+                "countPlural=one": "{c} yayını iptal et",
+                "countPlural=other": "{c} yayını iptal et"
             }
         }
     ],
@@ -723,11 +805,15 @@
     "channels_title": "Kanallar",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal",
-                "countPlural=other": "{count} kanal"
+                "countPlural=one": "{c} kanal",
+                "countPlural=other": "{c} kanal"
             }
         }
     ],
@@ -1083,21 +1169,29 @@
     "media_recovery_title": "Kesilen içe aktarma kurtarıldı",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} dosya kurtarıldı.",
-                "countPlural=other": "{count} dosya kurtarıldı."
+                "countPlural=one": "{c} dosya kurtarıldı.",
+                "countPlural=other": "{c} dosya kurtarıldı."
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} dosyanın yeniden seçilmesi gerekiyor.",
-                "countPlural=other": "{count} dosyanın yeniden seçilmesi gerekiyor."
+                "countPlural=one": "{c} dosyanın yeniden seçilmesi gerekiyor.",
+                "countPlural=other": "{c} dosyanın yeniden seçilmesi gerekiyor."
             }
         }
     ],
@@ -1150,31 +1244,43 @@
     "media_usage_source": "Gönderide kullanılıyor",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} etkin yayın",
-                "countPlural=other": "{count} etkin yayın"
+                "countPlural=one": "{c} etkin yayın",
+                "countPlural=other": "{c} etkin yayın"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} geçmiş yayın",
-                "countPlural=other": "{count} geçmiş yayın"
+                "countPlural=one": "{c} geçmiş yayın",
+                "countPlural=other": "{c} geçmiş yayın"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} proje geçmişi kaydı",
-                "countPlural=other": "{count} proje geçmişi kaydı"
+                "countPlural=one": "{c} proje geçmişi kaydı",
+                "countPlural=other": "{c} proje geçmişi kaydı"
             }
         }
     ],
@@ -1194,22 +1300,30 @@
     "media_bulk_deselect_asset": "{filename} seçimini kaldır",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} seçili",
-                "countPlural=other": "{count} seçili"
+                "countPlural=one": "{c} seçili",
+                "countPlural=other": "{c} seçili"
             }
         }
     ],
     "media_bulk_select_visible": "Tümünü seç",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bu dosya silinsin mi?",
-                "countPlural=other": "{count} dosya silinsin mi?"
+                "countPlural=other": "{c} dosya silinsin mi?"
             }
         }
     ],
@@ -1226,51 +1340,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Kalıcı olarak silinir, geri yükleme seçeneği yok.",
-                "countPlural=other": "{count} dosya kalıcı olarak silinir, geri yükleme seçeneği yok."
+                "countPlural=other": "{c} dosya kalıcı olarak silinir, geri yükleme seçeneği yok."
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bu dosyanın nerede kullanıldığı kontrol ediliyor…",
-                "countPlural=other": "Bu {count} dosyanın nerede kullanıldığı kontrol ediliyor…"
+                "countPlural=other": "Bu {c} dosyanın nerede kullanıldığı kontrol ediliyor…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bir dosyanın kullanımı kontrol edilemedi.",
-                "countPlural=other": "{count} dosyanın kullanımı kontrol edilemedi."
+                "countPlural=other": "{c} dosyanın kullanımı kontrol edilemedi."
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Seçili bir dosya hâlâ kullanılıyor.",
-                "countPlural=other": "Seçili {count} dosya hâlâ kullanılıyor."
+                "countPlural=other": "Seçili {c} dosya hâlâ kullanılıyor."
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bir dosya daha engellendi.",
-                "countPlural=other": "{count} dosya daha engellendi."
+                "countPlural=other": "{c} dosya daha engellendi."
             }
         }
     ],
@@ -1278,11 +1412,15 @@
     "media_bulk_delete_pending": "Siliniyor…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bir dosya silinemedi. Kullanımı değişmiş olabilir.",
-                "countPlural=other": "{count} dosya silinemedi. Kullanımları değişmiş olabilir."
+                "countPlural=other": "{c} dosya silinemedi. Kullanımları değişmiş olabilir."
             }
         }
     ],
@@ -1332,51 +1470,71 @@
     "media_trash_delete_success": "Dosya çöp kutusuna taşındı.",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Dosya çöp kutusuna taşındı.",
-                "countPlural=other": "{count} dosya çöp kutusuna taşındı."
+                "countPlural=other": "{c} dosya çöp kutusuna taşındı."
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} saniye",
-                "countPlural=other": "{count} saniye"
+                "countPlural=one": "{c} saniye",
+                "countPlural=other": "{c} saniye"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} dakika",
-                "countPlural=other": "{count} dakika"
+                "countPlural=one": "{c} dakika",
+                "countPlural=other": "{c} dakika"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} saat",
-                "countPlural=other": "{count} saat"
+                "countPlural=one": "{c} saat",
+                "countPlural=other": "{c} saat"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} gün",
-                "countPlural=other": "{count} gün"
+                "countPlural=one": "{c} gün",
+                "countPlural=other": "{c} gün"
             }
         }
     ],
@@ -1464,11 +1622,15 @@
     "media_bytes": "{size} bayt",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} başarısız yükleme",
-                "countPlural=other": "{count} başarısız yükleme"
+                "countPlural=one": "{c} başarısız yükleme",
+                "countPlural=other": "{c} başarısız yükleme"
             }
         }
     ],
@@ -1506,11 +1668,15 @@
     "notifications_back": "Bildirimlere dön",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} okunmamış",
-                "countPlural=other": "{count} okunmamış"
+                "countPlural=one": "{c} okunmamış",
+                "countPlural=other": "{c} okunmamış"
             }
         }
     ],
@@ -1538,42 +1704,59 @@
     "api_keys_projects_search": "Projelerde ara…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 proje",
-                "countPlural=other": "{count} proje"
+                "countPlural=other": "{c} proje"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 proje: {projects}",
-                "countPlural=other": "{count} proje: {projects}"
+                "countPlural=other": "{c} proje: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 proje",
-                "countPlural=other": "{count} proje"
+                "countPlural=other": "{c} proje"
             }
         }
     ],
     "api_keys_capability_all_chip": "Tüm eylemler",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 eylem",
-                "countPlural=other": "{count} eylem"
+                "countPlural=other": "{c} eylem"
             }
         }
     ],
@@ -1796,11 +1979,16 @@
     "access_workspace_group_delete_label": "{name} grubunu sil",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} bekleyen davet bu grubu adlandırıyor. Grup olmadan çalışma alanına katılacak.",
-                "countPlural=other": "{total} bekleyen davet bu grubu adlandırıyor. Grup olmadan çalışma alanına katılacaklar."
+                "countPlural=one": "{t} bekleyen davet bu grubu adlandırıyor. Grup olmadan çalışma alanına katılacak.",
+                "countPlural=other": "{t} bekleyen davet bu grubu adlandırıyor. Grup olmadan çalışma alanına katılacaklar."
             }
         }
     ],
@@ -1961,17 +2149,34 @@
     "calendar_event": "yayın",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} yayın",
-                "countPlural=other": "{count} yayın"
+                "countPlural=one": "{c} yayın",
+                "countPlural=other": "{c} yayın"
             }
         }
     ],
     "calendar_go_to_date": "Tarihe git",
     "calendar_loading": "Yükleniyor",
-    "calendar_more": "{count} tane daha",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 tane daha",
+                "countPlural=other": "{c} tane daha"
+            }
+        }
+    ],
     "calendar_next": "Sonraki dönem",
     "calendar_no_events": "Yayın yok",
     "calendar_previous": "Önceki dönem",
@@ -1986,11 +2191,15 @@
     "calendar_view_day": "Gün",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} gün",
-                "countPlural=other": "{count} gün"
+                "countPlural=one": "{c} gün",
+                "countPlural=other": "{c} gün"
             }
         }
     ],
@@ -2041,11 +2250,15 @@
     "publication_new_preview_empty": "Sonucu görmek için bir şeyler yazın veya medya ekleyin.",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal",
-                "countPlural=other": "{count} kanal"
+                "countPlural=one": "{c} kanal",
+                "countPlural=other": "{c} kanal"
             }
         }
     ],
@@ -2056,11 +2269,15 @@
     "publication_new_schedule_manual": "Zamanla",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Zamanla",
-                "countPlural=other": "{count} kanalda zamanla"
+                "countPlural=other": "{c} kanalda zamanla"
             }
         }
     ],
@@ -2308,21 +2525,29 @@
     "editor_validation_diagnostics": "Doğrulama ayrıntıları",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "En az {count} öğe seçin",
-                "countPlural=other": "En az {count} öğe seçin"
+                "countPlural=one": "En az {c} öğe seçin",
+                "countPlural=other": "En az {c} öğe seçin"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "En fazla {count} öğe seçin",
-                "countPlural=other": "En fazla {count} öğe seçin"
+                "countPlural=one": "En fazla {c} öğe seçin",
+                "countPlural=other": "En fazla {c} öğe seçin"
             }
         }
     ],
@@ -2469,21 +2694,29 @@
     "source_review_action": "İncele ve güncelle",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Gönderi değişti. {count} kanal hâlâ önceki sürümü kullanıyor.",
-                "countPlural=other": "Gönderi değişti. {count} kanal hâlâ önceki sürümü kullanıyor."
+                "countPlural=one": "Gönderi değişti. {c} kanal hâlâ önceki sürümü kullanıyor.",
+                "countPlural=other": "Gönderi değişti. {c} kanal hâlâ önceki sürümü kullanıyor."
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanalı güncelle",
-                "countPlural=other": "{count} kanalı güncelle"
+                "countPlural=one": "{c} kanalı güncelle",
+                "countPlural=other": "{c} kanalı güncelle"
             }
         }
     ],
@@ -2500,11 +2733,15 @@
     "source_review_source": "Gönderi",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} medya dosyası",
-                "countPlural=other": "{count} medya dosyası"
+                "countPlural=one": "{c} medya dosyası",
+                "countPlural=other": "{c} medya dosyası"
             }
         }
     ],
@@ -2526,11 +2763,15 @@
     "post_cancel_all": "Tümünü iptal et",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Planlanan kanal iptal edilsin mi?",
-                "countPlural=other": "Planlanan {count} kanal iptal edilsin mi?"
+                "countPlural=other": "Planlanan {c} kanal iptal edilsin mi?"
             }
         }
     ],
@@ -2546,22 +2787,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanalı iptal et",
-                "countPlural=other": "{count} kanalı iptal et"
+                "countPlural=one": "{c} kanalı iptal et",
+                "countPlural=other": "{c} kanalı iptal et"
             }
         }
     ],
     "post_cancel_all_keep": "Planlamada tut",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanalın iptali tamam.",
-                "countPlural=other": "{count} kanalın iptali tamam."
+                "countPlural=one": "{c} kanalın iptali tamam.",
+                "countPlural=other": "{c} kanalın iptali tamam."
             }
         }
     ],
@@ -2987,7 +3236,7 @@
     "channel_transfer_saved": "Kanal yönetimi aktarıldı",
     "publication_move_action": "Kanalı değiştir…",
     "publication_move_title": "Kanalı değiştir",
-    "publication_move_description": "Bu yayını iptal eder, gönderiyi ve zamanını korur. Sığmayan metin taslak olarak bekler.",
+    "publication_move_description": "Bu yayını aynı saatte yeni kanala taşır. Sığmayan metin, düzeltinceye kadar zamansız kalır.",
     "publication_move_channel": "Yeni kanal",
     "publication_move_choose": "Başka bir kanal seç",
     "publication_move_mode": "Nasıl yayınlanacak",
@@ -3251,81 +3500,121 @@
     "lifecycle_no_scheduled": "Planlanan hiçbir yayın iptal edilmeyecek.",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} planlanan yayın iptal edilecek.",
-                "countPlural=other": "{total} planlanan yayın iptal edilecek."
+                "countPlural=one": "{t} planlanan yayın iptal edilecek.",
+                "countPlural=other": "{t} planlanan yayın iptal edilecek."
             }
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} planlanan yayın, aşağıdaki kutuyu işaretleyene kadar planlı kalacak.",
-                "countPlural=other": "{total} planlanan yayın, aşağıdaki kutuyu işaretleyene kadar planlı kalacak."
+                "countPlural=one": "{t} planlanan yayın, aşağıdaki kutuyu işaretleyene kadar planlı kalacak.",
+                "countPlural=other": "{t} planlanan yayın, aşağıdaki kutuyu işaretleyene kadar planlı kalacak."
             }
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kanalın bağlantısı kesilecek. Kanallar çalışma alanında kullanılabilir kalır.",
-                "countPlural=other": "{total} kanalın bağlantısı kesilecek. Kanallar çalışma alanında kullanılabilir kalır."
+                "countPlural=one": "{t} kanalın bağlantısı kesilecek. Kanallar çalışma alanında kullanılabilir kalır.",
+                "countPlural=other": "{t} kanalın bağlantısı kesilecek. Kanallar çalışma alanında kullanılabilir kalır."
             }
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kanal tüm projelerde kalıcı olarak silinecek.",
-                "countPlural=other": "{total} kanal tüm projelerde kalıcı olarak silinecek."
+                "countPlural=one": "{t} kanal tüm projelerde kalıcı olarak silinecek.",
+                "countPlural=other": "{t} kanal tüm projelerde kalıcı olarak silinecek."
             }
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kanal bu projede yayınlamayı durduracak.",
-                "countPlural=other": "{total} kanal bu projede yayınlamayı durduracak."
+                "countPlural=one": "{t} kanal bu projede yayınlamayı durduracak.",
+                "countPlural=other": "{t} kanal bu projede yayınlamayı durduracak."
             }
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} kanal tüm projelerde yayınlamayı durduracak.",
-                "countPlural=other": "{total} kanal tüm projelerde yayınlamayı durduracak."
+                "countPlural=one": "{t} kanal tüm projelerde yayınlamayı durduracak.",
+                "countPlural=other": "{t} kanal tüm projelerde yayınlamayı durduracak."
             }
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} medya dosyası ve tüm yerel gönderiler kalıcı olarak silinecek. Yayınlanmış gönderiler çevrimiçi kalır.",
-                "countPlural=other": "{total} medya dosyası ve tüm yerel gönderiler kalıcı olarak silinecek. Yayınlanmış gönderiler çevrimiçi kalır."
+                "countPlural=one": "{t} medya dosyası ve tüm yerel gönderiler kalıcı olarak silinecek. Yayınlanmış gönderiler çevrimiçi kalır.",
+                "countPlural=other": "{t} medya dosyası ve tüm yerel gönderiler kalıcı olarak silinecek. Yayınlanmış gönderiler çevrimiçi kalır."
             }
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} medya dosyası ve tüm gönderiler geri yükleme için saklanacak.",
-                "countPlural=other": "{total} medya dosyası ve tüm gönderiler geri yükleme için saklanacak."
+                "countPlural=one": "{t} medya dosyası ve tüm gönderiler geri yükleme için saklanacak.",
+                "countPlural=other": "{t} medya dosyası ve tüm gönderiler geri yükleme için saklanacak."
             }
         }
     ],
@@ -3388,7 +3677,20 @@
     "notifications_ambiguous_on": "{channels} üzerinde doğrulanmadı",
     "notifications_confirmed_published_on": "{channels} üzerinde yayınlandığı onaylandı",
     "notifications_confirmed_failed_on": "{channels} üzerinde başarısız olduğu onaylandı",
-    "notifications_more_channels": "{count} tane daha",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 tane daha",
+                "countPlural=other": "{c} tane daha"
+            }
+        }
+    ],
     "notifications_today": "Bugün",
     "notifications_yesterday": "Dün",
     "notifications_earlier": "Daha önce",
@@ -3522,6 +3824,8 @@
     "personal_notifications_channel_email": "E-posta",
     "personal_notifications_channel_ntfy_label": "ntfy",
     "personal_notifications_channel_telegram": "Telegram",
+    "personal_notifications_channel_mobile_label": "Mobil uygulama",
+    "personal_notifications_mobile_summary": "Şifreli uyarılar, mobil uygulamayla giriş yaptığınız cihazlara gider.",
     "personal_notifications_alert_by": "{event}, {channel} ile",
     "personal_notifications_setup_needed_description": "Uyarılarını açmak için bu kanalı kurun.",
     "personal_notifications_email_unverified": "Uyarı almak için hesap e-postanızı doğrulayın.",
@@ -3685,21 +3989,29 @@
     "diagnostics_checks_summary_ok": "Her şey çalışıyor.",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kontrol başarısız.",
-                "countPlural=other": "{count} kontrol başarısız."
+                "countPlural=one": "{c} kontrol başarısız.",
+                "countPlural=other": "{c} kontrol başarısız."
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kontrol ilgi istiyor.",
-                "countPlural=other": "{count} kontrol ilgi istiyor."
+                "countPlural=one": "{c} kontrol ilgi istiyor.",
+                "countPlural=other": "{c} kontrol ilgi istiyor."
             }
         }
     ],
@@ -3750,11 +4062,15 @@
     "editor_see_their_version": "Onların sürümünü gör",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanal değiştirildi",
-                "countPlural=other": "{count} kanal değiştirildi"
+                "countPlural=one": "{c} kanal değiştirildi",
+                "countPlural=other": "{c} kanal değiştirildi"
             }
         }
     ],
@@ -3989,11 +4305,15 @@
     "assistant_connection_api_key_stored": "API anahtarı kaydedildi",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} model",
-                "countPlural=other": "{count} model"
+                "countPlural=one": "{c} model",
+                "countPlural=other": "{c} model"
             }
         }
     ],
@@ -4003,22 +4323,30 @@
     "assistant_connection_remove_confirm_unused": "Bu, sağlayıcı bağlantısını ve kayıtlı API anahtarını kaldırır.",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} konuşma bu sağlayıcıyı kullanıyor. Geçmiş kalır, başka model istenir. Anahtar silinir.",
-                "countPlural=other": "{count} konuşma bu sağlayıcıyı kullanıyor. Geçmiş kalır, başka model istenir. Anahtar silinir."
+                "countPlural=one": "{c} konuşma bu sağlayıcıyı kullanıyor. Geçmiş kalır, başka model istenir. Anahtar silinir.",
+                "countPlural=other": "{c} konuşma bu sağlayıcıyı kullanıyor. Geçmiş kalır, başka model istenir. Anahtar silinir."
             }
         }
     ],
     "assistant_connection_disable_title": "{name} devre dışı bırakılsın mı?",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} konuşma bu sağlayıcıyı kullanıyor. Başka model istenir. Geri getirmek için açın.",
-                "countPlural=other": "{count} konuşma bu sağlayıcıyı kullanıyor. Başka model istenir. Geri getirmek için açın."
+                "countPlural=one": "{c} konuşma bu sağlayıcıyı kullanıyor. Başka model istenir. Geri getirmek için açın.",
+                "countPlural=other": "{c} konuşma bu sağlayıcıyı kullanıyor. Başka model istenir. Geri getirmek için açın."
             }
         }
     ],
@@ -4124,11 +4452,15 @@
     "memory_delete_all_title": "Tüm tercihleriniz silinsin mi?",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Bu, {count} tercihi tek seferde siler. Geri alınamaz.",
-                "countPlural=other": "Bu, {count} tercihi tek seferde siler. Geri alınamaz."
+                "countPlural=one": "Bu, {c} tercihi tek seferde siler. Geri alınamaz.",
+                "countPlural=other": "Bu, {c} tercihi tek seferde siler. Geri alınamaz."
             }
         }
     ],
@@ -4151,11 +4483,15 @@
     "settings_limits_out_of_range": "Bu değerler izin verilen aralığın dışında.",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Bu kurulumda {count} kayıtlı tercih",
-                "countPlural=other": "Bu kurulumda {count} kayıtlı tercih"
+                "countPlural=one": "Bu kurulumda {c} kayıtlı tercih",
+                "countPlural=other": "Bu kurulumda {c} kayıtlı tercih"
             }
         }
     ],
@@ -4163,22 +4499,30 @@
     "memory_settings_delete_all_title": "Her üyenin belleği silinsin mi?",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Bu, her üyenin {count} kayıtlı tercihini tek seferde siler. Geri alınamaz.",
-                "countPlural=other": "Bu, her üyenin {count} kayıtlı tercihini tek seferde siler. Geri alınamaz."
+                "countPlural=one": "Bu, her üyenin {c} kayıtlı tercihini tek seferde siler. Geri alınamaz.",
+                "countPlural=other": "Bu, her üyenin {c} kayıtlı tercihini tek seferde siler. Geri alınamaz."
             }
         }
     ],
     "memory_settings_save_failed": "Bellek ayarları kaydedilemedi.",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kayıtlı asistan tercihi",
-                "countPlural=other": "{count} kayıtlı asistan tercihi"
+                "countPlural=one": "{c} kayıtlı asistan tercihi",
+                "countPlural=other": "{c} kayıtlı asistan tercihi"
             }
         }
     ],
@@ -4186,11 +4530,15 @@
     "memory_member_delete_title": "{name} kullanıcısının asistan belleği silinsin mi?",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Bu, {count} kayıtlı tercihi siler. Metnini asla görmezsiniz.",
-                "countPlural=other": "Bu, {count} kayıtlı tercihi siler. Metnini asla görmezsiniz."
+                "countPlural=one": "Bu, {c} kayıtlı tercihi siler. Metnini asla görmezsiniz.",
+                "countPlural=other": "Bu, {c} kayıtlı tercihi siler. Metnini asla görmezsiniz."
             }
         }
     ],
@@ -4229,32 +4577,44 @@
     "post_delete_title": "Bu gönderi çöp kutusuna taşınsın mı?",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "{days} gün çöp kutusunda kalır, sonra kalıcı olarak silinir. O zamana kadar geri yükleyebilirsiniz.",
-                "daysPlural=other": "{days} gün çöp kutusunda kalır, sonra kalıcı olarak silinir. O zamana kadar geri yükleyebilirsiniz."
+                "daysPlural=one": "{d} gün çöp kutusunda kalır, sonra kalıcı olarak silinir. O zamana kadar geri yükleyebilirsiniz.",
+                "daysPlural=other": "{d} gün çöp kutusunda kalır, sonra kalıcı olarak silinir. O zamana kadar geri yükleyebilirsiniz."
             }
         }
     ],
     "post_delete_description_default": "Bir süre çöp kutusunda kalır, sonra kalıcı olarak silinir. O zamana kadar geri yükleyebilirsiniz.",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bu planlanan kanal iptal edilir:",
-                "countPlural=other": "Bu {count} planlanan kanal iptal edilir:"
+                "countPlural=other": "Bu {c} planlanan kanal iptal edilir:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Bu kanalda yayınlandı:",
-                "countPlural=other": "Bu {count} kanalda yayınlandı:"
+                "countPlural=other": "Bu {c} kanalda yayınlandı:"
             }
         }
     ],
@@ -4272,11 +4632,15 @@
     "post_purge_description": "Gönderi, kanalları ve geçmişleri silinir. Geri alınamaz. Teslimat sayıları analitikte kalır.",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} kanalda yayınlandı: o platformda kalır.",
-                "countPlural=other": "{count} kanalda yayınlandı: o platformlarda kalır."
+                "countPlural=one": "{c} kanalda yayınlandı: o platformda kalır.",
+                "countPlural=other": "{c} kanalda yayınlandı: o platformlarda kalır."
             }
         }
     ],
@@ -4285,21 +4649,29 @@
     "post_trash_empty_title": "Çöp kutusu boş",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Silinen gönderiler burada {days} gün kalır, sonra kalıcı olarak silinir.",
-                "daysPlural=other": "Silinen gönderiler burada {days} gün kalır, sonra kalıcı olarak silinir."
+                "daysPlural=one": "Silinen gönderiler burada {d} gün kalır, sonra kalıcı olarak silinir.",
+                "daysPlural=other": "Silinen gönderiler burada {d} gün kalır, sonra kalıcı olarak silinir."
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Silinen gönderiler burada {days} gün kalır. Birini geri yükleyerek eskisi gibi geri getirin. İptal edilen kanallar iptal kalır.",
-                "daysPlural=other": "Silinen gönderiler burada {days} gün kalır. Birini geri yükleyerek eskisi gibi geri getirin. İptal edilen kanallar iptal kalır."
+                "daysPlural=one": "Silinen gönderiler burada {d} gün kalır. Birini geri yükleyerek eskisi gibi geri getirin. İptal edilen kanallar iptal kalır.",
+                "daysPlural=other": "Silinen gönderiler burada {d} gün kalır. Birini geri yükleyerek eskisi gibi geri getirin. İptal edilen kanallar iptal kalır."
             }
         }
     ],
@@ -4796,11 +5168,15 @@
     "shared_scope_info": "Bu konuşmayı kimler okuyabilir",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 proje",
-                "countPlural=other": "{count} proje"
+                "countPlural=other": "{c} proje"
             }
         }
     ],
@@ -4818,11 +5194,17 @@
     "shared_restore": "Konuşmayı geri yükle",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{max} projeden 1’i seçildi",
-                "countPlural=other": "{max} projeden {count} tanesi seçildi"
+                "countPlural=one": "{m} projeden 1’i seçildi",
+                "countPlural=other": "{m} projeden {c} tanesi seçildi"
             }
         }
     ],
@@ -4941,11 +5323,15 @@
     "tiktok_brand_toggles_conflict": "Markalı içerik veya markalı organik içerik açın, ikisini birden değil.",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} gönderi seçili",
-                "countPlural=other": "{count} gönderi seçili"
+                "countPlural=one": "{c} gönderi seçili",
+                "countPlural=other": "{c} gönderi seçili"
             }
         }
     ],
@@ -4954,5 +5340,37 @@
     "calendar_strip_earlier": "Önceki günler",
     "calendar_strip_later": "Sonraki günler",
     "calendar_jump_previous_year_label": "Önceki yıl",
-    "calendar_jump_next_year_label": "Sonraki yıl"
+    "calendar_jump_next_year_label": "Sonraki yıl",
+    "publication_outcome_external_url_invalid": "Gönderiye giden tam bağlantıyı https:// ile başlayarak girin.",
+    "checklist_step_done": "tamamlandı",
+    "checklist_step_not_done": "tamamlanmadı",
+    "composer_character_count_channel": "{channel}: {count} / {limit} karakter",
+    "composer_content_refused_message": "Bir kanal bu metni kabul etmedi. Kısaltıp yeniden deneyin.",
+    "composer_content_too_long_message": "{channel} {limit} karaktere izin veriyor. Metni veya o kanalın sürümünü kısaltın.",
+    "composer_title_too_long_message": "{channel} en fazla {limit} karakterlik başlığa izin veriyor. Başlığı kısaltın.",
+    "composer_schedule_past": "Bu saat geçmiş. Daha ileri bir saat seçin.",
+    "composer_manual_schedule_label": "Elle ne zaman yayınlayacaksınız",
+    "composer_manual_schedule_hint": "Postdot bu saatte ({timezone}) hatırlatır, siz kendiniz yayınlarsınız.",
+    "publication_activity_state_change": "Durum {from} → {to} olarak değişti",
+    "publication_activity_rescheduled_message": "{from} → {to} olarak yeniden zamanlandı",
+    "publication_activity_by": "{name} tarafından",
+    "publication_activity_manual_delivery": "Elle",
+    "publication_activity_delivery_changed": "Teslim değiştirildi",
+    "post_channel_schedule_finished_message": "Bu kanal sürümü bitti, bu yüzden zamanı artık değiştirilemez.",
+    "post_channel_finished_notice": "Bu kanal sürümü bitti. Metni ve zamanı artık değiştirilemez.",
+    "publication_preview_linkedin_like": "Beğen",
+    "publication_preview_linkedin_comment": "Yorum yap",
+    "publication_preview_linkedin_repost": "Tekrar paylaş",
+    "publication_preview_linkedin_send": "Gönder",
+    "publication_activity_channel_title": "{channel}: {title}",
+    "api_error_details_summary": "Sunucudan gelen ayrıntılar",
+    "api_error_unavailable": "Postdot kendi tarafında bir hatayla karşılaştı. Daha sonra tekrar deneyin. Yöneticiniz bunu Tanılama’da bulabilir.",
+    "api_error_unexpected_message": "Postdot bu işlemi tamamlayamadı. Tekrar deneyin. Sorun sürerse yöneticinize başvurun.",
+    "personal_notifications_saved": "Kaydedildi.",
+    "personal_notifications_test_failed": "Test iletisi sunucuya ulaşmadı. Adresi, konuyu ve erişim belirtecini kontrol edin.",
+    "personal_notifications_test_next_hint": "Bir dakika içinde bir şey gelmezse yukarıdaki değerleri kontrol edip yeniden test gönderin.",
+    "personal_notifications_test_proven_message": "Test iletisi {where} adresine gönderildi.",
+    "personal_notifications_test_unsaved": "Bu kurulumu korumak için kaydedin.",
+    "personal_notifications_events_empty": "Hangi olayların size ulaşacağını seçmek için aşağıda bir kanal kurun.",
+    "calendar_marks_heading": "İşaretler"
 }

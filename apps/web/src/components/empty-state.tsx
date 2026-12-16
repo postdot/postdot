@@ -91,7 +91,7 @@ export function EmptyState({
             className={cn(
                 compact
                     ? 'min-h-0 flex-none flex-row items-center justify-start gap-3 rounded-lg bg-surface-inset/45 px-4 py-3 text-start shadow-surface'
-                    : 'min-h-0 flex-none gap-4 rounded-none border-0 bg-transparent px-6 py-14 shadow-none',
+                    : 'gap-4 rounded-none border-0 bg-transparent px-6 py-14 shadow-none',
                 className
             )}
             data-empty-state={illustration ?? 'generic'}

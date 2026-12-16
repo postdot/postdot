@@ -19,6 +19,7 @@ import {
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import {
@@ -43,6 +44,7 @@ import {
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** Window event the account menu and command palette use to reopen the guide. */
@@ -442,8 +444,8 @@ function ChecklistList({
                 <span className="ms-auto flex items-center gap-2">
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
-                            done: doneCount,
-                            total: firstRunChecklistStepIds.length,
+                            done: formatMessageNumber(doneCount),
+                            total: formatMessageNumber(firstRunChecklistStepIds.length),
                         })}
                     </span>
                     <span
@@ -487,7 +489,13 @@ function ChecklistList({
                                     className="size-4 shrink-0 text-muted-foreground"
                                 />
                             ) : (
-                                <span aria-hidden="true" className="size-4 shrink-0" />
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-4 shrink-0 rounded-full border',
+                                        isNext ? 'border-foreground/60' : 'border-border'
+                                    )}
+                                />
                             )}
                             <span
                                 className={
@@ -496,6 +504,9 @@ function ChecklistList({
                                         : 'text-sm text-muted-foreground'
                                 }>
                                 {labels[id]}
+                            </span>
+                            <span className="sr-only">
+                                ({done ? m.checklist_step_done() : m.checklist_step_not_done()})
                             </span>
                             {action !== null ? (
                                 <span className="ms-auto shrink-0">{action}</span>
@@ -577,8 +588,8 @@ export function FirstRunChecklist({
                 </Button>
                 <span className="text-xs text-muted-foreground">
                     {m.checklist_progress_done({
-                        done: doneCount,
-                        total: firstRunChecklistStepIds.length,
+                        done: formatMessageNumber(doneCount),
+                        total: formatMessageNumber(firstRunChecklistStepIds.length),
                     })}
                 </span>
                 <Button
@@ -696,7 +707,10 @@ export function FirstRunChecklistLauncher({
     const total = firstRunChecklistStepIds.length
     const radius = 17
     const circumference = 2 * Math.PI * radius
-    const progressLabel = m.checklist_progress_done({ done: doneCount, total })
+    const progressLabel = m.checklist_progress_done({
+        done: formatMessageNumber(doneCount),
+        total: formatMessageNumber(total),
+    })
 
     function handleOpenChange(nextOpen: boolean) {
         // Refresh on open so the steps shown are the steps as they stand,
@@ -743,6 +757,7 @@ export function FirstRunChecklistLauncher({
                                         strokeDashoffset={circumference * (1 - doneCount / total)}
                                     />
                                 </svg>
+                                <ListIcon aria-hidden="true" className="relative size-3.5" />
                             </span>
                         </Button>
                     }

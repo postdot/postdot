@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@postdot/ui/components/
 import { ScrollArea } from '@postdot/ui/components/scroll-area'
 import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
-import { addDays, format, getWeek } from 'date-fns'
+import { addDays, format, getWeek, type Locale } from 'date-fns'
 import {
     useCallback,
     useEffect,
@@ -61,6 +61,31 @@ import { localizeDigits } from '@/lib/format'
 // Layout-effect on the client (measure before paint, no flash), plain effect on
 // the server (never runs there) to avoid the SSR useLayoutEffect warning.
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+/**
+ * One column's weekday name. It is read from the same date the column's cells are
+ * built from, in the project's zone, so the header can never name a weekday other
+ * than the one under it — the agreement a Persian reader missed when the header
+ * was printed in a form that looked like day numbers (QA2B-2).
+ */
+export function monthDayHeaderLabel(
+    day: Date,
+    {
+        locale,
+        localeCode,
+        pattern,
+        timeZone,
+    }: {
+        readonly locale: Locale | undefined
+        /** The locale's own code, for the digits the label is written in. */
+        readonly localeCode: string
+        /** The date-fns weekday pattern the header prints. */
+        readonly pattern: string
+        readonly timeZone: string
+    }
+): string {
+    return localizeDigits(format(toZoned(day, timeZone), pattern, { locale }), localeCode)
+}
 
 // An occurrence key encodes the start instant and is also the chip's React key,
 // so committing a move re-keys the chip: React remounts it and the browser
@@ -239,24 +264,20 @@ function EventCalendarMonthView({
                             }) ?? (
                                 <>
                                     <span className="@max-[36rem]:hidden">
-                                        {localizeDigits(
-                                            format(
-                                                toZoned(day, settings.timeZone),
-                                                settings.i18n.formats.monthDayHeader,
-                                                { locale: settings.locale }
-                                            ),
-                                            settings.locale?.code ?? 'en'
-                                        )}
+                                        {monthDayHeaderLabel(day, {
+                                            locale: settings.locale,
+                                            localeCode: settings.locale?.code ?? 'en',
+                                            pattern: settings.i18n.formats.monthDayHeader,
+                                            timeZone: settings.timeZone,
+                                        })}
                                     </span>
                                     <span className="hidden @max-[36rem]:inline">
-                                        {localizeDigits(
-                                            format(
-                                                toZoned(day, settings.timeZone),
-                                                settings.i18n.formats.monthDayHeaderNarrow,
-                                                { locale: settings.locale }
-                                            ),
-                                            settings.locale?.code ?? 'en'
-                                        )}
+                                        {monthDayHeaderLabel(day, {
+                                            locale: settings.locale,
+                                            localeCode: settings.locale?.code ?? 'en',
+                                            pattern: settings.i18n.formats.monthDayHeaderNarrow,
+                                            timeZone: settings.timeZone,
+                                        })}
                                     </span>
                                 </>
                             )}

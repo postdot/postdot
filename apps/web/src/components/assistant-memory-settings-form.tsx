@@ -197,7 +197,9 @@ function MemoryFields({ settings }: { readonly settings: Settings }) {
                             ) : null}
                         </div>
                         <SettingsRow
-                            title={m.memory_settings_count({ count: saved.entryCount })}
+                            title={m.memory_settings_count({
+                                count: saved.entryCount,
+                            })}
                             control={
                                 <Button
                                     type="button"

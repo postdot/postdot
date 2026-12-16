@@ -635,7 +635,9 @@ export function AssistantMemoryPage() {
                         <DialogDescription>
                             {toDelete === 'all' ? (
                                 <>
-                                    {m.memory_delete_all_description({ count })}{' '}
+                                    {m.memory_delete_all_description({
+                                        count: count,
+                                    })}{' '}
                                     {m.memory_search_erasure()}
                                 </>
                             ) : (

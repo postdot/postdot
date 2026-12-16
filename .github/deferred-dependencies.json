@@ -51,6 +51,12 @@
             "reason": "Follows @dicebear/core 11; the style payloads it generates change with the same visual review."
         },
         {
+            "name": "@expo/config-plugins",
+            "from": "54.0.6",
+            "to": "58.0.14",
+            "reason": "Expo SDK major train: the mobile prototype stays on SDK 54 until the Expo Go and native module set moves together."
+        },
+        {
             "name": "@inlang/paraglide-js",
             "from": "2.25.4",
             "to": "3.5.1",

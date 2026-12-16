@@ -1,8 +1,8 @@
 import { Button } from '@postdot/ui/components/button'
+import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
@@ -16,7 +16,7 @@ import {
     SettingsStatusLine,
     useTransientStatus,
 } from '@/components/settings-layout'
-import { api, formatApiError } from '@/lib/api'
+import { api, describeApiError, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { personalChannelDescriptors, type PersonalChannelDescriptor } from '@/providers/registry'
@@ -31,6 +31,19 @@ const events: readonly { readonly kind: EventKind; readonly label: () => string 
     { kind: 'publication_failed', label: m.personal_notifications_event_failed },
     { kind: 'manual_due', label: m.personal_notifications_event_manual_due },
 ]
+
+/**
+ * What a test proved, in the reader's language (QA2A-15, QA2A-16). A sent test names the place
+ * it reached and what to do if nothing arrived; a refused test says what to check and keeps the
+ * server's own words behind a disclosure, never inside the sentence.
+ */
+type TestOutcome =
+    | {
+          readonly kind: 'sent'
+          readonly target: string
+          readonly stored: boolean
+      }
+    | { readonly kind: 'refused'; readonly message: string; readonly detail: string | null }
 
 function descriptorFor(channelId: ChannelId): PersonalChannelDescriptor {
     return (
@@ -78,12 +91,6 @@ export function PersonalNotificationsPage() {
         )
     const settings = query.data
     const refresh = () => client.invalidateQueries({ queryKey: ['personal-notification-settings'] })
-    const openChannel = (channelId: string) => {
-        setOpenChannels(current => new Set(current).add(channelId))
-        document
-            .getElementById(`personal-notifications-channel-${channelId}`)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
 
     return (
         <SettingsPage title={m.notifications_title()}>
@@ -91,11 +98,7 @@ export function PersonalNotificationsPage() {
                 id="personal-notifications-events"
                 title={m.personal_notifications_events_title()}>
                 <SettingsCard>
-                    <EventsGrid
-                        settings={settings}
-                        onSetupChannel={openChannel}
-                        onChanged={refresh}
-                    />
+                    <NotificationEventsGrid settings={settings} onChanged={refresh} />
                 </SettingsCard>
             </SettingsSection>
             <SettingsSection
@@ -131,17 +134,23 @@ export function PersonalNotificationsPage() {
     )
 }
 
-function EventsGrid({
+/**
+ * The event table says which events reach which channel (QA2A-14, QA2B-14). A channel that is
+ * not set up has nothing to switch, so the table holds only channels that can carry an alert,
+ * and each unconfigured row already says so in its own words. With nothing set up there is no
+ * table: one muted sentence says how to get one, instead of a boxed notice repeating the rows.
+ */
+export function NotificationEventsGrid({
     settings,
-    onSetupChannel,
     onChanged,
 }: {
     readonly settings: Settings
-    readonly onSetupChannel: (channel: string) => void
     readonly onChanged: () => void
 }) {
+    useLanguage()
     const [working, setWorking] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const ready = settings.channels.filter(channel => channelConfigured(settings, channel))
     const enabled = (eventKind: EventKind, channel: ChannelId) =>
         settings.preferences.find(
             preference => preference.eventKind === eventKind && preference.channel === channel
@@ -159,142 +168,79 @@ function EventsGrid({
             setWorking(null)
         }
     }
-    const switchControl = (eventKind: EventKind, channel: ChannelSettings, eventLabel: string) => {
-        const descriptor = descriptorFor(channel.channel)
-        const configured = channelConfigured(settings, channel)
-        return (
-            <Tooltip disabled={configured}>
-                <TooltipTrigger
-                    render={
-                        <span
-                            className={
-                                configured
-                                    ? 'flex justify-center'
-                                    : 'flex cursor-not-allowed justify-center opacity-50'
-                            }>
-                            <Switch
-                                aria-label={m.personal_notifications_alert_by({
-                                    event: eventLabel,
-                                    channel: descriptor.label(),
-                                })}
-                                checked={enabled(eventKind, channel.channel)}
-                                disabled={working !== null || !configured}
-                                onCheckedChange={next =>
-                                    void toggle(eventKind, channel.channel, next)
-                                }
-                            />
-                        </span>
-                    }
-                />
-                <TooltipContent>
-                    {m.personal_notifications_setup_needed_description()}
-                </TooltipContent>
-            </Tooltip>
-        )
-    }
-    const columns = `minmax(0,1fr) repeat(${settings.channels.length}, 3.5rem)`
+    const switchControl = (eventKind: EventKind, channel: ChannelSettings, eventLabel: string) => (
+        <Switch
+            aria-label={m.personal_notifications_alert_by({
+                event: eventLabel,
+                channel: descriptorFor(channel.channel).label(),
+            })}
+            checked={enabled(eventKind, channel.channel)}
+            disabled={working !== null}
+            onCheckedChange={next => void toggle(eventKind, channel.channel, next)}
+        />
+    )
+    const columns = `minmax(0,1fr) repeat(${ready.length}, 3.5rem)`
     return (
-        <div className="px-4">
-            <div className="hidden sm:block">
-                <div
-                    aria-hidden="true"
-                    className="grid items-start gap-x-3 py-2"
-                    style={{ gridTemplateColumns: columns }}>
-                    <span />
-                    {settings.channels.map(channel => {
-                        const descriptor = descriptorFor(channel.channel)
-                        const configured = channelConfigured(settings, channel)
-                        return (
-                            <span
-                                key={channel.channel}
-                                className="flex flex-col items-center gap-0.5">
-                                <span
-                                    className={
-                                        configured
-                                            ? 'text-center text-sm text-muted-foreground'
-                                            : 'text-center text-sm text-muted-foreground'
-                                    }>
-                                    {descriptor.label()}
-                                </span>
-                                {!configured ? (
-                                    <button
-                                        type="button"
-                                        className="text-xs text-primary hover:underline"
-                                        tabIndex={-1}
-                                        onClick={() => onSetupChannel(channel.channel)}>
-                                        {m.personal_notifications_set_up_button()}
-                                    </button>
-                                ) : null}
-                            </span>
-                        )
-                    })}
-                </div>
-                <div className="divide-y divide-border/60 border-t border-border/60">
-                    {events.map(event => (
+        <div className="px-4 py-1">
+            {ready.length === 0 ? (
+                <p className="py-3 text-sm text-muted-foreground">
+                    {m.personal_notifications_events_empty()}
+                </p>
+            ) : (
+                <>
+                    <div className="hidden pt-2 sm:block">
                         <div
-                            key={event.kind}
-                            className="grid items-center gap-x-3 py-3"
+                            aria-hidden="true"
+                            className="grid items-start gap-x-3 py-2"
                             style={{ gridTemplateColumns: columns }}>
-                            <span className="min-w-0 text-sm font-medium">{event.label()}</span>
-                            {settings.channels.map(channel => (
-                                <span key={channel.channel}>
-                                    {switchControl(event.kind, channel, event.label())}
+                            <span />
+                            {ready.map(channel => (
+                                <span
+                                    key={channel.channel}
+                                    className="text-center text-sm text-muted-foreground">
+                                    {descriptorFor(channel.channel).label()}
                                 </span>
                             ))}
                         </div>
-                    ))}
-                </div>
-            </div>
-            <div className="divide-y divide-border/60 py-1 sm:hidden">
-                {settings.channels.some(channel => !channelConfigured(settings, channel)) ? (
-                    <p className="py-2 text-sm text-muted-foreground">
-                        {settings.channels
-                            .filter(channel => !channelConfigured(settings, channel))
-                            .map((channel, index, unavailable) => (
-                                <span key={channel.channel}>
-                                    {index > 0
-                                        ? index === unavailable.length - 1
-                                            ? ' and '
-                                            : ', '
-                                        : ''}
-                                    <button
-                                        type="button"
-                                        className="text-primary hover:underline"
-                                        onClick={() => onSetupChannel(channel.channel)}>
-                                        {descriptorFor(channel.channel).label()}
-                                    </button>
-                                </span>
-                            ))}
-                        {' ' + m.personal_notifications_not_set_up_message()}
-                    </p>
-                ) : null}
-                {events.map(event => (
-                    <div key={event.kind} className="py-3">
-                        <p className="text-sm font-medium">{event.label()}</p>
-                        <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-                            {settings.channels.map(channel => {
-                                const descriptor = descriptorFor(channel.channel)
-                                const configured = channelConfigured(settings, channel)
-                                return (
-                                    <span
-                                        key={channel.channel}
-                                        className="flex flex-col items-center gap-1">
-                                        <span
-                                            className={
-                                                configured
-                                                    ? 'text-xs text-muted-foreground'
-                                                    : 'text-xs text-muted-foreground'
-                                            }>
-                                            {descriptor.label()}
-                                        </span>
-                                        {switchControl(event.kind, channel, event.label())}
+                        <div className="divide-y divide-border/60 border-t border-border/60">
+                            {events.map(event => (
+                                <div
+                                    key={event.kind}
+                                    className="grid items-center gap-x-3 py-3"
+                                    style={{ gridTemplateColumns: columns }}>
+                                    <span className="min-w-0 text-sm font-medium">
+                                        {event.label()}
                                     </span>
-                                )
-                            })}
+                                    {ready.map(channel => (
+                                        <span key={channel.channel}>
+                                            {switchControl(event.kind, channel, event.label())}
+                                        </span>
+                                    ))}
+                                </div>
+                            ))}
                         </div>
                     </div>
-                ))}
-            </div>
+                    <div className="divide-y divide-border/60 py-1 sm:hidden">
+                        {events.map(event => (
+                            <div key={event.kind} className="py-3">
+                                <p className="text-sm font-medium">{event.label()}</p>
+                                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                                    {ready.map(channel => (
+                                        <span
+                                            key={channel.channel}
+                                            className="flex flex-col items-center gap-1">
+                                            <span className="text-xs text-muted-foreground">
+                                                {descriptorFor(channel.channel).label()}
+                                            </span>
+                                            {switchControl(event.kind, channel, event.label())}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
             {error !== null ? (
                 <p role="alert" className="pb-3 text-sm text-destructive">
                     {error}
@@ -331,6 +277,7 @@ function ChannelBlock({
 }) {
     const descriptor = descriptorFor(channel.channel)
     const configured = channelConfigured(settings, channel)
+    const [saved, setSaved] = useTransientStatus()
     const stateText =
         descriptor.kind === 'account'
             ? settings.email.verified && settings.email.available
@@ -355,6 +302,7 @@ function ChannelBlock({
                     </Button>
                 ) : null}
             </div>
+            {saved !== null ? <SettingsStatusLine>{saved}</SettingsStatusLine> : null}
             <DeliveryFailureLine channel={channel} />
             {open ? (
                 descriptor.kind === 'account' ? (
@@ -368,11 +316,51 @@ function ChannelBlock({
                         channel={channel}
                         descriptor={descriptor}
                         onClose={onClose}
+                        onSaved={() => setSaved(m.personal_notifications_saved())}
                         onChanged={onChanged}
                     />
                 )
             ) : null}
         </section>
+    )
+}
+
+/** What the last test proved, in place under the fields it tested (QA2A-16). */
+export function TestOutcomeLine({ outcome }: { readonly outcome: TestOutcome | null }) {
+    if (outcome === null) return null
+    if (outcome.kind === 'sent') {
+        return (
+            <div className="space-y-1">
+                <SettingsStatusLine>
+                    {m.personal_notifications_test_proven_message({ where: outcome.target })}
+                </SettingsStatusLine>
+                <p className="ps-5.5 text-sm text-muted-foreground">
+                    {m.personal_notifications_test_next_hint()}
+                </p>
+                {outcome.stored ? null : (
+                    <p className="ps-5.5 text-sm text-muted-foreground">
+                        {m.personal_notifications_test_unsaved()}
+                    </p>
+                )}
+            </div>
+        )
+    }
+    return (
+        <div className="space-y-1">
+            <div role="alert">
+                <SettingsStatusLine warning>{outcome.message}</SettingsStatusLine>
+            </div>
+            {outcome.detail === null ? null : (
+                <Disclosure
+                    className="ps-5.5"
+                    summary={m.api_error_details_summary()}
+                    summaryClassName="text-sm text-muted-foreground">
+                    <p className="mt-1 text-xs break-words text-muted-foreground">
+                        {outcome.detail}
+                    </p>
+                </Disclosure>
+            )}
+        </div>
     )
 }
 
@@ -386,17 +374,20 @@ function AccountChannelForm({
     readonly onClose: () => void
 }) {
     const [pending, setPending] = useState(false)
-    const [notice, setNotice] = useTransientStatus()
-    const [error, setError] = useState<string | null>(null)
+    const [outcome, setOutcome] = useState<TestOutcome | null>(null)
     const test = async () => {
         setPending(true)
-        setNotice(null)
-        setError(null)
+        setOutcome(null)
         try {
             await api.testPersonalNotificationChannel(descriptorFor('email').id)
-            setNotice(m.personal_notifications_test_sent())
+            setOutcome({
+                kind: 'sent',
+                target: settings.email.address ?? descriptorFor('email').label(),
+                stored: true,
+            })
         } catch (caught) {
-            setError(formatApiError(caught))
+            const { message, detail } = describeApiError(caught)
+            setOutcome({ kind: 'refused', message, detail })
         } finally {
             setPending(false)
         }
@@ -420,6 +411,7 @@ function AccountChannelForm({
             ) : (
                 <p className="text-sm text-muted-foreground">{settings.email.address}</p>
             )}
+            <TestOutcomeLine outcome={outcome} />
             <div className="flex flex-wrap items-center gap-3">
                 {configured ? (
                     <Button
@@ -434,17 +426,7 @@ function AccountChannelForm({
                 <Button type="button" variant="ghost" size="sm" onClick={onClose}>
                     {m.common_cancel()}
                 </Button>
-                {notice !== null ? (
-                    <span role="status" className="text-sm text-muted-foreground">
-                        {notice}
-                    </span>
-                ) : null}
             </div>
-            {error !== null ? (
-                <p role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            ) : null}
         </div>
     )
 }
@@ -453,11 +435,13 @@ function FormChannelForm({
     channel,
     descriptor,
     onClose,
+    onSaved,
     onChanged,
 }: {
     readonly channel: ChannelSettings
     readonly descriptor: PersonalChannelDescriptor
     readonly onClose: () => void
+    readonly onSaved: () => void
     readonly onChanged: () => void
 }) {
     const initialValues = () => {
@@ -469,8 +453,7 @@ function FormChannelForm({
     }
     const [values, setValues] = useState(initialValues)
     const [pending, setPending] = useState<'save' | 'test' | 'remove' | null>(null)
-    const [notice, setNotice] = useTransientStatus()
-    const [error, setError] = useState<string | null>(null)
+    const [outcome, setOutcome] = useState<TestOutcome | null>(null)
     const formId = `personal-channel-form-${channel.channel}`
     const configuration = () => {
         const result: Record<string, string> = {}
@@ -485,16 +468,25 @@ function FormChannelForm({
         }
         return undefined
     }
+    /** True only when the values the test just used are the ones saved for this channel. */
+    const testedAsStored = () => {
+        if (!channel.configured) return false
+        if (typedSecret() !== undefined) return false
+        return descriptor.fields.every(
+            field =>
+                field.secret ||
+                (channel.configuration[field.key] ?? '') === (values[field.key] ?? '')
+        )
+    }
     const cancel = () => {
         setValues(initialValues())
-        setError(null)
-        setNotice(null)
+        setOutcome(null)
         onClose()
     }
     async function save(event: FormEvent) {
         event.preventDefault()
         setPending('save')
-        setError(null)
+        setOutcome(null)
         try {
             await api.setPersonalNotificationChannel(
                 channel.channel,
@@ -502,45 +494,59 @@ function FormChannelForm({
                 typedSecret()
             )
             onChanged()
+            onSaved()
             onClose()
         } catch (caught) {
-            setError(formatApiError(caught))
+            const { message, detail } = describeApiError(caught)
+            setOutcome({ kind: 'refused', message, detail })
         } finally {
             setPending(null)
         }
     }
     const test = async () => {
         setPending('test')
-        setNotice(null)
-        setError(null)
+        setOutcome(null)
         try {
             await api.testPersonalNotificationChannel(
                 channel.channel,
                 configuration(),
                 typedSecret()
             )
-            setNotice(m.personal_notifications_test_sent())
+            setOutcome({
+                kind: 'sent',
+                target: descriptor.summary(configuration()) || descriptor.label(),
+                stored: testedAsStored(),
+            })
         } catch (caught) {
-            setError(formatApiError(caught))
+            const { message, detail } = describeApiError(caught)
+            setOutcome({ kind: 'refused', message, detail })
         } finally {
             setPending(null)
         }
     }
     const remove = async () => {
         setPending('remove')
-        setError(null)
+        setOutcome(null)
         try {
             await api.clearPersonalNotificationChannel(channel.channel)
             onChanged()
             onClose()
         } catch (caught) {
-            setError(formatApiError(caught))
+            const { message, detail } = describeApiError(caught)
+            setOutcome({ kind: 'refused', message, detail })
         } finally {
             setPending(null)
         }
     }
     return (
         <div className="mt-3 space-y-3">
+            {descriptor.fields.length === 0 ? (
+                // Channels without fields (mobile app) are managed by the
+                // device itself: nothing to save or remove here.
+                <p className="text-sm text-muted-foreground">
+                    {descriptor.summary(channel.configuration)}
+                </p>
+            ) : null}
             <form id={formId} noValidate onSubmit={save} className="space-y-3">
                 {descriptor.fields.map(field => (
                     <Field key={field.key}>
@@ -555,20 +561,26 @@ function FormChannelForm({
                                     ? m.personal_notifications_secret_saved()
                                     : undefined
                             }
-                            onChange={event =>
+                            onChange={event => {
+                                // A result describes the values that were tested; once they change
+                                // it stops being true, so it goes (QA2A-15).
+                                setOutcome(null)
                                 setValues(current => ({
                                     ...current,
                                     [field.key]: event.target.value,
                                 }))
-                            }
+                            }}
                         />
                     </Field>
                 ))}
             </form>
+            <TestOutcomeLine outcome={outcome} />
             <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" form={formId} size="sm" disabled={pending !== null}>
-                    {pending === 'save' ? m.common_loading() : m.common_save()}
-                </Button>
+                {descriptor.fields.length > 0 ? (
+                    <Button type="submit" form={formId} size="sm" disabled={pending !== null}>
+                        {pending === 'save' ? m.common_loading() : m.common_save()}
+                    </Button>
+                ) : null}
                 <Button
                     type="button"
                     variant="ghost"
@@ -585,7 +597,7 @@ function FormChannelForm({
                     onClick={() => void test()}>
                     {pending === 'test' ? m.common_loading() : m.personal_notifications_send_test()}
                 </Button>
-                {channel.configured ? (
+                {channel.configured && descriptor.fields.length > 0 ? (
                     <Button
                         type="button"
                         variant="ghost"
@@ -597,17 +609,7 @@ function FormChannelForm({
                             : m.personal_notifications_remove()}
                     </Button>
                 ) : null}
-                {notice !== null ? (
-                    <span role="status" className="text-sm text-muted-foreground">
-                        {notice}
-                    </span>
-                ) : null}
             </div>
-            {error !== null ? (
-                <p role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            ) : null}
         </div>
     )
 }

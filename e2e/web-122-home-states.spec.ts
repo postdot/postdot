@@ -206,9 +206,11 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
 
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     await expect(page.getByRole('heading', { name: 'Queue', exact: true })).toBeVisible()
+    // QA1A-25: a tab states the rows it lists, on one basis: the due row leads in Needs
+    // attention, so the three scheduled rows left add with the four drafts to All.
     await expect(page.getByRole('tab', { name: 'All 8', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Needs attention 1', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Scheduled 4', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Scheduled 3', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Drafts 4', exact: true })).toBeVisible()
     // Filters live in one Filter menu (DESIGN.md "Filters"); nothing is filtered yet.
     const filterMenu = page.locator('[data-filter-menu="true"]')
@@ -231,9 +233,10 @@ test('uses the calendar as the project overview and keeps Queue distinct', async
     await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Mark published', exact: true })).toBeVisible()
 
-    await page.getByRole('tab', { name: 'Scheduled 4', exact: true }).click()
-    await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(4)
-    await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toBeVisible()
+    // QA1A-25: the due row is counted and listed under Needs attention, not again here.
+    await page.getByRole('tab', { name: 'Scheduled 3', exact: true }).click()
+    await expect(page.locator('a[data-publication-edit-link="true"]')).toHaveCount(3)
+    await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 1' })).toHaveCount(0)
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 2' })).toBeVisible()
     await expect(page.getByRole('link').filter({ hasText: 'E2E-122 publication 4' })).toBeVisible()
 
@@ -517,7 +520,7 @@ test('supports dense events and slot creation in the ReUI week view', async ({ p
         'UTC',
         'en'
     )
-    await expect(page.getByLabel('Schedule', { exact: true }).first()).toContainText(
+    await expect(page.getByLabel('When to publish by hand', { exact: true })).toContainText(
         expectedScheduleDate
     )
 })

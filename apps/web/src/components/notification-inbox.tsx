@@ -38,6 +38,7 @@ import {
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     notificationChannelSummary,
     notificationContent,
@@ -357,7 +358,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                                 unreadCount === 0
                                     ? m.notifications_open()
                                     : m.notifications_open_unread({
-                                          count: unreadCount,
+                                          count: formatMessageNumber(unreadCount),
                                       })
                             }
                             className="relative"
@@ -387,7 +388,9 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                             </PopoverTitle>
                             {panel === 'inbox' && unreadCount > 0 ? (
                                 <Badge variant="secondary">
-                                    {m.notifications_unread({ count: unreadCount })}
+                                    {m.notifications_unread({
+                                        count: unreadCount,
+                                    })}
                                 </Badge>
                             ) : null}
                         </div>

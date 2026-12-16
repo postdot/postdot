@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 
 import type { DatabaseHandle } from '../client'
 import { defaultMigrationsFolder, runMigrations } from '../migrations'
+import { analyzePostgresTables } from '../postgres-analyze'
 import { loadPortableMigrations } from '../sql/migrator'
 import type { SqlDatabase, SqlValue } from '../sql/port'
 import { describeSchema, type ColumnDescription } from '../sql/schema-introspection'
@@ -60,6 +61,8 @@ export interface ExportDatabaseOptions {
 
 export interface ImportDatabaseOptions {
     readonly migrationsFolder?: string
+    /** Refresh planner statistics after the load (PostgreSQL only). Default true. */
+    readonly analyze?: boolean
 }
 
 /** Rows that migrations seed into an empty database; an import replaces them. */
@@ -223,6 +226,21 @@ export async function importDatabase(
     } finally {
         if (sql.dialect === 'sqlite') {
             await sql.exec(`pragma foreign_keys = ${foreignKeysWereEnabled ? 'on' : 'off'}`)
+        }
+    }
+    // The import just loaded every table in one transaction: refresh planner
+    // statistics for the loaded tables now so the restored installation does
+    // not plan its first reads from empty statistics. Tables this role does
+    // not own are skipped and named in a warning.
+    if (options.analyze ?? true) {
+        const analyzed = await analyzePostgresTables(
+            database,
+            manifest.tables.map(table => table.name)
+        )
+        for (const skipped of analyzed.skipped) {
+            console.warn(
+                `[postdot-transfer] did not analyze ${skipped}: the connecting role is not the table owner; run ANALYZE as the owner before serving traffic`
+            )
         }
     }
     return manifest

@@ -31,6 +31,7 @@ import {
 } from '@/lib/assistant-dictation'
 import { assistantSettingsHref } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'transcribing'
@@ -446,7 +447,10 @@ function DictationSetupAdminForm({
             if (result.ok) {
                 setNotice(
                     m.transcription_settings_test_ok({
-                        seconds: (result.latencyMs / 1000).toFixed(1),
+                        seconds: formatMessageNumber(result.latencyMs / 1000, undefined, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                        }),
                     })
                 )
             } else {

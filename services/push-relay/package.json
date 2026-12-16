@@ -1,0 +1,31 @@
+{
+    "name": "@postdot/push-relay",
+    "version": "0.0.0",
+    "private": true,
+    "description": "Cloudflare Worker relay for encrypted mobile push (ADR-115). Forwards ciphertext to FCM/APNs; never sees plaintext.",
+    "license": "AGPL-3.0-only",
+    "type": "module",
+    "scripts": {
+        "dev": "wrangler dev",
+        "deploy": "wrangler deploy",
+        "lint": "oxlint --type-aware --deny-warnings .",
+        "lint:fix": "oxlint --fix .",
+        "format": "oxfmt --check .",
+        "format:fix": "oxfmt --write .",
+        "test": "bun test",
+        "typecheck": "tsc --noEmit",
+        "clean": "rimraf .wrangler dist .turbo"
+    },
+    "dependencies": {},
+    "devDependencies": {
+        "@cloudflare/workers-types": "5.20261214.1",
+        "@tala-tools/tsconfig": "0.2.0",
+        "@types/bun": "1.4.5",
+        "rimraf": "^6.1.5",
+        "typescript": "7.0.2",
+        "wrangler": "4.175.0"
+    },
+    "engines": {
+        "bun": ">=1.4.5"
+    }
+}

@@ -1,6 +1,7 @@
 import * as m from '@/paraglide/messages.js'
 
 import { formatProjectDateTime, getBrowserTimeZone } from './date-time'
+import { formatMessageNumber } from './message-number'
 
 export function formatMediaRetentionDuration(durationMs: number): string {
     let remainingSeconds = Math.max(0, Math.ceil(durationMs / 1_000))
@@ -15,7 +16,7 @@ export function formatMediaRetentionDuration(durationMs: number): string {
     for (const unit of units) {
         const count = Math.floor(remainingSeconds / unit.seconds)
         if (count === 0) continue
-        parts.push(unit.format({ count }))
+        parts.push(unit.format({ count: formatMessageNumber(count) }))
         remainingSeconds %= unit.seconds
     }
 

@@ -9,6 +9,7 @@ Autonomos
 avifenc
 backfillable
 badgateway
+binfmt
 Bluesky
 bogeychan
 bunx
@@ -81,6 +82,7 @@ Mastodon
 Megh
 metasearch
 Mixpost
+moby
 modelcontextprotocol
 nama
 namor
@@ -167,6 +169,7 @@ subreddits
 Supabase
 TanStack
 tinyfish
+tonistiigi
 toSorted
 toolcall
 transactionally
@@ -217,6 +220,7 @@ setpcap
 unsandboxed
 userns
 académique
+androidx
 avant
 chatcmpl
 lancement
@@ -238,7 +242,11 @@ Calcutta
 fourcc
 JFIF
 IPTC
+Libsodium
+Nextcloud
 Strippable
+Sygnal
 teardowns
 unstrippable
 xmpmeta
+xcodeproj

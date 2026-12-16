@@ -7,6 +7,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { startFakeOidcProvider } from '../packages/auth/src/testing'
+import { renderCatalogMessage } from './support/catalog'
 
 const DIALOG_SELECTOR = '[role="alertdialog"], [role="dialog"]:not([data-slot="toast"])'
 
@@ -324,7 +325,9 @@ test('turning off single sign-on and disabling a member confirm before saving', 
         await page.goto('/dashboard/settings/access')
         await page
             .getByRole('button', {
-                name: en.access_member_role_label.replace('{email}', memberEmail),
+                name: renderCatalogMessage(en.access_member_role_label, 'en', {
+                    email: memberEmail,
+                }),
                 exact: true,
             })
             .click()
@@ -419,7 +422,9 @@ test('renders confirmation dialogs in French', async ({ page }) => {
         await page.goto('/dashboard/settings/access')
         await page
             .getByRole('button', {
-                name: fr.access_member_role_label.replace('{email}', memberEmail),
+                name: renderCatalogMessage(fr.access_member_role_label, 'fr', {
+                    email: memberEmail,
+                }),
                 exact: true,
             })
             .click()

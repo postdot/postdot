@@ -298,7 +298,9 @@ export function PostCsvImportDialog({
                         onClick={() => void importRows()}>
                         {importing
                             ? m.csv_import_importing()
-                            : m.csv_import_import_button({ count: validCount })}
+                            : m.csv_import_import_button({
+                                  count: validCount,
+                              })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

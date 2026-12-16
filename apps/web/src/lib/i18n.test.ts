@@ -1,5 +1,6 @@
-/* cspell:disable */
 import { beforeAll, describe, expect, test } from 'bun:test'
+/* cspell:disable */
+import { readFileSync } from 'node:fs'
 
 import * as m from '../paraglide/messages.js'
 import { formatDate, formatDateTime, formatNumber } from './format.js'
@@ -346,6 +347,56 @@ describe('web localization foundation', () => {
         expect(formatNumber(1234.5, 'fa')).toContain('٫')
         // Urdu names the month.
         expect(formatDate(timestamp, 'UTC', 'ur')).toContain('دسمبر')
+    })
+
+    test('declares every CLDR plural category the locale can select', () => {
+        // The compiled runtime selects a category with Intl.PluralRules and
+        // returns the message id when the branch is missing, so a catalog
+        // entry must declare every category its locale selects. Reading the
+        // catalogs directly keeps the guard independent of the compiler.
+        const messagesDirectory = new URL('../../messages/', import.meta.url)
+        const settings = JSON.parse(
+            readFileSync(new URL('../../project.inlang/settings.json', import.meta.url), 'utf8')
+        ) as { locales: string[] }
+        const violations: string[] = []
+        for (const locale of settings.locales) {
+            const catalog = JSON.parse(
+                readFileSync(new URL(`${locale}.json`, messagesDirectory), 'utf8')
+            ) as Record<string, unknown>
+            const required = new Intl.PluralRules(locale).resolvedOptions().pluralCategories
+            for (const [key, value] of Object.entries(catalog)) {
+                if (!Array.isArray(value) || value.length !== 1) continue
+                const entry = value[0] as { match?: Record<string, string> } | undefined
+                if (entry === null || typeof entry !== 'object' || entry.match === undefined) {
+                    continue
+                }
+                const declared = Object.keys(entry.match).map(name =>
+                    name.slice(name.indexOf('=') + 1)
+                )
+                const missing = required.filter(category => !declared.includes(category))
+                if (missing.length > 0) {
+                    violations.push(`${locale}:${key} lacks ${missing.join(', ')}`)
+                }
+            }
+        }
+        expect(violations).toEqual([])
+    })
+
+    test('renders Arabic counts in every plural category instead of the message id', () => {
+        for (const count of [0, 1, 2, 3, 11, 100]) {
+            const rendered = String(m.project_tags_post_count({ count }, { locale: 'ar' }))
+            expect(rendered).not.toBe('project_tags_post_count')
+            expect(rendered).toContain('منشور')
+        }
+        expect(String(m.common_unread_count({ count: 3 }, { locale: 'ar' }))).not.toBe(
+            'common_unread_count'
+        )
+        expect(String(m.common_scheduled_count({ count: 11 }, { locale: 'ar' }))).not.toBe(
+            'common_scheduled_count'
+        )
+        expect(String(m.common_channel_count({ count: 100 }, { locale: 'ar' }))).not.toBe(
+            'common_channel_count'
+        )
     })
 
     test('marks the right-to-left Studio catalogs and leaves the others left to right', () => {

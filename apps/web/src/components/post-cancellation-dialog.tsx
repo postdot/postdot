@@ -44,9 +44,9 @@ export function PostCancellationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-post-cancel-dialog="true">
                 <DialogHeader>
-                    <DialogTitle>{m.post_cancel_all_title({ count })}</DialogTitle>
+                    <DialogTitle>{m.post_cancel_all_title({ count: count })}</DialogTitle>
                     <DialogDescription>
-                        {m.post_cancel_all_description({ count })}
+                        {m.post_cancel_all_description({ count: count })}
                     </DialogDescription>
                 </DialogHeader>
                 <ul className="min-w-0 space-y-2 text-sm" aria-label={m.post_destinations()}>
@@ -80,7 +80,7 @@ export function PostCancellationDialog({
                             })
                         }}
                         disabled={pending || count === 0}>
-                        {pending ? m.common_loading() : m.post_cancel_all_submit({ count })}
+                        {pending ? m.common_loading() : m.post_cancel_all_submit({ count: count })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

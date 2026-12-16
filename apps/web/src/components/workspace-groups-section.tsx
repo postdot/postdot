@@ -1196,12 +1196,9 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                                     count: invitations.filter(
                                         invitation => invitation.teamId === teamToDelete.id
                                     ).length,
-                                    total: formatNumber(
-                                        invitations.filter(
-                                            invitation => invitation.teamId === teamToDelete.id
-                                        ).length,
-                                        locale
-                                    ),
+                                    total: invitations.filter(
+                                        invitation => invitation.teamId === teamToDelete.id
+                                    ).length,
                                 })}
                             </p>
                         ) : null}

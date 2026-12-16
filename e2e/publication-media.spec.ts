@@ -863,7 +863,11 @@ test('persists mixed and media-only publications through the dashboard', async (
         page.getByRole('button', { name: new RegExp(`Remove ${editedMediaFilename}`) })
     ).toBeVisible()
     await page.locator('[data-publication-schedule-disclosure="true"] > summary').click()
-    const defaultSchedule = await page.getByLabel('Schedule', { exact: true }).first().innerText()
+    // A channel published by hand names its time as the moment to publish it yourself
+    // (QA1B-23), so the field no longer competes with the "Schedule" button.
+    const defaultSchedule = await page
+        .getByLabel('When to publish by hand', { exact: true })
+        .innerText()
     await page.getByRole('button', { name: channelName, exact: true }).click()
     await page.getByRole('textbox', { name: 'Channel content', exact: true }).fill(targetText)
     await page.getByRole('button', { name: `Add ${secondChannelName}`, exact: true }).click()
@@ -1206,12 +1210,14 @@ test('persists mixed and media-only publications through the dashboard', async (
     await calendarEditorEvent.click()
     await expect(page.getByRole('heading', { name: sourceText, exact: true })).toBeVisible()
     // UX-774: the quick view draws the selected channel as its platform shows it, so a
-    // channel with its own text reads that text under the post title.
+    // channel with its own text reads that text under the post title. The channel text comes
+    // from the post's editor read, one request behind the entry, and the region announces its
+    // own loading state until it arrives, so this waits longer than a local render would.
     await expect(
         page
             .getByRole('region', { name: 'Content', exact: true })
             .getByText(targetText, { exact: true })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 20_000 })
     await page
         .locator('[data-calendar-preview]')
         .getByRole('button', { name: 'Edit', exact: true })
@@ -1553,10 +1559,13 @@ function formatDisplayTime(value: string) {
 
 /** The saved channel version, read through the API: Studio itself shows no JSON. */
 async function savedTargetContent(page: Page) {
-    const [, projectId, publicationId] =
-        /\/dashboard\/projects\/([^/]+)\/publications\/([^/?]+)/.exec(
-            new URL(page.url()).pathname
-        ) ?? []
+    // The active channel is in the URL either way (QA2A-2): the publication path, or the
+    // post page's `publicationId` search parameter after a tab pick there.
+    const url = new URL(page.url())
+    const [, projectId] = /\/dashboard\/projects\/([^/]+)\//.exec(url.pathname) ?? []
+    const [, , pathPublicationId] =
+        /\/dashboard\/projects\/([^/]+)\/publications\/([^/?]+)/.exec(url.pathname) ?? []
+    const publicationId = pathPublicationId ?? url.searchParams.get('publicationId')
     const response = await page.request.get(
         `/api/projects/${projectId}/publications/${publicationId}/editor`
     )

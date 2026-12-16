@@ -2559,22 +2559,54 @@ export type {
     OnboardingChecklistSteps,
 } from '@postdot/client'
 
-export function formatApiError(error: unknown): string {
+/** What a person reads about a failed request, and the server's own words for a disclosure. */
+export interface ApiErrorDescription {
+    /** The result in the reader's language: no server sentence and no machine code (ADR-103 §1). */
+    readonly message: string
+    /**
+     * The server's own explanation, shown only behind a details disclosure. It is technical
+     * text in the server's language, so it never joins the sentence a person reads first.
+     */
+    readonly detail: string | null
+}
+
+/**
+ * One mapping for every surface (QA2A-15). A code Studio has a sentence for is read in the
+ * catalog; anything else becomes an outcome and a next step in the reader's language, and the
+ * raw server text waits behind a disclosure instead of being spliced into the frame.
+ */
+export function describeApiError(error: unknown): ApiErrorDescription {
     if (!(error instanceof ApiError)) {
         // fetch rejects with a TypeError only when the server could not be reached.
-        return error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished()
+        return {
+            message:
+                error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished(),
+            detail: null,
+        }
     }
+    const detail = error.message.trim()
+    return {
+        message: apiErrorDescription(error),
+        detail: detail.length > 0 ? detail : null,
+    }
+}
+
+function apiErrorDescription(error: ApiError): string {
     if (error.code === 'cadence_conflict')
         return error.warnings?.length === 0
             ? m.cadence_timing_changed()
             : m.cadence_conflict_description()
     if (error.code === 'channel_lifecycle_conflict')
         return formatChannelLifecycleConflict(error.blockers)
-    const message = apiErrorMessage(error.code) ?? unknownApiErrorMessage(error)
+    const message = apiErrorMessage(error.code) ?? unexpectedApiErrorMessage(error)
     if (error.blockers.length === 0) return message
 
     const labels = error.blockers.map(channelLifecycleBlockerLabel).join(', ')
     return m.api_blockers({ message, blockers: labels })
+}
+
+export function formatApiError(error: unknown): string {
+    return describeApiError(error).message
 }
 
 function channelLifecycleBlockerLabel(blocker: string): string {
@@ -2719,26 +2751,22 @@ function apiErrorMessage(code: string): string | null {
             return m.api_rate_limited()
         case 'internal_error':
             return m.api_server_failed({ code: 'internal_error' })
+        case 'notification_test_failed':
+            return m.personal_notifications_test_failed()
         default:
             return null
     }
 }
 
 /**
- * An error code Studio has no sentence for. The server's own explanation beats a guess, and a
- * failure on the server side says where an administrator can look.
+ * An error code Studio has no sentence for. The person still gets an outcome and a next step
+ * in their language; the server's own words are offered separately, behind a disclosure, and
+ * never as the sentence itself.
  */
-function unknownApiErrorMessage(error: ApiError): string {
-    const detail = error.message.trim()
-    if (error.status >= 500) {
-        // Only unexpected failures are recorded for Diagnostics; a declared outage has its reason.
-        return detail
-            ? m.api_unavailable_with_detail({ detail, code: error.code })
-            : m.api_server_failed({ code: error.code })
-    }
-    return detail
-        ? m.api_refused_with_detail({ detail, code: error.code })
-        : m.api_refused({ code: error.code })
+function unexpectedApiErrorMessage(error: ApiError): string {
+    // Only a declared outage has its reason in the catalog; an unexpected failure on the
+    // server side is recorded for Diagnostics, which the sentence points at.
+    return error.status >= 500 ? m.api_error_unavailable() : m.api_error_unexpected_message()
 }
 
 export type { EmailSettings, EmailSettingsInput }

@@ -10,6 +10,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { file as mediaFile } from './media-upload-fixture'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { authenticateAsAdmin, signUpFreshAccount } from './support/session'
 
 const screenshots = process.env.POSTDOT_ASSISTANT_SCREENSHOTS
@@ -737,7 +738,9 @@ test('manages history and models and inserts references from the keyboard', asyn
         .getByRole('button', { name: en.assistant_new_conversation, exact: true })
         .first()
     const actions = (title: string) =>
-        page.getByRole('button', { name: en.assistant_history_actions.replace('{title}', title) })
+        page.getByRole('button', {
+            name: renderCatalogMessage(en.assistant_history_actions, 'en', { title: title }),
+        })
     const search = page.getByRole('searchbox', { name: en.assistant_search_conversations })
     async function rename(previous: string, next: string) {
         await actions(previous).first().click()
@@ -1299,7 +1302,9 @@ for (const width of [390]) {
         await expect(approval).toContainText('Community newsletter')
         await expect(approval).toContainText('Daily.dev personal')
         await expect(approval).toContainText('Editorial updates')
-        const allTargets = approval.getByText(en.assistant_approval_all.replace('{count}', '4'))
+        const allTargets = approval.getByText(
+            renderCatalogMessage(en.assistant_approval_all, 'en', { count: 4 })
+        )
         await expect(allTargets).toBeVisible()
         await expect(approval.getByText('Field reports')).toBeHidden()
         await allTargets.click()
@@ -1310,7 +1315,7 @@ for (const width of [390]) {
         const viewerTimeZone = await page.evaluate(
             () => Intl.DateTimeFormat().resolvedOptions().timeZone
         )
-        if (viewerTimeZone !== 'UTC') await expect(approval).toContainText('· UTC')
+        if (viewerTimeZone !== 'UTC') await expect(approval).toContainText(', UTC time')
         await expect(approval.getByRole('button', { name: en.assistant_approve })).toBeEnabled()
         const externalLink = page.getByRole('link', {
             name: /Read the newsletter.*news\.example\.test/,
@@ -1524,7 +1529,9 @@ for (const width of [1440, 390]) {
         const library = page.getByRole('dialog', { name: en.media_title })
         await library
             .getByRole('button', {
-                name: en.media_bulk_select_asset.replace('{filename}', 'venue-doors.jpg'),
+                name: renderCatalogMessage(en.media_bulk_select_asset, 'en', {
+                    filename: 'venue-doors.jpg',
+                }),
             })
             .click()
         await library.getByRole('button', { name: en.common_done, exact: true }).click()
@@ -1539,7 +1546,9 @@ for (const width of [1440, 390]) {
         await page.getByRole('menuitem', { name: en.assistant_attach_library, exact: true }).click()
         await library
             .getByRole('button', {
-                name: en.media_bulk_select_asset.replace('{filename}', 'stage-lights.jpg'),
+                name: renderCatalogMessage(en.media_bulk_select_asset, 'en', {
+                    filename: 'stage-lights.jpg',
+                }),
             })
             .click()
         await library.getByRole('button', { name: en.common_done, exact: true }).click()
@@ -1951,7 +1960,9 @@ test('opens the message matched by conversation search', async ({ page }) => {
             .fill('lighthouse')
         await expect(
             page.getByRole('button', {
-                name: en.assistant_history_actions.replace('{title}', 'Editorial notes'),
+                name: renderCatalogMessage(en.assistant_history_actions, 'en', {
+                    title: 'Editorial notes',
+                }),
             })
         ).toBeVisible()
         await page.getByRole('button', { name: /Editorial notes.*lighthouse/ }).click()
@@ -2919,7 +2930,8 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(base + '/overview')
     await mode(page).click()
-    const scopeToggle = (scopeName: string) => en.shared_scope_toggle.replace('{scope}', scopeName)
+    const scopeToggle = (scopeName: string) =>
+        renderCatalogMessage(en.shared_scope_toggle, 'en', { scope: scopeName })
     const scopeDialog = () => page.getByRole('dialog', { name: en.shared_scope_label })
     await expect(
         region(page).getByRole('button', { name: scopeToggle(en.shared_scope_private) })
@@ -3003,7 +3015,9 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await expect(narrowing.getByText(en.shared_audience_intersection)).toBeVisible()
     await narrowing.getByRole('button', { name: en.shared_scope_info }).hover()
     await expect(
-        page.getByText(en.shared_left_behind.replace('{projects}', archive.name))
+        page.getByText(
+            renderCatalogMessage(en.shared_left_behind, 'en', { projects: archive.name })
+        )
     ).toBeVisible()
     await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(
@@ -3022,7 +3036,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const bell = participant.getByRole('button', { name: /notifications/i }).first()
     await bell.click()
     const notice = participant.getByRole('button', {
-        name: en.shared_notice.replace('{title}', title),
+        name: renderCatalogMessage(en.shared_notice, 'en', { title: title }),
     })
     await expect(notice).toBeVisible()
     await notice.click()
@@ -3067,10 +3081,13 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     const provenance = guidelines.getByRole('listitem').filter({ hasText: /240 characters/i })
     await expect(
         provenance.getByText(
-            en.guideline_added_and_edited
-                .replace('{author}', 'Riley Chen')
-                .replace('{editor}', 'Avery Morgan')
-                .split('{date}')[0]!
+            renderCatalogMessage(en.guideline_added_and_edited, 'en', {
+                author: 'Riley Chen',
+                editor: 'Avery Morgan',
+                // The rendered date itself is not asserted; the split below
+                // keeps only the author/editor prefix.
+                date: 'today',
+            }).split(' on ')[0]!
         )
     ).toBeVisible()
     await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
@@ -3079,7 +3096,9 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
     await send(page, 'Prepare the anniversary draft')
     const approval = page.getByRole('region', { name: en.assistant_approval_title })
     await expect(
-        approval.getByText(en.shared_approval_waiting.replace('{name}', 'Avery Morgan'))
+        approval.getByText(
+            renderCatalogMessage(en.shared_approval_waiting, 'en', { name: 'Avery Morgan' })
+        )
     ).toBeVisible({ timeout: 15_000 })
     await expect(approval.getByText(channel.name, { exact: true })).toBeVisible({
         timeout: 15_000,
@@ -3105,7 +3124,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
 
     // Archiving replaces the composer, but a manager keeps the scope pill in the header.
     const historyActions = page.getByRole('button', {
-        name: en.assistant_history_actions.replace('{title}', title),
+        name: renderCatalogMessage(en.assistant_history_actions, 'en', { title: title }),
     })
     await historyActions.click()
     await page.getByRole('menuitem', { name: en.shared_archive }).click()

@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import { switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 
 test('configures a personal notification channel and turns on its alerts', async ({
@@ -25,15 +26,18 @@ test('configures a personal notification channel and turns on its alerts', async
         page.getByRole('heading', { name: en.notifications_title, exact: true })
     ).toBeVisible()
 
+    // Nothing is set up yet, so the Events section is one muted line saying how to get a table.
+    // It used to be a boxed notice repeating the `Not set up` rows, above a table with no events.
+    await expect(
+        page.getByText(en.personal_notifications_events_empty, { exact: true })
+    ).toBeVisible()
+    await expect(page.getByRole('switch')).toHaveCount(0)
+
     const alertName = (event: string, channel: string) =>
-        en.personal_notifications_alert_by.replace('{event}', event).replace('{channel}', channel)
-    const approvalByEmail = page.getByRole('switch', {
-        name: alertName(
-            en.personal_notifications_event_approval,
-            en.personal_notifications_channel_email
-        ),
-        exact: true,
-    })
+        renderCatalogMessage(en.personal_notifications_alert_by, 'en', {
+            event: event,
+            channel: channel,
+        })
     const dueByNtfy = page.getByRole('switch', {
         name: alertName(
             en.personal_notifications_event_manual_due,
@@ -41,11 +45,23 @@ test('configures a personal notification channel and turns on its alerts', async
         ),
         exact: true,
     })
-    await expect(approvalByEmail).toBeDisabled()
-    await expect(dueByNtfy).toBeDisabled()
+    // QA2A-14, QA2B-14: a channel that is not set up has nothing to switch, so the table offers
+    // no dead grey mark for it, and its row states the fact in words instead of a hover.
+    await expect(dueByNtfy).toHaveCount(0)
+    const emailRegion = page.getByRole('region', {
+        name: en.personal_notifications_channel_email,
+        exact: true,
+    })
     await expect(
-        page.getByText(en.personal_notifications_setup_needed_description, { exact: true })
-    ).toHaveCount(0)
+        emailRegion.getByText(en.personal_notifications_not_set_up_label, { exact: true })
+    ).toBeVisible()
+    // One entry point per channel: the row's own control, never a second `Set up` in the header.
+    await expect(
+        emailRegion.getByRole('button', {
+            name: en.personal_notifications_set_up_button,
+            exact: true,
+        })
+    ).toHaveCount(1)
 
     const ntfyRegion = page.getByRole('region', {
         name: en.personal_notifications_channel_ntfy_label,
@@ -59,6 +75,10 @@ test('configures a personal notification channel and turns on its alerts', async
         .fill('postdot-alerts')
     await ntfyRegion.getByRole('button', { name: en.common_save, exact: true }).click()
     await expect(dueByNtfy).toBeEnabled()
+    // One channel configured is enough for the table: the line that said nothing was set up goes.
+    await expect(
+        page.getByText(en.personal_notifications_events_empty, { exact: true })
+    ).toHaveCount(0)
     await dueByNtfy.click()
     await expect(dueByNtfy).toBeChecked()
 
@@ -79,7 +99,13 @@ test('configures a personal notification channel and turns on its alerts', async
     await ntfyRegion
         .getByRole('button', { name: en.personal_notifications_send_test, exact: true })
         .click()
-    await expect(page.getByRole('alert')).toContainText('Test failed for ntfy')
+    // QA2A-15: the line a person reads is the catalog sentence; the server's report waits
+    // behind `Details from the server`, where the machine code is not repeated either.
+    const refusal = page.getByRole('alert')
+    await expect(refusal).toContainText(en.personal_notifications_test_failed)
+    await expect(refusal).not.toContainText('Test failed for ntfy')
+    await ntfyRegion.getByText(en.api_error_details_summary, { exact: true }).click()
+    await expect(ntfyRegion.getByText(/Test failed for ntfy/u)).toBeVisible()
     await page.unroute('**/api/user/notification-settings/channels/ntfy/test')
 
     await page.reload()

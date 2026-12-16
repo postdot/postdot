@@ -8,6 +8,7 @@ import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderFieldProps } from './contract'
@@ -95,7 +96,7 @@ function ThreadControl({
                         </div>
                         <div className="min-w-0 pb-3">
                             <label className="sr-only" htmlFor={id}>
-                                {m.thread_message({ number })}
+                                {m.thread_message({ number: formatMessageNumber(number) })}
                             </label>
                             <textarea
                                 id={id}
@@ -129,7 +130,11 @@ function ThreadControl({
                                                 ? 'text-destructive'
                                                 : 'text-muted-foreground'
                                         )}>
-                                        {m.thread_count({ count: count ?? '-', limit })}
+                                        {m.thread_count({
+                                            count:
+                                                count === null ? '-' : formatMessageNumber(count),
+                                            limit: formatMessageNumber(limit),
+                                        })}
                                     </span>
                                     {invalid && message.text.trim() ? (
                                         <span id={`${id}-error`} className="text-destructive">
@@ -144,7 +149,9 @@ function ThreadControl({
                                         variant="ghost"
                                         size="icon-xs"
                                         disabled={disabled || index === 0}
-                                        label={m.thread_move_up({ number })}
+                                        label={m.thread_move_up({
+                                            number: formatMessageNumber(number),
+                                        })}
                                         onClick={() => move(index, -1)}>
                                         <AltArrowUpIcon aria-hidden="true" />
                                     </IconButton>
@@ -155,7 +162,9 @@ function ThreadControl({
                                         variant="ghost"
                                         size="icon-xs"
                                         disabled={disabled || index === messages.length - 1}
-                                        label={m.thread_move_down({ number })}
+                                        label={m.thread_move_down({
+                                            number: formatMessageNumber(number),
+                                        })}
                                         onClick={() => move(index, 1)}>
                                         <AltArrowDownIcon aria-hidden="true" />
                                     </IconButton>
@@ -165,7 +174,9 @@ function ThreadControl({
                                         variant="ghost"
                                         size="icon-xs"
                                         disabled={disabled}
-                                        label={m.thread_remove({ number })}
+                                        label={m.thread_remove({
+                                            number: formatMessageNumber(number),
+                                        })}
                                         onClick={() => remove(index)}>
                                         <CloseIcon aria-hidden="true" />
                                     </IconButton>
@@ -188,7 +199,7 @@ function ThreadControl({
                 </Button>
                 {full ? (
                     <p className="text-xs text-muted-foreground">
-                        {m.thread_limit({ limit: MAX_THREAD_MESSAGES })}
+                        {m.thread_limit({ limit: formatMessageNumber(MAX_THREAD_MESSAGES) })}
                     </p>
                 ) : null}
             </div>

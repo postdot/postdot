@@ -176,6 +176,21 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (segments[1] === 'instance') {
+        // The one instance route API keys may call: rotating the push
+        // installation key, an installation-administrator action like the
+        // settings routes below. Everything else under /instance stays
+        // session-only and fails closed.
+        if (
+            segments.length === 4 &&
+            segments[2] === 'push-identity' &&
+            segments[3] === 'rotate' &&
+            normalizedMethod === 'POST'
+        )
+            return 'instance:admin'
+        return null
+    }
+
     if (segments[1] === 'categories') {
         if (segments.length === 2) {
             if (normalizedMethod === 'GET') return 'project:read'
@@ -220,6 +235,11 @@ export function requiredApiKeyCapability(
 
     // Personal notification settings (the key owner's own alert routing).
     if (segments[1] === 'user' && segments[2] === 'notification-settings') {
+        return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
+    }
+
+    // Mobile push devices (ADR-115): same owner-scoped capability family.
+    if (segments[1] === 'user' && segments[2] === 'push-devices') {
         return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
     }
 
