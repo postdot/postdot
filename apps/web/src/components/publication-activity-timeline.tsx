@@ -65,8 +65,9 @@ export function PublicationActivityTimeline({
                 className
             )}
             data-publication-activity="true">
-            <h2 className="text-sm font-semibold">{m.publication_activity_title()}</h2>
-            <ol className="mt-4 space-y-3">
+            {/* The disclosure that holds this list already says "Activity": repeating the
+                heading inside it reads as two stacked titles (QA1A-7). */}
+            <ol className="space-y-3">
                 {events.map(event => (
                     <li className="flex min-w-0 gap-3" key={event.id}>
                         <span
