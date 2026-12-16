@@ -274,6 +274,7 @@ export function QueueScreen() {
                         : t(sectionTitles[row.section])
                 return (
                     <Text
+                        key={row.key}
                         accessibilityRole="header"
                         style={{
                             backgroundColor: theme.background,

@@ -314,10 +314,9 @@ export function CalendarScreen() {
     const { t, client, projectId, theme, connection, locale, rtl, projectTimeZone, expireSession } =
         useApp()
     const router = useRouter()
-    const todayKey = useMemo(
-        () => todayKeyInTimeZone(Date.now(), projectTimeZone),
-        [projectTimeZone]
-    )
+    // Computed per render, not memoized per zone: a calendar left open
+    // across project-zone midnight must move its today highlight.
+    const todayKey = todayKeyInTimeZone(Date.now(), projectTimeZone)
     const todayCivil = useMemo(() => parseDayKey(todayKey), [todayKey])
     const [viewMode, setViewMode] = useState<CalendarViewMode>('week')
     const [anchorKey, setAnchorKey] = useState<string | null>(null)
