@@ -22,7 +22,7 @@ import {
     type RequestEdit,
     type RequestOutcomeKey,
 } from '@/lib/channel-request-builder'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function ChannelRequestBuilder({

@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react'
 
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { TargetFieldControl } from '@/components/publication-target-field-control'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     getTargetEditorFields,
     getTargetEditorProfile,

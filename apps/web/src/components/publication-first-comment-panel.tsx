@@ -16,8 +16,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, ApiError, type Publication } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
     firstCommentAccepted,

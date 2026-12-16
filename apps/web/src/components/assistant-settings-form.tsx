@@ -50,8 +50,8 @@ import {
     assistantSettingsAnchor,
     assistantSettingsQueryKey,
 } from '@/lib/assistant-settings-location'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Limits = AssistantSettings['limits']

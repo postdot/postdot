@@ -28,8 +28,9 @@ import {
 import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, formatApiError } from '@/lib/api'
 import { buildAgentReportPrompt } from '@/lib/diagnostics-agent-prompt'
-import { formatDateTime, formatMessageNumber } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type CheckResult = Awaited<ReturnType<typeof api.runDiagnosticChecks>>['checks'][number]

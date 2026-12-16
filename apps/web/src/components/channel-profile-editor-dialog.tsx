@@ -23,8 +23,8 @@ import {
     type ChannelProfileAssessment,
 } from '@/lib/api'
 import { templatesFromPresets } from '@/lib/channel-profile-presets'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
 import * as m from '@/paraglide/messages.js'
 import { providerForProfile } from '@/providers/registry'

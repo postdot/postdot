@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference, PublicationEditorState } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { sourceContentDifferences } from '@/lib/post-source-review'
 import { diffWords } from '@/lib/word-diff'
 import * as m from '@/paraglide/messages.js'

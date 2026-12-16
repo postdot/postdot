@@ -54,7 +54,7 @@ import {
     type MediaReference,
 } from '@/lib/api'
 import { useDashboardUserId } from '@/lib/dashboard-context'
-import { formatBytes, formatMessageNumber } from '@/lib/format'
+import { formatBytes } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { MediaVerificationError } from '@/lib/media-errors'
 import {
@@ -62,6 +62,7 @@ import {
     type MediaLibraryViewMode,
     writeMediaLibraryViewMode,
 } from '@/lib/media-library-view'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     completePostdotMediaUpload,
     createPostdotMediaUploadController,

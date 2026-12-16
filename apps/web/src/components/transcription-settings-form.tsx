@@ -25,8 +25,8 @@ import {
 } from '@/components/settings-layout'
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type TranscriptionSettings = Awaited<ReturnType<typeof api.getTranscriptionSettings>>

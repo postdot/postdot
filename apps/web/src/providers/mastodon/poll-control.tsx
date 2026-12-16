@@ -14,7 +14,7 @@ import {
     SelectValue,
 } from '@postdot/ui/components/select'
 
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import { mastodonPollDuration } from './poll-format'

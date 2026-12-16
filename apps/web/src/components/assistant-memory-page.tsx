@@ -58,8 +58,9 @@ import {
     memoryTopics,
 } from '@/lib/assistant-memory'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatDate, formatMessageNumber } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const memoriesKey = ['assistant-memories'] as const

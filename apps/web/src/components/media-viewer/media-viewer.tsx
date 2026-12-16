@@ -32,8 +32,8 @@ import { FullScreen, useFullScreenHandle } from 'react-full-screen'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaReference } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useReducedMotion } from '@/lib/use-reduced-motion'
 import * as m from '@/paraglide/messages.js'
 

@@ -11,12 +11,12 @@ import {
     formatBytes,
     formatDate,
     formatDateTime,
-    formatMessageNumber,
     formatNumber,
     localizeDigits,
     numberingSystemForLocale,
 } from './format'
 import { parseLocalizedNumber } from './localized-number'
+import { formatMessageNumber } from './message-number'
 
 const latin = '0123456789'
 const arabicIndic = '٠١٢٣٤٥٦٧٨٩'

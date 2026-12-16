@@ -20,7 +20,7 @@ import { useState } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { api, ApiError, type ChannelListItem } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { loadPostPublications } from '@/lib/post-publications'
 import * as m from '@/paraglide/messages.js'
 

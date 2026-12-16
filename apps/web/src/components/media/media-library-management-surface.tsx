@@ -14,9 +14,10 @@ import type {
     MediaListSort,
     MediaReference,
 } from '@/lib/api'
-import { formatNumber, formatMessageNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import type { MediaLibraryViewMode } from '@/lib/media-library-view'
+import { formatMessageNumber } from '@/lib/message-number'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 

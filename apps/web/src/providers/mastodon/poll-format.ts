@@ -1,4 +1,4 @@
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 export function mastodonPollDuration(seconds: number): string {
     if (seconds === 86400) return m.poll_one_day()

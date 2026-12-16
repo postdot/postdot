@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import type { AuditEvent } from '@/lib/api'
 import { api } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 interface PublicationActivityTimelineProps {

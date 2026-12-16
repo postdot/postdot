@@ -4,7 +4,8 @@ import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
 import type { Notification } from './api'
-import { localizeDigits, formatMessageNumber } from './format'
+import { localizeDigits } from './format'
+import { formatMessageNumber } from './message-number'
 
 interface NotificationCopy {
     readonly title: string

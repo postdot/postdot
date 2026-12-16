@@ -9,7 +9,7 @@ import {
     type ActivityView,
     type ToolRowStatus,
 } from '@/lib/assistant-conversation'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const ELAPSED_THRESHOLD_SECONDS = 3

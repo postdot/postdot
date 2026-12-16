@@ -5,7 +5,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 
 import { CopyableText } from '@/components/preview-copy'
 import { api } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import * as m from '@/paraglide/messages.js'
 

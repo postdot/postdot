@@ -30,7 +30,7 @@ import {
     type PublicationComposerDraft,
 } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     calendarDateTimeLocal,

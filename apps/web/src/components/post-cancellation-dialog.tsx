@@ -10,8 +10,8 @@ import {
 import type { ComponentProps } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export interface PostCancellationChannel {

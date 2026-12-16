@@ -15,8 +15,8 @@ import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import type { Channel, TrashedPost } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /**

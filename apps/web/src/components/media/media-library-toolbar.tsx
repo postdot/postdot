@@ -11,8 +11,8 @@ import { useHotkeys } from '@tanstack/react-hotkeys'
 
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { type MediaListDateFilter, type MediaListFamilyFilter, type MediaListSort } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import type { MediaLibraryViewMode } from '@/lib/media-library-view'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const MEDIA_VIEW_SHORTCUTS = {

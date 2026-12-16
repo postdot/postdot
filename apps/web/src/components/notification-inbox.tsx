@@ -37,8 +37,8 @@ import {
 } from '@/lib/api'
 import { unwrap } from '@/lib/api-transport'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     notificationChannelSummary,
     notificationContent,

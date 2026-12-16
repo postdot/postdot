@@ -12,7 +12,7 @@ import {
     conversationPaneLimits,
     paneLimits,
 } from '@/lib/assistant-layout'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const modeClass =

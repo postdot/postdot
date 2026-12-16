@@ -22,8 +22,8 @@ import {
 import { submitForm, UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError } from '@/lib/api'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type WebSearchSettings = Awaited<ReturnType<typeof api.getWebSearchSettings>>

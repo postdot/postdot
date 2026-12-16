@@ -25,8 +25,9 @@ import {
     deliveryDestinations,
     previousDeliveryRange,
 } from '@/lib/delivery-analytics'
-import { createDateTimeFormatter, formatNumber, formatMessageNumber } from '@/lib/format'
+import { createDateTimeFormatter, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
     deliveryAnalyticsPeriods,

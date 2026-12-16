@@ -59,7 +59,7 @@ import {
     type BrowserActionEvent,
     type BrowserPhase,
 } from '@/lib/browser-panel'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 

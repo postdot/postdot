@@ -79,8 +79,9 @@ import {
     type UserApiKeyCapability,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatDateTime, formatMessageNumber } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const keyExpirationDays = [30, 90, 180, 365] as const

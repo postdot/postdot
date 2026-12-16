@@ -1,6 +1,6 @@
 import { readTelegramPoll } from '@postdot/telegram/poll'
 
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import { telegramPollDuration } from './poll-format'

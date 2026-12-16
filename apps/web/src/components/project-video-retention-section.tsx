@@ -11,8 +11,8 @@ import {
     SettingsSection,
 } from '@/components/settings-layout'
 import { api, formatApiError } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const minimumDays = 1

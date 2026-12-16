@@ -3,8 +3,8 @@ import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import { useId, useState } from 'react'
 
 import type { MediaReference } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import { type MediaFailureReason, mediaFailureReason } from '@/lib/media-errors'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const MAX_VISIBLE_FAILED_UPLOADS = 3

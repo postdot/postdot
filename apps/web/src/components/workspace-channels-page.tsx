@@ -45,8 +45,8 @@ import {
     type ChannelCreationOutcome,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProviderSetup } from '@/lib/use-provider-setup'
 import * as m from '@/paraglide/messages.js'
 

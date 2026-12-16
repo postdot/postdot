@@ -27,8 +27,8 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { StatusText } from '@/components/status-text'
 import { formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     formatProjectTagMutationError,
     sortProjectTags,

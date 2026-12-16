@@ -5,8 +5,8 @@ import { useState } from 'react'
 
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import type { MediaReference } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
+import { formatMessageNumber } from '@/lib/message-number'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
 

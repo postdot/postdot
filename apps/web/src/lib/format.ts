@@ -1,7 +1,3 @@
-// Relative on purpose: an e2e spec imports this module directly, outside
-// the `@` alias the app otherwise uses for the generated runtime.
-import { getLocale } from '../paraglide/runtime.js'
-
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
 const dateOnlyFormatters = new Map<string, Intl.DateTimeFormat>()
@@ -56,21 +52,6 @@ export function formatNumber(value: number, locale: string, options?: Intl.Numbe
     const formatter = createNumberFormatter(locale)
     numberFormatters.set(locale, formatter)
     return formatter.format(value)
-}
-
-/**
- * Formats a number for interpolation into a catalog message, in the current
- * locale's pinned digits (ADR-103 §7), so a count inside a sentence reads in
- * the same numerals as every count and time outside it. The locale defaults
- * to the message's own locale; pass one only where the call site already
- * carries the locale the message is rendered in.
- */
-export function formatMessageNumber(
-    value: number,
-    locale: string = getLocale(),
-    options?: Intl.NumberFormatOptions
-): string {
-    return formatNumber(value, locale, options)
 }
 
 export function formatBytes(bytes: number, locale: string) {

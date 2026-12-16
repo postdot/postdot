@@ -56,8 +56,9 @@ import {
     type WorkspaceTeamMember,
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatNumber, formatMessageNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { usePeopleHighlight } from '@/lib/people-highlight'
 import { isUnchangedGroupName, workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'

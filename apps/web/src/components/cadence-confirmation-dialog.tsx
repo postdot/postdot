@@ -10,7 +10,7 @@ import {
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { cadencePrompts } from '@/lib/cadence-confirmation'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function CadenceConfirmationDialog({

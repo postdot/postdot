@@ -22,8 +22,8 @@ import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 
 import { api, ApiError } from '@/lib/api'
 import { assistantProviderDisplayName, type AssistantProviderKind } from '@/lib/assistant-history'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export type AssistantSettings = Awaited<ReturnType<typeof api.getAssistantSettings>>

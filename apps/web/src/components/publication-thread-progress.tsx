@@ -1,7 +1,7 @@
 import { Disclosure } from '@postdot/ui/components/disclosure'
 
 import type { PublicationEditorState } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationThreadProgress({

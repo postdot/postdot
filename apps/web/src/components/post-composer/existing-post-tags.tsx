@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { PublicationTagPicker } from '@/components/publication-tag-picker'
 import { api, formatApiError } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectTagActions, useProjectTagCatalog } from '@/lib/project-tags'
 import * as m from '@/paraglide/messages.js'
 

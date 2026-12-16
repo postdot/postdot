@@ -8,7 +8,7 @@ import { loadApprovalDetails } from '@/lib/assistant-approval'
 import { assistantProjectPath } from '@/lib/assistant-block-navigation'
 import type { PanelState } from '@/lib/assistant-conversation'
 import { formatProjectDateTime } from '@/lib/date-time'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 const postActionNames = new Set(['cancel_post', 'duplicate_post', 'delete_post', 'restore_post'])

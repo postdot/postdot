@@ -18,8 +18,9 @@ import { LanguageCombobox } from '@/components/language-combobox'
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
 import { countComposerText } from '@/lib/composer-text-constraints'
-import { formatNumber, formatMessageNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import {
     decodeTargetEnumValue,
     encodeTargetEnumValue,

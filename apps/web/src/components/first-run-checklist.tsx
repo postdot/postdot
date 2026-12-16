@@ -42,8 +42,8 @@ import {
     resolveChecklistTargetProjectId,
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** Window event the account menu and command palette use to reopen the guide. */

@@ -4,7 +4,7 @@ import { Switch } from '@postdot/ui/components/switch'
 import { useEffect, useId, useState } from 'react'
 
 import { api, formatApiError, type PublicationEditorState } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Publication = PublicationEditorState['publication']

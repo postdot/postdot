@@ -49,8 +49,9 @@ import {
 } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { getBrowserTimeZone } from '@/lib/date-time'
-import { formatDate, formatMessageNumber } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 interface InstanceAccessSettingsPageProps {

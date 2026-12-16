@@ -46,8 +46,8 @@ import {
     templatesFromPresets,
 } from '@/lib/channel-profile-presets'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { profileIssueMessage } from '@/lib/profile-validation-feedback'
 import * as m from '@/paraglide/messages.js'
 import { installedProviders, providerRegistry, type BuiltInProviderId } from '@/providers/registry'

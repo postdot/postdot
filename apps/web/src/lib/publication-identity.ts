@@ -3,7 +3,7 @@ import { shortExcerpt } from '@postdot/core'
 import type { PublicationSummary } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
-import { formatMessageNumber } from './format'
+import { formatMessageNumber } from './message-number'
 
 export function publicationIdentityLabel(
     publication: Pick<PublicationSummary, 'postTitle' | 'sourceExcerpt' | 'mediaCount'>

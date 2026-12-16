@@ -20,10 +20,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { publicationStateLabel } from '@/components/dashboard-publication-parts'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { api, type MediaAssetUsage, type MediaReference } from '@/lib/api'
-import { formatBytes, formatDateTime, formatNumber, formatMessageNumber } from '@/lib/format'
+import { formatBytes, formatDateTime, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function MediaInformationDialog({

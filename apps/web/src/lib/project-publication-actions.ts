@@ -8,7 +8,7 @@ import { projectQueryKeys } from '@/lib/project-query-keys'
 import { refreshPublicationResources } from '@/lib/project-resources'
 import * as m from '@/paraglide/messages.js'
 
-import { formatMessageNumber } from './format'
+import { formatMessageNumber } from './message-number'
 
 export function useProjectPublicationActions() {
     const { project } = useProjectDashboard()

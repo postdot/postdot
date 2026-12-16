@@ -44,8 +44,8 @@ import {
 } from '@/lib/channel-version-follow'
 import { useDashboardUserId, useProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectTime } from '@/lib/date-time'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { countStaleChannelVersions } from '@/lib/post-source-review'
 import {
     useProjectPostPolicy,

@@ -22,7 +22,7 @@ import {
     type PublicationEditorState,
     type MediaReference,
 } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { loadPostPublications } from '@/lib/post-publications'
 import { channelVersionContent, sourceContentDifferences } from '@/lib/post-source-review'
 import { canEditPublication } from '@/lib/publication-lifecycle'

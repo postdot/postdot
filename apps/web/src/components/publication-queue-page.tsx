@@ -28,8 +28,9 @@ import { QueryErrorState } from '@/components/query-error-state'
 import { QueueAgenda } from '@/components/queue-agenda'
 import { api, formatApiError, type PublicationSummary } from '@/lib/api'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
-import { formatNumber, formatMessageNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { loadPostPublications } from '@/lib/post-publications'
 import {
     useProjectPostPolicy,

@@ -12,8 +12,9 @@ import {
 } from '@/lib/channel-json-body-builder'
 import { compareQuery } from '@/lib/channel-query-builder'
 import { compareMappedRequests, type MappedRequestChange } from '@/lib/channel-request-builder'
-import { formatNumber, formatMessageNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /** A bounded readable comparison, alongside the server's complete impact assessment. */

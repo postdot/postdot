@@ -12,7 +12,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@postdot/ui/components/field'
 import { useRef } from 'react'
 
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 /**

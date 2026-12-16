@@ -22,7 +22,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import { projectResourceQueries } from '@/lib/project-resources'
 import { scopeProjects, type SharedScope } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'

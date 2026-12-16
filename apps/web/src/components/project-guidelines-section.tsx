@@ -31,8 +31,9 @@ import type { Channel } from '@/lib/api'
 import { ApiError, client, unwrap } from '@/lib/api-transport'
 import { guidelineTopicLabel } from '@/lib/assistant-memory'
 import { useProjectDashboard } from '@/lib/dashboard-context'
-import { formatDate, formatMessageNumber } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export const projectGuidelinesKey = (projectId: string) =>

@@ -8,7 +8,7 @@ import { AltArrowUpIcon } from '@solar-icons/react/linear/alt-arrow-up'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderFieldProps } from './contract'

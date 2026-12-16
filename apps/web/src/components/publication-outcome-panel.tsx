@@ -5,8 +5,8 @@ import { Input } from '@postdot/ui/components/input'
 import { useState } from 'react'
 
 import { formatApiError, type Publication } from '@/lib/api'
-import { formatMessageNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export interface PublicationOutcomeResolutionInput {

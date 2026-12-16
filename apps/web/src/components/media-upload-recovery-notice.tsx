@@ -1,7 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@postdot/ui/components/alert'
 import { Button } from '@postdot/ui/components/button'
 
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import type { PostdotMediaUppyFile } from '@/lib/postdot-media-upload'
 import * as m from '@/paraglide/messages.js'
 

@@ -31,7 +31,7 @@ import {
 } from '@/lib/assistant-dictation'
 import { assistantSettingsHref } from '@/lib/assistant-settings-location'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/format'
+import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'transcribing'
