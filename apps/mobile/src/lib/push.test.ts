@@ -5,8 +5,11 @@ import {
     handlePushNotification,
     handlePushTokenRefresh,
     isPushRegistrationEnabled,
+    privateScalarFromStoredKeys,
+    pushDeviceIdStorageKey,
     pushDeviceKeysStorageKey,
     registerPushDeviceWithServer,
+    removePushDeviceOnSignOut,
     resolvePushRoute,
     syncPushRegistrationAfterSignIn,
     unconfiguredPushTokenProvider,
@@ -17,6 +20,11 @@ import {
     generatePushDeviceKeys,
     type StoredPushDeviceKeys,
 } from './push-crypto'
+import {
+    createNativePushTokenProvider,
+    loadNativePushBridge,
+    type NativePushBridge,
+} from './push-native'
 import type { KeyValueStorage } from './storage'
 
 function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & {
@@ -98,6 +106,98 @@ describe('push registration', () => {
         expect(refreshed.status).toBe('registered')
         expect(registered.map(input => input.deviceToken)).toEqual(['token-old', 'token-new'])
         expect(registered[0]!.publicKey).toBe(registered[1]!.publicKey)
+    })
+
+    it('stores the server device id and mirrors keys to the native bridge', async () => {
+        const storage = memoryStorage()
+        const mirrored: { privateScalarBase64Url: string; publicSpkiBase64Url: string }[] = []
+        const bridge: NativePushBridge = {
+            storeDeviceKeys: async input => {
+                mirrored.push(input)
+            },
+            getPushToken: async () => 'native-token',
+            eraseDeviceKeys: async () => undefined,
+        }
+        const result = await registerPushDeviceWithServer({
+            storage,
+            bridge,
+            getToken: async () => ({ token: 'device-token-1', platform: 'android' }),
+            register: async () => ({ id: 'server-device-7' }),
+        })
+        expect(result.status).toBe('registered')
+        expect(await storage.getItem(pushDeviceIdStorageKey)).toBe('server-device-7')
+        expect(mirrored).toHaveLength(1)
+        if (result.status === 'registered') {
+            expect(mirrored[0]!.privateScalarBase64Url).toBe(
+                privateScalarFromStoredKeys(result.keys)
+            )
+            expect(mirrored[0]!.publicSpkiBase64Url).toBe(result.keys.publicKey)
+        }
+    })
+
+    it('sign-out deletes the server device and erases local keys', async () => {
+        const storage = memoryStorage()
+        let erased = 0
+        const bridge: NativePushBridge = {
+            storeDeviceKeys: async () => undefined,
+            getPushToken: async () => null,
+            eraseDeviceKeys: async () => {
+                erased += 1
+            },
+        }
+        await registerPushDeviceWithServer({
+            storage,
+            getToken: async () => ({ token: 'device-token-1', platform: 'ios' }),
+            register: async () => ({ id: 'server-device-9' }),
+        })
+        const removedIds: string[] = []
+        const outcome = await removePushDeviceOnSignOut({
+            storage,
+            bridge,
+            remove: async deviceId => {
+                removedIds.push(deviceId)
+                return { ok: true }
+            },
+        })
+        expect(outcome).toEqual({ removed: true })
+        expect(removedIds).toEqual(['server-device-9'])
+        expect(await storage.getItem(pushDeviceKeysStorageKey)).toBeNull()
+        expect(await storage.getItem(pushDeviceIdStorageKey)).toBeNull()
+        expect(erased).toBe(1)
+
+        // A failing server delete still erases locally and never throws.
+        await registerPushDeviceWithServer({
+            storage,
+            getToken: async () => ({ token: 'device-token-2', platform: 'ios' }),
+            register: async () => ({ id: 'server-device-10' }),
+        })
+        const failed = await removePushDeviceOnSignOut({
+            storage,
+            remove: async () => {
+                throw new Error('offline')
+            },
+        })
+        expect(failed).toEqual({ removed: false })
+        expect(await storage.getItem(pushDeviceKeysStorageKey)).toBeNull()
+    })
+
+    it('reads native tokens through the bridge provider', async () => {
+        const bridge: NativePushBridge = {
+            storeDeviceKeys: async () => undefined,
+            getPushToken: async () => 'fcm-token-123',
+            eraseDeviceKeys: async () => undefined,
+        }
+        await expect(createNativePushTokenProvider(bridge, 'android')()).resolves.toEqual({
+            token: 'fcm-token-123',
+            platform: 'android',
+        })
+        await expect(createNativePushTokenProvider(null, 'ios')()).resolves.toBeNull()
+        expect(loadNativePushBridge(() => null)).toBeNull()
+        expect(
+            loadNativePushBridge(() => {
+                throw new Error('no native module')
+            })
+        ).toBeNull()
     })
 
     it('never throws from the sign-in sync', async () => {

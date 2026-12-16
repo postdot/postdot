@@ -150,15 +150,55 @@ space, so the rules are explicit:
   the Firebase project and Apple account the owner creates later. It is
   not testable in this lot and nothing here claims it passed.
 
+### 6. Adversarial review amendments
+
+An adversarial review of the first implementation tightened the wrapper
+around the scheme. The scheme itself (section 2) survived unchanged apart
+from padding, noted first:
+
+- Plaintext is padded with JSON-whitespace to fixed buckets (256, 512,
+  1024, 2048, 4096 bytes) before encryption, so ciphertext length reveals
+  almost nothing about the alert. Title and body are truncated (120 and
+  400 characters) before encrypting, and the relay caps ciphertext at
+  3 KiB. The shared test vector covers the padded format on both sides.
+- Sends carry `apns-expiration` of now plus 28 days (matching the FCM
+  TTL) and a stable collapse id per event, `kind:publicationId`, so an
+  idle phone still receives the alert and retries collapse instead of
+  stacking. `APNS_ENVIRONMENT` on the relay selects the production or
+  sandbox APNs host for development builds.
+- Only explicit dead-token verdicts delete a device: FCM 404,
+  `UNREGISTERED`, or the invalid-registration-token detail, and APNs
+  410/`BadDeviceToken`. Every other provider 400 is a rejection that
+  never deletes. One refused device never stops delivery to the user's
+  other devices, and a 401 from the relay clears the memoized
+  registration, re-registers, and retries that device once.
+- A device token is bound (by hash) to the first installation that pushes
+  to it; other installations are refused. Registrations are also
+  rate-limited per source address, nonces are pruned on registration, and
+  installations unused for 90 days are pruned with their bindings.
+  Installation keys rotate with a proof signed by the old key; the relay
+  replaces the stored key only against that proof. Per user, at most ten
+  devices are kept, least recently seen dropped first.
+- Signing out deletes the device on the server and erases the local keys.
+  Device keys live at `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` in the shared
+  keychain access group on iOS (read by the notification service
+  extension) and in Keystore-backed encrypted preferences on Android
+  (read by the FCM service), excluded from backups on both platforms.
+  Token refresh is captured natively and re-registered by the app on its
+  next foreground sync.
+- Token takeover between accounts stays as designed: a token belongs to
+  the app install, so signing in on the same install moves it to the new
+  account and the previous account loses that device.
+
 ## Alternatives considered
 
-| Option | Outcome |
-| --- | --- |
-| Expo push service | Rejected, as in ADR-112. Payloads route through a third party and the service would need the plaintext or our ciphertext plus its own credentials story per server. |
-| Each server sends to FCM/APNs directly | Rejected. FCM and APNs only accept the publisher's signing keys, which cannot be distributed to self-hosted servers. |
-| ntfy or UnifiedPush as the transport | Rejected as a requirement. Useful channels, and they stay available, but the official app needs store-deliverable APNs/FCM paths that work when the phone is asleep. |
+| Option                                           | Outcome                                                                                                                                                                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Expo push service                                | Rejected, as in ADR-112. Payloads route through a third party and the service would need the plaintext or our ciphertext plus its own credentials story per server.                                                |
+| Each server sends to FCM/APNs directly           | Rejected. FCM and APNs only accept the publisher's signing keys, which cannot be distributed to self-hosted servers.                                                                                               |
+| ntfy or UnifiedPush as the transport             | Rejected as a requirement. Useful channels, and they stay available, but the official app needs store-deliverable APNs/FCM paths that work when the phone is asleep.                                               |
 | Relay holds plaintext and composes notifications | Rejected. The relay is operated by Postdot but must not become a place where every installation's post titles and failure reasons accumulate. Ciphertext only keeps the trust boundary where self-hosting puts it. |
-| Libsodium sealed box | Set aside for this lot. Sound construction, but no platform in this repo ships it without a new dependency. Revisit if the envelope ever needs a second implementation. |
+| Libsodium sealed box                             | Set aside for this lot. Sound construction, but no platform in this repo ships it without a new dependency. Revisit if the envelope ever needs a second implementation.                                            |
 
 ## What the relay sees
 

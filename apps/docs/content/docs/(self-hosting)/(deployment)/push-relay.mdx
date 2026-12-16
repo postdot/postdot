@@ -51,4 +51,8 @@ Owner checklist for the Postdot-operated relay:
 
 Your server creates its own signing key on first use and registers it with
 the relay automatically. Nothing about the relay address or keys goes into
-the mobile app.
+the mobile app. The relay also rate-limits registrations per source
+address, binds each device token to the first installation that pushes to
+it, and prunes installations that stay unused for 90 days. Set
+`APNS_ENVIRONMENT=sandbox` on the relay while testing development builds
+against the APNs sandbox.

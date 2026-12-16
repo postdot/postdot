@@ -10,30 +10,35 @@ import android.util.Base64
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import java.math.BigInteger
+import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.spec.ECGenParameterSpec
-import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.ECPrivateKeySpec
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
+import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import org.json.JSONObject
 
 /**
- * Android FCM data-message handler reference implementation (ADR-115).
+ * Android FCM data-message handler (ADR-115 review High 1).
  *
- * Compiles into the provisioned dev build once the Firebase project files
- * land (see README in this directory). The relay sends high-priority data
- * messages with only `ciphertext`; this service decrypts to the device key
- * and posts the visible notification, because a data message alone shows
- * nothing and Android defers low-priority sends while the app dozes.
+ * The relay sends high-priority data messages carrying only ciphertext,
+ * because a data message shows nothing by itself and Android defers
+ * low-priority sends while the app dozes. This service runs without JS:
+ * the device key comes from [PushPrefs] (Keystore-backed encrypted
+ * preferences written by the Expo module at registration), the envelope
+ * is decrypted here, and a visible notification is posted on a
+ * high-importance channel with the decrypted deep link. Title and body
+ * arrive already localized in the account language from the server.
  *
  * Envelope: v1.<ephemeral SPKI b64url>.<iv b64url>.<ciphertext b64url>
- * (AES-GCM tag appended by WebCrypto). Keep byte-compatible with the
- * server encryptor in `apps/api/src/modules/notifications/push-crypto.ts`.
- * Token refresh is forwarded to `com.google.firebase.messaging` token
- * callbacks in the real build, which re-register via the same JS flow.
+ * with the AES-GCM tag appended (WebCrypto). Keep byte-compatible with
+ * the server encryptor in `apps/api/src/modules/notifications/push-crypto.ts`.
  */
 class PostdotFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -41,6 +46,11 @@ class PostdotFirebaseMessagingService : FirebaseMessagingService() {
         val envelope = message.data["ciphertext"] ?: return
         val plaintext = decrypt(envelope) ?: return
         showNotification(plaintext)
+    }
+
+    /** Token rotation: store it for the next JS foreground sync to register. */
+    override fun onNewToken(token: String) {
+        PushPrefs.setPushToken(this, token)
     }
 
     private data class Plaintext(
@@ -56,23 +66,21 @@ class PostdotFirebaseMessagingService : FirebaseMessagingService() {
             val ephemeralPublic = KeyFactory.getInstance("EC").generatePublic(
                 java.security.spec.X509EncodedKeySpec(base64Url(parts[1]))
             )
-            val privateKey = devicePrivateKey()
             val agreement = KeyAgreement.getInstance("ECDH")
-            agreement.init(privateKey)
+            agreement.init(devicePrivateKey())
             agreement.doPhase(ephemeralPublic, true)
             val shared = agreement.generateSecret()
-            val ephemeralSpki = ephemeralPublic.encoded
-            val receiverSpki = devicePublicSpki()
-            val info = "PostdotPush1".toByteArray(Charsets.UTF_8) + ephemeralSpki + receiverSpki
+            val info = "PostdotPush1".toByteArray(Charsets.UTF_8) +
+                ephemeralPublic.encoded +
+                devicePublicSpki()
             val derived = hkdfSha256(shared, salt = ByteArray(32), info = info, length = 32)
-            val combined = base64Url(parts[3])
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(
                 Cipher.DECRYPT_MODE,
                 SecretKeySpec(derived, "AES"),
                 GCMParameterSpec(128, base64Url(parts[2])),
             )
-            val data = cipher.doFinal(combined)
+            val data = cipher.doFinal(base64Url(parts[3]))
             val json = JSONObject(String(data, Charsets.UTF_8))
             Plaintext(
                 title = json.getString("title"),
@@ -80,10 +88,29 @@ class PostdotFirebaseMessagingService : FirebaseMessagingService() {
                 url = json.getString("url"),
             )
         } catch (error: Exception) {
-            // Pushes that cannot be decrypted are dropped silently: showing the raw
-            // ciphertext or an empty placeholder would be worse.
+            // Pushes that cannot be decrypted are dropped silently: showing
+            // the raw ciphertext or an empty placeholder would be worse.
             null
         }
+    }
+
+    private fun devicePrivateKey(): PrivateKey {
+        val scalar = PushPrefs.privateScalar(this)
+            ?: throw IllegalStateException("no device key registered")
+        val parameters = AlgorithmParameters.getInstance("EC")
+        parameters.init(ECGenParameterSpec("secp256r1"))
+        val ecSpec = parameters.getParameterSpec(ECParameterSpec::class.java)
+        val spec = ECPrivateKeySpec(
+            BigInteger(1, base64Url(scalar)),
+            ecSpec,
+        )
+        return KeyFactory.getInstance("EC").generatePrivate(spec)
+    }
+
+    private fun devicePublicSpki(): ByteArray {
+        val spki = PushPrefs.publicSpki(this)
+            ?: throw IllegalStateException("no device key registered")
+        return base64Url(spki)
     }
 
     private fun showNotification(plaintext: Plaintext) {
@@ -114,22 +141,6 @@ class PostdotFirebaseMessagingService : FirebaseMessagingService() {
         manager.notify(plaintext.url.hashCode(), notification)
     }
 
-    private fun devicePrivateKey(): PrivateKey {
-        // TODO(provisioning): load the PKCS#8 device private key the app
-        // stored in Android Keystore at registration time.
-        val spec = ECParameterSpecHolder.spec()
-        return KeyFactory.getInstance("EC").generatePrivate(spec)
-    }
-
-    private fun devicePublicSpki(): ByteArray {
-        // TODO(provisioning): return the registered device public key SPKI.
-        return ByteArray(0)
-    }
-
-    private object ECParameterSpecHolder {
-        fun spec(): PKCS8EncodedKeySpec = PKCS8EncodedKeySpec(ByteArray(0))
-    }
-
     private fun base64Url(text: String): ByteArray =
         Base64.decode(text, Base64.URL_SAFE or Base64.NO_WRAP)
 
@@ -140,7 +151,7 @@ class PostdotFirebaseMessagingService : FirebaseMessagingService() {
         length: Int,
     ): ByteArray {
         // HKDF-Extract + Expand with HMAC-SHA256 (RFC 5869).
-        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(salt, "HmacSHA256"))
         val prk = mac.doFinal(ikm)
         val output = mutableListOf<Byte>()

@@ -10,7 +10,7 @@ import {
     useState,
     type ReactNode,
 } from 'react'
-import { useColorScheme } from 'react-native'
+import { AppState as NativeAppState, Platform, useColorScheme } from 'react-native'
 
 import {
     createMobileClient,
@@ -24,7 +24,12 @@ import {
 } from './api'
 import { resolveProjectTimeZone } from './date-time'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
-import { syncPushRegistrationAfterSignIn, unconfiguredPushTokenProvider } from './push'
+import { removePushDeviceOnSignOut, syncPushRegistrationAfterSignIn } from './push'
+import {
+    createNativePushTokenProvider,
+    loadNativePushBridge,
+    type NativePushBridge,
+} from './push-native'
 import { queryCache } from './query-cache'
 import { normalizeServerUrl } from './server-url'
 import { SessionExpiryGate } from './session-expiry'
@@ -35,7 +40,7 @@ import {
     showcaseServerUrl,
     showcaseUserLabel,
 } from './showcase'
-import { tokenStorage } from './storage'
+import { pushSecureStorage, tokenStorage } from './storage'
 import { darkTheme, lightTheme, type MobileTheme } from './theme'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
@@ -245,16 +250,31 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     }, [])
 
     // Push registration (ADR-115): a no-op until the build is provisioned
-    // with Firebase/APNs (`EXPO_PUBLIC_PUSH_ENABLED=true` plus a native
-    // token provider), and never allowed to break sign-in.
+    // with Firebase/APNs (`EXPO_PUBLIC_PUSH_ENABLED=true` plus the native
+    // PostdotPush module), and never allowed to break sign-in. Native token
+    // refresh (FCM onNewToken / APNs registration) only stores the token;
+    // this sync — on sign-in and on every foreground — registers it.
+    const pushBridge: NativePushBridge | null = useMemo(() => loadNativePushBridge(), [])
     useEffect(() => {
         if (client === null || showcaseFetcher !== null) return
-        void syncPushRegistrationAfterSignIn({
-            storage: tokenStorage,
-            getToken: unconfiguredPushTokenProvider,
-            register: async input => unwrap(await client.api.user['push-devices'].post(input)),
+        const sync = async () => {
+            await pushBridge?.requestPushRegistration?.().catch(() => undefined)
+            return syncPushRegistrationAfterSignIn({
+                storage: pushSecureStorage,
+                bridge: pushBridge,
+                getToken: createNativePushTokenProvider(
+                    pushBridge,
+                    Platform.OS === 'ios' ? 'ios' : 'android'
+                ),
+                register: async input => unwrap(await client.api.user['push-devices'].post(input)),
+            })
+        }
+        void sync()
+        const subscription = NativeAppState.addEventListener('change', state => {
+            if (state === 'active') void sync()
         })
-    }, [client, showcaseFetcher])
+        return () => subscription.remove()
+    }, [client, showcaseFetcher, pushBridge])
 
     useEffect(() => {
         if (client === null) {
@@ -316,6 +336,16 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
     const disconnect = useCallback(async () => {
         const current = connection
+        // Push sign-out cleanup (ADR-115 review Medium 6): delete this
+        // device on the server and erase its keys before the session goes.
+        if (current !== null && !SHOWCASE_ENABLED && client !== null) {
+            await removePushDeviceOnSignOut({
+                storage: pushSecureStorage,
+                bridge: pushBridge,
+                remove: async deviceId =>
+                    unwrap(await client.api.user['push-devices']({ deviceId }).delete()),
+            })
+        }
         queryCache.clear()
         expiry.current.reset()
         setConnection(null)
@@ -330,7 +360,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         if (current !== null && !SHOWCASE_ENABLED) {
             await signOutRequest(current.serverUrl, current.credentials)
         }
-    }, [connection])
+    }, [connection, client, pushBridge])
 
     const value = useMemo<AppState>(
         () => ({

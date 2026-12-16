@@ -50,6 +50,7 @@
         "uniwind": "^1.14.1"
     },
     "devDependencies": {
+        "@expo/config-plugins": "54.0.6",
         "@types/bun": "1.4.5",
         "@types/react": "19.1.14",
         "babel-preset-expo": "~54.0.0",

@@ -30,7 +30,9 @@ export function encodeBase64Url(bytes: Uint8Array): string {
 }
 
 export function decodeBase64Url(text: string): Uint8Array<ArrayBuffer> {
-    if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new Error('invalid base64url')
+    if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) {
+        throw new Error('invalid base64url')
+    }
     const padded = text.replaceAll('-', '+').replaceAll('_', '/')
     const withPadding = padded + '='.repeat((4 - (padded.length % 4)) % 4)
     const binary = atob(withPadding)

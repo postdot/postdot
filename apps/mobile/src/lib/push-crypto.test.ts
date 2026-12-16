@@ -13,15 +13,15 @@ import {
  * plaintext below. If the envelope format changes, regenerate it there
  * and update both sides together (ADR-115).
  */
-// cspell:ignore eobb OZAY Tusp
+// cspell:ignore CAQYI ervf Usvnxf Dibv Lelio mgtg
 const vectorKeys: StoredPushDeviceKeys = {
     publicKey:
-        'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEA1DAIsVur2dhskPxOYx9g_jISerbLyTNeqDgId99dI0Frjp8tlk239CewNgzELp6hts5kBhW4n9pdxO6ynbDJw',
+        'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEabQ_ervf5TJnIHpEKasWAW7GK1OK1Aue5HHSv-1HGUsvnxfDibv41ebXRNUg02vOXuLelioNPqNc_qmwGdAVQg',
     privateKeyJwk:
-        '{"crv":"P-256","d":"YAF1wGKNuPl5wysLS-1mWnrq3DuxVj0DwHQbyOHIUyo","ext":true,"key_ops":["deriveBits"],"kty":"EC","x":"A1DAIsVur2dhskPxOYx9g_jISerbLyTNeqDgId99dI0","y":"Ba46fLZZNt_QnsDYMxC6eobbOZAYVuJ_aXcTusp2wyc"}',
+        '{"crv":"P-256","d":"3YQiDqi-YQuBBuNpwucSLyn8bhj5JiXnBF9xynLtMFc","ext":true,"key_ops":["deriveBits"],"kty":"EC","x":"abQ_ervf5TJnIHpEKasWAW7GK1OK1Aue5HHSv-1HGUs","y":"L58Xw4m7-NXm10TVINNrzl7i3pYqDT6jXP6psBnQFUI"}',
 }
 const vectorEnvelope =
-    'v1.MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEztTnNMDZ1EoZGzJR2MfXhSnmCopktP99aZKHPUoc1H_4Y6R29b-FUmWQ1EV0dihOsBOgRWZwbrgEjjqg6w-zSQ.yBqu2rOD_P5WnPOY.CGcaY4wTXMLb4TYP3jajWQWQjKZGu735AdLJdBmjfX2XqXEinNaoJCF9iqDtmirgCv9IIGODfTGcBhOEsUMO3_YM8aI-umX7qJurkUX9JZgF7tS7mfY24XuaiPKg9ZNcvEaqxqFTrg75dzs-Kc1a8E9z0tb_hK7KL_pbAQSuroEHmZV9tLFnHqvTvxZ-ehCsM9j7gV3U_G8kh23KvF-sMpJuB1yMMPYJu-tTHcpHCJe-avEBcCkjq4sbzQi9EDphFzqzNHcK8SHABqaP68NQeb1FliMR8j4FO4O1vVYmiu1h'
+    'v1.MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvmzm4XByLeZOhfu0RgDjl5iB5o8MTRSnZSzkH5v4Sxi1DMpCdYeYhkKfi0iu3gGUfJ6cyVJF998pU4F6qwYggA.LFbzPVtUj7mgtgKj.0syNZ6fhUS-SSYez3wLAxBRL9Rp62JTjCStLFk3EV0zOaZpkHWPGb_UPW12piGIw-ZJYMPAymUmEitx4H7d3AG3LIK7SMPmIPUcEdG3TeuiEoihi7jOb_BinkK8Cp8DpkqW3nUMYrdF2T7CjWRcUZCwWLBfAZVnbD_vPSOOfdUABxwCWJi1-NgeJXkkEWHi3RLeA1MOeNv3sGoDafrzzGPoaOAw6wPmjVuReYDM-yYcxCvDuZZrye1S_SjFEcwr5me5o3m1__XKqMYmVPX9-wCFWqp3Uqdt9wHBedsPEM_ofPo94ZmljSWBSzrM3k4u6SDa33Sv8JkMXX_Ol8JW5sKcFbbrVKKEQQ9YZ2GGvPWE'
 
 describe('push notification decryption', () => {
     it('decrypts the shared server vector', async () => {

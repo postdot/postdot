@@ -5,6 +5,7 @@ import {
     type PushNotificationPlaintext,
     type StoredPushDeviceKeys,
 } from './push-crypto'
+import type { NativePushBridge } from './push-native'
 import type { KeyValueStorage } from './storage'
 
 /**
@@ -18,6 +19,7 @@ import type { KeyValueStorage } from './storage'
  */
 
 export const pushDeviceKeysStorageKey = 'postdot.push.deviceKeys'
+export const pushDeviceIdStorageKey = 'postdot.push.deviceId'
 
 export type PushPlatform = 'android' | 'ios'
 
@@ -55,13 +57,38 @@ export function isPushRegistrationEnabled(
  */
 export const unconfiguredPushTokenProvider: PushTokenProvider = async () => null
 
+/** EC private scalar (`d`) from a stored JWK, for the Android Keystore copy. */
+export function privateScalarFromStoredKeys(keys: StoredPushDeviceKeys): string {
+    const parsed = JSON.parse(keys.privateKeyJwk) as { readonly d?: unknown }
+    if (typeof parsed.d !== 'string' || parsed.d.length === 0) {
+        throw new Error('invalid stored push private key')
+    }
+    return parsed.d
+}
+
 export async function ensurePushDeviceKeys(
-    storage: KeyValueStorage
+    storage: KeyValueStorage,
+    bridge?: NativePushBridge | null
 ): Promise<StoredPushDeviceKeys> {
     const stored = parseStoredPushDeviceKeys(await storage.getItem(pushDeviceKeysStorageKey))
-    if (stored !== null) return stored
-    const keys = await generatePushDeviceKeys()
-    await storage.setItem(pushDeviceKeysStorageKey, JSON.stringify(keys))
+    const keys = stored ?? (await generatePushDeviceKeys())
+    if (stored === null) {
+        await storage.setItem(pushDeviceKeysStorageKey, JSON.stringify(keys))
+    }
+    // Mirror the key where the asleep-state handler reads it without JS:
+    // Android EncryptedSharedPreferences (iOS uses the SecureStore shared
+    // access group above, so the bridge is a no-op there). Best effort:
+    // foreground decryption keeps working from SecureStore either way.
+    if (bridge != null) {
+        try {
+            await bridge.storeDeviceKeys({
+                privateScalarBase64Url: privateScalarFromStoredKeys(keys),
+                publicSpkiBase64Url: keys.publicKey,
+            })
+        } catch {
+            // The native copy retries on the next registration sync.
+        }
+    }
     return keys
 }
 
@@ -69,16 +96,56 @@ export async function registerPushDeviceWithServer(input: {
     readonly storage: KeyValueStorage
     readonly getToken: PushTokenProvider
     readonly register: RegisterPushDeviceFn
+    readonly bridge?: NativePushBridge | null
 }): Promise<PushRegistrationResult> {
-    const keys = await ensurePushDeviceKeys(input.storage)
+    const keys = await ensurePushDeviceKeys(input.storage, input.bridge ?? null)
     const token = await input.getToken()
     if (token === null || token.token.trim().length === 0) return { status: 'skipped' }
-    await input.register({
+    const registered = await input.register({
         platform: token.platform,
         deviceToken: token.token,
         publicKey: keys.publicKey,
     })
+    // Remember the server device id so sign-out can delete this device.
+    if (typeof registered === 'object' && registered !== null) {
+        const id = (registered as { readonly id?: unknown }).id
+        if (typeof id === 'string' && id.length > 0) {
+            await input.storage.setItem(pushDeviceIdStorageKey, id)
+        }
+    }
     return { status: 'registered', keys }
+}
+
+/**
+ * Sign-out cleanup (review Medium 6): deletes this device on the server
+ * and erases the local keys (SecureStore and the native copy). Never
+ * throws: a failed server delete still erases locally, and the orphaned
+ * row is dropped by the server-side device cap.
+ */
+export async function removePushDeviceOnSignOut(input: {
+    readonly storage: KeyValueStorage
+    readonly remove: (deviceId: string) => Promise<unknown>
+    readonly bridge?: NativePushBridge | null
+}): Promise<{ readonly removed: boolean }> {
+    let removed = false
+    try {
+        const deviceId = await input.storage.getItem(pushDeviceIdStorageKey)
+        if (deviceId !== null && deviceId.length > 0) {
+            await input.remove(deviceId)
+            removed = true
+        }
+    } catch {
+        removed = false
+    } finally {
+        await input.storage.removeItem(pushDeviceIdStorageKey)
+        await input.storage.removeItem(pushDeviceKeysStorageKey)
+        try {
+            await input.bridge?.eraseDeviceKeys()
+        } catch {
+            // Local SecureStore copy is already gone.
+        }
+    }
+    return { removed }
 }
 
 /**
@@ -106,6 +173,7 @@ export async function syncPushRegistrationAfterSignIn(input: {
     readonly getToken: PushTokenProvider
     readonly register: RegisterPushDeviceFn
     readonly enabled?: boolean
+    readonly bridge?: NativePushBridge | null
 }): Promise<PushRegistrationResult> {
     if (!(input.enabled ?? isPushRegistrationEnabled())) return { status: 'skipped' }
     try {

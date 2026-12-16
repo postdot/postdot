@@ -71,9 +71,24 @@ final class NotificationService: UNNotificationServiceExtension {
     }
 
     private func sharedKeychainPrivateKey() -> Data? {
-        // TODO(provisioning): read the 32-byte P-256 scalar the app stored
-        // in the shared keychain access group during registration.
-        nil
+        // Written by PostdotPushModule.storeDeviceKeys at registration
+        // (shared access group, AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY, so
+        // the extension can read it while the app is asleep).
+        keychainRead(account: "postdot.push.privateScalar")
+    }
+
+    private func keychainRead(account: String) -> Data? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrAccount as String: account,
+            kSecAttrAccessGroup as String: "app.postdot.mobile.shared",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        guard status == errSecSuccess else { return nil }
+        return result as? Data
     }
 
     private func decode(
@@ -114,7 +129,9 @@ final class NotificationService: UNNotificationServiceExtension {
         return try JSONDecoder().decode(PushPlaintext.self, from: plaintextData)
     }
 
-    private func sharedKeychainPublicKey() -> Data? { nil }
+    private func sharedKeychainPublicKey() -> Data? {
+        keychainRead(account: "postdot.push.publicSpki")
+    }
 }
 
 private enum PushDecryptError: Error {

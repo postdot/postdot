@@ -43,7 +43,14 @@
                     "microphonePermission": false
                 }
             ],
-            "expo-router"
+            "expo-router",
+            [
+                "./plugins/withPostdotPush",
+                {
+                    "accessGroup": "app.postdot.mobile.shared",
+                    "apsEnvironment": "production"
+                }
+            ]
         ]
     }
 }

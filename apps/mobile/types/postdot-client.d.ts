@@ -298,6 +298,9 @@ interface PushDevicesRoute {
         readonly deviceToken: string
         readonly publicKey: string
     }): Promise<TreatyResult<PushDeviceResponse>>
+    (args: { readonly deviceId: string }): {
+        delete(): Promise<TreatyResult<{ readonly ok: true }>>
+    }
 }
 
 export interface PostdotClient {
