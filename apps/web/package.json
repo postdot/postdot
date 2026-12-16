@@ -27,7 +27,7 @@
         "@date-fns/tz": "1.5.0",
         "@dicebear/core": "10.7.0",
         "@dicebear/styles": "10.6.0",
-        "@iconify-icons/flag": "2.0.5",
+        "@iconify-icons/flag": "2.0.6",
         "@iconify-icons/logos": "2.0.8",
         "@iconify-icons/simple-icons": "2.0.14",
         "@iconify/react": "6.0.5",
@@ -53,9 +53,9 @@
         "@tiptap/pm": "3.35.2",
         "@tiptap/react": "3.35.2",
         "@tiptap/starter-kit": "3.35.2",
-        "@uppy/core": "6.3.2",
+        "@uppy/core": "6.4.0",
         "@uppy/golden-retriever": "6.0.1",
-        "@uppy/react": "6.1.1",
+        "@uppy/react": "6.2.0",
         "@wrksz/themes": "^2.1.2",
         "@zriz/core": "0.2.1",
         "@zriz/react": "0.2.1",
@@ -79,14 +79,14 @@
         "@tailwindcss/vite": "4.3.5",
         "@tala-tools/tsconfig": "0.2.0",
         "@tanstack/router-plugin": "1.170.1",
-        "@types/react": "19.3.3",
+        "@types/react": "19.3.4",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.1",
         "emojibase-data": "17.0.0",
         "shadcn": "4.24.1",
         "tailwindcss": "4.3.5",
         "typescript": "7.0.2",
-        "vite": "8.4.2"
+        "vite": "8.4.4"
     },
     "engines": {
         "bun": ">=1.4.5"
