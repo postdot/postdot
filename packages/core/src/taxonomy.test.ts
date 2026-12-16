@@ -65,6 +65,8 @@ describe('taxonomy domain vocabulary', () => {
             normalizedName: 'customer-facing',
             state: 'active',
             archivedAt: null,
+            // A new tag carries no post until someone assigns it.
+            postCount: 0,
         })
     })
 

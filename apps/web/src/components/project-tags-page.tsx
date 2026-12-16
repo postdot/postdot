@@ -17,7 +17,6 @@ import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertic
 import { Pen2Icon } from '@solar-icons/react/linear/pen-2'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
 import { TagIcon } from '@solar-icons/react/linear/tag'
-import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { AccessPageHeader } from '@/components/access-page-header'
@@ -26,10 +25,9 @@ import { PageColumn } from '@/components/page-column'
 import { ProjectTagDialog } from '@/components/project-tag-create-dialog'
 import { QueryErrorState } from '@/components/query-error-state'
 import { StatusText } from '@/components/status-text'
-import { api, formatApiError } from '@/lib/api'
+import { formatApiError } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { projectQueryKeys } from '@/lib/project-query-keys'
 import {
     formatProjectTagMutationError,
     sortProjectTags,
@@ -104,21 +102,6 @@ export function ProjectTagsPage() {
     const tags = catalogQuery.data?.tags ?? []
     const activeTags = sortProjectTags(tags.filter(tag => tag.state === 'active'))
     const archivedTags = sortProjectTags(tags.filter(tag => tag.state === 'archived'))
-    // Each row states how much work it holds before it is archived, so the impact
-    // of the choice is visible instead of discovered afterwards. The publication
-    // list already counts posts for a tag filter, so one small read per tag answers
-    // it without a new server field; the tag refresh scope reaches these keys too.
-    const usageQueries = useQueries({
-        queries: tags.map(tag => ({
-            queryKey: [...projectQueryKeys.projectTagsCatalog(project.id), 'posts', tag.id],
-            queryFn: () => api.listPublications(project.id, { limit: 1, tagIds: [tag.id] }),
-            refetchOnMount: 'always' as const,
-            retry: false,
-        })),
-    })
-    const postCounts = new Map(
-        tags.map((tag, index) => [tag.id, usageQueries[index]?.data?.summary.posts.total])
-    )
     const loaded = catalogQuery.data !== undefined
     const refreshError =
         catalogQuery.error !== null && catalogQuery.error !== undefined
@@ -241,7 +224,6 @@ export function ProjectTagsPage() {
                                                 onLifecycle={() => void handleLifecycle(tag)}
                                                 onRename={() => setRenameTag(tag)}
                                                 pending={pendingTagId === tag.id}
-                                                postCount={postCounts.get(tag.id)}
                                                 tag={tag}
                                             />
                                         ))}
@@ -276,7 +258,6 @@ export function ProjectTagsPage() {
                                                 onLifecycle={() => void handleLifecycle(tag)}
                                                 onRename={() => setRenameTag(tag)}
                                                 pending={pendingTagId === tag.id}
-                                                postCount={postCounts.get(tag.id)}
                                                 tag={tag}
                                             />
                                         ))}
@@ -320,7 +301,6 @@ function ProjectTagRow({
     onLifecycle,
     onRename,
     pending,
-    postCount,
     tag,
 }: {
     readonly canManage: boolean
@@ -328,8 +308,6 @@ function ProjectTagRow({
     readonly onLifecycle: () => void
     readonly onRename: () => void
     readonly pending: boolean
-    /** Posts carrying this tag, once the count read answers. */
-    readonly postCount: number | undefined
     readonly tag: ProjectTag
 }) {
     const archived = tag.state === 'archived'
@@ -362,11 +340,10 @@ function ProjectTagRow({
                 </span>
                 {archived ? <StatusText tone="neutral">{m.common_archived()}</StatusText> : null}
             </div>
-            {postCount === undefined ? null : (
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {m.project_tags_post_count({ count: postCount })}
-                </span>
-            )}
+            {/* The list states how much work the tag holds before it is archived. */}
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {m.project_tags_post_count({ count: tag.postCount })}
+            </span>
             {canManage ? (
                 <DropdownMenu>
                     <DropdownMenuTrigger

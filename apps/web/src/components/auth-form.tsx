@@ -341,21 +341,6 @@ export function AuthForm({
                     </div>
                 ) : null}
 
-                {/*
-                 * The slot holds two lines whether or not something is wrong, so a
-                 * refusal never moves the fields, the eye toggle or the button under
-                 * the pointer that asked for it (ADR-103 §1, §6).
-                 */}
-                <div className="grid min-h-14 content-start" data-auth-message-slot="true">
-                    {error ? (
-                        <div
-                            className="rounded-[3px] bg-state-failed/10 px-3 py-2 text-sm text-state-failed shadow-field"
-                            role="alert">
-                            {error}
-                        </div>
-                    ) : null}
-                </div>
-
                 <Button className="h-11 w-full" disabled={pending} size="lg" type="submit">
                     {pending
                         ? m.auth_working()
@@ -363,6 +348,20 @@ export function AuthForm({
                           ? m.auth_create_account_button()
                           : m.auth_sign_in_button()}
                 </Button>
+
+                {/*
+                 * The message follows the button it answers, so a refusal appears
+                 * without moving a field, the eye toggle or the primary action under
+                 * the pointer that asked for it (ADR-103 §1, §6). Only what comes
+                 * after it - another way in, a link - steps down.
+                 */}
+                {error ? (
+                    <div
+                        className="-mt-1 rounded-[3px] bg-state-failed/10 px-3 py-2 text-sm text-state-failed shadow-field"
+                        role="alert">
+                        {error}
+                    </div>
+                ) : null}
             </form>
 
             {!isSignUp && alternative ? (

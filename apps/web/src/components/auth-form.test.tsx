@@ -47,13 +47,10 @@ test('the browser never runs its own validation over the page', () => {
     expect(/<form[^>]*novalidate/i.test(render({}))).toBe(true)
 })
 
-test('the message slot is on the page before anything goes wrong', () => {
-    // A message that inserts itself moves the field, the eye toggle and the button
-    // under the pointer that asked for it (QA1A-2).
-    expect(render({})).toContain('data-auth-message-slot="true"')
-    expect(render({ error: m.auth_invalid_credentials() })).toContain(
-        'data-auth-message-slot="true"'
-    )
+test('an idle form reserves no space for a message', () => {
+    // A slot held open on every sign-in leaves a gap under "Forgot password?"
+    // for a message that is usually not there (QA1A-2).
+    expect(/data-auth-message-slot/u.test(render({}))).toBe(false)
 })
 
 // A submit is the one interaction the DOM test environment can drive faithfully, and
@@ -145,6 +142,26 @@ test('an empty submit explains each field in the product’s words and sends not
     expect(field(container, 'auth-email-').getAttribute('aria-invalid')).toBe('true')
     expect(field(container, 'auth-email-').getAttribute('aria-describedby')).not.toBeNull()
     expect(field(container, 'auth-password-').getAttribute('aria-invalid')).toBe('true')
+})
+
+test('a refusal follows the button it answers, so nothing above it moves', async () => {
+    const container = await mount({ error: m.auth_invalid_credentials() })
+    const submitButton = container.querySelector('form button[type="submit"]')
+    const message = container.querySelector('[role="alert"]')
+    if (submitButton === null || message === null) throw new Error('Expected a message')
+    // Placing the message after the button keeps the fields, the eye toggle and the
+    // primary action where the pointer that asked for them left them (QA1A-2).
+    expect(submitButton.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+    )
+})
+
+test('an idle form ends with its primary button', async () => {
+    const container = await mount()
+
+    // Nothing sits between the button and the end of the form, so no space is held
+    // open for a message that is not there.
+    expect(container.querySelector('form')?.lastElementChild?.getAttribute('type')).toBe('submit')
 })
 
 test('a new account also states the missing name and the bootstrap token', async () => {

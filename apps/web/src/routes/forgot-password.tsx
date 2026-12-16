@@ -94,20 +94,18 @@ function ForgotPasswordPage() {
                         ) : null}
                     </Field>
 
-                    {/* Reserved so the answer never moves the button that asked for it. */}
-                    <div className="grid min-h-14 content-start">
-                        {error !== null ? (
-                            <p
-                                className="rounded-[3px] bg-state-failed/10 px-3 py-2 text-sm text-state-failed shadow-field"
-                                role="alert">
-                                {error}
-                            </p>
-                        ) : null}
-                    </div>
-
                     <Button className="h-11 w-full" disabled={pending} size="lg" type="submit">
                         {pending ? m.auth_working() : m.auth_password_reset_send()}
                     </Button>
+
+                    {/* The answer follows the button it answers, so nothing above it moves. */}
+                    {error !== null ? (
+                        <p
+                            className="-mt-1 rounded-[3px] bg-state-failed/10 px-3 py-2 text-sm text-state-failed shadow-field"
+                            role="alert">
+                            {error}
+                        </p>
+                    ) : null}
                 </form>
             )}
 
