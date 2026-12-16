@@ -826,7 +826,8 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
     await visit()
     const first = page.locator('[data-performance-publication="performance-0"]')
     const second = page.locator('[data-performance-publication="performance-1"]')
-    await expect(first.getByText(en.performance_not_collected, { exact: true })).toBeVisible()
+    // No reading yet: the row says so once and lists no metric names or dashes.
+    await expect(first.getByText(en.performance_no_reading_yet, { exact: true })).toBeVisible()
     await expect(first.getByText('-', { exact: true })).toHaveCount(0)
     await expect(page.locator('[data-performance-publication="performance-2"]')).toHaveCount(0)
     availability = 'not_configured'
@@ -834,12 +835,13 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
     await expect(
         first.getByText(en.performance_status_not_configured, { exact: true })
     ).toBeVisible()
-    await expect(first.getByText('-', { exact: true })).toHaveCount(3)
+    await expect(first.getByText('-', { exact: true })).toHaveCount(0)
     availability = 'measured'
     await page.reload()
     await expect(first.getByText('123', { exact: true })).toBeVisible()
     await expect(second.getByText('0', { exact: true })).toBeVisible()
-    await expect(second.getByText('-', { exact: true })).toHaveCount(4)
+    // Only measures with a value are listed; the rest stay unlisted, not dashed.
+    await expect(second.getByText('-', { exact: true })).toHaveCount(0)
     await first
         .getByRole('button', {
             name: `${en.performance_refresh}: Performance devto`,
