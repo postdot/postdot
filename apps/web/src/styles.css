@@ -207,6 +207,42 @@ html:has([data-dashboard-header]) {
     }
 }
 
+/* Router-level navigation signal: a thin indeterminate line. It travels from
+   the inline-start edge in LTR and mirrors in RTL; under reduced motion it is
+   a static full-width line. */
+@keyframes postdot-route-pending {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+
+@keyframes postdot-route-pending-rtl {
+    from {
+        transform: translateX(100%);
+    }
+    to {
+        transform: translateX(-250%);
+    }
+}
+
+[data-route-pending-bar] {
+    animation: postdot-route-pending 1.1s ease-in-out infinite;
+}
+
+:dir(rtl) [data-route-pending-bar] {
+    animation-name: postdot-route-pending-rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-route-pending-bar] {
+        animation: none;
+        width: 100%;
+    }
+}
+
 /* A section reached from search or a shared link: the page scrolls it below the header and
    a soft halo, outside its box so nothing moves, fades out (GitHub #197). */
 [data-settings-section] {
