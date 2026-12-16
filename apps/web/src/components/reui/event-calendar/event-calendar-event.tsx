@@ -16,6 +16,8 @@ import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { addDays, format } from 'date-fns'
 import { createContext, useContext, useMemo, type CSSProperties, type ReactNode } from 'react'
 
+import { localizeDigits } from '@/lib/format'
+
 import {
     useEventCalendar,
     useEventCalendarSelector,
@@ -252,19 +254,25 @@ function EventCalendarEvent<TData = unknown>({
         if (startsBefore && endsAfter) return settings.i18n.labels.allDay
         if (endsAfter) {
             return settings.i18n.labels.timeFrom(
-                format(
-                    toZoned(occurrence.start, settings.timeZone),
-                    settings.i18n.formats.eventTime,
-                    { locale: settings.locale }
+                localizeDigits(
+                    format(
+                        toZoned(occurrence.start, settings.timeZone),
+                        settings.i18n.formats.eventTime,
+                        { locale: settings.locale }
+                    ),
+                    settings.locale?.code ?? 'en'
                 )
             )
         }
         if (startsBefore) {
             return settings.i18n.labels.timeUntil(
-                format(
-                    toZoned(occurrence.end, settings.timeZone),
-                    settings.i18n.formats.eventTime,
-                    { locale: settings.locale }
+                localizeDigits(
+                    format(
+                        toZoned(occurrence.end, settings.timeZone),
+                        settings.i18n.formats.eventTime,
+                        { locale: settings.locale }
+                    ),
+                    settings.locale?.code ?? 'en'
                 )
             )
         }

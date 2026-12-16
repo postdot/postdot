@@ -51,6 +51,7 @@ import { assistantTranscriptRows, type EntryView } from '@/lib/assistant-convers
 import type { AssistantReasoningLevel } from '@/lib/assistant-history'
 import { linkStudioPaths, studioAnswerLink } from '@/lib/assistant-layout'
 import { useIsLabsFeatureEnabled } from '@/lib/dashboard-context'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -347,7 +348,6 @@ export function AssistantConversation({
         activityReasoningDurationMs,
         state.reasoningPartial,
     ])
-    const formatCount = new Intl.NumberFormat(locale)
     const latestReplyOrChoice = state.entries.findLast(
         entry => entry.role === 'user' || entry.block?.kind === 'choices'
     )
@@ -563,7 +563,7 @@ export function AssistantConversation({
                                         label={actionLabel(call.name)}
                                         isReadTool={readTools.has(call.name)}
                                         count={count}
-                                        formattedCount={formatCount.format(count)}
+                                        formattedCount={formatNumber(count, locale)}
                                         status={status}
                                     />
                                 )

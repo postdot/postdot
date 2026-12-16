@@ -25,7 +25,7 @@ import {
     deliveryDestinations,
     previousDeliveryRange,
 } from '@/lib/delivery-analytics'
-import { formatNumber } from '@/lib/format'
+import { createDateTimeFormatter, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import {
@@ -89,7 +89,7 @@ export function DeliveryAnalyticsDashboard({
     const displayDay = daily.find(day => day.date === previewDate) ?? selectedDay
     const maximum = Math.max(1, ...daily.map(day => day.published))
     const dayFormatter = useMemo(
-        () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+        () => createDateTimeFormatter(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
         [locale]
     )
     const dayLabel = (date: string) => dayFormatter.format(new Date(`${date}T12:00:00Z`))

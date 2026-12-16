@@ -23,6 +23,8 @@ import {
     type Ref,
 } from 'react'
 
+import { localizeDigits } from '@/lib/format'
+
 import {
     EventCalendarViewContext,
     useEventCalendar,
@@ -238,17 +240,23 @@ function EventCalendarMonthView({
                             }) ?? (
                                 <>
                                     <span className="@max-[36rem]:hidden">
-                                        {format(
-                                            toZoned(day, settings.timeZone),
-                                            settings.i18n.formats.monthDayHeader,
-                                            { locale: settings.locale }
+                                        {localizeDigits(
+                                            format(
+                                                toZoned(day, settings.timeZone),
+                                                settings.i18n.formats.monthDayHeader,
+                                                { locale: settings.locale }
+                                            ),
+                                            settings.locale?.code ?? 'en'
                                         )}
                                     </span>
                                     <span className="hidden @max-[36rem]:inline">
-                                        {format(
-                                            toZoned(day, settings.timeZone),
-                                            settings.i18n.formats.monthDayHeaderNarrow,
-                                            { locale: settings.locale }
+                                        {localizeDigits(
+                                            format(
+                                                toZoned(day, settings.timeZone),
+                                                settings.i18n.formats.monthDayHeaderNarrow,
+                                                { locale: settings.locale }
+                                            ),
+                                            settings.locale?.code ?? 'en'
                                         )}
                                     </span>
                                 </>
@@ -864,17 +872,23 @@ function EventCalendarMonthCell({
                         isToday && 'bg-primary text-primary-foreground font-light',
                         viewConfig.classNames?.monthDayNumber
                     )}>
-                    {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, {
-                        locale: settings.locale,
-                    })}
+                    {localizeDigits(
+                        format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, {
+                            locale: settings.locale,
+                        }),
+                        settings.locale?.code ?? 'en'
+                    )}
                 </span>
                 <span className="sr-only">
-                    {format(
-                        toZoned(day, settings.timeZone),
-                        settings.i18n.formats.monthCellAriaLabel,
-                        {
-                            locale: settings.locale,
-                        }
+                    {localizeDigits(
+                        format(
+                            toZoned(day, settings.timeZone),
+                            settings.i18n.formats.monthCellAriaLabel,
+                            {
+                                locale: settings.locale,
+                            }
+                        ),
+                        settings.locale?.code ?? 'en'
                     )}
                 </span>
                 {viewConfig.showDayAddButton && !isInteracting && (
@@ -1164,10 +1178,11 @@ function EventCalendarMoreIndicator({
                 aria-labelledby={viewConfig.renderMoreContent ? undefined : headerId}
                 aria-label={
                     viewConfig.renderMoreContent
-                        ? format(
-                              toZoned(day, settings.timeZone),
-                              settings.i18n.formats.moreDayHeader,
-                              { locale: settings.locale }
+                        ? localizeDigits(
+                              format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
+                                  locale: settings.locale,
+                              }),
+                              settings.locale?.code ?? 'en'
                           )
                         : undefined
                 }
@@ -1214,9 +1229,12 @@ function EventCalendarMoreDefaultContent({
                     'text-muted-foreground px-1 py-1 text-xs font-medium',
                     viewConfig.classNames?.morePopoverHeader
                 )}>
-                {format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
-                    locale: settings.locale,
-                })}
+                {localizeDigits(
+                    format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
+                        locale: settings.locale,
+                    }),
+                    settings.locale?.code ?? 'en'
+                )}
             </div>
             {/* The scroll region breaks out of the popover's right padding (-me-2)
             so the scrollbar sits flush in the gutter; the list then pads itself

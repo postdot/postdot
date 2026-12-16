@@ -7,6 +7,7 @@ import type {
     CalendarView,
     EventCalendarDateRange,
 } from '@/components/reui/event-calendar/event-calendar-types'
+import { localizeDigits } from '@/lib/format'
 
 interface EventCalendarI18nConfig {
     labels: {
@@ -183,20 +184,21 @@ function makeDefaultFunctions(
     return {
         formatTitle: (view, { date, activeRange, locale }) => {
             const opts = { locale }
+            const digits = (text: string) => localizeDigits(text, locale?.code ?? 'en')
             if (view === 'month') {
-                return format(date, cfg.formats.monthTitle, opts)
+                return digits(format(date, cfg.formats.monthTitle, opts))
             }
             if (view === 'resource') {
-                return format(date, cfg.formats.resourceTitle ?? cfg.formats.dayTitle, opts)
+                return digits(format(date, cfg.formats.resourceTitle ?? cfg.formats.dayTitle, opts))
             }
             if (view === 'day') {
-                return format(date, cfg.formats.dayTitle, opts)
+                return digits(format(date, cfg.formats.dayTitle, opts))
             }
             if (view === 'week' && cfg.formats.weekTitle) {
-                return format(date, cfg.formats.weekTitle, opts)
+                return digits(format(date, cfg.formats.weekTitle, opts))
             }
             if (view === 'agenda' && cfg.formats.agendaTitle) {
-                return format(date, cfg.formats.agendaTitle, opts)
+                return digits(format(date, cfg.formats.agendaTitle, opts))
             }
             // week / days / agenda: smart range label, last day is activeRange.end - 1ms.
             // subMilliseconds keeps the zoned date type (a plain new Date(ms)
@@ -204,12 +206,18 @@ function makeDefaultFunctions(
             const rangeEnd = subMilliseconds(activeRange.end, 1)
             const start = activeRange.start
             if (isSameMonth(start, rangeEnd)) {
-                return `${format(start, 'MMMM d', opts)} - ${format(rangeEnd, 'd, yyyy', opts)}`
+                return digits(
+                    `${format(start, 'MMMM d', opts)} - ${format(rangeEnd, 'd, yyyy', opts)}`
+                )
             }
             if (isSameYear(start, rangeEnd)) {
-                return `${format(start, 'MMM d', opts)} - ${format(rangeEnd, 'MMM d, yyyy', opts)}`
+                return digits(
+                    `${format(start, 'MMM d', opts)} - ${format(rangeEnd, 'MMM d, yyyy', opts)}`
+                )
             }
-            return `${format(start, 'MMM d, yyyy', opts)} - ${format(rangeEnd, 'MMM d, yyyy', opts)}`
+            return digits(
+                `${format(start, 'MMM d, yyyy', opts)} - ${format(rangeEnd, 'MMM d, yyyy', opts)}`
+            )
         },
         formatEventTime: (start, end, allDay, opts) => {
             if (allDay) return cfg.labels.allDay
@@ -221,14 +229,23 @@ function makeDefaultFunctions(
             const lastInstant =
                 end.getTime() - 1 >= start.getTime() ? subMilliseconds(end, 1) : start
             if (format(start, 'yyyy-MM-dd') !== format(lastInstant, 'yyyy-MM-dd')) {
-                return `${format(start, `MMM d, ${fmt}`, opts)} - ${format(end, `MMM d, ${fmt}`, opts)}`
+                return localizeDigits(
+                    `${format(start, `MMM d, ${fmt}`, opts)} - ${format(end, `MMM d, ${fmt}`, opts)}`,
+                    opts.locale?.code ?? 'en'
+                )
             }
-            return `${format(start, fmt, opts)} - ${format(end, fmt, opts)}`
+            return localizeDigits(
+                `${format(start, fmt, opts)} - ${format(end, fmt, opts)}`,
+                opts.locale?.code ?? 'en'
+            )
         },
         formatDayRange: (range, opts) => {
             // subMilliseconds keeps the zoned date type, same reason as formatTitle
             const rangeEnd = subMilliseconds(range.end, 1)
-            return `${format(range.start, 'MMM d', opts)} - ${format(rangeEnd, 'MMM d', opts)}`
+            return localizeDigits(
+                `${format(range.start, 'MMM d', opts)} - ${format(rangeEnd, 'MMM d', opts)}`,
+                opts.locale?.code ?? 'en'
+            )
         },
     }
 }
