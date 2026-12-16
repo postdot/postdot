@@ -345,8 +345,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'updatePersonalNotificationPreference',
         confirm: true,
-        guidance:
-            'Turns one personal alert on or off: one event on one channel.',
+        guidance: 'Turns one personal alert on or off: one event on one channel.',
     },
     {
         operationId: 'setPersonalNotificationChannel',
