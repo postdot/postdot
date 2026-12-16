@@ -74,6 +74,30 @@ describe('custom HTTP egress policy', () => {
         )
     })
 
+    test('classifies IPv6 forms embedding a private IPv4 by that address', async () => {
+        // NAT64 (64:ff9b::/96) and IPv4-compatible (::/96) carry the IPv4 in
+        // the last 32 bits; 6to4 (2002::/16) in bits 16 to 47. All three
+        // below embed 10.0.0.5 and must not pass as public IPv6.
+        for (const address of ['64:ff9b::a00:5', '::a00:5', '2002:a00:5::']) {
+            const authorizer = createCustomHttpEndpointAuthorizer({
+                resolveHostname: async () => [{ address, family: 6 }],
+            })
+            await expect(
+                authorizer.authorize('https://embedded.example.test')
+            ).rejects.toBeInstanceOf(CustomHttpPolicyError)
+        }
+    })
+
+    test('allows an embedded public IPv4 in NAT64 form', async () => {
+        const authorizer = createCustomHttpEndpointAuthorizer({
+            resolveHostname: async () => [{ address: '64:ff9b::808:808', family: 6 }],
+        })
+
+        await expect(authorizer.authorize('https://embedded.example.test')).resolves.toMatchObject({
+            selectedAddress: { address: '64:ff9b::808:808', family: 6 },
+        })
+    })
+
     test('classifies IPv4-mapped IPv6 loopback as private', async () => {
         const authorizer = createCustomHttpEndpointAuthorizer({
             resolveHostname: async () => [{ address: '::ffff:127.0.0.1', family: 6 }],

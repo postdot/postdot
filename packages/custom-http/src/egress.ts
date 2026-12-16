@@ -315,6 +315,8 @@ function classifyAddress(value: string): AddressClassification {
 
     const mappedIpv4 = ipv4FromMappedIpv6(normalized)
     if (mappedIpv4 !== null) return classifyIpv4(mappedIpv4)
+    const embeddedIpv4 = ipv4FromEmbeddedIpv6(normalized)
+    if (embeddedIpv4 !== null) return classifyIpv4(embeddedIpv4)
     if (isIpv6Metadata(normalized)) return 'metadata'
     if (
         isIpv6InPrefix(normalized, '::', 128) ||
@@ -452,7 +454,28 @@ function ipv4ToNumber(value: string): number {
 function ipv4FromMappedIpv6(value: string): string | null {
     if (!isIpv6InPrefix(value, '::ffff:0:0', 96)) return null
     const words = ipv6Words(value)
-    return [words[6]! >> 8, words[6]! & 0xff, words[7]! >> 8, words[7]! & 0xff].join('.')
+    return ipv4FromWords(words[6]!, words[7]!)
+}
+
+function ipv4FromWords(high: number, low: number): string {
+    return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.')
+}
+
+/**
+ * The IPv4 address three IPv6 forms carry in their low bits, or null when
+ * the address is none of them: NAT64 (`64:ff9b::/96`) and the deprecated
+ * IPv4-compatible `::/96` hold it in the last 32 bits, and 6to4
+ * (`2002::/16`) in bits 16 to 47. Judging the address by its IPv6 shape
+ * alone would call `64:ff9b::10.0.0.5` public while the socket reaches
+ * 10.0.0.5, so these classify by the embedded IPv4, like the mapped form.
+ */
+function ipv4FromEmbeddedIpv6(value: string): string | null {
+    const words = ipv6Words(value)
+    if (isIpv6InPrefix(value, '64:ff9b::', 96) || isIpv6InPrefix(value, '::', 96)) {
+        return ipv4FromWords(words[6]!, words[7]!)
+    }
+    if (words[0] === 0x2002) return ipv4FromWords(words[1]!, words[2]!)
+    return null
 }
 
 function isIpv6InPrefix(value: string, prefixValue: string, prefix: number): boolean {
