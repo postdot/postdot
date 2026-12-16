@@ -746,7 +746,7 @@ describe('media HTTP routes', () => {
         }
     })
 
-    it('persists stripped still images and leaves animated images and videos untouched', async () => {
+    it('persists stripped still and animated images and leaves videos untouched', async () => {
         const rootDirectory = await mkdtemp(join(tmpdir(), 'postdot-api-media-metadata-'))
         const database = (await openTestDatabase()).database
         const publisher = createPublisherRuntime(database, {
@@ -845,14 +845,19 @@ describe('media HTTP routes', () => {
             expect(photoResult.original.width).toBe(2)
             expect(photoResult.original.height).toBe(3)
 
-            // Animated images never reach the stripper: re-encoding would drop
-            // frames, so the text chunk survives and the bytes stay identical.
+            // Animated images get the lossless strip only: the text chunk
+            // carrying the location string goes, the animation chunks and
+            // pixels stay, and the stored hash and size describe the
+            // stripped bytes that were actually persisted.
             const animated = animatedPngWithText(4, 2)
             const animatedResult = await upload('loop.png', animated)
             expect(animatedResult.body.status).toBe('ready')
             expect(animatedResult.original.isAnimated).toBe(true)
-            expect(animatedResult.original.sha256).toBe(sha256(animated))
-            expect(animatedResult.original.byteSize).toBe(animated.byteLength)
+            const strippedAnimated = await stripImageMetadata(animated, 'png', { animated: true })
+            expect(strippedAnimated.changed).toBe(true)
+            expect(animatedResult.original.sha256).toBe(sha256(strippedAnimated.bytes))
+            expect(animatedResult.original.sha256).not.toBe(sha256(animated))
+            expect(animatedResult.original.byteSize).toBe(strippedAnimated.bytes.byteLength)
 
             // Videos are never passed to the image stripper.
             const video = new Uint8Array(
