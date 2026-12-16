@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 
 import { createInstallationErrorReportingStore } from '@postdot/db'
 import { openTestDatabase } from '@postdot/db/testing'
@@ -198,6 +199,43 @@ describe('Postdot web assets', () => {
         } finally {
             await rm(directory, { force: true, recursive: true })
         }
+    })
+    it('compresses assets with gzip only when the client accepts gzip', async () => {
+        await withAssetFixture(async directory => {
+            const source = 'console.log("fixture")\n'.repeat(200)
+            await writeFile(join(directory, 'assets/app.js'), source)
+            const app = await createWebAssets(directory)
+
+            const gzipped = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    headers: { 'accept-encoding': 'gzip' },
+                })
+            )
+            expect(gzipped.status).toBe(200)
+            expect(gzipped.headers.get('content-encoding')).toBe('gzip')
+            expect(gzipped.headers.get('vary')).toContain('Accept-Encoding')
+            const gzippedBody = Buffer.from(await gzipped.arrayBuffer())
+            expect(gzippedBody.byteLength).toBeLessThan(source.length)
+            expect(gunzipSync(gzippedBody).toString()).toBe(source)
+
+            const plain = await app.handle(new Request('http://localhost/assets/app.js'))
+            expect(plain.headers.get('content-encoding')).toBeNull()
+            expect(await plain.text()).toBe(source)
+        })
+    })
+
+    it('leaves small assets uncompressed', async () => {
+        await withAssetFixture(async directory => {
+            const app = await createWebAssets(directory)
+            const response = await app.handle(
+                new Request('http://localhost/assets/app.js', {
+                    headers: { 'accept-encoding': 'gzip' },
+                })
+            )
+            expect(response.status).toBe(200)
+            expect(response.headers.get('content-encoding')).toBeNull()
+            expect(await response.text()).toBe('console.log("fixture")')
+        })
     })
 })
 

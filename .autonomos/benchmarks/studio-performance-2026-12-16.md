@@ -120,3 +120,26 @@ that render previews, forms or analytics.
 | Post editor | 619.9 KiB | 621.9 KiB | unchanged within noise |
 
 Raw sizes: queue 1,554.9 → 1,203.4 KiB; media 1,456.0 → 1,107.0 KiB.
+
+## Fix 2: gzip compression for Studio assets
+
+Commit: `perf(api): gzip compressible Studio assets in the integrated server`.
+The web-assets plugin now compresses compressible responses (scripts,
+styles, JSON, SVG and HTML documents of at least 1 KiB) when the client
+accepts gzip, inside the Studio serving instance only. Hashed asset variants
+are kept in memory for the process lifetime. API responses, error responses,
+range requests and HEAD keep the previous behaviour.
+
+Measured against the production server on loopback, entry chunk:
+
+| Request | Before | After |
+| --- | ---: | ---: |
+| `Accept-Encoding: gzip` | 514,865 bytes, uncompressed | 157,629 bytes, `content-encoding: gzip` |
+| `Accept-Encoding: br` | 514,865 bytes, uncompressed | 515,129 bytes, uncompressed |
+| No encoding offered | 514,865 bytes | 515,129 bytes, uncompressed |
+
+The raw size moved slightly because Fix 1 rebuilt the bundle. Wire bytes for
+gzip-capable browsers now track the gzip column in the route table instead of
+the raw column: roughly a 69% reduction on the entry chunk and a similar
+share of every route's JavaScript. First compression of the entry chunk took
+12.5 ms on this desktop; later requests serve the cached variant.
