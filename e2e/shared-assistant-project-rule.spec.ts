@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { renderCatalogMessage } from './support/catalog'
 import { signUpFreshAccount } from './support/session'
 
 const feature = 'shared-assistant-conversations'
@@ -186,7 +187,9 @@ test('saves a French project instruction inline and undoes it', async ({ page })
         await page.goto(`/dashboard/projects/${project.id}/overview`)
         await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
         const region = page.getByRole('region', { name: en.assistant_title, exact: true })
-        const toggle = en.shared_scope_toggle.replace('{scope}', en.shared_scope_private)
+        const toggle = renderCatalogMessage(en.shared_scope_toggle, 'en', {
+            scope: en.shared_scope_private,
+        })
         await expect(region.getByRole('button', { name: toggle })).toBeVisible()
         await expect(region.getByText(en.shared_private_stays_private)).toBeHidden()
         await region.getByRole('button', { name: toggle }).click()
@@ -202,7 +205,9 @@ test('saves a French project instruction inline and undoes it', async ({ page })
         await region.getByRole('button', { name: en.assistant_send, exact: true }).click()
         await expect(region.getByRole('listitem').getByText(message, { exact: true })).toBeVisible()
 
-        const note = region.getByText(en.shared_rule_saved.replace('{statement}', statement))
+        const note = region.getByText(
+            renderCatalogMessage(en.shared_rule_saved, 'en', { statement: statement })
+        )
         await expect(note).toBeVisible({ timeout: 30_000 })
         // The author's own words sit beside the model-written statement, so every
         // participant can check one against the other.
@@ -227,7 +232,9 @@ test('saves a French project instruction inline and undoes it', async ({ page })
         // Narrowing to private keeps the history. The pill then offers a new shared
         // conversation instead of changing this one, with the explanation only inside
         // the popover and nothing on the page behind it.
-        const projectToggle = en.shared_scope_toggle.replace('{scope}', 'Projet Alpha')
+        const projectToggle = renderCatalogMessage(en.shared_scope_toggle, 'en', {
+            scope: 'Projet Alpha',
+        })
         await region.getByRole('button', { name: projectToggle }).click()
         const narrowing = page.getByRole('dialog', { name: en.shared_scope_label })
         await narrowing.getByRole('radio', { name: en.shared_scope_private, exact: true }).click()
@@ -235,7 +242,9 @@ test('saves a French project instruction inline and undoes it', async ({ page })
             narrowing.getByRole('button', { name: en.common_save, exact: true })
         ).toBeEnabled()
         await narrowing.getByRole('button', { name: en.common_save, exact: true }).click()
-        const privateToggle = en.shared_scope_toggle.replace('{scope}', en.shared_scope_private)
+        const privateToggle = renderCatalogMessage(en.shared_scope_toggle, 'en', {
+            scope: en.shared_scope_private,
+        })
         await expect(region.getByRole('button', { name: privateToggle })).toBeVisible()
         await expect(region.getByText(en.shared_private_stays_private)).toBeHidden()
         await region.getByRole('button', { name: privateToggle }).click()

@@ -22,7 +22,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
 import { useDashboardGlobal } from '@/lib/dashboard-context'
-import { formatMessageNumber } from '@/lib/message-number'
 import { projectResourceQueries } from '@/lib/project-resources'
 import { scopeProjects, type SharedScope } from '@/lib/shared-assistant'
 import * as m from '@/paraglide/messages.js'
@@ -71,7 +70,7 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
                     )
                 ) : (
                     m.shared_pill_project_count({
-                        count: formatMessageNumber(scope.projectIds.length),
+                        count: scope.projectIds.length,
                     })
                 )}
             </span>
@@ -196,7 +195,7 @@ export function SharedScopePill({
               : scope.kind === 'channel'
                 ? (scopeChannelName ?? scopes.channel.label())
                 : m.shared_pill_project_count({
-                      count: formatMessageNumber(scope.projectIds.length),
+                      count: scope.projectIds.length,
                   })
     const TriggerIcon = scopes[scope.kind].Icon
 
@@ -340,8 +339,8 @@ export function SharedScopePill({
             : (invalidReason ??
               (staged.kind === 'cross_project'
                   ? `${visibleLines.cross_project()} ${m.shared_project_cap({
-                        count: formatMessageNumber(staged.projectIds.length),
-                        max: formatMessageNumber(sharedAssistantMaxProjects),
+                        count: staged.projectIds.length,
+                        max: sharedAssistantMaxProjects,
                     })}`
                   : visibleLines[staged.kind]()))
 

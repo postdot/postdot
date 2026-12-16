@@ -60,13 +60,17 @@
     "project_tags_restore_done": "Тег восстановлен.",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} пост",
-                "countPlural=few": "{count} поста",
-                "countPlural=many": "{count} постов",
-                "countPlural=other": "{count} поста"
+                "countPlural=one": "{c} пост",
+                "countPlural=few": "{c} поста",
+                "countPlural=many": "{c} постов",
+                "countPlural=other": "{c} поста"
             }
         }
     ],
@@ -102,134 +106,178 @@
     "common_profile_version": "Правила {profile} v{version}",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} публикация",
-                "countPlural=few": "{count} публикации",
-                "countPlural=many": "{count} публикаций",
-                "countPlural=other": "{count} публикации"
+                "countPlural=one": "{c} публикация",
+                "countPlural=few": "{c} публикации",
+                "countPlural=many": "{c} публикаций",
+                "countPlural=other": "{c} публикации"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} запланирована",
-                "countPlural=few": "{count} запланированы",
-                "countPlural=many": "{count} запланировано",
-                "countPlural=other": "{count} запланировано"
+                "countPlural=one": "{c} запланирована",
+                "countPlural=few": "{c} запланированы",
+                "countPlural=many": "{c} запланировано",
+                "countPlural=other": "{c} запланировано"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} канал",
-                "countPlural=few": "{count} канала",
-                "countPlural=many": "{count} каналов",
-                "countPlural=other": "{count} канала"
+                "countPlural=one": "{c} канал",
+                "countPlural=few": "{c} канала",
+                "countPlural=many": "{c} каналов",
+                "countPlural=other": "{c} канала"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} подключение",
-                "countPlural=few": "{count} подключения",
-                "countPlural=many": "{count} подключений",
-                "countPlural=other": "{count} подключения"
+                "countPlural=one": "{c} подключение",
+                "countPlural=few": "{c} подключения",
+                "countPlural=many": "{c} подключений",
+                "countPlural=other": "{c} подключения"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} токен",
-                "countPlural=few": "{count} токена",
-                "countPlural=many": "{count} токенов",
-                "countPlural=other": "{count} токена"
+                "countPlural=one": "{c} токен",
+                "countPlural=few": "{c} токена",
+                "countPlural=many": "{c} токенов",
+                "countPlural=other": "{c} токена"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} ключ API",
-                "countPlural=few": "{count} ключа API",
-                "countPlural=many": "{count} ключей API",
-                "countPlural=other": "{count} ключа API"
+                "countPlural=one": "{c} ключ API",
+                "countPlural=few": "{c} ключа API",
+                "countPlural=many": "{c} ключей API",
+                "countPlural=other": "{c} ключа API"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбрано: {count}",
-                "countPlural=few": "Выбрано: {count}",
-                "countPlural=many": "Выбрано: {count}",
-                "countPlural=other": "Выбрано: {count}"
+                "countPlural=one": "Выбрано: {c}",
+                "countPlural=few": "Выбрано: {c}",
+                "countPlural=many": "Выбрано: {c}",
+                "countPlural=other": "Выбрано: {c}"
             }
         }
     ],
     "media_none_selected": "Медиа не выбраны",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} непрочитанное",
-                "countPlural=few": "{count} непрочитанных",
-                "countPlural=many": "{count} непрочитанных",
-                "countPlural=other": "{count} непрочитанного"
+                "countPlural=one": "{c} непрочитанное",
+                "countPlural=few": "{c} непрочитанных",
+                "countPlural=many": "{c} непрочитанных",
+                "countPlural=other": "{c} непрочитанного"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} изменение правил",
-                "countPlural=few": "{count} изменения правил",
-                "countPlural=many": "{count} изменений правил",
-                "countPlural=other": "{count} изменения правил"
+                "countPlural=one": "{c} изменение правил",
+                "countPlural=few": "{c} изменения правил",
+                "countPlural=many": "{c} изменений правил",
+                "countPlural=other": "{c} изменения правил"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} затронутый черновик",
-                "countPlural=few": "{count} затронутых черновика",
-                "countPlural=many": "{count} затронутых черновиков",
-                "countPlural=other": "{count} затронутого черновика"
+                "countPlural=one": "{c} затронутый черновик",
+                "countPlural=few": "{c} затронутых черновика",
+                "countPlural=many": "{c} затронутых черновиков",
+                "countPlural=other": "{c} затронутого черновика"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} затронутая версия канала",
-                "countPlural=few": "{count} затронутые версии каналов",
-                "countPlural=many": "{count} затронутых версий каналов",
-                "countPlural=other": "{count} затронутой версии канала"
+                "countPlural=one": "{c} затронутая версия канала",
+                "countPlural=few": "{c} затронутые версии каналов",
+                "countPlural=many": "{c} затронутых версий каналов",
+                "countPlural=other": "{c} затронутой версии канала"
             }
         }
     ],
@@ -503,13 +551,17 @@
     "calendar_selection_actions": "Действия с публикациями в календаре",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбрано: {count}",
-                "countPlural=few": "Выбрано: {count}",
-                "countPlural=many": "Выбрано: {count}",
-                "countPlural=other": "Выбрано: {count}"
+                "countPlural=one": "Выбрано: {c}",
+                "countPlural=few": "Выбрано: {c}",
+                "countPlural=many": "Выбрано: {c}",
+                "countPlural=other": "Выбрано: {c}"
             }
         }
     ],
@@ -536,13 +588,17 @@
     "csv_import_draft": "Черновик",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Импортировать {count} пост",
-                "countPlural=few": "Импортировать {count} поста",
-                "countPlural=many": "Импортировать {count} постов",
-                "countPlural=other": "Импортировать {count} поста"
+                "countPlural=one": "Импортировать {c} пост",
+                "countPlural=few": "Импортировать {c} поста",
+                "countPlural=many": "Импортировать {c} постов",
+                "countPlural=other": "Импортировать {c} поста"
             }
         }
     ],
@@ -550,25 +606,33 @@
     "csv_import_checking": "Проверяем файл…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Импортирован {count} пост",
-                "countPlural=few": "Импортировано {count} поста",
-                "countPlural=many": "Импортировано {count} постов",
-                "countPlural=other": "Импортировано {count} поста"
+                "countPlural=one": "Импортирован {c} пост",
+                "countPlural=few": "Импортировано {c} поста",
+                "countPlural=many": "Импортировано {c} постов",
+                "countPlural=other": "Импортировано {c} поста"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} строка с ошибкой",
-                "countPlural=few": "{count} строки с ошибками",
-                "countPlural=many": "{count} строк с ошибками",
-                "countPlural=other": "{count} строки с ошибкой"
+                "countPlural=one": "{c} строка с ошибкой",
+                "countPlural=few": "{c} строки с ошибками",
+                "countPlural=many": "{c} строк с ошибками",
+                "countPlural=other": "{c} строки с ошибкой"
             }
         }
     ],
@@ -617,25 +681,33 @@
     "queue_bulk_selection_actions": "Действия с выбором",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбрано: {count}",
-                "countPlural=few": "Выбрано: {count}",
-                "countPlural=many": "Выбрано: {count}",
-                "countPlural=other": "Выбрано: {count}"
+                "countPlural=one": "Выбрано: {c}",
+                "countPlural=few": "Выбрано: {c}",
+                "countPlural=many": "Выбрано: {c}",
+                "countPlural=other": "Выбрано: {c}"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбрано: {count}",
-                "countPlural=few": "Выбрано: {count}",
-                "countPlural=many": "Выбрано: {count}",
-                "countPlural=other": "Выбрано: {count}"
+                "countPlural=one": "Выбрано: {c}",
+                "countPlural=few": "Выбрано: {c}",
+                "countPlural=many": "Выбрано: {c}",
+                "countPlural=other": "Выбрано: {c}"
             }
         }
     ],
@@ -646,13 +718,17 @@
     "queue_reschedule": "Перенести",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Перенести {count} публикацию",
-                "countPlural=few": "Перенести {count} публикации",
-                "countPlural=many": "Перенести {count} публикаций",
-                "countPlural=other": "Перенести {count} публикации"
+                "countPlural=one": "Перенести {c} публикацию",
+                "countPlural=few": "Перенести {c} публикации",
+                "countPlural=many": "Перенести {c} публикаций",
+                "countPlural=other": "Перенести {c} публикации"
             }
         }
     ],
@@ -663,13 +739,17 @@
     "queue_cancel": "Отменить публикации",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Отменить {count} публикацию",
-                "countPlural=few": "Отменить {count} публикации",
-                "countPlural=many": "Отменить {count} публикаций",
-                "countPlural=other": "Отменить {count} публикации"
+                "countPlural=one": "Отменить {c} публикацию",
+                "countPlural=few": "Отменить {c} публикации",
+                "countPlural=many": "Отменить {c} публикаций",
+                "countPlural=other": "Отменить {c} публикации"
             }
         }
     ],
@@ -765,13 +845,17 @@
     "channels_title": "Каналы",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} канал",
-                "countPlural=few": "{count} канала",
-                "countPlural=many": "{count} каналов",
-                "countPlural=other": "{count} канала"
+                "countPlural=one": "{c} канал",
+                "countPlural=few": "{c} канала",
+                "countPlural=many": "{c} каналов",
+                "countPlural=other": "{c} канала"
             }
         }
     ],
@@ -1127,25 +1211,33 @@
     "media_recovery_title": "Прерванный импорт восстановлен",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Восстановлен {count} файл",
-                "countPlural=few": "Восстановлено {count} файла",
-                "countPlural=many": "Восстановлено {count} файлов",
-                "countPlural=other": "Восстановлено {count} файла"
+                "countPlural=one": "Восстановлен {c} файл",
+                "countPlural=few": "Восстановлено {c} файла",
+                "countPlural=many": "Восстановлено {c} файлов",
+                "countPlural=other": "Восстановлено {c} файла"
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} файл нужно выбрать снова",
-                "countPlural=few": "{count} файла нужно выбрать снова",
-                "countPlural=many": "{count} файлов нужно выбрать снова",
-                "countPlural=other": "{count} файла нужно выбрать снова"
+                "countPlural=one": "{c} файл нужно выбрать снова",
+                "countPlural=few": "{c} файла нужно выбрать снова",
+                "countPlural=many": "{c} файлов нужно выбрать снова",
+                "countPlural=other": "{c} файла нужно выбрать снова"
             }
         }
     ],
@@ -1198,37 +1290,49 @@
     "media_usage_source": "Используется в посте",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} активная публикация",
-                "countPlural=few": "{count} активные публикации",
-                "countPlural=many": "{count} активных публикаций",
-                "countPlural=other": "{count} активной публикации"
+                "countPlural=one": "{c} активная публикация",
+                "countPlural=few": "{c} активные публикации",
+                "countPlural=many": "{c} активных публикаций",
+                "countPlural=other": "{c} активной публикации"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} публикация в истории",
-                "countPlural=few": "{count} публикации в истории",
-                "countPlural=many": "{count} публикаций в истории",
-                "countPlural=other": "{count} публикации в истории"
+                "countPlural=one": "{c} публикация в истории",
+                "countPlural=few": "{c} публикации в истории",
+                "countPlural=many": "{c} публикаций в истории",
+                "countPlural=other": "{c} публикации в истории"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} запись в истории проекта",
-                "countPlural=few": "{count} записи в истории проекта",
-                "countPlural=many": "{count} записей в истории проекта",
-                "countPlural=other": "{count} записи в истории проекта"
+                "countPlural=one": "{c} запись в истории проекта",
+                "countPlural=few": "{c} записи в истории проекта",
+                "countPlural=many": "{c} записей в истории проекта",
+                "countPlural=other": "{c} записи в истории проекта"
             }
         }
     ],
@@ -1248,26 +1352,34 @@
     "media_bulk_deselect_asset": "Снять выбор {filename}",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбрано: {count}",
-                "countPlural=few": "Выбрано: {count}",
-                "countPlural=many": "Выбрано: {count}",
-                "countPlural=other": "Выбрано: {count}"
+                "countPlural=one": "Выбрано: {c}",
+                "countPlural=few": "Выбрано: {c}",
+                "countPlural=many": "Выбрано: {c}",
+                "countPlural=other": "Выбрано: {c}"
             }
         }
     ],
     "media_bulk_select_visible": "Выбрать все",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Удалить этот файл?",
-                "countPlural=few": "Удалить {count} файла?",
-                "countPlural=many": "Удалить {count} файлов?",
-                "countPlural=other": "Удалить {count} файла?"
+                "countPlural=few": "Удалить {c} файла?",
+                "countPlural=many": "Удалить {c} файлов?",
+                "countPlural=other": "Удалить {c} файла?"
             }
         }
     ],
@@ -1286,61 +1398,81 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Удаляется безвозвратно, восстановить нельзя.",
-                "countPlural=few": "{count} файла будут удалены безвозвратно, восстановить нельзя.",
-                "countPlural=many": "{count} файлов будут удалены безвозвратно, восстановить нельзя.",
-                "countPlural=other": "{count} файла будут удалены безвозвратно, восстановить нельзя."
+                "countPlural=few": "{c} файла будут удалены безвозвратно, восстановить нельзя.",
+                "countPlural=many": "{c} файлов будут удалены безвозвратно, восстановить нельзя.",
+                "countPlural=other": "{c} файла будут удалены безвозвратно, восстановить нельзя."
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Проверяем, где используется этот файл…",
-                "countPlural=few": "Проверяем, где используются эти {count} файла…",
-                "countPlural=many": "Проверяем, где используются эти {count} файлов…",
-                "countPlural=other": "Проверяем, где используются эти {count} файла…"
+                "countPlural=few": "Проверяем, где используются эти {c} файла…",
+                "countPlural=many": "Проверяем, где используются эти {c} файлов…",
+                "countPlural=other": "Проверяем, где используются эти {c} файла…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Использование одного файла проверить не удалось.",
-                "countPlural=few": "Использование {count} файлов проверить не удалось.",
-                "countPlural=many": "Использование {count} файлов проверить не удалось.",
-                "countPlural=other": "Использование {count} файлов проверить не удалось."
+                "countPlural=few": "Использование {c} файлов проверить не удалось.",
+                "countPlural=many": "Использование {c} файлов проверить не удалось.",
+                "countPlural=other": "Использование {c} файлов проверить не удалось."
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Один выбранный файл всё ещё используется.",
-                "countPlural=few": "{count} выбранных файла всё ещё используются.",
-                "countPlural=many": "{count} выбранных файлов всё ещё используются.",
-                "countPlural=other": "{count} выбранных файла всё ещё используются."
+                "countPlural=few": "{c} выбранных файла всё ещё используются.",
+                "countPlural=many": "{c} выбранных файлов всё ещё используются.",
+                "countPlural=other": "{c} выбранных файла всё ещё используются."
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Ещё один файл заблокирован.",
-                "countPlural=few": "Ещё {count} файла заблокированы.",
-                "countPlural=many": "Ещё {count} файлов заблокированы.",
-                "countPlural=other": "Ещё {count} файла заблокированы."
+                "countPlural=few": "Ещё {c} файла заблокированы.",
+                "countPlural=many": "Ещё {c} файлов заблокированы.",
+                "countPlural=other": "Ещё {c} файла заблокированы."
             }
         }
     ],
@@ -1348,13 +1480,17 @@
     "media_bulk_delete_pending": "Удаляем…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Один файл удалить не удалось. Возможно, его использование изменилось.",
-                "countPlural=few": "{count} файла удалить не удалось. Возможно, их использование изменилось.",
-                "countPlural=many": "{count} файлов удалить не удалось. Возможно, их использование изменилось.",
-                "countPlural=other": "{count} файла удалить не удалось. Возможно, их использование изменилось."
+                "countPlural=few": "{c} файла удалить не удалось. Возможно, их использование изменилось.",
+                "countPlural=many": "{c} файлов удалить не удалось. Возможно, их использование изменилось.",
+                "countPlural=other": "{c} файла удалить не удалось. Возможно, их использование изменилось."
             }
         }
     ],
@@ -1404,61 +1540,81 @@
     "media_trash_delete_success": "Файл перемещён в корзину.",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Файл перемещён в корзину.",
-                "countPlural=few": "{count} файла перемещены в корзину.",
-                "countPlural=many": "{count} файлов перемещены в корзину.",
-                "countPlural=other": "{count} файла перемещены в корзину."
+                "countPlural=few": "{c} файла перемещены в корзину.",
+                "countPlural=many": "{c} файлов перемещены в корзину.",
+                "countPlural=other": "{c} файла перемещены в корзину."
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} секунда",
-                "countPlural=few": "{count} секунды",
-                "countPlural=many": "{count} секунд",
-                "countPlural=other": "{count} секунды"
+                "countPlural=one": "{c} секунда",
+                "countPlural=few": "{c} секунды",
+                "countPlural=many": "{c} секунд",
+                "countPlural=other": "{c} секунды"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} минута",
-                "countPlural=few": "{count} минуты",
-                "countPlural=many": "{count} минут",
-                "countPlural=other": "{count} минуты"
+                "countPlural=one": "{c} минута",
+                "countPlural=few": "{c} минуты",
+                "countPlural=many": "{c} минут",
+                "countPlural=other": "{c} минуты"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} час",
-                "countPlural=few": "{count} часа",
-                "countPlural=many": "{count} часов",
-                "countPlural=other": "{count} часа"
+                "countPlural=one": "{c} час",
+                "countPlural=few": "{c} часа",
+                "countPlural=many": "{c} часов",
+                "countPlural=other": "{c} часа"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} день",
-                "countPlural=few": "{count} дня",
-                "countPlural=many": "{count} дней",
-                "countPlural=other": "{count} дня"
+                "countPlural=one": "{c} день",
+                "countPlural=few": "{c} дня",
+                "countPlural=many": "{c} дней",
+                "countPlural=other": "{c} дня"
             }
         }
     ],
@@ -1546,13 +1702,17 @@
     "media_bytes": "{size} байт",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} неудачная загрузка",
-                "countPlural=few": "{count} неудачные загрузки",
-                "countPlural=many": "{count} неудачных загрузок",
-                "countPlural=other": "{count} неудачной загрузки"
+                "countPlural=one": "{c} неудачная загрузка",
+                "countPlural=few": "{c} неудачные загрузки",
+                "countPlural=many": "{c} неудачных загрузок",
+                "countPlural=other": "{c} неудачной загрузки"
             }
         }
     ],
@@ -1590,13 +1750,17 @@
     "notifications_back": "Назад к уведомлениям",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} непрочитанное",
-                "countPlural=few": "{count} непрочитанных",
-                "countPlural=many": "{count} непрочитанных",
-                "countPlural=other": "{count} непрочитанного"
+                "countPlural=one": "{c} непрочитанное",
+                "countPlural=few": "{c} непрочитанных",
+                "countPlural=many": "{c} непрочитанных",
+                "countPlural=other": "{c} непрочитанного"
             }
         }
     ],
@@ -1624,50 +1788,67 @@
     "api_keys_projects_search": "Поиск проектов…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 проект",
-                "countPlural=few": "{count} проекта",
-                "countPlural=many": "{count} проектов",
-                "countPlural=other": "{count} проекта"
+                "countPlural=few": "{c} проекта",
+                "countPlural=many": "{c} проектов",
+                "countPlural=other": "{c} проекта"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 проект: {projects}",
-                "countPlural=few": "{count} проекта: {projects}",
-                "countPlural=many": "{count} проектов: {projects}",
-                "countPlural=other": "{count} проекта: {projects}"
+                "countPlural=few": "{c} проекта: {projects}",
+                "countPlural=many": "{c} проектов: {projects}",
+                "countPlural=other": "{c} проекта: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 проект",
-                "countPlural=few": "{count} проекта",
-                "countPlural=many": "{count} проектов",
-                "countPlural=other": "{count} проекта"
+                "countPlural=few": "{c} проекта",
+                "countPlural=many": "{c} проектов",
+                "countPlural=other": "{c} проекта"
             }
         }
     ],
     "api_keys_capability_all_chip": "Все действия",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 действие",
-                "countPlural=few": "{count} действия",
-                "countPlural=many": "{count} действий",
-                "countPlural=other": "{count} действия"
+                "countPlural=few": "{c} действия",
+                "countPlural=many": "{c} действий",
+                "countPlural=other": "{c} действия"
             }
         }
     ],
@@ -1890,13 +2071,18 @@
     "access_workspace_group_delete_label": "Удалить {name}",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} ожидающее приглашение указывает на эту группу. Оно войдёт в рабочее пространство без группы.",
-                "countPlural=few": "{total} ожидающих приглашения указывают на эту группу. Они войдут в рабочее пространство без группы.",
-                "countPlural=many": "{total} ожидающих приглашений указывают на эту группу. Они войдут в рабочее пространство без группы.",
-                "countPlural=other": "{total} ожидающего приглашения указывают на эту группу. Они войдут в рабочее пространство без группы."
+                "countPlural=one": "{t} ожидающее приглашение указывает на эту группу. Оно войдёт в рабочее пространство без группы.",
+                "countPlural=few": "{t} ожидающих приглашения указывают на эту группу. Они войдут в рабочее пространство без группы.",
+                "countPlural=many": "{t} ожидающих приглашений указывают на эту группу. Они войдут в рабочее пространство без группы.",
+                "countPlural=other": "{t} ожидающего приглашения указывают на эту группу. Они войдут в рабочее пространство без группы."
             }
         }
     ],
@@ -2057,19 +2243,38 @@
     "calendar_event": "публикация",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} публикация",
-                "countPlural=few": "{count} публикации",
-                "countPlural=many": "{count} публикаций",
-                "countPlural=other": "{count} публикации"
+                "countPlural=one": "{c} публикация",
+                "countPlural=few": "{c} публикации",
+                "countPlural=many": "{c} публикаций",
+                "countPlural=other": "{c} публикации"
             }
         }
     ],
     "calendar_go_to_date": "Перейти к дате",
     "calendar_loading": "Загрузка",
-    "calendar_more": "ещё {count}",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ещё 1",
+                "countPlural=few": "ещё {c}",
+                "countPlural=many": "ещё {c}",
+                "countPlural=other": "ещё {c}"
+            }
+        }
+    ],
     "calendar_next": "Следующий период",
     "calendar_no_events": "Нет публикаций",
     "calendar_previous": "Предыдущий период",
@@ -2084,13 +2289,17 @@
     "calendar_view_day": "День",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} день",
-                "countPlural=few": "{count} дня",
-                "countPlural=many": "{count} дней",
-                "countPlural=other": "{count} дня"
+                "countPlural=one": "{c} день",
+                "countPlural=few": "{c} дня",
+                "countPlural=many": "{c} дней",
+                "countPlural=other": "{c} дня"
             }
         }
     ],
@@ -2141,13 +2350,17 @@
     "publication_new_preview_empty": "Напишите что-нибудь или добавьте медиа, чтобы увидеть результат.",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} канал",
-                "countPlural=few": "{count} канала",
-                "countPlural=many": "{count} каналов",
-                "countPlural=other": "{count} канала"
+                "countPlural=one": "{c} канал",
+                "countPlural=few": "{c} канала",
+                "countPlural=many": "{c} каналов",
+                "countPlural=other": "{c} канала"
             }
         }
     ],
@@ -2158,13 +2371,17 @@
     "publication_new_schedule_manual": "Запланировать",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Запланировать",
-                "countPlural=few": "Запланировать в {count} каналах",
-                "countPlural=many": "Запланировать в {count} каналах",
-                "countPlural=other": "Запланировать в {count} каналах"
+                "countPlural=few": "Запланировать в {c} каналах",
+                "countPlural=many": "Запланировать в {c} каналах",
+                "countPlural=other": "Запланировать в {c} каналах"
             }
         }
     ],
@@ -2412,25 +2629,33 @@
     "editor_validation_diagnostics": "Детали проверки",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выберите хотя бы {count} элемент",
-                "countPlural=few": "Выберите хотя бы {count} элемента",
-                "countPlural=many": "Выберите хотя бы {count} элементов",
-                "countPlural=other": "Выберите хотя бы {count} элемента"
+                "countPlural=one": "Выберите хотя бы {c} элемент",
+                "countPlural=few": "Выберите хотя бы {c} элемента",
+                "countPlural=many": "Выберите хотя бы {c} элементов",
+                "countPlural=other": "Выберите хотя бы {c} элемента"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выберите не более {count} элемента",
-                "countPlural=few": "Выберите не более {count} элементов",
-                "countPlural=many": "Выберите не более {count} элементов",
-                "countPlural=other": "Выберите не более {count} элемента"
+                "countPlural=one": "Выберите не более {c} элемента",
+                "countPlural=few": "Выберите не более {c} элементов",
+                "countPlural=many": "Выберите не более {c} элементов",
+                "countPlural=other": "Выберите не более {c} элемента"
             }
         }
     ],
@@ -2577,25 +2802,33 @@
     "source_review_action": "Проверить и обновить",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Пост изменился. {count} канал всё ещё использует прошлую версию.",
-                "countPlural=few": "Пост изменился. {count} канала всё ещё используют прошлую версию.",
-                "countPlural=many": "Пост изменился. {count} каналов всё ещё используют прошлую версию.",
-                "countPlural=other": "Пост изменился. {count} канала всё ещё используют прошлую версию."
+                "countPlural=one": "Пост изменился. {c} канал всё ещё использует прошлую версию.",
+                "countPlural=few": "Пост изменился. {c} канала всё ещё используют прошлую версию.",
+                "countPlural=many": "Пост изменился. {c} каналов всё ещё используют прошлую версию.",
+                "countPlural=other": "Пост изменился. {c} канала всё ещё используют прошлую версию."
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Обновить {count} канал",
-                "countPlural=few": "Обновить {count} канала",
-                "countPlural=many": "Обновить {count} каналов",
-                "countPlural=other": "Обновить {count} канала"
+                "countPlural=one": "Обновить {c} канал",
+                "countPlural=few": "Обновить {c} канала",
+                "countPlural=many": "Обновить {c} каналов",
+                "countPlural=other": "Обновить {c} канала"
             }
         }
     ],
@@ -2612,13 +2845,17 @@
     "source_review_source": "Пост",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} файл медиа",
-                "countPlural=few": "{count} файла медиа",
-                "countPlural=many": "{count} файлов медиа",
-                "countPlural=other": "{count} файла медиа"
+                "countPlural=one": "{c} файл медиа",
+                "countPlural=few": "{c} файла медиа",
+                "countPlural=many": "{c} файлов медиа",
+                "countPlural=other": "{c} файла медиа"
             }
         }
     ],
@@ -2640,13 +2877,17 @@
     "post_cancel_all": "Отменить всё",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Отменить запланированный канал?",
-                "countPlural=few": "Отменить {count} запланированных канала?",
-                "countPlural=many": "Отменить {count} запланированных каналов?",
-                "countPlural=other": "Отменить {count} запланированных канала?"
+                "countPlural=few": "Отменить {c} запланированных канала?",
+                "countPlural=many": "Отменить {c} запланированных каналов?",
+                "countPlural=other": "Отменить {c} запланированных канала?"
             }
         }
     ],
@@ -2664,26 +2905,34 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Отменить {count} канал",
-                "countPlural=few": "Отменить {count} канала",
-                "countPlural=many": "Отменить {count} каналов",
-                "countPlural=other": "Отменить {count} канала"
+                "countPlural=one": "Отменить {c} канал",
+                "countPlural=few": "Отменить {c} канала",
+                "countPlural=many": "Отменить {c} каналов",
+                "countPlural=other": "Отменить {c} канала"
             }
         }
     ],
     "post_cancel_all_keep": "Оставить в расписании",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} канал отменён.",
-                "countPlural=few": "{count} канала отменено.",
-                "countPlural=many": "{count} каналов отменено.",
-                "countPlural=other": "{count} канала отменено."
+                "countPlural=one": "{c} канал отменён.",
+                "countPlural=few": "{c} канала отменено.",
+                "countPlural=many": "{c} каналов отменено.",
+                "countPlural=other": "{c} канала отменено."
             }
         }
     ],
@@ -3109,7 +3358,7 @@
     "channel_transfer_saved": "Управление каналом передано",
     "publication_move_action": "Сменить канал…",
     "publication_move_title": "Сменить канал",
-    "publication_move_description": "Отменяет эту публикацию и сохраняет пост и его время. Текст, который не помещается, ждёт черновиком.",
+    "publication_move_description": "Переносит эту публикацию на новый канал с сохранением того же времени. Текст, который не помещается, остаётся без времени до исправления.",
     "publication_move_channel": "Новый канал",
     "publication_move_choose": "Выберите другой канал",
     "publication_move_mode": "Как публиковать",
@@ -3375,97 +3624,137 @@
     "lifecycle_no_scheduled": "Запланированные публикации не будут отменены.",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} запланированная публикация будет отменена.",
-                "countPlural=few": "{total} запланированные публикации будут отменены.",
-                "countPlural=many": "{total} запланированных публикаций будет отменено.",
-                "countPlural=other": "{total} запланированных публикаций будет отменено."
+                "countPlural=one": "{t} запланированная публикация будет отменена.",
+                "countPlural=few": "{t} запланированные публикации будут отменены.",
+                "countPlural=many": "{t} запланированных публикаций будет отменено.",
+                "countPlural=other": "{t} запланированных публикаций будет отменено."
             }
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} запланированная публикация останется в расписании, пока вы не отметите флажок ниже.",
-                "countPlural=few": "{total} запланированных публикаций останутся в расписании, пока вы не отметите флажок ниже.",
-                "countPlural=many": "{total} запланированных публикаций останутся в расписании, пока вы не отметите флажок ниже.",
-                "countPlural=other": "{total} запланированных публикаций останутся в расписании, пока вы не отметите флажок ниже."
+                "countPlural=one": "{t} запланированная публикация останется в расписании, пока вы не отметите флажок ниже.",
+                "countPlural=few": "{t} запланированных публикаций останутся в расписании, пока вы не отметите флажок ниже.",
+                "countPlural=many": "{t} запланированных публикаций останутся в расписании, пока вы не отметите флажок ниже.",
+                "countPlural=other": "{t} запланированных публикаций останутся в расписании, пока вы не отметите флажок ниже."
             }
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} канал будет отвязан. Он останется доступен в рабочем пространстве.",
-                "countPlural=few": "{total} канала будут отвязаны. Они останутся доступны в рабочем пространстве.",
-                "countPlural=many": "{total} каналов будут отвязаны. Они останутся доступны в рабочем пространстве.",
-                "countPlural=other": "{total} каналов будут отвязаны. Они останутся доступны в рабочем пространстве."
+                "countPlural=one": "{t} канал будет отвязан. Он останется доступен в рабочем пространстве.",
+                "countPlural=few": "{t} канала будут отвязаны. Они останутся доступны в рабочем пространстве.",
+                "countPlural=many": "{t} каналов будут отвязаны. Они останутся доступны в рабочем пространстве.",
+                "countPlural=other": "{t} каналов будут отвязаны. Они останутся доступны в рабочем пространстве."
             }
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} канал будет удалён навсегда во всех проектах.",
-                "countPlural=few": "{total} канала будут удалены навсегда во всех проектах.",
-                "countPlural=many": "{total} каналов будут удалены навсегда во всех проектах.",
-                "countPlural=other": "{total} каналов будут удалены навсегда во всех проектах."
+                "countPlural=one": "{t} канал будет удалён навсегда во всех проектах.",
+                "countPlural=few": "{t} канала будут удалены навсегда во всех проектах.",
+                "countPlural=many": "{t} каналов будут удалены навсегда во всех проектах.",
+                "countPlural=other": "{t} каналов будут удалены навсегда во всех проектах."
             }
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} канал перестанет публиковать в этом проекте.",
-                "countPlural=few": "{total} канала перестанут публиковать в этом проекте.",
-                "countPlural=many": "{total} каналов перестанут публиковать в этом проекте.",
-                "countPlural=other": "{total} каналов перестанут публиковать в этом проекте."
+                "countPlural=one": "{t} канал перестанет публиковать в этом проекте.",
+                "countPlural=few": "{t} канала перестанут публиковать в этом проекте.",
+                "countPlural=many": "{t} каналов перестанут публиковать в этом проекте.",
+                "countPlural=other": "{t} каналов перестанут публиковать в этом проекте."
             }
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} канал перестанет публиковать во всех проектах.",
-                "countPlural=few": "{total} канала перестанут публиковать во всех проектах.",
-                "countPlural=many": "{total} каналов перестанут публиковать во всех проектах.",
-                "countPlural=other": "{total} каналов перестанут публиковать во всех проектах."
+                "countPlural=one": "{t} канал перестанет публиковать во всех проектах.",
+                "countPlural=few": "{t} канала перестанут публиковать во всех проектах.",
+                "countPlural=many": "{t} каналов перестанут публиковать во всех проектах.",
+                "countPlural=other": "{t} каналов перестанут публиковать во всех проектах."
             }
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} файл медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
-                "countPlural=few": "{total} файла медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
-                "countPlural=many": "{total} файлов медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
-                "countPlural=other": "{total} файлов медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети."
+                "countPlural=one": "{t} файл медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
+                "countPlural=few": "{t} файла медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
+                "countPlural=many": "{t} файлов медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
+                "countPlural=other": "{t} файлов медиа и все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети."
             }
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{total} файл медиа и все посты будут сохранены для восстановления.",
-                "countPlural=few": "{total} файла медиа и все посты будут сохранены для восстановления.",
-                "countPlural=many": "{total} файлов медиа и все посты будут сохранены для восстановления.",
-                "countPlural=other": "{total} файлов медиа и все посты будут сохранены для восстановления."
+                "countPlural=one": "{t} файл медиа и все посты будут сохранены для восстановления.",
+                "countPlural=few": "{t} файла медиа и все посты будут сохранены для восстановления.",
+                "countPlural=many": "{t} файлов медиа и все посты будут сохранены для восстановления.",
+                "countPlural=other": "{t} файлов медиа и все посты будут сохранены для восстановления."
             }
         }
     ],
@@ -3528,7 +3817,22 @@
     "notifications_ambiguous_on": "Не подтверждено в {channels}",
     "notifications_confirmed_published_on": "Подтверждено опубликовано в {channels}",
     "notifications_confirmed_failed_on": "Подтверждена ошибка в {channels}",
-    "notifications_more_channels": "ещё {count}",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ещё 1",
+                "countPlural=few": "ещё {c}",
+                "countPlural=many": "ещё {c}",
+                "countPlural=other": "ещё {c}"
+            }
+        }
+    ],
     "notifications_today": "Сегодня",
     "notifications_yesterday": "Вчера",
     "notifications_earlier": "Раньше",
@@ -3827,25 +4131,33 @@
     "diagnostics_checks_summary_ok": "Всё работает.",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} проверка не прошла.",
-                "countPlural=few": "{count} проверки не прошли.",
-                "countPlural=many": "{count} проверок не прошло.",
-                "countPlural=other": "{count} проверки не прошли."
+                "countPlural=one": "{c} проверка не прошла.",
+                "countPlural=few": "{c} проверки не прошли.",
+                "countPlural=many": "{c} проверок не прошло.",
+                "countPlural=other": "{c} проверки не прошли."
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} проверка требует внимания.",
-                "countPlural=few": "{count} проверки требуют внимания.",
-                "countPlural=many": "{count} проверок требуют внимания.",
-                "countPlural=other": "{count} проверки требуют внимания."
+                "countPlural=one": "{c} проверка требует внимания.",
+                "countPlural=few": "{c} проверки требуют внимания.",
+                "countPlural=many": "{c} проверок требуют внимания.",
+                "countPlural=other": "{c} проверки требуют внимания."
             }
         }
     ],
@@ -3896,13 +4208,17 @@
     "editor_see_their_version": "Открыть их версию",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} канал изменён",
-                "countPlural=few": "{count} канала изменены",
-                "countPlural=many": "{count} канала изменены",
-                "countPlural=other": "{count} канала изменены"
+                "countPlural=one": "{c} канал изменён",
+                "countPlural=few": "{c} канала изменены",
+                "countPlural=many": "{c} канала изменены",
+                "countPlural=other": "{c} канала изменены"
             }
         }
     ],
@@ -4137,13 +4453,17 @@
     "assistant_connection_api_key_stored": "API-ключ сохранён",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} модель",
-                "countPlural=few": "{count} модели",
-                "countPlural=many": "{count} моделей",
-                "countPlural=other": "{count} модели"
+                "countPlural=one": "{c} модель",
+                "countPlural=few": "{c} модели",
+                "countPlural=many": "{c} моделей",
+                "countPlural=other": "{c} модели"
             }
         }
     ],
@@ -4153,26 +4473,34 @@
     "assistant_connection_remove_confirm_unused": "Это удалит подключение провайдера и сохранённый API-ключ.",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} разговор использует его. История сохранится, но он попросит другую модель. Ключ удалится.",
-                "countPlural=few": "{count} разговора используют его. История сохранится, они попросят другую модель. Ключ удалится.",
-                "countPlural=many": "{count} разговоров используют его. История сохранится, они попросят другую модель. Ключ удалится.",
-                "countPlural=other": "{count} разговора используют его. История сохранится, они попросят другую модель. Ключ удалится."
+                "countPlural=one": "{c} разговор использует его. История сохранится, но он попросит другую модель. Ключ удалится.",
+                "countPlural=few": "{c} разговора используют его. История сохранится, они попросят другую модель. Ключ удалится.",
+                "countPlural=many": "{c} разговоров используют его. История сохранится, они попросят другую модель. Ключ удалится.",
+                "countPlural=other": "{c} разговора используют его. История сохранится, они попросят другую модель. Ключ удалится."
             }
         }
     ],
     "assistant_connection_disable_title": "Отключить {name}?",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} разговор использует его. Он попросит другую модель. Включите снова, чтобы вернуть.",
-                "countPlural=few": "{count} разговора используют его. Они попросят другую модель. Включите снова, чтобы вернуть.",
-                "countPlural=many": "{count} разговоров используют его. Они попросят другую модель. Включите снова, чтобы вернуть.",
-                "countPlural=other": "{count} разговора используют его. Они попросят другую модель. Включите снова, чтобы вернуть."
+                "countPlural=one": "{c} разговор использует его. Он попросит другую модель. Включите снова, чтобы вернуть.",
+                "countPlural=few": "{c} разговора используют его. Они попросят другую модель. Включите снова, чтобы вернуть.",
+                "countPlural=many": "{c} разговоров используют его. Они попросят другую модель. Включите снова, чтобы вернуть.",
+                "countPlural=other": "{c} разговора используют его. Они попросят другую модель. Включите снова, чтобы вернуть."
             }
         }
     ],
@@ -4278,13 +4606,17 @@
     "memory_delete_all_title": "Удалить все ваши предпочтения?",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Это удалит {count} предпочтение сразу. Отменить нельзя.",
-                "countPlural=few": "Это удалит {count} предпочтения сразу. Отменить нельзя.",
-                "countPlural=many": "Это удалит {count} предпочтений сразу. Отменить нельзя.",
-                "countPlural=other": "Это удалит {count} предпочтения сразу. Отменить нельзя."
+                "countPlural=one": "Это удалит {c} предпочтение сразу. Отменить нельзя.",
+                "countPlural=few": "Это удалит {c} предпочтения сразу. Отменить нельзя.",
+                "countPlural=many": "Это удалит {c} предпочтений сразу. Отменить нельзя.",
+                "countPlural=other": "Это удалит {c} предпочтения сразу. Отменить нельзя."
             }
         }
     ],
@@ -4307,13 +4639,17 @@
     "settings_limits_out_of_range": "Эти значения выходят за допустимый диапазон.",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} сохранённое предпочтение в этой установке",
-                "countPlural=few": "{count} сохранённых предпочтения в этой установке",
-                "countPlural=many": "{count} сохранённых предпочтений в этой установке",
-                "countPlural=other": "{count} сохранённых предпочтения в этой установке"
+                "countPlural=one": "{c} сохранённое предпочтение в этой установке",
+                "countPlural=few": "{c} сохранённых предпочтения в этой установке",
+                "countPlural=many": "{c} сохранённых предпочтений в этой установке",
+                "countPlural=other": "{c} сохранённых предпочтения в этой установке"
             }
         }
     ],
@@ -4321,26 +4657,34 @@
     "memory_settings_delete_all_title": "Удалить память каждого участника?",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Это удалит {count} сохранённое предпочтение каждого участника сразу. Отменить нельзя.",
-                "countPlural=few": "Это удалит {count} сохранённых предпочтения каждого участника сразу. Отменить нельзя.",
-                "countPlural=many": "Это удалит {count} сохранённых предпочтений каждого участника сразу. Отменить нельзя.",
-                "countPlural=other": "Это удалит {count} сохранённых предпочтения каждого участника сразу. Отменить нельзя."
+                "countPlural=one": "Это удалит {c} сохранённое предпочтение каждого участника сразу. Отменить нельзя.",
+                "countPlural=few": "Это удалит {c} сохранённых предпочтения каждого участника сразу. Отменить нельзя.",
+                "countPlural=many": "Это удалит {c} сохранённых предпочтений каждого участника сразу. Отменить нельзя.",
+                "countPlural=other": "Это удалит {c} сохранённых предпочтения каждого участника сразу. Отменить нельзя."
             }
         }
     ],
     "memory_settings_save_failed": "Не удалось сохранить настройки памяти.",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count} сохранённое предпочтение ассистента",
-                "countPlural=few": "{count} сохранённых предпочтения ассистента",
-                "countPlural=many": "{count} сохранённых предпочтений ассистента",
-                "countPlural=other": "{count} сохранённых предпочтения ассистента"
+                "countPlural=one": "{c} сохранённое предпочтение ассистента",
+                "countPlural=few": "{c} сохранённых предпочтения ассистента",
+                "countPlural=many": "{c} сохранённых предпочтений ассистента",
+                "countPlural=other": "{c} сохранённых предпочтения ассистента"
             }
         }
     ],
@@ -4348,13 +4692,17 @@
     "memory_member_delete_title": "Удалить память ассистента {name}?",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Это удалит {count} сохранённое предпочтение. Его текст вам не показывается.",
-                "countPlural=few": "Это удалит {count} сохранённых предпочтения. Их текст вам не показывается.",
-                "countPlural=many": "Это удалит {count} сохранённых предпочтений. Их текст вам не показывается.",
-                "countPlural=other": "Это удалит {count} сохранённых предпочтения. Их текст вам не показывается."
+                "countPlural=one": "Это удалит {c} сохранённое предпочтение. Его текст вам не показывается.",
+                "countPlural=few": "Это удалит {c} сохранённых предпочтения. Их текст вам не показывается.",
+                "countPlural=many": "Это удалит {c} сохранённых предпочтений. Их текст вам не показывается.",
+                "countPlural=other": "Это удалит {c} сохранённых предпочтения. Их текст вам не показывается."
             }
         }
     ],
@@ -4393,38 +4741,50 @@
     "post_delete_title": "Переместить этот пост в корзину?",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Он останется в корзине {days} день, затем удалится навсегда. До этого его можно восстановить.",
-                "daysPlural=few": "Он останется в корзине {days} дня, затем удалится навсегда. До этого его можно восстановить.",
-                "daysPlural=many": "Он останется в корзине {days} дней, затем удалится навсегда. До этого его можно восстановить.",
-                "daysPlural=other": "Он останется в корзине {days} дня, затем удалится навсегда. До этого его можно восстановить."
+                "daysPlural=one": "Он останется в корзине {d} день, затем удалится навсегда. До этого его можно восстановить.",
+                "daysPlural=few": "Он останется в корзине {d} дня, затем удалится навсегда. До этого его можно восстановить.",
+                "daysPlural=many": "Он останется в корзине {d} дней, затем удалится навсегда. До этого его можно восстановить.",
+                "daysPlural=other": "Он останется в корзине {d} дня, затем удалится навсегда. До этого его можно восстановить."
             }
         }
     ],
     "post_delete_description_default": "Он останется в корзине какое-то время, затем удалится навсегда. До этого его можно восстановить.",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Этот запланированный канал будет отменён:",
-                "countPlural=few": "Будут отменены {count} запланированных канала:",
-                "countPlural=many": "Будут отменены {count} запланированных каналов:",
-                "countPlural=other": "Будут отменены {count} запланированных канала:"
+                "countPlural=few": "Будут отменены {c} запланированных канала:",
+                "countPlural=many": "Будут отменены {c} запланированных каналов:",
+                "countPlural=other": "Будут отменены {c} запланированных канала:"
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "Опубликовано в этом канале:",
-                "countPlural=few": "Опубликовано в этих {count} каналах:",
-                "countPlural=many": "Опубликовано в этих {count} каналах:",
-                "countPlural=other": "Опубликовано в этих {count} каналах:"
+                "countPlural=few": "Опубликовано в этих {c} каналах:",
+                "countPlural=many": "Опубликовано в этих {c} каналах:",
+                "countPlural=other": "Опубликовано в этих {c} каналах:"
             }
         }
     ],
@@ -4442,13 +4802,17 @@
     "post_purge_description": "Пост, его каналы и их история удаляются. Отменить нельзя. Счётчики отправок остаются в аналитике.",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Он опубликован в {count} канале: там он остаётся.",
-                "countPlural=few": "Он опубликован в {count} каналах: там он остаётся.",
-                "countPlural=many": "Он опубликован в {count} каналах: там он остаётся.",
-                "countPlural=other": "Он опубликован в {count} каналах: там он остаётся."
+                "countPlural=one": "Он опубликован в {c} канале: там он остаётся.",
+                "countPlural=few": "Он опубликован в {c} каналах: там он остаётся.",
+                "countPlural=many": "Он опубликован в {c} каналах: там он остаётся.",
+                "countPlural=other": "Он опубликован в {c} каналах: там он остаётся."
             }
         }
     ],
@@ -4457,25 +4821,33 @@
     "post_trash_empty_title": "Корзина пуста",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Удалённые посты остаются здесь {days} день, затем удаляются навсегда.",
-                "daysPlural=few": "Удалённые посты остаются здесь {days} дня, затем удаляются навсегда.",
-                "daysPlural=many": "Удалённые посты остаются здесь {days} дней, затем удаляются навсегда.",
-                "daysPlural=other": "Удалённые посты остаются здесь {days} дня, затем удаляются навсегда."
+                "daysPlural=one": "Удалённые посты остаются здесь {d} день, затем удаляются навсегда.",
+                "daysPlural=few": "Удалённые посты остаются здесь {d} дня, затем удаляются навсегда.",
+                "daysPlural=many": "Удалённые посты остаются здесь {d} дней, затем удаляются навсегда.",
+                "daysPlural=other": "Удалённые посты остаются здесь {d} дня, затем удаляются навсегда."
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "Удалённые посты остаются здесь {days} день. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными.",
-                "daysPlural=few": "Удалённые посты остаются здесь {days} дня. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными.",
-                "daysPlural=many": "Удалённые посты остаются здесь {days} дней. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными.",
-                "daysPlural=other": "Удалённые посты остаются здесь {days} дня. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными."
+                "daysPlural=one": "Удалённые посты остаются здесь {d} день. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными.",
+                "daysPlural=few": "Удалённые посты остаются здесь {d} дня. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными.",
+                "daysPlural=many": "Удалённые посты остаются здесь {d} дней. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными.",
+                "daysPlural=other": "Удалённые посты остаются здесь {d} дня. Восстановите нужный, чтобы вернуть его как было. Отменённые каналы остаются отменёнными."
             }
         }
     ],
@@ -4972,13 +5344,17 @@
     "shared_scope_info": "Кто может читать этот разговор",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1 проект",
-                "countPlural=few": "{count} проекта",
-                "countPlural=many": "{count} проектов",
-                "countPlural=other": "{count} проекта"
+                "countPlural=few": "{c} проекта",
+                "countPlural=many": "{c} проектов",
+                "countPlural=other": "{c} проекта"
             }
         }
     ],
@@ -4996,13 +5372,19 @@
     "shared_restore": "Восстановить разговор",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбран 1 из {max} проектов",
-                "countPlural=few": "Выбрано {count} из {max} проектов",
-                "countPlural=many": "Выбрано {count} из {max} проектов",
-                "countPlural=other": "Выбрано {count} из {max} проектов"
+                "countPlural=one": "Выбран 1 из {m} проектов",
+                "countPlural=few": "Выбрано {c} из {m} проектов",
+                "countPlural=many": "Выбрано {c} из {m} проектов",
+                "countPlural=other": "Выбрано {c} из {m} проектов"
             }
         }
     ],
@@ -5121,13 +5503,17 @@
     "tiktok_brand_toggles_conflict": "Включите брендированный контент или брендированный органический контент, но не оба.",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Выбрано постов: {count}",
-                "countPlural=few": "Выбрано постов: {count}",
-                "countPlural=many": "Выбрано постов: {count}",
-                "countPlural=other": "Выбрано постов: {count}"
+                "countPlural=one": "Выбрано постов: {c}",
+                "countPlural=few": "Выбрано постов: {c}",
+                "countPlural=many": "Выбрано постов: {c}",
+                "countPlural=other": "Выбрано постов: {c}"
             }
         }
     ],

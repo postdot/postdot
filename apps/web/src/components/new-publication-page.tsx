@@ -50,7 +50,6 @@ import {
 } from '@/lib/composer-content-limits'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
     calendarDateTimeLocal,
@@ -1376,9 +1375,7 @@ export function NewPublicationPage({
                                             <span>
                                                 {selectedPublicationCount > 0
                                                     ? m.publication_new_schedule_count({
-                                                          count: formatMessageNumber(
-                                                              selectedPublicationCount
-                                                          ),
+                                                          count: selectedPublicationCount,
                                                       })
                                                     : m.publication_new_schedule_manual()}
                                             </span>

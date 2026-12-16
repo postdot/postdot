@@ -1170,7 +1170,7 @@ function ExistingPostEditor({
                         session.sourceRequired
                             ? m.publication_new_source_required()
                             : m.editor_pending_channels({
-                                  count: formatMessageNumber(pendingCount),
+                                  count: pendingCount,
                               })
                     }>
                     <Button

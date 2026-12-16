@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { accounts } from './composer-account-fixture'
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { composerText, editActiveChannel, saveButton } from './support/post-editor'
 import { fulfillEditedJson } from './support/route'
@@ -466,13 +467,17 @@ test('adapts a draft explicitly without changing its source or selecting a publi
     })
     await expect(
         frenchAdaptation.getByText(
-            frenchTranslation('profile_adoption_type_changed').replace('{field}', 'Rating'),
+            renderCatalogMessage(frenchTranslation('profile_adoption_type_changed'), 'fr', {
+                field: 'Rating',
+            }),
             { exact: false }
         )
     ).toBeVisible()
     await expect(
         frenchAdaptation.getByText(
-            frenchTranslation('profile_adoption_unmapped').replace('{field}', 'Editorial note'),
+            renderCatalogMessage(frenchTranslation('profile_adoption_unmapped'), 'fr', {
+                field: 'Editorial note',
+            }),
             { exact: false }
         )
     ).toBeVisible()

@@ -6,6 +6,7 @@ import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu, switchTheme } from './locale'
 import AxeBuilder from './support/accessibility'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 test('edits personal identity and safely changes the password across settings layouts', async ({
     page,
@@ -32,7 +33,7 @@ test('edits personal identity and safely changes the password across settings la
     await expect(page.getByRole('status')).toHaveText(en.account_saved)
     await expect(
         page.getByRole('button', {
-            name: en.nav_account_menu.replace('{name}', `Updated ${suffix}`),
+            name: renderCatalogMessage(en.nav_account_menu, 'en', { name: `Updated ${suffix}` }),
             exact: true,
         })
     ).toContainText(`Updated ${suffix}`)
@@ -60,9 +61,10 @@ test('edits personal identity and safely changes the password across settings la
         buffer: Buffer.from('fixture'),
     })
     await expect(page.getByRole('alert')).toHaveText(
-        en.api_unavailable_with_detail
-            .replace('{detail}', 'Storage unavailable')
-            .replace('{code}', 'avatar_unavailable')
+        renderCatalogMessage(en.api_unavailable_with_detail, 'en', {
+            detail: 'Storage unavailable',
+            code: 'avatar_unavailable',
+        })
     )
     await expect(page.getByLabel(en.account_name, { exact: true })).toHaveValue(unsavedName)
     await page.unroute('**/api/account/avatar')

@@ -51,7 +51,6 @@ import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { getBrowserTimeZone } from '@/lib/date-time'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 interface InstanceAccessSettingsPageProps {
@@ -421,7 +420,7 @@ export function InstanceAccessSettingsPage({
                                                             title={member.name}
                                                             description={
                                                                 memoryCount(member.userId) > 0
-                                                                    ? `${member.email} · ${m.memory_member_count({ count: formatMessageNumber(memoryCount(member.userId)) })}`
+                                                                    ? `${member.email} · ${m.memory_member_count({ count: memoryCount(member.userId) })}`
                                                                     : member.email
                                                             }
                                                             control={
@@ -772,9 +771,8 @@ export function InstanceAccessSettingsPage({
                         </DialogTitle>
                         <DialogDescription>
                             {m.memory_member_delete_description({
-                                count: formatMessageNumber(
-                                    memoryToErase === null ? 0 : memoryCount(memoryToErase.userId)
-                                ),
+                                count:
+                                    memoryToErase === null ? 0 : memoryCount(memoryToErase.userId),
                             })}{' '}
                             {m.memory_search_erasure()}
                         </DialogDescription>

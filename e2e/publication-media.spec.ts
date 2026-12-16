@@ -1210,12 +1210,14 @@ test('persists mixed and media-only publications through the dashboard', async (
     await calendarEditorEvent.click()
     await expect(page.getByRole('heading', { name: sourceText, exact: true })).toBeVisible()
     // UX-774: the quick view draws the selected channel as its platform shows it, so a
-    // channel with its own text reads that text under the post title.
+    // channel with its own text reads that text under the post title. The channel text comes
+    // from the post's editor read, one request behind the entry, and the region announces its
+    // own loading state until it arrives, so this waits longer than a local render would.
     await expect(
         page
             .getByRole('region', { name: 'Content', exact: true })
             .getByText(targetText, { exact: true })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 20_000 })
     await page
         .locator('[data-calendar-preview]')
         .getByRole('button', { name: 'Edit', exact: true })

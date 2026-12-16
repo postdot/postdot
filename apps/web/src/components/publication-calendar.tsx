@@ -1472,14 +1472,12 @@ function createCalendarI18n(locale: string, timeZone: string) {
             dropNotAllowed: m.calendar_drop_not_allowed({}, messageOptions),
             event: m.calendar_event({}, messageOptions),
             eventDetails: (title: string) => title,
-            events: (count: number) =>
-                m.calendar_events({ count: formatNumber(count, locale) }, messageOptions),
+            events: (count: number) => m.calendar_events({ count: count }, messageOptions),
             goToDate: m.calendar_go_to_date({}, messageOptions),
             jumpNextYear: m.calendar_jump_next_year_label({}, messageOptions),
             jumpPreviousYear: m.calendar_jump_previous_year_label({}, messageOptions),
             loading: m.calendar_loading({}, messageOptions),
-            more: (count: number) =>
-                m.calendar_more({ count: formatNumber(count, locale) }, messageOptions),
+            more: (count: number) => m.calendar_more({ count: count }, messageOptions),
             moreCompact: (count: number) => `+${formatNumber(count, locale)}`,
             next: m.calendar_next({}, messageOptions),
             noEvents: m.calendar_no_events({}, messageOptions),
@@ -1506,8 +1504,7 @@ function createCalendarI18n(locale: string, timeZone: string) {
         viewNames: {
             agenda: m.calendar_view_agenda({}, messageOptions),
             day: m.calendar_view_day({}, messageOptions),
-            days: (count: number) =>
-                m.calendar_view_days({ count: formatNumber(count, locale) }, messageOptions),
+            days: (count: number) => m.calendar_view_days({ count: count }, messageOptions),
             month: m.calendar_view_month({}, messageOptions),
             resource: m.calendar_view_resource({}, messageOptions),
             week: m.calendar_view_week({}, messageOptions),

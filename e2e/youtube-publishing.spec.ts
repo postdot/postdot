@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 
 import en from '../apps/web/messages/en.json' with { type: 'json' }
+import { renderCatalogMessage } from './support/catalog'
 import { openChannelOption } from './support/post-editor'
 
 async function createVideoProject(page: Page) {
@@ -148,7 +149,7 @@ test('keeps retention explicit and requires YouTube approval again when visibili
     await page.goto(`${studio}/media`)
     await expect(await openVideoRetention()).toBeChecked()
     await expect(page.locator('[data-video-retention-notice]')).toHaveText(
-        en.media_video_retention_scheduled.replace('{days}', '2')
+        renderCatalogMessage(en.media_video_retention_scheduled, 'en', { days: 2 })
     )
     await page.getByRole('button', { name: en.media_video_retention_cancel, exact: true }).click()
     await expect(retention).not.toBeChecked()

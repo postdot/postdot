@@ -10,7 +10,6 @@ import {
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
 export function PublicationBulkCancellationDialog({
@@ -38,9 +37,7 @@ export function PublicationBulkCancellationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>
-                        {m.queue_cancel_title({ count: formatMessageNumber(selectedCount) })}
-                    </DialogTitle>
+                    <DialogTitle>{m.queue_cancel_title({ count: selectedCount })}</DialogTitle>
                     <DialogDescription>{m.queue_cancel_description()}</DialogDescription>
                 </DialogHeader>
 

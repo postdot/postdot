@@ -60,11 +60,15 @@
     "project_tags_restore_done": "タグを復元しました。",
     "project_tags_post_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿",
-                "countPlural=other": "{count}件の投稿"
+                "countPlural=one": "{c}件の投稿",
+                "countPlural=other": "{c}件の投稿"
             }
         }
     ],
@@ -100,112 +104,156 @@
     "common_profile_version": "{profile}のルール（v{version}）",
     "common_publication_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿",
-                "countPlural=other": "{count}件の投稿"
+                "countPlural=one": "{c}件の投稿",
+                "countPlural=other": "{c}件の投稿"
             }
         }
     ],
     "common_scheduled_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "予約済み{count}件",
-                "countPlural=other": "予約済み{count}件"
+                "countPlural=one": "予約済み{c}件",
+                "countPlural=other": "予約済み{c}件"
             }
         }
     ],
     "common_channel_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネル",
-                "countPlural=other": "{count}件のチャンネル"
+                "countPlural=one": "{c}件のチャンネル",
+                "countPlural=other": "{c}件のチャンネル"
             }
         }
     ],
     "common_connection_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件接続済み",
-                "countPlural=other": "{count}件接続済み"
+                "countPlural=one": "{c}件接続済み",
+                "countPlural=other": "{c}件接続済み"
             }
         }
     ],
     "common_token_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のトークン",
-                "countPlural=other": "{count}件のトークン"
+                "countPlural=one": "{c}件のトークン",
+                "countPlural=other": "{c}件のトークン"
             }
         }
     ],
     "access_key_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のAPIキー",
-                "countPlural=other": "{count}件のAPIキー"
+                "countPlural=one": "{c}件のAPIキー",
+                "countPlural=other": "{c}件のAPIキー"
             }
         }
     ],
     "common_media_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件を選択中",
-                "countPlural=other": "{count}件を選択中"
+                "countPlural=one": "{c}件を選択中",
+                "countPlural=other": "{c}件を選択中"
             }
         }
     ],
     "media_none_selected": "メディアが選択されていません",
     "common_unread_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "未読{count}件",
-                "countPlural=other": "未読{count}件"
+                "countPlural=one": "未読{c}件",
+                "countPlural=other": "未読{c}件"
             }
         }
     ],
     "common_change_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "ルール変更{count}件",
-                "countPlural=other": "ルール変更{count}件"
+                "countPlural=one": "ルール変更{c}件",
+                "countPlural=other": "ルール変更{c}件"
             }
         }
     ],
     "common_draft_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "下書きへの影響{count}件",
-                "countPlural=other": "下書きへの影響{count}件"
+                "countPlural=one": "下書きへの影響{c}件",
+                "countPlural=other": "下書きへの影響{c}件"
             }
         }
     ],
     "common_target_impact_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "影響を受けるチャンネル版{count}件",
-                "countPlural=other": "影響を受けるチャンネル版{count}件"
+                "countPlural=one": "影響を受けるチャンネル版{c}件",
+                "countPlural=other": "影響を受けるチャンネル版{c}件"
             }
         }
     ],
@@ -479,11 +527,15 @@
     "calendar_selection_actions": "カレンダーの投稿操作",
     "calendar_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件を選択中",
-                "countPlural=other": "{count}件を選択中"
+                "countPlural=one": "{c}件を選択中",
+                "countPlural=other": "{c}件を選択中"
             }
         }
     ],
@@ -510,11 +562,15 @@
     "csv_import_draft": "下書き",
     "csv_import_import_button": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿を取り込む",
-                "countPlural=other": "{count}件の投稿を取り込む"
+                "countPlural=one": "{c}件の投稿を取り込む",
+                "countPlural=other": "{c}件の投稿を取り込む"
             }
         }
     ],
@@ -522,21 +578,29 @@
     "csv_import_checking": "ファイルを確認中…",
     "csv_import_result_created": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿を取り込みました",
-                "countPlural=other": "{count}件の投稿を取り込みました"
+                "countPlural=one": "{c}件の投稿を取り込みました",
+                "countPlural=other": "{c}件の投稿を取り込みました"
             }
         }
     ],
     "csv_import_result_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}行を処理できませんでした",
-                "countPlural=other": "{count}行を処理できませんでした"
+                "countPlural=one": "{c}行を処理できませんでした",
+                "countPlural=other": "{c}行を処理できませんでした"
             }
         }
     ],
@@ -585,21 +649,29 @@
     "queue_bulk_selection_actions": "選択項目の操作",
     "queue_selected_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件を選択中",
-                "countPlural=other": "{count}件を選択中"
+                "countPlural=one": "{c}件を選択中",
+                "countPlural=other": "{c}件を選択中"
             }
         }
     ],
     "queue_selected_publications": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿を選択中",
-                "countPlural=other": "{count}件の投稿を選択中"
+                "countPlural=one": "{c}件の投稿を選択中",
+                "countPlural=other": "{c}件の投稿を選択中"
             }
         }
     ],
@@ -610,11 +682,15 @@
     "queue_reschedule": "予約を変更",
     "queue_reschedule_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿の予約を変更",
-                "countPlural=other": "{count}件の投稿の予約を変更"
+                "countPlural=one": "{c}件の投稿の予約を変更",
+                "countPlural=other": "{c}件の投稿の予約を変更"
             }
         }
     ],
@@ -625,11 +701,15 @@
     "queue_cancel": "投稿をキャンセル",
     "queue_cancel_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿をキャンセル",
-                "countPlural=other": "{count}件の投稿をキャンセル"
+                "countPlural=one": "{c}件の投稿をキャンセル",
+                "countPlural=other": "{c}件の投稿をキャンセル"
             }
         }
     ],
@@ -725,11 +805,15 @@
     "channels_title": "チャンネル",
     "channels_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネル",
-                "countPlural=other": "{count}件のチャンネル"
+                "countPlural=one": "{c}件のチャンネル",
+                "countPlural=other": "{c}件のチャンネル"
             }
         }
     ],
@@ -1085,21 +1169,29 @@
     "media_recovery_title": "中断した取り込みを復元しました",
     "media_recovery_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のファイルを復元しました。",
-                "countPlural=other": "{count}件のファイルを復元しました。"
+                "countPlural=one": "{c}件のファイルを復元しました。",
+                "countPlural=other": "{c}件のファイルを復元しました。"
             }
         }
     ],
     "media_recovery_missing": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のファイルを選び直す必要があります。",
-                "countPlural=other": "{count}件のファイルを選び直す必要があります。"
+                "countPlural=one": "{c}件のファイルを選び直す必要があります。",
+                "countPlural=other": "{c}件のファイルを選び直す必要があります。"
             }
         }
     ],
@@ -1152,31 +1244,43 @@
     "media_usage_source": "投稿で使用中",
     "media_usage_active": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "有効な投稿{count}件",
-                "countPlural=other": "有効な投稿{count}件"
+                "countPlural=one": "有効な投稿{c}件",
+                "countPlural=other": "有効な投稿{c}件"
             }
         }
     ],
     "media_usage_history": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "履歴の投稿{count}件",
-                "countPlural=other": "履歴の投稿{count}件"
+                "countPlural=one": "履歴の投稿{c}件",
+                "countPlural=other": "履歴の投稿{c}件"
             }
         }
     ],
     "media_usage_audit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "プロジェクト履歴の{count}件",
-                "countPlural=other": "プロジェクト履歴の{count}件"
+                "countPlural=one": "プロジェクト履歴の{c}件",
+                "countPlural=other": "プロジェクト履歴の{c}件"
             }
         }
     ],
@@ -1196,22 +1300,30 @@
     "media_bulk_deselect_asset": "{filename}の選択を解除",
     "media_bulk_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件を選択中",
-                "countPlural=other": "{count}件を選択中"
+                "countPlural=one": "{c}件を選択中",
+                "countPlural=other": "{c}件を選択中"
             }
         }
     ],
     "media_bulk_select_visible": "すべて選択",
     "media_bulk_delete_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "このファイルを削除しますか？",
-                "countPlural=other": "{count}件のファイルを削除しますか？"
+                "countPlural=other": "{c}件のファイルを削除しますか？"
             }
         }
     ],
@@ -1228,51 +1340,71 @@
     ],
     "media_bulk_delete_immediate": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "復元できない形で完全に削除されます。",
-                "countPlural=other": "{count}件のファイルを復元できない形で完全に削除します。"
+                "countPlural=other": "{c}件のファイルを復元できない形で完全に削除します。"
             }
         }
     ],
     "media_bulk_usage_checking": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "このファイルがどこで使われているか確認中…",
-                "countPlural=other": "この{count}件のファイルがどこで使われているか確認中…"
+                "countPlural=other": "この{c}件のファイルがどこで使われているか確認中…"
             }
         }
     ],
     "media_bulk_delete_unavailable": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件のファイルの使用状況を確認できませんでした。",
-                "countPlural=other": "{count}件のファイルの使用状況を確認できませんでした。"
+                "countPlural=other": "{c}件のファイルの使用状況を確認できませんでした。"
             }
         }
     ],
     "media_bulk_delete_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "選択した1件のファイルがまだ使われています。",
-                "countPlural=other": "選択した{count}件のファイルがまだ使われています。"
+                "countPlural=other": "選択した{c}件のファイルがまだ使われています。"
             }
         }
     ],
     "media_bulk_delete_more_blocked": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ほかに1件、削除できないファイルがあります。",
-                "countPlural=other": "ほかに{count}件、削除できないファイルがあります。"
+                "countPlural=other": "ほかに{c}件、削除できないファイルがあります。"
             }
         }
     ],
@@ -1280,11 +1412,15 @@
     "media_bulk_delete_pending": "削除中…",
     "media_bulk_delete_partial_error": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件のファイルを削除できませんでした。使用状況が変わった可能性があります。",
-                "countPlural=other": "{count}件のファイルを削除できませんでした。使用状況が変わった可能性があります。"
+                "countPlural=other": "{c}件のファイルを削除できませんでした。使用状況が変わった可能性があります。"
             }
         }
     ],
@@ -1334,51 +1470,71 @@
     "media_trash_delete_success": "ファイルをゴミ箱に移しました。",
     "media_bulk_trash_delete_success": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "ファイルをゴミ箱に移しました。",
-                "countPlural=other": "{count}件のファイルをゴミ箱に移しました。"
+                "countPlural=other": "{c}件のファイルをゴミ箱に移しました。"
             }
         }
     ],
     "media_retention_seconds": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}秒",
-                "countPlural=other": "{count}秒"
+                "countPlural=one": "{c}秒",
+                "countPlural=other": "{c}秒"
             }
         }
     ],
     "media_retention_minutes": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}分",
-                "countPlural=other": "{count}分"
+                "countPlural=one": "{c}分",
+                "countPlural=other": "{c}分"
             }
         }
     ],
     "media_retention_hours": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}時間",
-                "countPlural=other": "{count}時間"
+                "countPlural=one": "{c}時間",
+                "countPlural=other": "{c}時間"
             }
         }
     ],
     "media_retention_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}日",
-                "countPlural=other": "{count}日"
+                "countPlural=one": "{c}日",
+                "countPlural=other": "{c}日"
             }
         }
     ],
@@ -1466,11 +1622,15 @@
     "media_bytes": "{size}バイト",
     "media_failed_uploads_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "失敗したアップロード{count}件",
-                "countPlural=other": "失敗したアップロード{count}件"
+                "countPlural=one": "失敗したアップロード{c}件",
+                "countPlural=other": "失敗したアップロード{c}件"
             }
         }
     ],
@@ -1508,11 +1668,15 @@
     "notifications_back": "通知に戻る",
     "notifications_unread": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "未読{count}件",
-                "countPlural=other": "未読{count}件"
+                "countPlural=one": "未読{c}件",
+                "countPlural=other": "未読{c}件"
             }
         }
     ],
@@ -1540,42 +1704,59 @@
     "api_keys_projects_search": "プロジェクトを検索…",
     "api_keys_projects_selected": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件のプロジェクト",
-                "countPlural=other": "{count}件のプロジェクト"
+                "countPlural=other": "{c}件のプロジェクト"
             }
         }
     ],
     "api_keys_scope_selected": [
         {
-            "declarations": ["input count", "input projects", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input projects",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件のプロジェクト: {projects}",
-                "countPlural=other": "{count}件のプロジェクト: {projects}"
+                "countPlural=other": "{c}件のプロジェクト: {projects}"
             }
         }
     ],
     "api_keys_scope_selected_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件のプロジェクト",
-                "countPlural=other": "{count}件のプロジェクト"
+                "countPlural=other": "{c}件のプロジェクト"
             }
         }
     ],
     "api_keys_capability_all_chip": "すべての操作",
     "api_keys_capability_limited_chip": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件の操作",
-                "countPlural=other": "{count}件の操作"
+                "countPlural=other": "{c}件の操作"
             }
         }
     ],
@@ -1798,11 +1979,16 @@
     "access_workspace_group_delete_label": "{name}を削除",
     "access_workspace_group_delete_invitations_description": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "保留中の招待{total}件がこのグループを指定しています。グループなしでワークスペースに参加します。",
-                "countPlural=other": "保留中の招待{total}件がこのグループを指定しています。グループなしでワークスペースに参加します。"
+                "countPlural=one": "保留中の招待{t}件がこのグループを指定しています。グループなしでワークスペースに参加します。",
+                "countPlural=other": "保留中の招待{t}件がこのグループを指定しています。グループなしでワークスペースに参加します。"
             }
         }
     ],
@@ -1963,17 +2149,34 @@
     "calendar_event": "投稿",
     "calendar_events": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿",
-                "countPlural=other": "{count}件の投稿"
+                "countPlural=one": "{c}件の投稿",
+                "countPlural=other": "{c}件の投稿"
             }
         }
     ],
     "calendar_go_to_date": "日付へ移動",
     "calendar_loading": "読み込み中",
-    "calendar_more": "ほか{count}件",
+    "calendar_more": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ほか1件",
+                "countPlural=other": "ほか{c}件"
+            }
+        }
+    ],
     "calendar_next": "次の期間",
     "calendar_no_events": "投稿はありません",
     "calendar_previous": "前の期間",
@@ -1988,11 +2191,15 @@
     "calendar_view_day": "日",
     "calendar_view_days": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}日",
-                "countPlural=other": "{count}日"
+                "countPlural=one": "{c}日",
+                "countPlural=other": "{c}日"
             }
         }
     ],
@@ -2043,11 +2250,15 @@
     "publication_new_preview_empty": "内容を書くかメディアを追加すると、ここに結果が表示されます。",
     "publication_new_target_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネル",
-                "countPlural=other": "{count}件のチャンネル"
+                "countPlural=one": "{c}件のチャンネル",
+                "countPlural=other": "{c}件のチャンネル"
             }
         }
     ],
@@ -2058,11 +2269,15 @@
     "publication_new_schedule_manual": "予約",
     "publication_new_schedule_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "予約",
-                "countPlural=other": "{count}件のチャンネルで予約"
+                "countPlural=other": "{c}件のチャンネルで予約"
             }
         }
     ],
@@ -2310,21 +2525,29 @@
     "editor_validation_diagnostics": "検証の詳細",
     "editor_field_min_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件以上選択してください。",
-                "countPlural=other": "{count}件以上選択してください。"
+                "countPlural=one": "{c}件以上選択してください。",
+                "countPlural=other": "{c}件以上選択してください。"
             }
         }
     ],
     "editor_field_max_items": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件以下にしてください。",
-                "countPlural=other": "{count}件以下にしてください。"
+                "countPlural=one": "{c}件以下にしてください。",
+                "countPlural=other": "{c}件以下にしてください。"
             }
         }
     ],
@@ -2471,21 +2694,29 @@
     "source_review_action": "確認して更新",
     "source_review_notice": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "投稿が変わりました。{count}件のチャンネルが前の版のままです。",
-                "countPlural=other": "投稿が変わりました。{count}件のチャンネルが前の版のままです。"
+                "countPlural=one": "投稿が変わりました。{c}件のチャンネルが前の版のままです。",
+                "countPlural=other": "投稿が変わりました。{c}件のチャンネルが前の版のままです。"
             }
         }
     ],
     "source_review_apply": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネルを更新",
-                "countPlural=other": "{count}件のチャンネルを更新"
+                "countPlural=one": "{c}件のチャンネルを更新",
+                "countPlural=other": "{c}件のチャンネルを更新"
             }
         }
     ],
@@ -2502,11 +2733,15 @@
     "source_review_source": "投稿",
     "source_review_media": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のメディア",
-                "countPlural=other": "{count}件のメディア"
+                "countPlural=one": "{c}件のメディア",
+                "countPlural=other": "{c}件のメディア"
             }
         }
     ],
@@ -2528,11 +2763,15 @@
     "post_cancel_all": "すべてキャンセル",
     "post_cancel_all_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "予約済みのチャンネルをキャンセルしますか？",
-                "countPlural=other": "予約済みの{count}件のチャンネルをキャンセルしますか？"
+                "countPlural=other": "予約済みの{c}件のチャンネルをキャンセルしますか？"
             }
         }
     ],
@@ -2548,22 +2787,30 @@
     ],
     "post_cancel_all_submit": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネルをキャンセル",
-                "countPlural=other": "{count}件のチャンネルをキャンセル"
+                "countPlural=one": "{c}件のチャンネルをキャンセル",
+                "countPlural=other": "{c}件のチャンネルをキャンセル"
             }
         }
     ],
     "post_cancel_all_keep": "予約を残す",
     "post_cancel_all_done": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネルをキャンセルしました。",
-                "countPlural=other": "{count}件のチャンネルをキャンセルしました。"
+                "countPlural=one": "{c}件のチャンネルをキャンセルしました。",
+                "countPlural=other": "{c}件のチャンネルをキャンセルしました。"
             }
         }
     ],
@@ -2989,7 +3236,7 @@
     "channel_transfer_saved": "チャンネルの管理を移しました",
     "publication_move_action": "チャンネルを変更…",
     "publication_move_title": "チャンネルを変更",
-    "publication_move_description": "この公開を取り消し、投稿とその時刻は残ります。収まらないテキストは下書きとして待機します。",
+    "publication_move_description": "この公開を同じ時刻で新しいチャンネルに移動します。収まらないテキストは修正するまで時刻なしのままになります。",
     "publication_move_channel": "新しいチャンネル",
     "publication_move_choose": "別のチャンネルを選択",
     "publication_move_mode": "公開方法",
@@ -3253,81 +3500,121 @@
     "lifecycle_no_scheduled": "キャンセルされる予約済みの投稿はありません。",
     "lifecycle_scheduled_cancelled": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "予約済みの投稿{total}件をキャンセルします。",
-                "countPlural=other": "予約済みの投稿{total}件をキャンセルします。"
+                "countPlural=one": "予約済みの投稿{t}件をキャンセルします。",
+                "countPlural=other": "予約済みの投稿{t}件をキャンセルします。"
             }
         }
     ],
     "lifecycle_scheduled_pending": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "予約済みの投稿{total}件は、下のチェックボックスを選ぶまで予約のままです。",
-                "countPlural=other": "予約済みの投稿{total}件は、下のチェックボックスを選ぶまで予約のままです。"
+                "countPlural=one": "予約済みの投稿{t}件は、下のチェックボックスを選ぶまで予約のままです。",
+                "countPlural=other": "予約済みの投稿{t}件は、下のチェックボックスを選ぶまで予約のままです。"
             }
         }
     ],
     "lifecycle_project_channels_removed": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "チャンネル{total}件のリンクを解除します。ワークスペース内では引き続き利用できます。",
-                "countPlural=other": "チャンネル{total}件のリンクを解除します。ワークスペース内では引き続き利用できます。"
+                "countPlural=one": "チャンネル{t}件のリンクを解除します。ワークスペース内では引き続き利用できます。",
+                "countPlural=other": "チャンネル{t}件のリンクを解除します。ワークスペース内では引き続き利用できます。"
             }
         }
     ],
     "lifecycle_workspace_channels_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "チャンネル{total}件をすべてのプロジェクトから完全に削除します。",
-                "countPlural=other": "チャンネル{total}件をすべてのプロジェクトから完全に削除します。"
+                "countPlural=one": "チャンネル{t}件をすべてのプロジェクトから完全に削除します。",
+                "countPlural=other": "チャンネル{t}件をすべてのプロジェクトから完全に削除します。"
             }
         }
     ],
     "lifecycle_project_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "チャンネル{total}件がこのプロジェクトでの公開を停止します。",
-                "countPlural=other": "チャンネル{total}件がこのプロジェクトでの公開を停止します。"
+                "countPlural=one": "チャンネル{t}件がこのプロジェクトでの公開を停止します。",
+                "countPlural=other": "チャンネル{t}件がこのプロジェクトでの公開を停止します。"
             }
         }
     ],
     "lifecycle_workspace_channels_stopped": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "チャンネル{total}件がすべてのプロジェクトで公開を停止します。",
-                "countPlural=other": "チャンネル{total}件がすべてのプロジェクトで公開を停止します。"
+                "countPlural=one": "チャンネル{t}件がすべてのプロジェクトで公開を停止します。",
+                "countPlural=other": "チャンネル{t}件がすべてのプロジェクトで公開を停止します。"
             }
         }
     ],
     "lifecycle_media_deleted": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "メディアファイル{total}件とローカルの投稿をすべて完全に削除します。公開済みの投稿はオンラインに残ります。",
-                "countPlural=other": "メディアファイル{total}件とローカルの投稿をすべて完全に削除します。公開済みの投稿はオンラインに残ります。"
+                "countPlural=one": "メディアファイル{t}件とローカルの投稿をすべて完全に削除します。公開済みの投稿はオンラインに残ります。",
+                "countPlural=other": "メディアファイル{t}件とローカルの投稿をすべて完全に削除します。公開済みの投稿はオンラインに残ります。"
             }
         }
     ],
     "lifecycle_media_retained": [
         {
-            "declarations": ["input count", "input total", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input total",
+                "local countPlural = count: plural",
+                "local t = total: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "メディアファイル{total}件とすべての投稿は復元用に保持されます。",
-                "countPlural=other": "メディアファイル{total}件とすべての投稿は復元用に保持されます。"
+                "countPlural=one": "メディアファイル{t}件とすべての投稿は復元用に保持されます。",
+                "countPlural=other": "メディアファイル{t}件とすべての投稿は復元用に保持されます。"
             }
         }
     ],
@@ -3390,7 +3677,20 @@
     "notifications_ambiguous_on": "{channels}で未確認",
     "notifications_confirmed_published_on": "{channels}で公開を確認",
     "notifications_confirmed_failed_on": "{channels}で失敗を確認",
-    "notifications_more_channels": "他{count}件",
+    "notifications_more_channels": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "他1件",
+                "countPlural=other": "他{c}件"
+            }
+        }
+    ],
     "notifications_today": "今日",
     "notifications_yesterday": "昨日",
     "notifications_earlier": "それ以前",
@@ -3689,21 +3989,29 @@
     "diagnostics_checks_summary_ok": "すべて正常に動作しています。",
     "diagnostics_checks_summary_failed": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチェックに失敗しました。",
-                "countPlural=other": "{count}件のチェックに失敗しました。"
+                "countPlural=one": "{c}件のチェックに失敗しました。",
+                "countPlural=other": "{c}件のチェックに失敗しました。"
             }
         }
     ],
     "diagnostics_checks_summary_warning": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチェックで確認が必要です。",
-                "countPlural=other": "{count}件のチェックで確認が必要です。"
+                "countPlural=one": "{c}件のチェックで確認が必要です。",
+                "countPlural=other": "{c}件のチェックで確認が必要です。"
             }
         }
     ],
@@ -3754,11 +4062,15 @@
     "editor_see_their_version": "相手の版を表示",
     "editor_pending_channels": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネルが変更されました",
-                "countPlural=other": "{count}件のチャンネルが変更されました"
+                "countPlural=one": "{c}件のチャンネルが変更されました",
+                "countPlural=other": "{c}件のチャンネルが変更されました"
             }
         }
     ],
@@ -3993,11 +4305,15 @@
     "assistant_connection_api_key_stored": "APIキー保存済み",
     "assistant_connection_models_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のモデル",
-                "countPlural=other": "{count}件のモデル"
+                "countPlural=one": "{c}件のモデル",
+                "countPlural=other": "{c}件のモデル"
             }
         }
     ],
@@ -4007,22 +4323,30 @@
     "assistant_connection_remove_confirm_unused": "プロバイダーの接続と保存されたAPIキーを削除します。",
     "assistant_connection_remove_confirm_used": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の会話がこのプロバイダーを使っています。履歴は保持され、続行する前に別のモデルの選択を求めます。保存されたAPIキーは削除されます。",
-                "countPlural=other": "{count}件の会話がこのプロバイダーを使っています。履歴は保持され、続行する前に別のモデルの選択を求めます。保存されたAPIキーは削除されます。"
+                "countPlural=one": "{c}件の会話がこのプロバイダーを使っています。履歴は保持され、続行する前に別のモデルの選択を求めます。保存されたAPIキーは削除されます。",
+                "countPlural=other": "{c}件の会話がこのプロバイダーを使っています。履歴は保持され、続行する前に別のモデルの選択を求めます。保存されたAPIキーは削除されます。"
             }
         }
     ],
     "assistant_connection_disable_title": "{name}を無効にしますか",
     "assistant_connection_disable_confirm": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の会話がこのプロバイダーを使っています。続行する前に別のモデルの選択を求めます。このプロバイダーを再びオンにすると復元されます。",
-                "countPlural=other": "{count}件の会話がこのプロバイダーを使っています。続行する前に別のモデルの選択を求めます。このプロバイダーを再びオンにすると復元されます。"
+                "countPlural=one": "{c}件の会話がこのプロバイダーを使っています。続行する前に別のモデルの選択を求めます。このプロバイダーを再びオンにすると復元されます。",
+                "countPlural=other": "{c}件の会話がこのプロバイダーを使っています。続行する前に別のモデルの選択を求めます。このプロバイダーを再びオンにすると復元されます。"
             }
         }
     ],
@@ -4128,11 +4452,15 @@
     "memory_delete_all_title": "すべての好みを削除しますか",
     "memory_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の好みをまとめて削除します。元に戻せません。",
-                "countPlural=other": "{count}件の好みをまとめて削除します。元に戻せません。"
+                "countPlural=one": "{c}件の好みをまとめて削除します。元に戻せません。",
+                "countPlural=other": "{c}件の好みをまとめて削除します。元に戻せません。"
             }
         }
     ],
@@ -4155,11 +4483,15 @@
     "settings_limits_out_of_range": "この値は許可された範囲外です。",
     "memory_settings_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "このインストールの保存された好み{count}件",
-                "countPlural=other": "このインストールの保存された好み{count}件"
+                "countPlural=one": "このインストールの保存された好み{c}件",
+                "countPlural=other": "このインストールの保存された好み{c}件"
             }
         }
     ],
@@ -4167,22 +4499,30 @@
     "memory_settings_delete_all_title": "すべてのメンバーの記憶を削除しますか",
     "memory_settings_delete_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "すべてのメンバーの保存された好み{count}件をまとめて削除します。元に戻せません。",
-                "countPlural=other": "すべてのメンバーの保存された好み{count}件をまとめて削除します。元に戻せません。"
+                "countPlural=one": "すべてのメンバーの保存された好み{c}件をまとめて削除します。元に戻せません。",
+                "countPlural=other": "すべてのメンバーの保存された好み{c}件をまとめて削除します。元に戻せません。"
             }
         }
     ],
     "memory_settings_save_failed": "記憶の設定を保存できませんでした。",
     "memory_member_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "保存されたアシスタントの好み{count}件",
-                "countPlural=other": "保存されたアシスタントの好み{count}件"
+                "countPlural=one": "保存されたアシスタントの好み{c}件",
+                "countPlural=other": "保存されたアシスタントの好み{c}件"
             }
         }
     ],
@@ -4190,11 +4530,15 @@
     "memory_member_delete_title": "{name}のアシスタントの記憶を削除しますか",
     "memory_member_delete_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "保存された好み{count}件を削除します。本文は表示されません。",
-                "countPlural=other": "保存された好み{count}件を削除します。本文は表示されません。"
+                "countPlural=one": "保存された好み{c}件を削除します。本文は表示されません。",
+                "countPlural=other": "保存された好み{c}件を削除します。本文は表示されません。"
             }
         }
     ],
@@ -4233,32 +4577,44 @@
     "post_delete_title": "この投稿をゴミ箱に移動しますか",
     "post_delete_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "{days}日間ゴミ箱に残り、その後完全に削除されます。それまでは復元できます。",
-                "daysPlural=other": "{days}日間ゴミ箱に残り、その後完全に削除されます。それまでは復元できます。"
+                "daysPlural=one": "{d}日間ゴミ箱に残り、その後完全に削除されます。それまでは復元できます。",
+                "daysPlural=other": "{d}日間ゴミ箱に残り、その後完全に削除されます。それまでは復元できます。"
             }
         }
     ],
     "post_delete_description_default": "しばらくゴミ箱に残り、その後完全に削除されます。それまでは復元できます。",
     "post_delete_scheduled_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "予約済みのチャンネルを取り消します：",
-                "countPlural=other": "予約済みの{count}件のチャンネルを取り消します："
+                "countPlural=other": "予約済みの{c}件のチャンネルを取り消します："
             }
         }
     ],
     "post_delete_published_label": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "このチャンネルで公開済み：",
-                "countPlural=other": "{count}件のチャンネルで公開済み："
+                "countPlural=other": "{c}件のチャンネルで公開済み："
             }
         }
     ],
@@ -4276,11 +4632,15 @@
     "post_purge_description": "投稿、そのチャンネル、履歴が削除されます。元に戻せません。公開の件数は分析に残ります。",
     "post_purge_published_stays": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件のチャンネルで公開済みです。投稿はそのプラットフォームに残ります。",
-                "countPlural=other": "{count}件のチャンネルで公開済みです。投稿はそのプラットフォームに残ります。"
+                "countPlural=one": "{c}件のチャンネルで公開済みです。投稿はそのプラットフォームに残ります。",
+                "countPlural=other": "{c}件のチャンネルで公開済みです。投稿はそのプラットフォームに残ります。"
             }
         }
     ],
@@ -4289,21 +4649,29 @@
     "post_trash_empty_title": "ゴミ箱は空です",
     "post_trash_empty_description": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "削除した投稿は{days}日間ここに残り、その後完全に削除されます。",
-                "daysPlural=other": "削除した投稿は{days}日間ここに残り、その後完全に削除されます。"
+                "daysPlural=one": "削除した投稿は{d}日間ここに残り、その後完全に削除されます。",
+                "daysPlural=other": "削除した投稿は{d}日間ここに残り、その後完全に削除されます。"
             }
         }
     ],
     "post_trash_intro": [
         {
-            "declarations": ["input days", "local daysPlural = days: plural"],
+            "declarations": [
+                "input days",
+                "local daysPlural = days: plural",
+                "local d = days: number numberingSystem=latn"
+            ],
             "selectors": ["daysPlural"],
             "match": {
-                "daysPlural=one": "削除した投稿は{days}日間ここに残ります。復元すると元の状態に戻ります。キャンセル済みのチャンネルはキャンセル済みのままです。",
-                "daysPlural=other": "削除した投稿は{days}日間ここに残ります。復元すると元の状態に戻ります。キャンセル済みのチャンネルはキャンセル済みのままです。"
+                "daysPlural=one": "削除した投稿は{d}日間ここに残ります。復元すると元の状態に戻ります。キャンセル済みのチャンネルはキャンセル済みのままです。",
+                "daysPlural=other": "削除した投稿は{d}日間ここに残ります。復元すると元の状態に戻ります。キャンセル済みのチャンネルはキャンセル済みのままです。"
             }
         }
     ],
@@ -4800,11 +5168,15 @@
     "shared_scope_info": "この会話を読める相手",
     "shared_pill_project_count": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "1件のプロジェクト",
-                "countPlural=other": "{count}件のプロジェクト"
+                "countPlural=other": "{c}件のプロジェクト"
             }
         }
     ],
@@ -4822,11 +5194,17 @@
     "shared_restore": "会話を復元",
     "shared_project_cap": [
         {
-            "declarations": ["input count", "input max", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "input max",
+                "local countPlural = count: plural",
+                "local m = max: number numberingSystem=latn",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{max}件中1件のプロジェクトを選択",
-                "countPlural=other": "{max}件中{count}件のプロジェクトを選択"
+                "countPlural=one": "{m}件中1件のプロジェクトを選択",
+                "countPlural=other": "{m}件中{c}件のプロジェクトを選択"
             }
         }
     ],
@@ -4945,11 +5323,15 @@
     "tiktok_brand_toggles_conflict": "ブランドコンテンツかブランドのオーガニックコンテンツのどちらか一方だけをオンにしてください。",
     "queue_selected_posts": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{count}件の投稿を選択中",
-                "countPlural=other": "{count}件の投稿を選択中"
+                "countPlural=one": "{c}件の投稿を選択中",
+                "countPlural=other": "{c}件の投稿を選択中"
             }
         }
     ],

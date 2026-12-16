@@ -58,7 +58,6 @@ import {
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
-import { formatMessageNumber } from '@/lib/message-number'
 import { usePeopleHighlight } from '@/lib/people-highlight'
 import { isUnchangedGroupName, workspaceGroupName } from '@/lib/workspace-group-name'
 import * as m from '@/paraglide/messages.js'
@@ -1194,17 +1193,12 @@ export function WorkspaceGroupsSection({ workspaceId, person }: WorkspaceGroupsS
                             .length > 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 {m.access_workspace_group_delete_invitations_description({
-                                    count: formatMessageNumber(
-                                        invitations.filter(
-                                            invitation => invitation.teamId === teamToDelete.id
-                                        ).length
-                                    ),
-                                    total: formatNumber(
-                                        invitations.filter(
-                                            invitation => invitation.teamId === teamToDelete.id
-                                        ).length,
-                                        locale
-                                    ),
+                                    count: invitations.filter(
+                                        invitation => invitation.teamId === teamToDelete.id
+                                    ).length,
+                                    total: invitations.filter(
+                                        invitation => invitation.teamId === teamToDelete.id
+                                    ).length,
                                 })}
                             </p>
                         ) : null}

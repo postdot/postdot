@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 import { frenchTranslation, openLanguageMenu } from './locale'
+import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { fulfillEditedJson } from './support/route'
 for (const provider of ['bluesky', 'mastodon'] as const) {
@@ -202,7 +203,9 @@ for (const provider of ['bluesky', 'mastodon'] as const) {
         })
         await expect(
             frenchPanel.getByText(
-                frenchTranslation('replies_ambiguous_help').replace('{platform}', platform),
+                renderCatalogMessage(frenchTranslation('replies_ambiguous_help'), 'fr', {
+                    platform: platform,
+                }),
                 { exact: true }
             )
         ).toBeVisible()
