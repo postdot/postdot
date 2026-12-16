@@ -226,7 +226,7 @@ describe('mobile channel adapter', () => {
         expect(fixture.calls).toHaveLength(0)
     })
 
-    it('truncates multibyte titles by bytes and keeps them decryptable', async () => {
+    it('truncates multibyte titles by bytes and keeps them able to decrypt', async () => {
         const fixture = await createFixture(['android'])
         const outcome = await fixture.adapter.send({
             ...sendInput(fixture),
