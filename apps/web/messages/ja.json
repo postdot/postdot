@@ -4954,5 +4954,6 @@
     "calendar_strip_earlier": "前の日",
     "calendar_strip_later": "次の日",
     "calendar_jump_previous_year_label": "前の年",
-    "calendar_jump_next_year_label": "次の年"
+    "calendar_jump_next_year_label": "次の年",
+    "publication_outcome_external_url_invalid": "投稿への完全なリンクを https:// から入力してください。"
 }
