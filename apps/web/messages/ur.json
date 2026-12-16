@@ -2191,6 +2191,7 @@
     "account_photo_choose": "PNG، JPEG یا WebP تصویر منتخب کریں۔",
     "account_photo_removed": "تصویر ہٹا دی گئی",
     "account_photo_format": "PNG، JPEG یا WebP تصویر منتخب کریں، زیادہ سے زیادہ 5 MB اور 16 ملین پکسل۔",
+    "account_photo_metadata": "تصویر کے مقام کے ڈیٹا کو حذف نہیں کیا جا سکا۔",
     "account_security": "سلامتی",
     "account_change_password": "پاس ورڈ بدلیں",
     "account_current_password": "موجودہ پاس ورڈ",

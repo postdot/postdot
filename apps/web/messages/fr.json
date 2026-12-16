@@ -2191,6 +2191,7 @@
     "account_photo_choose": "Choisissez une photo PNG, JPEG ou WebP.",
     "account_photo_removed": "Photo supprimée",
     "account_photo_format": "Choisissez une image PNG, JPEG ou WebP, de 5 Mo et 16 millions de pixels maximum.",
+    "account_photo_metadata": "Impossible de supprimer les données de localisation de la photo.",
     "account_security": "Sécurité",
     "account_change_password": "Changer le mot de passe",
     "account_current_password": "Mot de passe actuel",

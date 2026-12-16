@@ -2191,6 +2191,7 @@
     "account_photo_choose": "PNG, JPEG या WebP छवि चुनें।",
     "account_photo_removed": "फ़ोटो हटाई गई",
     "account_photo_format": "PNG, JPEG या WebP छवि चुनें, अधिकतम 5 MB और 16 मेगापिक्सेल।",
+    "account_photo_metadata": "फ़ोटो के स्थान डेटा को हटाया नहीं जा सका।",
     "account_security": "सुरक्षा",
     "account_change_password": "पासवर्ड बदलें",
     "account_current_password": "मौजूदा पासवर्ड",

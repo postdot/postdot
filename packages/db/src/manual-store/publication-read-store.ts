@@ -158,19 +158,21 @@ export interface PublicationCsvExportOptions {
 }
 
 /**
- * The body cell of one export row: the channel's own text when a person
- * tailored it, otherwise the shared post source.
+ * The body cell of one export row: the text the channel sends, not the text
+ * being prepared.
  *
- * The working draft carries the channel version being prepared, and follows the
- * post source while nobody tailors it. The committed target revision is the
- * version a publish sends, and it is the only one left for a row whose draft can
- * no longer be edited. Blank tailored text counts as absent, so a channel that
- * clears its own copy exports the post rather than an empty cell.
+ * The committed target revision is the version a publish sends, so it wins
+ * whenever one exists — including over a working draft edited after the
+ * revision was committed. Before any revision is committed, the working
+ * draft carries the channel version being prepared and follows the post
+ * source while nobody tailors it, so it is the fallback. Blank tailored
+ * text counts as absent, so a channel that clears its own copy exports the
+ * post rather than an empty cell.
  */
 function csvExportBody(row: PublicationCsvRow): string | null {
     return (
-        channelVersionText(row.draftContentJson, row.draftProfileJson) ??
         channelVersionText(row.targetContentJson, row.targetProfileJson) ??
+        channelVersionText(row.draftContentJson, row.draftProfileJson) ??
         parseSourceContent(row.sourceContentJson).body?.text ??
         null
     )

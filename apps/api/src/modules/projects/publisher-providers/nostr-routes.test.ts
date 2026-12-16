@@ -55,11 +55,20 @@ function startRelay(): string {
 
 /**
  * The relays below listen on loopback, so the route plays the part of an
- * installation that opted into private destinations. The policy itself is
- * covered by the test that omits the opt-in.
+ * installation whose operator rules name those relays. The policy itself is
+ * covered by the tests that omit or mismatch the rule.
  */
-function nostrPublisherOptions(): NostrPublisherOptions {
-    return { timeoutMs: 2_000, profileLookupTimeoutMs: 200, allowPrivateDestinations: true }
+function nostrPublisherOptions(...relayUrls: readonly string[]): NostrPublisherOptions {
+    return {
+        timeoutMs: 2_000,
+        profileLookupTimeoutMs: 200,
+        privateDestinations: relayUrls.map(relayUrl => ({
+            kind: 'cidr' as const,
+            cidr: '127.0.0.0/8',
+            port: Number(new URL(relayUrl).port),
+            schemes: ['http' as const],
+        })),
+    }
 }
 
 async function createFixture(options: NostrPublisherOptions = nostrPublisherOptions()) {
@@ -144,7 +153,7 @@ function connectBody(relays: readonly string[], overrides: Record<string, unknow
 describe('Nostr publisher connection routes', () => {
     it('verifies the identity against a relay and stores the key without exposing it', async () => {
         const relay = startRelay()
-        const { app, database } = await createFixture()
+        const { app, database } = await createFixture(nostrPublisherOptions(relay))
 
         try {
             const cookie = await signUp(app, 'nostr-operator@postdot.local')
@@ -222,7 +231,9 @@ describe('Nostr publisher connection routes', () => {
         running.push(() => {
             void server.stop(true)
         })
-        const { app, database } = await createFixture()
+        const { app, database } = await createFixture(
+            nostrPublisherOptions(`ws://127.0.0.1:${server.port}`)
+        )
 
         try {
             const cookie = await signUp(app, 'nostr-unreachable@postdot.local')
@@ -243,7 +254,7 @@ describe('Nostr publisher connection routes', () => {
         }
     })
 
-    it('refuses a loopback relay when the installation allows no private destinations', async () => {
+    it('refuses a loopback relay when no operator rule allows private destinations', async () => {
         const relay = startRelay()
         const { app, database } = await createFixture({
             timeoutMs: 2_000,
@@ -261,7 +272,39 @@ describe('Nostr publisher connection routes', () => {
             )
 
             // A relay socket is not an HTTP request, so the default installation
-            // opens no loopback connection at all instead of trusting the name.
+            // opens no loopback connection at all instead of trusting the name. The
+            // policy judges the resolved address, so a destination outside every
+            // rule is refused even though the relay set itself is well formed.
+            expect(response.status).toBe(400)
+            expect(await response.json()).toMatchObject({ error: { code: 'invalid_relays' } })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a loopback relay when the operator rule names a different port', async () => {
+        const relay = startRelay()
+        const relayPort = Number(new URL(relay).port)
+        const { app, database } = await createFixture({
+            timeoutMs: 2_000,
+            profileLookupTimeoutMs: 200,
+            privateDestinations: [
+                { kind: 'cidr', cidr: '127.0.0.0/8', port: relayPort + 1, schemes: ['http'] },
+            ],
+        })
+
+        try {
+            const cookie = await signUp(app, 'nostr-wrong-port@postdot.local')
+            const { projectId, channelId } = await createNostrChannel(app, cookie)
+            const response = await jsonRequest(
+                app,
+                `/api/projects/${projectId}/channels/${channelId}/publisher/nostr/connect`,
+                cookie,
+                { method: 'POST', body: connectBody([relay]) }
+            )
+
+            // Configuring private destinations for one port must not admit a
+            // relay on another: each rule names its own destination.
             expect(response.status).toBe(400)
             expect(await response.json()).toMatchObject({ error: { code: 'invalid_relays' } })
         } finally {
@@ -271,7 +314,7 @@ describe('Nostr publisher connection routes', () => {
 
     it('refuses a second active publisher for the same channel', async () => {
         const relay = startRelay()
-        const { app, database } = await createFixture()
+        const { app, database } = await createFixture(nostrPublisherOptions(relay))
 
         try {
             const cookie = await signUp(app, 'nostr-duplicate@postdot.local')

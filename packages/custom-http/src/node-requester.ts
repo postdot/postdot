@@ -45,8 +45,22 @@ async function requestWithNode(
                 agent: false,
                 signal,
                 servername: hostname,
-                lookup: (_lookupHostname, _lookupOptions, callback) => {
-                    callback(null, input.address.address, input.address.family)
+                lookup: (_lookupHostname, lookupOptions, callback) => {
+                    // Pin to the verified addresses, all of them when the
+                    // caller asks for every result: a dead first address
+                    // falls back to the next without resolving again.
+                    const addresses = input.addresses ?? [input.address]
+                    if (lookupOptions.all === true) {
+                        callback(
+                            null,
+                            addresses.map(address => ({
+                                address: address.address,
+                                family: address.family,
+                            }))
+                        )
+                    } else {
+                        callback(null, addresses[0]!.address, addresses[0]!.family)
+                    }
                 },
             },
             response => {

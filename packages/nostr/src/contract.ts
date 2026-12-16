@@ -1,5 +1,5 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
-import type { ResolveHostname } from '@postdot/custom-http'
+import type { PrivateDestinationRule, ResolveHostname } from '@postdot/custom-http'
 
 export const NOSTR_PROVIDER = 'nostr' as const
 export const NOSTR_EXECUTION_CONTRACT_REVISION = 'note-v1' as const
@@ -137,10 +137,11 @@ export interface NostrPublisherOptions {
      */
     readonly resolveHostname?: ResolveHostname
     /**
-     * The installation's private-destination policy. A relay on loopback or on
-     * the operator's own network is only reachable when this is explicitly on,
-     * which is how a self-hosted relay is opted into. Everything else — a
-     * public relay — needs no opt-in, so the default is closed.
+     * The operator's private-destination rules, the same list the outbound
+     * HTTP fetchers receive. A relay on loopback or on the operator's own
+     * network is only reachable when a rule matches its host, port and
+     * scheme, which is how a self-hosted relay is opted into. Everything
+     * else — a public relay — needs no rule, so the default is closed.
      */
-    readonly allowPrivateDestinations?: boolean
+    readonly privateDestinations?: readonly PrivateDestinationRule[]
 }

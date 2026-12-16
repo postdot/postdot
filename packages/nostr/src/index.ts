@@ -39,5 +39,7 @@ export {
     normalizeNostrRelayUrl,
     parseNostrRelayList,
     parseNostrRelayText,
+    readNostrRelayEndpoint,
     readNostrRelayHost,
+    type NostrRelayEndpoint,
 } from './relay-url'

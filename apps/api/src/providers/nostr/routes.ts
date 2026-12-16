@@ -105,8 +105,7 @@ export function registerNostrPublisherRoutes<const Routes extends Record<string,
                 return status(400, {
                     error: {
                         code: 'invalid_relays',
-                        message:
-                            'Enter one to ten public wss relay addresses, such as wss://relay.damus.io',
+                        message: 'Enter one to ten relay addresses, such as wss://relay.damus.io',
                     },
                 })
             }

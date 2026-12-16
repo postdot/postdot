@@ -2191,6 +2191,7 @@
     "account_photo_choose": "تصویری PNG، JPEG یا WebP انتخاب کنید.",
     "account_photo_removed": "تصویر حذف شد",
     "account_photo_format": "تصویری PNG، JPEG یا WebP انتخاب کنید، حداکثر 5 MB و 16 میلیون پیکسل.",
+    "account_photo_metadata": "داده‌های موقعیت عکس حذف نشدند.",
     "account_security": "امنیت",
     "account_change_password": "تغییر گذرواژه",
     "account_current_password": "گذرواژه کنونی",

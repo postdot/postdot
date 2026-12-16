@@ -2191,6 +2191,7 @@
     "account_photo_choose": "Bir PNG, JPEG veya WebP fotoğraf seçin.",
     "account_photo_removed": "Fotoğraf kaldırıldı",
     "account_photo_format": "5 MB ve 16 milyon piksele kadar bir PNG, JPEG veya WebP görsel seçin.",
+    "account_photo_metadata": "Fotoğrafın konum verileri kaldırılamadı.",
     "account_security": "Güvenlik",
     "account_change_password": "Parolayı değiştir",
     "account_current_password": "Geçerli parola",

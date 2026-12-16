@@ -2191,6 +2191,7 @@
     "account_photo_choose": "PNG、JPEG、WebPの写真を選んでください。",
     "account_photo_removed": "写真を削除しました",
     "account_photo_format": "PNG、JPEG、WebPの画像を選んでください。5 MB、1600万画素までです。",
+    "account_photo_metadata": "写真の位置データを削除できませんでした。",
     "account_security": "セキュリティ",
     "account_change_password": "パスワードを変更",
     "account_current_password": "現在のパスワード",

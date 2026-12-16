@@ -2034,6 +2034,7 @@
     "account_photo_choose": "Kies een PNG-, JPEG- of WebP-foto.",
     "account_photo_removed": "Foto verwijderd",
     "account_photo_format": "Kies een PNG-, JPEG- of WebP-afbeelding, tot 5 MB en 16 miljoen pixels.",
+    "account_photo_metadata": "De locatiegegevens van de foto konden niet worden verwijderd.",
     "account_security": "Beveiliging",
     "account_change_password": "Wachtwoord wijzigen",
     "account_current_password": "Huidig wachtwoord",

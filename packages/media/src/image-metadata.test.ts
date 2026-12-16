@@ -255,6 +255,33 @@ function webpWithVp8xFlags(bytes: Uint8Array): Uint8Array {
     return out
 }
 
+/** The full bytes of the first PNG chunk of a type, header and CRC included. */
+function pngChunkRange(bytes: Uint8Array, wanted: string): Uint8Array {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 8
+    while (offset + 12 <= bytes.byteLength) {
+        const length = view.getUint32(offset)
+        const type = new TextDecoder().decode(bytes.subarray(offset + 4, offset + 8))
+        if (type === wanted) return bytes.subarray(offset, offset + 12 + length)
+        offset += 12 + length
+    }
+    throw new Error(`no PNG chunk ${wanted}`)
+}
+
+/** The full bytes of the first WebP chunk of a type, header and padding included. */
+function webpChunkRange(bytes: Uint8Array, wanted: string): Uint8Array {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 12
+    while (offset + 8 <= bytes.byteLength) {
+        const type = new TextDecoder().decode(bytes.subarray(offset, offset + 4))
+        const size = view.getUint32(offset + 4, true)
+        const end = offset + 8 + size + (size % 2)
+        if (type === wanted) return bytes.subarray(offset, end)
+        offset = end
+    }
+    throw new Error(`no WebP chunk ${wanted}`)
+}
+
 function webpVp8xFlags(bytes: Uint8Array): number {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     let offset = 12
@@ -414,6 +441,103 @@ describe('stripImageMetadata', () => {
         expect(flags & 0x08).toBe(0)
         expect(flags & 0x04).toBe(0)
         expect(flags & 0x02).toBe(0x02)
+    })
+
+    it('strips an animated WebP losslessly without re-encoding its frames', async () => {
+        const png = await smallPng()
+        const plain = new Uint8Array(
+            await (await new Bun.Image(new Blob([png])).webp({ quality: 95 }).blob()).arrayBuffer()
+        )
+        // A real animated file: VP8X + ANIM + one ANMF frame carrying the
+        // still frame's VP8 data, so the result must decode.
+        const frameChunk = ['VP8 ', 'VP8L']
+            .map(type => {
+                try {
+                    return webpChunkRange(plain, type)
+                } catch {
+                    return null
+                }
+            })
+            .find(chunk => chunk !== null)!
+        const frameHeader = new Uint8Array(16)
+        // 24-bit little-endian fields: width-1, height-1, duration.
+        frameHeader[6] = 2
+        frameHeader[9] = 1
+        frameHeader[12] = 100
+        const frame = new Uint8Array(16 + frameChunk.byteLength)
+        frame.set(frameHeader, 0)
+        frame.set(frameChunk, 16)
+        const webpChunk = (type: string, data: Uint8Array): Uint8Array => {
+            const out = new Uint8Array(8 + data.byteLength + (data.byteLength % 2))
+            out.set(new TextEncoder().encode(type), 0)
+            new DataView(out.buffer).setUint32(4, data.byteLength, true)
+            out.set(data, 8)
+            return out
+        }
+        const bodyParts = [
+            new TextEncoder().encode('WEBP'),
+            webpChunk('ANIM', new Uint8Array(6)),
+            webpChunk('ANMF', frame),
+            webpChunk('EXIF', exifTiff(6)),
+        ]
+        const bodyLength = bodyParts.reduce((sum, part) => sum + part.byteLength, 0)
+        const assembled = new Uint8Array(8 + bodyLength)
+        assembled.set(new TextEncoder().encode('RIFF'), 0)
+        new DataView(assembled.buffer).setUint32(4, bodyLength, true)
+        let at = 8
+        for (const part of bodyParts) {
+            assembled.set(part, at)
+            at += part.byteLength
+        }
+        const input = webpWithVp8xFlags(assembled)
+        const stripped = await stripImageMetadata(input, 'webp', { animated: true })
+        expect(stripped.changed).toBe(true)
+        // No re-encode happened: the orientation correction is the only
+        // path that reports post-correction dimensions.
+        expect(stripped.width).toBeNull()
+        expect(stripped.height).toBeNull()
+        const types = webpChunkTypes(stripped.bytes)
+        expect(types).not.toContain('EXIF')
+        expect(types).toContain('ANMF')
+        const flags = webpVp8xFlags(stripped.bytes)
+        expect(flags & 0x02).toBe(0x02)
+        expect(flags & (0x08 | 0x04)).toBe(0)
+        // The frame chunk survives byte-identical, and the result still
+        // decodes: Bun reads the animated canvas metadata even though its
+        // pixel decoder does not render WebP frames.
+        expect(webpChunkRange(stripped.bytes, 'ANMF')).toEqual(webpChunkRange(input, 'ANMF'))
+        const decoded = await new Bun.Image(new Blob([stripped.bytes])).metadata()
+        expect({ width: decoded.width, height: decoded.height }).toEqual({ width: 3, height: 2 })
+    })
+
+    it('strips an animated PNG losslessly, keeping its animation chunks', async () => {
+        const frameControl = new Uint8Array(26)
+        const view = new DataView(frameControl.buffer)
+        view.setUint32(0, 0)
+        view.setUint32(4, 3)
+        view.setUint32(8, 2)
+        const input = await smallPng([
+            pngChunk('acTL', new Uint8Array(8)),
+            pngChunk('fcTL', frameControl),
+            pngChunk('eXIf', exifTiff(6)),
+        ])
+        const stripped = await stripImageMetadata(input, 'png', { animated: true })
+        expect(stripped.changed).toBe(true)
+        expect(stripped.width).toBeNull()
+        const types = pngChunkTypes(stripped.bytes)
+        expect(types).toContain('acTL')
+        expect(types).toContain('fcTL')
+        expect(types).toContain('IDAT')
+        expect(types).not.toContain('eXIf')
+        // Every frame-carrying chunk is byte-identical, and the result
+        // still decodes as an image of the canvas size.
+        for (const type of ['acTL', 'fcTL', 'IDAT']) {
+            expect(pngChunkRange(stripped.bytes, type)).toEqual(pngChunkRange(input, type))
+        }
+        const decoded = await new Bun.Image(new Blob([stripped.bytes])).metadata()
+        expect({ width: decoded.width, height: decoded.height }).toEqual({ width: 3, height: 2 })
+        const pixels = await new Bun.Image(new Blob([stripped.bytes])).png().blob()
+        expect(pixels.size).toBeGreaterThan(0)
     })
 
     it('throws on truncated input that carries metadata', async () => {

@@ -276,6 +276,40 @@ test('exports the channel version tailored for its channel over the shared sourc
     })
 })
 
+test('exports the committed channel version over a later working draft', async () => {
+    await fixture(async f => {
+        const scheduled = await f.createPost({
+            title: 'Launch week',
+            text: 'The collection arrives on Friday.',
+            channelId: f.channels[0]!.id,
+            scheduledAt: Date.UTC(2027, 1, 10, 9),
+        })
+        const editor = await f.call(`${f.root}/publications/${scheduled.publicationId}/editor`)
+        expect(editor.status).toBe(200)
+        const revision = ((await editor.json()) as { editor: { draft: { revision: number } } })
+            .editor.draft.revision
+        // Editing the working draft after scheduling must not rewrite what
+        // the channel is committed to send.
+        const saved = await f.call(
+            `${f.root}/publications/${scheduled.publicationId}/draft`,
+            'PATCH',
+            {
+                expectedRevision: revision,
+                targetContent: {
+                    body: 'A later working draft that was never committed.',
+                    headline: 'Launch week',
+                    media: [],
+                },
+            }
+        )
+        expect(saved.status).toBe(200)
+
+        const rows = await csvRows(await f.exportCsv())
+        const bodyById = new Map(rows.slice(1).map(row => [row[0], row[6]]))
+        expect(bodyById.get(scheduled.publicationId)).toBe('The collection arrives on Friday.')
+    })
+})
+
 test('filters by status, channel and an ISO 8601 date range', async () => {
     await fixture(async f => {
         const early = await f.createPost({

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from 'bun:test'
 import { createHash } from 'node:crypto'
+import { createServer, type Socket } from 'node:net'
 
 import { hexToBytes } from '@noble/hashes/utils.js'
+import type { PrivateDestinationRule } from '@postdot/custom-http'
 import { bech32 } from '@scure/base'
 import type { ServerWebSocket } from 'bun'
 
@@ -24,18 +26,34 @@ type RelayBehavior =
     | 'rate-limited'
     | 'silent'
     | 'profile'
+    | 'wrong-subscription'
+    | 'wrong-author'
     | 'no-profile'
 
 interface TestRelay {
     readonly url: string
     readonly received: NostrEvent[]
     readonly requests: string[]
+    readonly closes: string[]
     /** Every `["OK", …]` frame the relay answered, in order. */
     readonly replies: string[]
     readonly stop: () => void
 }
 
 const running: TestRelay[] = []
+
+/** Every relay this suite started, for the rules that name them; cleared per test. */
+const startedRelayUrls: string[] = []
+
+/** The operator rule that admits one loopback test relay and no other destination. */
+function loopbackRelayRule(relayUrl: string): PrivateDestinationRule {
+    return {
+        kind: 'cidr',
+        cidr: '127.0.0.0/8',
+        port: Number(new URL(relayUrl).port),
+        schemes: ['http'],
+    }
+}
 
 function encodeFrame(value: unknown): string {
     return JSON.stringify(value)
@@ -52,6 +70,7 @@ function startRelay(
 ): TestRelay {
     const received: NostrEvent[] = []
     const requests: string[] = []
+    const closes: string[] = []
     const replies: string[] = []
     const stored = new Set<string>()
 
@@ -118,28 +137,37 @@ function startRelay(
                     reply(socket, frame[1] as NostrEvent)
                     return
                 }
+                if (frame[0] === 'CLOSE') {
+                    closes.push(text)
+                    return
+                }
                 if (frame[0] !== 'REQ' || frame.length < 3) return
                 requests.push(text)
                 const subscriptionId = String(frame[1])
+                const askedPubkey = (frame[2] as { authors?: string[] }).authors?.[0] ?? ''
+                const profileFrame = (frameSubscriptionId: string, pubkey: string): string =>
+                    encodeFrame([
+                        'EVENT',
+                        frameSubscriptionId,
+                        {
+                            id: 'f'.repeat(64),
+                            pubkey,
+                            created_at: 1_800_000_000,
+                            kind: 0,
+                            tags: [],
+                            content: JSON.stringify({
+                                name: 'district9',
+                                display_name: 'District Nine',
+                            }),
+                            sig: '0'.repeat(128),
+                        },
+                    ])
                 if (behavior === 'profile') {
-                    socket.send(
-                        encodeFrame([
-                            'EVENT',
-                            subscriptionId,
-                            {
-                                id: 'f'.repeat(64),
-                                pubkey: (frame[2] as { authors?: string[] }).authors?.[0] ?? '',
-                                created_at: 1_800_000_000,
-                                kind: 0,
-                                tags: [],
-                                content: JSON.stringify({
-                                    name: 'district9',
-                                    display_name: 'District Nine',
-                                }),
-                                sig: '0'.repeat(128),
-                            },
-                        ])
-                    )
+                    socket.send(profileFrame(subscriptionId, askedPubkey))
+                } else if (behavior === 'wrong-subscription') {
+                    socket.send(profileFrame(`${subscriptionId}-other`, askedPubkey))
+                } else if (behavior === 'wrong-author') {
+                    socket.send(profileFrame(subscriptionId, 'b'.repeat(64)))
                 }
                 socket.send(encodeFrame(['EOSE', subscriptionId]))
             },
@@ -150,12 +178,14 @@ function startRelay(
         url: `ws://127.0.0.1:${server.port}`,
         received,
         requests,
+        closes,
         replies,
         stop: () => {
             void server.stop(true)
         },
     }
     running.push(relay)
+    startedRelayUrls.push(relay.url)
     return relay
 }
 
@@ -169,11 +199,72 @@ function startUnresponsiveRelay(): { readonly url: string; readonly stop: () => 
         hostname: '127.0.0.1',
         fetch: () => new Response('This relay is not reachable', { status: 503 }),
     })
-    return { url: `ws://127.0.0.1:${server.port}`, stop: () => void server.stop(true) }
+    const url = `ws://127.0.0.1:${server.port}`
+    startedRelayUrls.push(url)
+    return { url, stop: () => void server.stop(true) }
+}
+
+/**
+ * A raw TCP listener that only counts connections. A refused relay must
+ * never reach it: no socket, however briefly, is opened to the address.
+ */
+async function startCountingServer(): Promise<{
+    readonly port: number
+    readonly connections: () => number
+    readonly stop: () => Promise<void>
+}> {
+    let count = 0
+    const server = createServer(socket => {
+        count += 1
+        socket.destroy()
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (address === null || typeof address === 'string') {
+        throw new Error('Expected a TCP listener address')
+    }
+    return {
+        port: address.port,
+        connections: () => count,
+        stop: () => new Promise<void>(resolve => server.close(() => resolve())),
+    }
+}
+
+/**
+ * A raw TCP listener that accepts and holds connections without ever
+ * speaking, so a client socket stays in CONNECTING until its own timeout
+ * closes it.
+ */
+async function startHangingServer(): Promise<{
+    readonly port: number
+    readonly connections: () => number
+    readonly stop: () => Promise<void>
+}> {
+    let count = 0
+    const held: Socket[] = []
+    const server = createServer(socket => {
+        count += 1
+        held.push(socket)
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    if (address === null || typeof address === 'string') {
+        throw new Error('Expected a TCP listener address')
+    }
+    return {
+        port: address.port,
+        connections: () => count,
+        stop: () =>
+            new Promise<void>(resolve => {
+                for (const socket of held) socket.destroy()
+                server.close(() => resolve())
+            }),
+    }
 }
 
 afterEach(() => {
     while (running.length > 0) running.pop()?.stop()
+    startedRelayUrls.length = 0
 })
 
 function createTestPublisher() {
@@ -181,8 +272,8 @@ function createTestPublisher() {
         timeoutMs: 2_000,
         profileLookupTimeoutMs: 400,
         // The test relays listen on loopback, so the suite plays the part of an
-        // installation that opted into private destinations.
-        allowPrivateDestinations: true,
+        // installation whose operator rules name exactly those relays.
+        privateDestinations: startedRelayUrls.map(loopbackRelayRule),
     })
 }
 
@@ -303,7 +394,7 @@ describe('Nostr publication', () => {
         const relay = startRelay('silent')
         const publisher = createNostrPublisher({
             timeoutMs: 150,
-            allowPrivateDestinations: true,
+            privateDestinations: [loopbackRelayRule(relay.url)],
         })
 
         const outcome = await publisher.publishNote({
@@ -336,7 +427,7 @@ describe('Nostr publication', () => {
         })
         const publisher = createNostrPublisher({
             timeoutMs: 500,
-            allowPrivateDestinations: true,
+            privateDestinations: [loopbackRelayRule(`ws://127.0.0.1:${server.port}`)],
         })
 
         try {
@@ -498,7 +589,7 @@ describe('Nostr connection verification', () => {
             const result = await createNostrPublisher({
                 timeoutMs: 200,
                 profileLookupTimeoutMs: 100,
-                allowPrivateDestinations: true,
+                privateDestinations: [loopbackRelayRule(unreachable.url)],
             }).verifyAccount({ privateKey: PRIVATE_KEY_HEX, relays: [unreachable.url] })
 
             expect(result.kind).toBe('failure')
@@ -605,7 +696,7 @@ describe('Nostr cancellation', () => {
         const relay = startRelay('silent')
         const publisher = createNostrPublisher({
             timeoutMs: 1_500,
-            allowPrivateDestinations: true,
+            privateDestinations: [loopbackRelayRule(relay.url)],
         })
         const controller = new AbortController()
         const startedAt = Date.now()
@@ -654,7 +745,11 @@ describe('Nostr relay destination rule', () => {
             ],
         })
 
-        expect(verdict).toEqual({ kind: 'allowed' })
+        expect(verdict).toMatchObject({
+            kind: 'allowed',
+            endpoint: { hostname: 'relay.example', port: 443, scheme: 'wss' },
+            selectedAddress: { address: '203.0.114.10', family: 4 },
+        })
     })
 
     it('refuses a name that resolves to loopback, link-local or unique-local', async () => {
@@ -669,7 +764,7 @@ describe('Nostr relay destination rule', () => {
         }
     })
 
-    it('refuses a loopback relay unless the installation allows private destinations', async () => {
+    it('refuses a loopback relay unless an operator rule matches it', async () => {
         // A development relay and a request to whatever else listens on the
         // installation's loopback are the same socket, so the default is closed.
         expect(await checkNostrRelayDestination('ws://127.0.0.1:7777')).toEqual({
@@ -680,26 +775,109 @@ describe('Nostr relay destination rule', () => {
             kind: 'denied',
             addresses: ['::1'],
         })
+        const rule: PrivateDestinationRule = {
+            kind: 'cidr',
+            cidr: '127.0.0.0/8',
+            port: 7777,
+            schemes: ['http'],
+        }
         expect(
             await checkNostrRelayDestination('ws://127.0.0.1:7777', {
-                allowPrivateDestinations: true,
+                privateDestinations: [rule],
             })
-        ).toEqual({ kind: 'allowed' })
+        ).toMatchObject({
+            kind: 'allowed',
+            selectedAddress: { address: '127.0.0.1', family: 4 },
+        })
+        // The same loopback host at another port, or under the encrypted
+        // scheme counterpart, is a different destination than the rule allows.
+        expect(
+            await checkNostrRelayDestination('ws://127.0.0.1:7778', {
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['127.0.0.1'] })
+        expect(
+            await checkNostrRelayDestination('wss://127.0.0.1:7777', {
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['127.0.0.1'] })
     })
 
-    it('refuses a private address unless the installation allows private destinations', async () => {
+    it('refuses a private address unless an operator rule matches it', async () => {
         expect(await checkNostrRelayDestination('wss://10.0.0.5')).toEqual({
             kind: 'denied',
             addresses: ['10.0.0.5'],
         })
+        const rule: PrivateDestinationRule = {
+            kind: 'cidr',
+            cidr: '10.0.0.0/8',
+            port: 443,
+            schemes: ['https'],
+        }
         expect(
             await checkNostrRelayDestination('wss://10.0.0.5', {
-                allowPrivateDestinations: true,
+                privateDestinations: [rule],
             })
-        ).toEqual({ kind: 'allowed' })
+        ).toMatchObject({ kind: 'allowed' })
+        expect(
+            await checkNostrRelayDestination('wss://10.0.0.5:8443', {
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['10.0.0.5'] })
     })
 
-    it('never publishes to a loopback relay without the private-destination opt-in', async () => {
+    it('names the exact host, port and scheme a hostname rule allows', async () => {
+        const resolvePrivate = async () => [{ address: '10.0.0.5', family: 4 as const }]
+        const rule: PrivateDestinationRule = {
+            kind: 'hostname',
+            hostname: 'relay.example',
+            port: 8443,
+            schemes: ['https'],
+        }
+        expect(
+            await checkNostrRelayDestination('wss://relay.example:8443', {
+                resolveHostname: resolvePrivate,
+                privateDestinations: [rule],
+            })
+        ).toMatchObject({ kind: 'allowed' })
+        // Allowing one private destination must not admit any other: a
+        // different name, or the same name at the default port, stays closed.
+        expect(
+            await checkNostrRelayDestination('wss://other.example:8443', {
+                resolveHostname: resolvePrivate,
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['10.0.0.5'] })
+        expect(
+            await checkNostrRelayDestination('wss://relay.example', {
+                resolveHostname: resolvePrivate,
+                privateDestinations: [rule],
+            })
+        ).toEqual({ kind: 'denied', addresses: ['10.0.0.5'] })
+    })
+
+    it('never allows a metadata address, even with a matching rule', async () => {
+        const verdict = await checkNostrRelayDestination('wss://relay.example', {
+            resolveHostname: async () => [{ address: '169.254.169.254', family: 4 as const }],
+            privateDestinations: [
+                { kind: 'cidr', cidr: '169.254.0.0/16', port: 443, schemes: ['https'] },
+            ],
+        })
+
+        expect(verdict).toEqual({ kind: 'denied', addresses: ['169.254.169.254'] })
+    })
+
+    it('refuses a plaintext relay to a public address', async () => {
+        // `ws:` to a public host is the plaintext counterpart of public HTTP:
+        // only the encrypted scheme may reach a public relay.
+        const verdict = await checkNostrRelayDestination('ws://relay.example', {
+            resolveHostname: async () => [{ address: '203.0.114.10', family: 4 as const }],
+        })
+
+        expect(verdict).toEqual({ kind: 'denied', addresses: [] })
+    })
+
+    it('never publishes to a loopback relay without a matching operator rule', async () => {
         const relay = startRelay('accept')
         const outcome = await createNostrPublisher({ timeoutMs: 500 }).publishNote({
             privateKey: PRIVATE_KEY_HEX,
@@ -712,7 +890,7 @@ describe('Nostr relay destination rule', () => {
         expect(relay.received).toHaveLength(0)
     })
 
-    it('fails open when the name does not resolve, so the socket reports it', async () => {
+    it('reports a name that does not resolve as unresolved, for the caller to refuse', async () => {
         const verdict = await checkNostrRelayDestination('wss://relay.example', {
             resolveHostname: async () => {
                 throw new Error('NXDOMAIN')
@@ -722,41 +900,16 @@ describe('Nostr relay destination rule', () => {
         expect(verdict).toEqual({ kind: 'unresolved' })
     })
 
-    it('closes the socket without sending when the handshake lands on a private address', async () => {
-        const sent: string[] = []
-        let closed = 0
-        const listeners = new Map<string, ((event: unknown) => void)[]>()
-        class RecordingSocket {
-            static latest: RecordingSocket | undefined
-            constructor() {
-                RecordingSocket.latest = this
-            }
-            addEventListener(type: string, listener: (event: unknown) => void): void {
-                listeners.set(type, [...(listeners.get(type) ?? []), listener])
-            }
-            removeEventListener(type: string, listener: (event: unknown) => void): void {
-                listeners.set(
-                    type,
-                    (listeners.get(type) ?? []).filter(entry => entry !== listener)
-                )
-            }
-            send(data: string): void {
-                sent.push(data)
-            }
-            close(): void {
-                closed += 1
-            }
-            emit(type: string, event: unknown = {}): void {
-                for (const listener of listeners.get(type) ?? []) listener(event)
-            }
-        }
-
-        const original = globalThis.WebSocket
-        // @ts-expect-error the test replaces the socket so it can drive the handshake
-        globalThis.WebSocket = RecordingSocket
+    it('never opens a connection to a relay the destination rule refuses', async () => {
+        const counter = await startCountingServer()
         try {
-            const pending = publishNostrEventToRelay(
-                'wss://relay.example',
+            // The relay address is the counting listener itself, with no
+            // operator rule admitting it: only the destination policy
+            // stands between the publisher and this socket, so a refused
+            // destination must not get so much as the TCP connection.
+            const relay = `ws://127.0.0.1:${counter.port}`
+            const outcome = await publishNostrEventToRelay(
+                relay,
                 createNostrTextNoteEvent({
                     privateKey: PRIVATE_KEY_HEX,
                     text: 'Never sent',
@@ -765,230 +918,240 @@ describe('Nostr relay destination rule', () => {
                 {
                     timeoutMs: 1_000,
                     maxMessageBytes: 16_384,
-                    resolveHostname: async () => [{ address: '10.0.0.5', family: 4 as const }],
                 }
             )
-            RecordingSocket.latest!.emit('open')
 
-            expect(await pending).toEqual({
+            expect(outcome).toEqual({
                 kind: 'unreachable',
-                relay: 'wss://relay.example',
+                relay,
                 detail: 'The relay resolves into a private network',
             })
-            expect(sent).toEqual([])
-            expect(closed).toBe(1)
+            expect(counter.connections()).toBe(0)
         } finally {
-            globalThis.WebSocket = original
+            await counter.stop()
         }
+    })
+
+    it('connects to the verified address without resolving the name again', async () => {
+        const relay = startRelay('accept')
+        const port = new URL(relay.url).port
+        let resolutions = 0
+        const outcome = await publishNostrEventToRelay(
+            `ws://relay.example:${port}`,
+            createNostrTextNoteEvent({
+                privateKey: PRIVATE_KEY_HEX,
+                text: 'Pinned to the verified address',
+                createdAt: CREATED_AT,
+            }),
+            {
+                timeoutMs: 2_000,
+                maxMessageBytes: 16_384,
+                resolveHostname: async () => {
+                    resolutions += 1
+                    return [{ address: '127.0.0.1', family: 4 as const }]
+                },
+                privateDestinations: [
+                    { kind: 'cidr', cidr: '127.0.0.0/8', port: Number(port), schemes: ['http'] },
+                ],
+            }
+        )
+
+        expect(outcome).toMatchObject({ kind: 'published', duplicate: false })
+        expect(relay.received).toHaveLength(1)
+        // The destination check resolved the name once; the socket then
+        // connected to that verified address instead of resolving again,
+        // so a rebinding answer cannot move it.
+        expect(resolutions).toBe(1)
+    })
+
+    it('falls back to the next verified address when the first is dead', async () => {
+        const relay = startRelay('accept')
+        const port = new URL(relay.url).port
+        const outcome = await publishNostrEventToRelay(
+            `ws://relay.example:${port}`,
+            createNostrTextNoteEvent({
+                privateKey: PRIVATE_KEY_HEX,
+                text: 'Second address answers',
+                createdAt: CREATED_AT,
+            }),
+            {
+                timeoutMs: 2_000,
+                maxMessageBytes: 16_384,
+                // Nothing listens on 127.0.0.2 at this port; the relay is
+                // the second verified address.
+                resolveHostname: async () => [
+                    { address: '127.0.0.2', family: 4 as const },
+                    { address: '127.0.0.1', family: 4 as const },
+                ],
+                privateDestinations: [
+                    { kind: 'cidr', cidr: '127.0.0.0/8', port: Number(port), schemes: ['http'] },
+                ],
+            }
+        )
+
+        expect(outcome).toMatchObject({ kind: 'published', duplicate: false })
+        expect(relay.received).toHaveLength(1)
+    })
+
+    it('times out quietly when closing a socket still connecting', async () => {
+        const hanging = await startHangingServer()
+        try {
+            const relay = `ws://127.0.0.1:${hanging.port}`
+            const outcome = await publishNostrEventToRelay(
+                relay,
+                createNostrTextNoteEvent({
+                    privateKey: PRIVATE_KEY_HEX,
+                    text: 'Never answered',
+                    createdAt: CREATED_AT,
+                }),
+                {
+                    timeoutMs: 150,
+                    maxMessageBytes: 16_384,
+                    privateDestinations: [loopbackRelayRule(relay)],
+                }
+            )
+
+            // The handshake never completed, so the timeout closes a
+            // CONNECTING socket: that close must not surface as an
+            // unhandled socket error after the outcome is decided.
+            expect(outcome).toEqual({ kind: 'timeout', relay })
+            expect(hanging.connections()).toBe(1)
+        } finally {
+            await hanging.stop()
+        }
+    })
+
+    it('publishes to a private LAN relay a matching operator rule admits', async () => {
+        const relay = startRelay('accept')
+        const port = new URL(relay.url).port
+        // A private name stored without prejudice: normalization accepts it,
+        // and the destination policy admits it because a rule names this
+        // host, port and scheme — the same deferral custom HTTP channels get.
+        const publisher = createNostrPublisher({
+            timeoutMs: 2_000,
+            resolveHostname: async () => [{ address: '127.0.0.1', family: 4 as const }],
+            privateDestinations: [
+                {
+                    kind: 'hostname',
+                    hostname: 'relay.internal',
+                    port: Number(port),
+                    schemes: ['http'],
+                },
+            ],
+        })
+        const outcome = await publisher.publishNote({
+            privateKey: PRIVATE_KEY_HEX,
+            relays: [`ws://relay.internal:${port}`],
+            text: 'A LAN relay under an operator rule',
+            createdAt: CREATED_AT,
+        })
+
+        expect(outcome.type).toBe('published')
+        expect(relay.received).toHaveLength(1)
     })
 })
 
 describe('Nostr relay frame handling', () => {
     const PUBLIC_KEY = 'a'.repeat(64)
 
-    it('does not send when the handshake destination cannot be verified', async () => {
-        await withScriptedSocket(async socket => {
-            const pending = publishNostrEventToRelay(
-                'wss://relay.example',
-                createNostrTextNoteEvent({
-                    privateKey: PRIVATE_KEY_HEX,
-                    text: 'Never sent',
-                    createdAt: CREATED_AT,
-                }),
-                {
-                    timeoutMs: 1_000,
-                    maxMessageBytes: 16_384,
-                    // The rule cannot confirm an address, so it must not guess
-                    // that the address is public.
-                    resolveHostname: async () => {
-                        throw new Error('NXDOMAIN')
-                    },
-                }
-            )
-            socket().emit('open')
-
-            expect(await pending).toEqual({
-                kind: 'unreachable',
-                relay: 'wss://relay.example',
-                detail: 'The relay destination could not be verified',
-            })
-            expect(socket().sent).toEqual([])
-            expect(socket().closed).toBe(1)
-        })
-    })
-
-    it('does not read a profile when the handshake destination cannot be verified', async () => {
-        await withScriptedSocket(async socket => {
-            const pending = lookupNostrRelayProfile('wss://relay.example', PUBLIC_KEY, {
+    it('does not send when the destination cannot be verified', async () => {
+        const relay = 'wss://relay.example'
+        const outcome = await publishNostrEventToRelay(
+            relay,
+            createNostrTextNoteEvent({
+                privateKey: PRIVATE_KEY_HEX,
+                text: 'Never sent',
+                createdAt: CREATED_AT,
+            }),
+            {
                 timeoutMs: 1_000,
                 maxMessageBytes: 16_384,
+                // The rule cannot confirm an address, so it must not guess
+                // that the address is public.
                 resolveHostname: async () => {
                     throw new Error('NXDOMAIN')
                 },
-            })
-            socket().emit('open')
+            }
+        )
 
-            expect(await pending).toEqual({
-                relay: 'wss://relay.example',
-                reachable: false,
-                profileName: null,
-                detail: 'The relay destination could not be verified',
-            })
-            expect(socket().sent).toEqual([])
+        expect(outcome).toEqual({
+            kind: 'unreachable',
+            relay,
+            detail: 'The relay destination could not be verified',
+        })
+    })
+
+    it('does not read a profile when the destination cannot be verified', async () => {
+        const relay = 'wss://relay.example'
+        const result = await lookupNostrRelayProfile(relay, PUBLIC_KEY, {
+            timeoutMs: 1_000,
+            maxMessageBytes: 16_384,
+            resolveHostname: async () => {
+                throw new Error('NXDOMAIN')
+            },
+        })
+
+        expect(result).toEqual({
+            relay,
+            reachable: false,
+            profileName: null,
+            detail: 'The relay destination could not be verified',
         })
     })
 
     it('finishes on EOSE instead of waiting out the profile deadline', async () => {
-        await withScriptedSocket(async socket => {
-            const startedAt = Date.now()
-            const pending = lookupNostrRelayProfile('wss://relay.example', PUBLIC_KEY, {
-                timeoutMs: 5_000,
-                profileWaitMs: 5_000,
-                maxMessageBytes: 16_384,
-                resolveHostname: async () => [{ address: '203.0.114.10', family: 4 as const }],
-            })
-            socket().emit('open')
-            await waitFor(() => socket().sent.length === 1)
-            const subscriptionId = (JSON.parse(socket().sent[0] as string) as string[])[1] as string
-            socket().emit('message', { data: JSON.stringify(['EOSE', subscriptionId]) })
-
-            expect(await pending).toEqual({
-                relay: 'wss://relay.example',
-                reachable: true,
-                profileName: null,
-            })
-            expect(Date.now() - startedAt).toBeLessThan(1_000)
-            expect(socket().closed).toBe(1)
+        const relay = startRelay('no-profile')
+        const startedAt = Date.now()
+        const result = await lookupNostrRelayProfile(relay.url, PUBLIC_KEY, {
+            timeoutMs: 5_000,
+            profileWaitMs: 5_000,
+            maxMessageBytes: 16_384,
+            privateDestinations: [loopbackRelayRule(relay.url)],
         })
+
+        expect(result).toEqual({ relay: relay.url, reachable: true, profileName: null })
+        expect(Date.now() - startedAt).toBeLessThan(1_000)
     })
 
     it('ignores a profile answer for another subscription or another author', async () => {
-        for (const frame of [
-            (subscriptionId: string) => [
-                'EVENT',
-                `${subscriptionId}-other`,
-                profileEvent(PUBLIC_KEY),
-            ],
-            (subscriptionId: string) => ['EVENT', subscriptionId, profileEvent('b'.repeat(64))],
-        ] as const) {
-            await withScriptedSocket(async socket => {
-                const pending = lookupNostrRelayProfile('wss://relay.example', PUBLIC_KEY, {
-                    timeoutMs: 5_000,
-                    profileWaitMs: 5_000,
-                    maxMessageBytes: 16_384,
-                    resolveHostname: async () => [{ address: '203.0.114.10', family: 4 as const }],
-                })
-                socket().emit('open')
-                await waitFor(() => socket().sent.length === 1)
-                const subscriptionId = (JSON.parse(socket().sent[0] as string) as string[])[1]
-                socket().emit('message', {
-                    data: JSON.stringify(frame(subscriptionId as string)),
-                })
-                socket().emit('message', {
-                    data: JSON.stringify(['EOSE', subscriptionId]),
-                })
-
-                // The frame named the wrong subscription or the wrong author, so
-                // the identity keeps its npub label instead of a borrowed name.
-                expect(await pending).toEqual({
-                    relay: 'wss://relay.example',
-                    reachable: true,
-                    profileName: null,
-                })
+        for (const behavior of ['wrong-subscription', 'wrong-author'] as const) {
+            const relay = startRelay(behavior)
+            const result = await lookupNostrRelayProfile(relay.url, PUBLIC_KEY, {
+                timeoutMs: 5_000,
+                profileWaitMs: 5_000,
+                maxMessageBytes: 16_384,
+                privateDestinations: [loopbackRelayRule(relay.url)],
             })
+
+            // The frame named the wrong subscription or the wrong author, so
+            // the identity keeps its npub label instead of a borrowed name.
+            expect(result).toEqual({ relay: relay.url, reachable: true, profileName: null })
         }
     })
 
     it('reads a profile answer that names this subscription and this author', async () => {
-        await withScriptedSocket(async socket => {
-            const pending = lookupNostrRelayProfile('wss://relay.example', PUBLIC_KEY, {
-                timeoutMs: 5_000,
-                profileWaitMs: 5_000,
-                maxMessageBytes: 16_384,
-                resolveHostname: async () => [{ address: '203.0.114.10', family: 4 as const }],
-            })
-            socket().emit('open')
-            await waitFor(() => socket().sent.length === 1)
-            const subscriptionId = JSON.parse(socket().sent[0] as string)[1] as string
-            socket().emit('message', {
-                data: JSON.stringify(['EVENT', subscriptionId, profileEvent(PUBLIC_KEY)]),
-            })
-
-            expect(await pending).toEqual({
-                relay: 'wss://relay.example',
-                reachable: true,
-                profileName: 'District Nine',
-            })
-            expect(socket().sent[1]).toBe(JSON.stringify(['CLOSE', subscriptionId]))
+        const relay = startRelay('profile')
+        const result = await lookupNostrRelayProfile(relay.url, PUBLIC_KEY, {
+            timeoutMs: 5_000,
+            profileWaitMs: 5_000,
+            maxMessageBytes: 16_384,
+            privateDestinations: [loopbackRelayRule(relay.url)],
         })
+
+        expect(result).toEqual({
+            relay: relay.url,
+            reachable: true,
+            profileName: 'District Nine',
+        })
+        await waitFor(() => relay.closes.length === 1)
+        expect(relay.closes).toHaveLength(1)
     })
 })
-
-/** A NIP-01 `kind: 0` from a given author, with its display name in content. */
-function profileEvent(pubkey: string): Record<string, unknown> {
-    return {
-        id: 'f'.repeat(64),
-        pubkey,
-        created_at: 1_800_000_000,
-        kind: 0,
-        tags: [],
-        content: JSON.stringify({ name: 'district9', display_name: 'District Nine' }),
-        sig: '0'.repeat(128),
-    }
-}
-
-/** A socket the test drives by hand: no relay, no network, exact frames. */
-class ScriptedSocket {
-    static latest: ScriptedSocket | undefined
-    readonly sent: string[] = []
-    closed = 0
-    private readonly listeners = new Map<string, ((event: unknown) => void)[]>()
-
-    constructor() {
-        ScriptedSocket.latest = this
-    }
-
-    addEventListener(type: string, listener: (event: unknown) => void): void {
-        this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener])
-    }
-
-    removeEventListener(type: string, listener: (event: unknown) => void): void {
-        this.listeners.set(
-            type,
-            (this.listeners.get(type) ?? []).filter(entry => entry !== listener)
-        )
-    }
-
-    send(data: string): void {
-        this.sent.push(data)
-    }
-
-    close(): void {
-        this.closed += 1
-    }
-
-    emit(type: string, event: unknown = {}): void {
-        for (const listener of this.listeners.get(type) ?? []) listener(event)
-    }
-}
-
-async function withScriptedSocket<Value>(
-    run: (socket: () => ScriptedSocket) => Promise<Value>
-): Promise<Value> {
-    const original = globalThis.WebSocket
-    // @ts-expect-error the test replaces the socket so it can drive the handshake
-    globalThis.WebSocket = ScriptedSocket
-    try {
-        return await run(() => ScriptedSocket.latest as ScriptedSocket)
-    } finally {
-        globalThis.WebSocket = original
-    }
-}
 
 async function waitFor(predicate: () => boolean, timeoutMs = 1_000): Promise<void> {
     const deadline = Date.now() + timeoutMs
     while (!predicate()) {
-        if (Date.now() > deadline) throw new Error('The socket frame never arrived')
+        if (Date.now() > deadline) throw new Error('The expected frame never arrived')
         await new Promise<void>(resolve => setTimeout(resolve, 5))
     }
 }

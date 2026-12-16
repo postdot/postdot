@@ -131,15 +131,19 @@ describe('Nostr relay addresses', () => {
         expect(normalizeNostrRelayUrl('wss://nos.lol:443')).toBe('wss://nos.lol')
     })
 
-    it('rejects plain ws for a public relay and keeps it for a loopback relay', () => {
+    it('rejects plain ws for a public relay and keeps it for a private one', () => {
         expect(isNostrRelayUrl('ws://relay.damus.io')).toBe(false)
         expect(isNostrRelayUrl('ws://127.0.0.1:7777')).toBe(true)
         expect(isNostrRelayUrl('ws://[::1]:7777')).toBe(true)
         expect(normalizeNostrRelayUrl('ws://localhost:7777/')).toBe('ws://localhost:7777')
-        expect(isNostrRelayUrl('ws://192.168.1.10:7777')).toBe(false)
+        expect(isNostrRelayUrl('ws://192.168.1.10:7777')).toBe(true)
     })
 
-    it('rejects private, link-local and mDNS destinations', () => {
+    // Store-time normalization decides shape only. Private, link-local and
+    // mDNS relays are stored like any other; the destination policy at
+    // connect time admits them only under a matching operator rule, and a
+    // metadata address is refused there under every rule.
+    it('accepts private, link-local and mDNS shapes at store time', () => {
         for (const relay of [
             'wss://10.0.0.5',
             'wss://192.168.1.10',
@@ -150,17 +154,14 @@ describe('Nostr relay addresses', () => {
             'wss://relay.internal',
             'wss://[fd00::1]',
             'wss://[fe80::1]',
+            'wss://127.0.0.1',
+            'wss://[::1]',
         ]) {
-            expect(isNostrRelayUrl(relay)).toBe(false)
+            expect(isNostrRelayUrl(relay)).toBe(true)
         }
-        // A loopback relay is the development exception, never a private network.
-        expect(isNostrRelayUrl('wss://127.0.0.1')).toBe(true)
-        expect(isNostrRelayUrl('wss://[::1]')).toBe(true)
     })
 
-    it('rejects a private address hidden in an IPv4-mapped IPv6 literal', () => {
-        // The URL parser rewrites the dotted tail to the compressed hex form, so
-        // the rule has to read the hex groups rather than a dotted address.
+    it('accepts a private address in an IPv4-mapped IPv6 literal at store time', () => {
         for (const relay of [
             'wss://[::ffff:10.0.0.5]',
             'wss://[::ffff:a00:5]',
@@ -170,20 +171,20 @@ describe('Nostr relay addresses', () => {
             'wss://[::ffff:a9fe:a9fe]',
             'wss://[0:0:0:0:0:ffff:10.0.0.5]',
         ]) {
-            expect(isNostrRelayUrl(relay)).toBe(false)
+            expect(isNostrRelayUrl(relay)).toBe(true)
         }
     })
 
-    it('rejects an internal or private name written with a trailing dot', () => {
+    it('accepts an internal or private name written with a trailing dot', () => {
         for (const relay of [
             'wss://relay.local.',
             'wss://relay.internal.',
             'wss://relay.internal.:7777',
+            // A trailing dot is the same name, not a different destination.
+            'wss://relay.damus.io.',
         ]) {
-            expect(isNostrRelayUrl(relay)).toBe(false)
+            expect(isNostrRelayUrl(relay)).toBe(true)
         }
-        // A trailing dot is the same public name, not a different destination.
-        expect(isNostrRelayUrl('wss://relay.damus.io.')).toBe(true)
     })
 
     it('does not judge a DNS name by the first two letters of an IPv6 prefix', () => {
