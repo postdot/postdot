@@ -203,7 +203,7 @@ export function InboxPage({
                 </div>
             ) : null}
 
-            <div className="mt-4 min-w-0">
+            <div className="mt-4 flex min-h-0 min-w-0 flex-1 flex-col">
                 {inbox.isPending ? (
                     <SkeletonRegion
                         className="space-y-3"

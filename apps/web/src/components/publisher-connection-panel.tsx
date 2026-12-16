@@ -152,6 +152,10 @@ export function PublisherConnectionPanel({
                     needsSetup,
                 })
                 const details = manual || archived ? [] : connectionDetails(connection)
+                // An automated channel's platform is already named by its mark and its
+                // connect action; only a by-hand or custom channel needs the words here.
+                const platformDetail =
+                    manual || channel.execution.kind === 'declarative_http' ? [platform] : []
                 const note = archived
                     ? null
                     : readinessUnavailable
@@ -177,7 +181,7 @@ export function PublisherConnectionPanel({
                         channel={channel}
                         status={status}
                         secondary={[
-                            ...(details.length > 0 ? details : [platform]),
+                            ...(details.length > 0 ? details : platformDetail),
                             ...(channel.shared && !archived ? [m.channel_shared_badge()] : []),
                         ]}
                         note={

@@ -4957,5 +4957,7 @@
     "calendar_strip_later": "روزهای بعدی",
     "calendar_jump_previous_year_label": "سال پیشین",
     "calendar_jump_next_year_label": "سال بعدی",
-    "publication_outcome_external_url_invalid": "نشانی کامل نوشته را وارد کنید که با https:// آغاز شود."
+    "publication_outcome_external_url_invalid": "نشانی کامل نوشته را وارد کنید که با https:// آغاز شود.",
+    "checklist_step_done": "انجام شد",
+    "checklist_step_not_done": "انجام نشده"
 }
