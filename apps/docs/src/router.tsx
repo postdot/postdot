@@ -62,6 +62,10 @@ export function getRouter() {
         defaultPendingComponent: RoutePendingFallback,
         defaultPendingMs: 10_000,
         defaultPreload: 'intent',
+        // The scroll key stays the router's default, one per history entry, so
+        // a fresh navigation to a page already read opens at its top. The
+        // language switch keeps the reading position on its own, without a key
+        // shared across entries: see `languageSwitchNavigation`.
         scrollRestoration: true,
         scrollRestorationBehavior: 'instant',
         trailingSlash: 'never',

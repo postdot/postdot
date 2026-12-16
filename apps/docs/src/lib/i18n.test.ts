@@ -4,6 +4,7 @@ import {
     inLanguageForPathname,
     isLocalizablePathname,
     isRtlLocale,
+    languageSwitchNavigation,
     localizePath,
     localeDir,
     localeFromPathname,
@@ -148,6 +149,28 @@ describe('localizePath', () => {
         expect(localizePath('/fr/blog', 'de')).toBe('/de/blog')
         expect(localizePath('/fr/blog', 'en')).toBe('/blog')
         expect(localizePath('/en/privacy', 'fr')).toBe('/fr/privacy')
+    })
+})
+
+describe('languageSwitchNavigation', () => {
+    it('keeps the reading position when the reader picks another language', () => {
+        // Issue #412: the router resets the scroll to the top of every committed
+        // navigation, so a switch that takes the default jumped to the top of the
+        // localized page instead of leaving the reader where they were.
+        for (const locale of translatedLocales) {
+            expect(languageSwitchNavigation('/docs/installation', locale)).toEqual({
+                href: localizePath('/docs/installation', locale),
+                resetScroll: false,
+            })
+        }
+    })
+
+    it('carries the query and the fragment to the localized page', () => {
+        expect(languageSwitchNavigation('/docs/installation?tab=2#prerequisites', 'de')).toEqual({
+            href: '/de/docs/installation?tab=2#prerequisites',
+            resetScroll: false,
+        })
+        expect(languageSwitchNavigation('/', 'fr')).toEqual({ href: '/fr', resetScroll: false })
     })
 })
 

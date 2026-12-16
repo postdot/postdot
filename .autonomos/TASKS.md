@@ -43,15 +43,15 @@
 
 - [ ] **[MOBILE-QA-2]** Render the mobile app on a real device: Arabic, Persian and Urdu right-to-left layout, the publication sheet gestures, and the composer above the keyboard. Nothing in this environment can do it `Priority: 🟠` `Complexity: S`
 
-- [ ] **[MEDIA-STRIP-2]** `packages/db` strips image metadata after the first `put`, so raw bytes sit in storage between upload and finalize. Move the strip ahead of the write `Priority: 🔵` `Complexity: M`
+- [x] **[MEDIA-STRIP-2]** `packages/db` strips image metadata after the first `put`, so raw bytes sit in storage between upload and finalize. Move the strip ahead of the write `Priority: 🔵` `Complexity: M` Completed: 2026-12-16
 
-- [ ] **[E2E-EDITOR-1]** Two browser scenarios still fill a ProseMirror composer through the DOM selection (`editor-composer-pilot.spec.ts`, `realtime-automatic-acceptance.spec.ts`). Use `replaceComposerText` there too `Priority: ⚪` `Complexity: S`
+- [x] **[E2E-EDITOR-1]** Two browser scenarios still fill a ProseMirror composer through the DOM selection (`editor-composer-pilot.spec.ts`, `realtime-automatic-acceptance.spec.ts`). Use `replaceComposerText` there too `Priority: ⚪` `Complexity: S` Completed: 2026-12-16
 
 - [x] **[CSV-101]** Bulk CSV export of project publications, an import template and a `export-csv` CLI command, with formula-injection neutralization `Priority: 🔵` `Complexity: M` Completed: 2026-12-15 (PR #424)
 
 - [x] **[NOSTR-1]** Nostr publishing channel: NIP-01 package, connect route, worker adapter, MCP and CLI parity, Studio surface, an English setup guide whose sidebar entry is named in all 21 locales `Priority: 🟠` `Complexity: L` Completed: 2026-12-15 (PR #421)
 
-- [ ] **[NOSTR-2]** Nostr relay address pinning: the WHATWG WebSocket API cannot pin the connection to the resolved address, so the private-range check before the handshake and after it is the only guard. Named residual of PR #421 `Priority: 🔵` `Complexity: M`
+- [x] **[NOSTR-2]** Nostr relay address pinning: the WHATWG WebSocket API cannot pin the connection to the resolved address, so the private-range check before the handshake and after it is the only guard. Named residual of PR #421. Closed by the `ws` client's own lookup: the destination is resolved and judged before any socket exists, and the socket is pinned to that verified address `Priority: 🔵` `Complexity: M` Completed: 2026-12-16 (PR #452)
 
 - [x] **[MEDIA-STRIP]** Strip image metadata on every server-side upload through the existing `packages/media` stripper `Priority: 🟠` `Complexity: M` Completed: 2026-12-15 (PR #428)
 
