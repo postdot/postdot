@@ -227,8 +227,15 @@ contain it) that accepts an envelope from adb. Proven on the emulator
 `google-services.json`, with Firebase gracefully disabled; the debug
 receiver then fed a server-produced envelope into the same shared
 handler while the app process was killed, and the decrypted, localized
-notification appeared on the high-importance channel. The only untested
-link is FCM transport itself, which needs the owner's Firebase project.
+notification appeared on the high-importance channel. A second proof
+used a real French publication-failure event built with the server's own
+message catalog: process confirmed dead (`pidof` empty) before the
+single send, the glyph-bearing notification appeared, and tapping it
+opened the app (through the dev client's launcher in debug builds; the
+tap intent converts the web URL to the app's `postdot` scheme, the only
+VIEW filter the app declares, and unmatched web paths land on the home
+tab via a `+not-found` redirect). The only untested link is FCM
+transport itself, which needs the owner's Firebase project.
 
 iOS cannot be built in the development environment used for this lot
 (no macOS/Xcode): the notification service extension, the 91-byte SPKI

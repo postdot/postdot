@@ -42,6 +42,9 @@ import org.json.JSONObject
  * user did not earn.
  */
 object PushNotificationHandler {
+    // App accent (light theme, `apps/mobile/src/lib/theme.ts`); tints the
+    // notification's action area and expanded-header background.
+    private const val POSTDOT_ACCENT = 0xFF2457D6.toInt()
 
     private data class Plaintext(
         val title: String,
@@ -116,7 +119,14 @@ object PushNotificationHandler {
         manager.createNotificationChannel(
             NotificationChannel(channelId, "Postdot alerts", NotificationManager.IMPORTANCE_HIGH)
         )
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(plaintext.url)).apply {
+        // The decrypted URL is the web URL on the user's own instance host.
+        // The app only declares a VIEW filter for its own scheme
+        // (`postdot`, from app.json), so an https VIEW intent would resolve
+        // to nothing and the tap would silently do nothing. Convert to the
+        // app scheme, keeping path and query; the app's router lands on its
+        // home for web paths (publication-level routing from a tap is JS
+        // work that rides on the existing initial-URL handling).
+        val intent = Intent(Intent.ACTION_VIEW, appSchemeUri(plaintext.url)).apply {
             setPackage(context.packageName)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
@@ -127,7 +137,8 @@ object PushNotificationHandler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(R.drawable.ic_stat_postdot)
+            .setColor(POSTDOT_ACCENT)
             .setContentTitle(plaintext.title)
             .setContentText(plaintext.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(plaintext.body))
@@ -136,6 +147,27 @@ object PushNotificationHandler {
             .setContentIntent(pending)
             .build()
         manager.notify(plaintext.url.hashCode(), notification)
+    }
+
+    private fun appSchemeUri(url: String): Uri {
+        val parsed = try {
+            Uri.parse(url)
+        } catch (error: Exception) {
+            return Uri.EMPTY
+        }
+        val scheme = parsed.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return parsed
+        val path = parsed.path ?: ""
+        val builder = Uri.Builder().scheme("postdot").path(path)
+        parsed.query?.let { query ->
+            for (pair in query.split('&').filter { it.isNotEmpty() }) {
+                val parts = pair.split('=', limit = 2)
+                val key = Uri.decode(parts[0])
+                val value = if (parts.size > 1) Uri.decode(parts[1]) else ""
+                builder.appendQueryParameter(key, value)
+            }
+        }
+        return builder.build()
     }
 
     private fun base64Url(text: String): ByteArray =
