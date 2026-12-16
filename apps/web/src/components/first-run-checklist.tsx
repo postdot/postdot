@@ -19,6 +19,7 @@ import {
 import { cn } from '@postdot/ui/lib/utils'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { CloseIcon } from '@solar-icons/react/linear/close'
+import { ListIcon } from '@solar-icons/react/linear/list'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import {
@@ -42,6 +43,7 @@ import {
     resolveChecklistTargetProjectId,
     type FirstRunChecklistStepId,
 } from '@/lib/first-run-checklist'
+import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -311,6 +313,7 @@ function ChecklistList({
     readonly onPickProjectStep?: (step: FirstRunChecklistStepId) => void
 }) {
     const navigate = useNavigate()
+    const { locale } = useLanguage()
     const { openAgentConnect } = useAgentConnect()
     const [pickerStep, setPickerStep] = useState<FirstRunChecklistStepId | null>(null)
     const { state } = model
@@ -442,8 +445,8 @@ function ChecklistList({
                 <span className="ms-auto flex items-center gap-2">
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
                         {m.checklist_progress_done({
-                            done: doneCount,
-                            total: firstRunChecklistStepIds.length,
+                            done: formatNumber(doneCount, locale),
+                            total: formatNumber(firstRunChecklistStepIds.length, locale),
                         })}
                     </span>
                     <span
@@ -487,7 +490,13 @@ function ChecklistList({
                                     className="size-4 shrink-0 text-muted-foreground"
                                 />
                             ) : (
-                                <span aria-hidden="true" className="size-4 shrink-0" />
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-4 shrink-0 rounded-full border',
+                                        isNext ? 'border-foreground/60' : 'border-border'
+                                    )}
+                                />
                             )}
                             <span
                                 className={
@@ -496,6 +505,9 @@ function ChecklistList({
                                         : 'text-sm text-muted-foreground'
                                 }>
                                 {labels[id]}
+                            </span>
+                            <span className="sr-only">
+                                ({done ? m.checklist_step_done() : m.checklist_step_not_done()})
                             </span>
                             {action !== null ? (
                                 <span className="ms-auto shrink-0">{action}</span>
@@ -547,6 +559,7 @@ export function FirstRunChecklist({
     readonly workspaceId?: string | null
 }) {
     const queryClient = useQueryClient()
+    const { locale } = useLanguage()
     const global = useDashboardGlobal()
     const [rowHidden, setRowHidden] = useState(false)
     const model = useChecklistModel({
@@ -577,8 +590,8 @@ export function FirstRunChecklist({
                 </Button>
                 <span className="text-xs text-muted-foreground">
                     {m.checklist_progress_done({
-                        done: doneCount,
-                        total: firstRunChecklistStepIds.length,
+                        done: formatNumber(doneCount, locale),
+                        total: formatNumber(firstRunChecklistStepIds.length, locale),
                     })}
                 </span>
                 <Button
@@ -635,6 +648,7 @@ export function FirstRunChecklistLauncher({
     const navigate = useNavigate()
     const { pathname } = useLocation()
     const { dialogOpen } = useAgentConnect()
+    const { locale } = useLanguage()
     const model = useChecklistModel({ selectedProjectId, workspaceId })
     const wasDialogOpen = useRef(false)
     const [pickerStep, setPickerStep] = useState<FirstRunChecklistStepId | null>(null)
@@ -696,7 +710,10 @@ export function FirstRunChecklistLauncher({
     const total = firstRunChecklistStepIds.length
     const radius = 17
     const circumference = 2 * Math.PI * radius
-    const progressLabel = m.checklist_progress_done({ done: doneCount, total })
+    const progressLabel = m.checklist_progress_done({
+        done: formatNumber(doneCount, locale),
+        total: formatNumber(total, locale),
+    })
 
     function handleOpenChange(nextOpen: boolean) {
         // Refresh on open so the steps shown are the steps as they stand,
@@ -743,6 +760,7 @@ export function FirstRunChecklistLauncher({
                                         strokeDashoffset={circumference * (1 - doneCount / total)}
                                     />
                                 </svg>
+                                <ListIcon aria-hidden="true" className="relative size-3.5" />
                             </span>
                         </Button>
                     }

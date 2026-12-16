@@ -5132,5 +5132,7 @@
     "calendar_strip_earlier": "Wcześniejsze dni",
     "calendar_strip_later": "Późniejsze dni",
     "calendar_jump_previous_year_label": "Poprzedni rok",
-    "calendar_jump_next_year_label": "Następny rok"
+    "calendar_jump_next_year_label": "Następny rok",
+    "checklist_step_done": "ukończony",
+    "checklist_step_not_done": "nieukończony"
 }

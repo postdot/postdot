@@ -20,7 +20,7 @@ import { VideoFrameIcon } from '@solar-icons/react/linear/video-frame'
 import { useState } from 'react'
 
 import { api, type MediaReference } from '@/lib/api'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { mediaFormatLabel } from '@/lib/media-format-label'
 import { mediaImageSources } from '@/lib/media-image-sources'
@@ -150,7 +150,7 @@ export function MediaAssetCard({
                               })
                     }
                     checked={actionSelected}
-                    className={`absolute top-3 start-3 z-10 size-5 rounded-md bg-surface-raised transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}
+                    className={`absolute top-3 start-3 z-10 size-5 rounded-md border-foreground/50 bg-surface-raised shadow-field transition-opacity ${actionSelectionVisible ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-page-sm:opacity-100'}`}
                     data-media-bulk-selection-toggle="true"
                     disabled={
                         interactionDisabled ||
@@ -450,8 +450,10 @@ function AssetDetails({
             <span className="block truncate text-sm font-medium">
                 {asset.asset.originalFilename}
             </span>
-            <span className="mt-1 block text-xs text-muted-foreground">
-                {mediaSummary(asset, representation, locale)}
+            <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                {mediaSummaryParts(asset, representation, locale).map(part => (
+                    <span key={part}>{part}</span>
+                ))}
             </span>
             {asset.asset.state === 'deletion_requested' &&
             asset.asset.deletionRequestedAt !== null &&
@@ -495,11 +497,11 @@ function displayRepresentation(asset: MediaReference) {
     )
 }
 
-function mediaSummary(
+function mediaSummaryParts(
     asset: MediaReference,
     representation: ReturnType<typeof readyRepresentation>,
     locale: string
-) {
+): string[] {
     // M2: a person reads "WebP", not "image/webp".
     const details = [
         mediaFormatLabel(
@@ -514,12 +516,12 @@ function mediaSummary(
         representation.width !== null &&
         representation.height !== null
     ) {
-        details.push(`${representation.width} × ${representation.height}`)
+        details.push(
+            `${formatNumber(representation.width, locale)} × ${formatNumber(representation.height, locale)}`
+        )
     }
     if (asset.asset.state !== 'ready') details.push(mediaStateLabel(asset.asset.state))
-    return details
-        .filter((detail): detail is string => detail !== null && detail !== undefined)
-        .join(' · ')
+    return details.filter((detail): detail is string => detail !== null && detail !== undefined)
 }
 
 export function MediaPreview({

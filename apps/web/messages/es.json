@@ -4954,5 +4954,7 @@
     "calendar_strip_earlier": "Días anteriores",
     "calendar_strip_later": "Días posteriores",
     "calendar_jump_previous_year_label": "Año anterior",
-    "calendar_jump_next_year_label": "Año siguiente"
+    "calendar_jump_next_year_label": "Año siguiente",
+    "checklist_step_done": "completado",
+    "checklist_step_not_done": "pendiente"
 }

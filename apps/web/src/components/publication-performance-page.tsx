@@ -597,7 +597,7 @@ export function PublicationPerformancePage({
         return (
             <article
                 key={publication.id}
-                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-hover"
+                className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-hover"
                 data-performance-publication={publication.id}>
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <Link
@@ -612,7 +612,30 @@ export function PublicationPerformancePage({
                         </span>
                     )}
                 </div>
-                <div className="flex min-w-0 items-center justify-end gap-1">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                    {measuredMetrics.length > 0 ? (
+                        measuredMetrics.map(metric => (
+                            <span
+                                key={metric.key}
+                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                <span className="text-xs text-muted-foreground">
+                                    {metric.label}
+                                </span>
+                                <span className="text-sm font-medium tabular-nums">
+                                    {formatNumber(metric.value, locale)}
+                                </span>
+                            </span>
+                        ))
+                    ) : nothingCollected ? (
+                        <span className="text-xs text-muted-foreground">
+                            {m.performance_no_reading_yet()}
+                        </span>
+                    ) : null}
+                    {status === null ? null : (
+                        <span className="min-w-0 text-xs text-muted-foreground">{status}</span>
+                    )}
+                </div>
+                <div className="flex min-w-0 items-center gap-1">
                     {provider !== null && !needsReconnect ? (
                         <Button
                             variant="ghost"
@@ -654,35 +677,12 @@ export function PublicationPerformancePage({
                     ) : null}
                 </div>
                 {refreshErrors[publication.id] !== undefined ? (
-                    <p role="alert" className="col-span-2 text-xs leading-5 text-state-failed">
+                    <p role="alert" className="basis-full text-xs leading-5 text-state-failed">
                         {m.performance_refresh_failed()} {refreshErrors[publication.id]}
                     </p>
                 ) : null}
-                <div className="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-                    {measuredMetrics.length > 0 ? (
-                        measuredMetrics.map(metric => (
-                            <span
-                                key={metric.key}
-                                className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-                                <span className="text-xs text-muted-foreground">
-                                    {metric.label}
-                                </span>
-                                <span className="text-sm font-medium tabular-nums">
-                                    {formatNumber(metric.value, locale)}
-                                </span>
-                            </span>
-                        ))
-                    ) : nothingCollected ? (
-                        <span className="text-xs text-muted-foreground">
-                            {m.performance_no_reading_yet()}
-                        </span>
-                    ) : null}
-                    {status === null ? null : (
-                        <span className="min-w-0 text-xs text-muted-foreground">{status}</span>
-                    )}
-                </div>
                 {provider !== null && historyPublicationId === publication.id ? (
-                    <div id={`engagement-history-${publication.id}`} className="min-w-0 col-span-2">
+                    <div id={`engagement-history-${publication.id}`} className="min-w-0 basis-full">
                         <Suspense
                             fallback={
                                 <SkeletonRegion
@@ -809,13 +809,38 @@ export function PublicationPerformancePage({
                                         <article
                                             key={entry.channel.id}
                                             data-performance-account={entry.channel.id}
-                                            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-hover">
+                                            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-surface-hover">
                                             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                                                 <p className="min-w-0 break-words text-sm font-medium text-foreground">
                                                     {entry.channel.name}
                                                 </p>
                                             </div>
-                                            <div className="flex min-w-0 items-center justify-end gap-1">
+                                            <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                                                {measuredAccountMetrics.length > 0 ? (
+                                                    measuredAccountMetrics.map(metric => (
+                                                        <span
+                                                            key={metric.key}
+                                                            className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {metric.label}
+                                                            </span>
+                                                            <span className="text-sm font-medium tabular-nums">
+                                                                {formatNumber(metric.value, locale)}
+                                                            </span>
+                                                        </span>
+                                                    ))
+                                                ) : nothingCollected ? (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {m.performance_no_reading_yet()}
+                                                    </span>
+                                                ) : null}
+                                                {accountStatus === null ? null : (
+                                                    <span className="min-w-0 text-xs text-muted-foreground">
+                                                        {accountStatus}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="flex min-w-0 items-center gap-1">
                                                 {canRefresh && !needsReconnect ? (
                                                     <IconButton
                                                         label={`${m.performance_refresh()}: ${entry.channel.name}`}
@@ -849,36 +874,11 @@ export function PublicationPerformancePage({
                                             undefined ? (
                                                 <p
                                                     role="alert"
-                                                    className="col-span-2 text-xs leading-5 text-state-failed">
+                                                    className="basis-full text-xs leading-5 text-state-failed">
                                                     {m.performance_refresh_failed()}{' '}
                                                     {accountRefreshErrors[entry.channel.id]}
                                                 </p>
                                             ) : null}
-                                            <div className="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-                                                {measuredAccountMetrics.length > 0 ? (
-                                                    measuredAccountMetrics.map(metric => (
-                                                        <span
-                                                            key={metric.key}
-                                                            className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-                                                            <span className="text-xs text-muted-foreground">
-                                                                {metric.label}
-                                                            </span>
-                                                            <span className="text-sm font-medium tabular-nums">
-                                                                {formatNumber(metric.value, locale)}
-                                                            </span>
-                                                        </span>
-                                                    ))
-                                                ) : nothingCollected ? (
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {m.performance_no_reading_yet()}
-                                                    </span>
-                                                ) : null}
-                                                {accountStatus === null ? null : (
-                                                    <span className="min-w-0 text-xs text-muted-foreground">
-                                                        {accountStatus}
-                                                    </span>
-                                                )}
-                                            </div>
                                         </article>
                                     )
                                 })}

@@ -23,7 +23,11 @@ export function PageColumn({
 }) {
     return (
         <div
-            className={cn('mx-auto w-full min-w-0', columnWidths[variant], className)}
+            className={cn(
+                'mx-auto flex w-full min-w-0 flex-1 flex-col [&>*]:flex [&>*]:flex-1 [&>*]:flex-col',
+                columnWidths[variant],
+                className
+            )}
             data-page-column={variant}>
             {children}
         </div>

@@ -5132,5 +5132,7 @@
     "calendar_strip_earlier": "Предыдущие дни",
     "calendar_strip_later": "Следующие дни",
     "calendar_jump_previous_year_label": "Предыдущий год",
-    "calendar_jump_next_year_label": "Следующий год"
+    "calendar_jump_next_year_label": "Следующий год",
+    "checklist_step_done": "выполнено",
+    "checklist_step_not_done": "не выполнено"
 }

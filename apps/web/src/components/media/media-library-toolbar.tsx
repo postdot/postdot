@@ -143,7 +143,7 @@ export function MediaLibraryToolbar({
                         />
                     </div>
                 ) : null}
-                <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                     {showResultCount && searchPending ? (
                         <p aria-live="polite" className="me-2 text-xs text-muted-foreground">
                             {m.media_searching()}

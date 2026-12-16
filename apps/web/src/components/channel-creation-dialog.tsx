@@ -325,7 +325,7 @@ export function ChannelCreationDialog({
 
                     <div
                         data-channel-dialog-body
-                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pe-1">
+                        className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain pe-1 pb-4">
                         {step === 'identity' ? (
                             <>
                                 <Field className="gap-1.5">
