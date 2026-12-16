@@ -156,36 +156,85 @@ An adversarial review of the first implementation tightened the wrapper
 around the scheme. The scheme itself (section 2) survived unchanged apart
 from padding, noted first:
 
-- Plaintext is padded with JSON-whitespace to fixed buckets (256, 512,
-  1024, 2048, 4096 bytes) before encryption, so ciphertext length reveals
-  almost nothing about the alert. Title and body are truncated (120 and
-  400 characters) before encrypting, and the relay caps ciphertext at
-  3 KiB. The shared test vector covers the padded format on both sides.
+- Plaintext is padded with trailing JSON-whitespace to fixed buckets
+  (256, 512, 1024, 2048, 4096 bytes) before encryption, so ciphertext
+  length reveals almost nothing about the alert. Bucket accounting is in
+  UTF-8 bytes, not UTF-16 units, so multibyte titles (Arabic, CJK, emoji)
+  land on the same boundaries the adapter measured. One cap governs both
+  sides, in decoded ciphertext bytes: 2800 bytes, derived from the
+  tighter provider limit (APNs caps its whole JSON payload at 4096
+  bytes; base64 expansion plus envelope and wrapper overhead leave 2800
+  decoded bytes of headroom under both APNs and FCM limits). The adapter
+  enforces it identically to the relay, truncating title and body by
+  bytes (240 and 900) and shrinking the body until the ciphertext fits,
+  so size alone never silently skips a device. The shared test vector
+  covers the padded format on both sides.
 - Sends carry `apns-expiration` of now plus 28 days (matching the FCM
-  TTL) and a stable collapse id per event, `kind:publicationId`, so an
-  idle phone still receives the alert and retries collapse instead of
-  stacking. `APNS_ENVIRONMENT` on the relay selects the production or
-  sandbox APNs host for development builds.
+  TTL) and a stable collapse id per event, `kind:publicationId`, falling
+  back to `kind:eventId` when no publication is attached, never to the
+  bare kind, so an idle phone still receives the alert and retries
+  collapse instead of stacking. `APNS_ENVIRONMENT` on the relay selects
+  the production or sandbox APNs host for development builds.
 - Only explicit dead-token verdicts delete a device: FCM 404,
   `UNREGISTERED`, or the invalid-registration-token detail, and APNs
   410/`BadDeviceToken`. Every other provider 400 is a rejection that
   never deletes. One refused device never stops delivery to the user's
   other devices, and a 401 from the relay clears the memoized
   registration, re-registers, and retries that device once.
-- A device token is bound (by hash) to the first installation that pushes
-  to it; other installations are refused. Registrations are also
-  rate-limited per source address, nonces are pruned on registration, and
-  installations unused for 90 days are pruned with their bindings.
-  Installation keys rotate with a proof signed by the old key; the relay
-  replaces the stored key only against that proof. Per user, at most ten
-  devices are kept, least recently seen dropped first.
+- Device tokens are deliberately not bound to the first installation
+  that pushes to them. Binding looked like abuse protection, but a spam
+  flood from any self-registered installation would then lock the token
+  to the attacker permanently: unrecoverable silence for the legitimate
+  server. Without binding, the per-token rate limit (shared across
+  installations) is the brake, and legitimate pushes flow again as soon
+  as a flood stops. Binding was removed for that trade; the rate limit
+  is the cost accepted instead.
+- Relay authentication failures say which check failed
+  (`malformed_signature_headers`, `stale_timestamp`, `unknown_installation`,
+  `invalid_signature`, `replay_detected`), on both the push and the
+  registration endpoints, so operators can tell a stale server clock from
+  real abuse. Housekeeping follows the same rule: nonces and stale
+  installations (unused 90 days) are pruned only on a schedule or after
+  successful authentication, never triggered by an unauthenticated
+  request. Registrations are rate-limited per source address. Per user,
+  at most ten devices are kept, least recently seen dropped first.
+- Installation keys rotate with a proof signed by the old key; the relay
+  replaces the stored key only against that proof. Rotation is an admin
+  action (`POST /api/instance/push-identity/rotate`, CLI, and MCP), not
+  just a protocol path, so a compromised or lost key can actually be
+  replaced.
 - Signing out deletes the device on the server and erases the local keys.
   Device keys live at `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY` in the shared
   keychain access group on iOS (read by the notification service
   extension) and in Keystore-backed encrypted preferences on Android
   (read by the FCM service), excluded from backups on both platforms.
   Token refresh is captured natively and re-registered by the app on its
-  next foreground sync.
+  next foreground sync. A forced session expiry cannot call the server:
+  the app erases the local keys immediately and queues the device id, and
+  the next successful connection deregisters it before registering
+  fresh. On Android 13+, the `POST_NOTIFICATIONS` runtime permission is
+  requested at registration time (after sign-in), never at cold launch.
+
+### 7. Asleep-path proof status
+
+The Android half ships as a real Expo module (`modules/postdot-push`):
+`firebase-messaging` and `security-crypto` Gradle dependencies, the
+messaging service and permission in its manifest, and one shared
+decrypt-and-notify handler used by the FCM service and by a debug-only
+broadcast receiver (compiled under `src/debug`, so release builds never
+contain it) that accepts an envelope from adb. The build must succeed
+without `google-services.json`, with Firebase gracefully disabled; the
+debug receiver then feeds a server-produced envelope into the same
+handler while the app process is killed, proving short-of-transport
+delivery on the emulator.
+
+iOS cannot be built in the development environment used for this lot
+(no macOS/Xcode): the notification service extension, the 91-byte SPKI
+prefix shared constant (cross-checked against WebCrypto exports in
+tests), the plural `keychain-access-groups` entitlement and the
+build-type `aps-environment` are implemented and unit-tested where
+possible, but the extension target still needs its manual Xcode step
+and a device proof once Apple credentials exist.
 - Token takeover between accounts stays as designed: a token belongs to
   the app install, so signing in on the same install moves it to the new
   account and the previous account loses that device.
