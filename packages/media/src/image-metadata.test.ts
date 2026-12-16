@@ -448,8 +448,8 @@ describe('stripImageMetadata', () => {
         const plain = new Uint8Array(
             await (await new Bun.Image(new Blob([png])).webp({ quality: 95 }).blob()).arrayBuffer()
         )
-        // A real animated file: VP8X + ANIM + one ANMF frame whose subchunk
-        // is the still frame's VP8 bitstream, so the result must decode.
+        // A real animated file: VP8X + ANIM + one ANMF frame carrying the
+        // still frame's VP8 data, so the result must decode.
         const frameChunk = ['VP8 ', 'VP8L']
             .map(type => {
                 try {
