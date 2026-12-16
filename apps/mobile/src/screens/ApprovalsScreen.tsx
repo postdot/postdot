@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
     approvalCardText,
@@ -810,13 +810,30 @@ function ApprovalCard({
                 {capabilityBlocked ? (
                     <ErrorBanner message={t('approval_missing_capability')} />
                 ) : null}
-                <ActionButton
-                    label={t('approval_requests_reject')}
-                    variant="destructive"
-                    loading={busy}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('approval_requests_reject')}
+                    accessibilityState={{ disabled: busy }}
                     disabled={busy}
                     onPress={() => void submitReject()}
-                />
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        minHeight: 44,
+                        justifyContent: 'center',
+                        opacity: busy ? 0.5 : 1,
+                    }}>
+                    {busy ? <ActivityIndicator color={theme.danger} size="small" /> : null}
+                    <Text
+                        style={{
+                            color: theme.danger,
+                            fontFamily: fontFor(600),
+                            fontSize: 16,
+                        }}>
+                        {t('approval_requests_reject')}
+                    </Text>
+                </Pressable>
                 <ActionButton
                     label={t('common_cancel')}
                     variant="ghost"
