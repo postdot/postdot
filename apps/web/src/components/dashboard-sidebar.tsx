@@ -15,6 +15,7 @@ import {
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
@@ -88,6 +89,7 @@ export type DashboardSection =
     | 'preferences-api-keys'
     | 'preferences-account'
     | 'preferences-assistant-memory'
+    | 'preferences-notifications'
 
 interface DashboardSidebarProps {
     readonly activeSection: DashboardSection
@@ -319,6 +321,14 @@ export function DashboardSidebar({
                                             destination="preferences-assistant-memory"
                                             icon={<NotebookBookmarkIcon aria-hidden="true" />}
                                             label={m.nav_preferences_assistant_memory()}
+                                            projectId={selectedProjectId}
+                                            workspaceId={selectedWorkspaceId}
+                                        />
+                                        <WorkspaceMenuItem
+                                            active={activeSection === 'preferences-notifications'}
+                                            destination="preferences-notifications"
+                                            icon={<BellIcon aria-hidden="true" />}
+                                            label={m.notifications_title()}
                                             projectId={selectedProjectId}
                                             workspaceId={selectedWorkspaceId}
                                         />
@@ -615,6 +625,7 @@ export function workspaceSection(pathname: string, fromCalendar = false): Dashbo
     if (pathname === '/dashboard/preferences/api-keys') return 'preferences-api-keys'
     if (pathname === '/dashboard/preferences/assistant-memory')
         return 'preferences-assistant-memory'
+    if (pathname === '/dashboard/preferences/notifications') return 'preferences-notifications'
     if (pathname === '/dashboard/preferences') return 'preferences'
     if (pathname === '/dashboard/settings/archives') return 'settings-archives'
     if (pathname === '/dashboard/settings/help') return 'settings-help'
@@ -670,6 +681,7 @@ export function workspaceSectionLabel(section: DashboardSection) {
     if (section === 'preferences-account') return m.nav_preferences_account()
     if (section === 'preferences-api-keys') return m.nav_preferences_api_keys()
     if (section === 'preferences-assistant-memory') return m.nav_preferences_assistant_memory()
+    if (section === 'preferences-notifications') return m.notifications_title()
     return m.nav_overview()
 }
 
@@ -885,6 +897,21 @@ function workspaceLink(
         return (
             <Link
                 to="/dashboard/preferences/api-keys"
+                search={{
+                    workspaceId: workspaceId ?? undefined,
+                    projectId: projectId ?? 'none',
+                }}
+                activeOptions={{ exact: true }}
+                aria-label={ariaLabel}
+                aria-current={active ? 'page' : undefined}
+            />
+        )
+    }
+
+    if (destination === 'preferences-notifications') {
+        return (
+            <Link
+                to="/dashboard/preferences/notifications"
                 search={{
                     workspaceId: workspaceId ?? undefined,
                     projectId: projectId ?? 'none',

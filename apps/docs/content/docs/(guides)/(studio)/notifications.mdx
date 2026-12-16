@@ -1,0 +1,52 @@
+---
+title: Notifications
+description: Choose which publication events alert you by email, ntfy, or Telegram, so important work reaches your phone without the mobile app.
+---
+
+Postdot can alert you outside Studio when something needs your hand. Open
+**Settings → Personal → Notifications** and turn on the events you want on each
+channel. The three events are an approval waiting for you, a publication that
+failed, and a manual publication that is due now. Each alert names the post and
+its channel and links to the publication in Studio.
+
+Alerts are off until you turn them on. Postdot sends each event once per
+channel and retries a failed send with backoff. Publishing never waits for an
+alert.
+
+## Set up a channel
+
+Turn on a channel first, then its toggles in the grid become available.
+
+**Email** sends to your account email address. It needs a verified address and
+email delivery set up by the installation administrator in
+**Settings → Installation → Email**.
+
+**ntfy** works with the public server at `https://ntfy.sh` or a server you run
+yourself. Enter the server URL and a topic. Install the ntfy app (Android, iOS,
+or web), subscribe to the same topic, and the alerts arrive as push
+notifications. If your server requires authentication, paste its access token.
+Pick a topic that is hard to guess when you use the public server, because
+anyone who knows the topic can subscribe to it.
+
+**Telegram** sends through a bot you create. Message [@BotFather](https://t.me/BotFather)
+on Telegram and create a bot to get its token. Then send your bot any message,
+open `https://api.telegram.org/bot<token>/getUpdates` in a browser, and copy the
+`chat.id` value. Enter the bot token and chat id in Postdot. Your bot token is a
+secret: Postdot stores it encrypted and never shows it again.
+
+Choose **Send test** after saving. The test lands on the same phone as real
+alerts. If it fails, Postdot shows the reason next to the channel. Common
+causes are a wrong ntfy topic or token, a silent Telegram bot (message the bot
+first so it may reply), and an unverified email address.
+
+## Manage it from scripts
+
+The same settings are available through the HTTP API, MCP, and the CLI. API
+keys need the `notifications:read` or `notifications:write` capability.
+
+| Task                           | HTTP API                                                         | MCP                                                                        | CLI                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Read settings                  | `GET /api/user/notification-settings`                            | `get_personal_notification_settings`                                       | `postdot notifications settings`                                                               |
+| Turn an alert on or off        | `PATCH /api/user/notification-settings/preferences`              | `update_personal_notification_preference`                                  | `postdot notifications preference <event> <channel> <on\|off>`                                 |
+| Save or remove a channel setup | `PUT`/`DELETE /api/user/notification-settings/channels/:channel` | `set_personal_notification_channel`, `clear_personal_notification_channel` | `postdot notifications channel set <channel>`, `postdot notifications channel clear <channel>` |
+| Send a test alert              | `POST /api/user/notification-settings/channels/:channel/test`    | `test_personal_notification_channel`                                       | `postdot notifications test <channel>`                                                         |

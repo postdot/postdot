@@ -1,4 +1,5 @@
 import { ArchiveIcon } from '@solar-icons/react/linear/archive'
+import { BellIcon } from '@solar-icons/react/linear/bell'
 import { BookIcon } from '@solar-icons/react/linear/book'
 import { ChartIcon } from '@solar-icons/react/linear/chart'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
@@ -361,6 +362,28 @@ const pages: readonly PageDefinition[] = [
                 anchor: 'assistant-memory-switch',
                 title: m.memory_settings_title,
                 keywords: m.search_aliases_section_personal_memory,
+            },
+        ],
+    },
+    {
+        id: 'notifications',
+        area: 'personal',
+        icon: BellIcon,
+        title: m.notifications_title,
+        keywords: () =>
+            `${m.personal_notifications_events_title()} ${m.personal_notifications_channels_title()} ntfy telegram`,
+        path: globalPath('/dashboard/preferences/notifications'),
+        visible: always,
+        sections: [
+            {
+                anchor: 'personal-notifications-events',
+                title: m.personal_notifications_events_title,
+                keywords: m.personal_notifications_event_approval,
+            },
+            {
+                anchor: 'personal-notifications-channels',
+                title: m.personal_notifications_channels_title,
+                keywords: m.personal_notifications_channel_ntfy,
             },
         ],
     },

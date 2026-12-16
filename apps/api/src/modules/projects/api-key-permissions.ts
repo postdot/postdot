@@ -29,6 +29,8 @@ export const postdotApiKeyCapabilities = [
     'conversation:approve',
     'memory:read',
     'memory:write',
+    'notifications:read',
+    'notifications:write',
     'guidelines:read',
     'guidelines:write',
     'browser:read',
@@ -76,6 +78,8 @@ const capabilityStatements: Record<PostdotApiKeyCapability, readonly [string, st
     'conversation:approve': ['conversation', 'approve'],
     'memory:read': ['memory', 'read'],
     'memory:write': ['memory', 'write'],
+    'notifications:read': ['notifications', 'read'],
+    'notifications:write': ['notifications', 'write'],
     'guidelines:read': ['guidelines', 'read'],
     'guidelines:write': ['guidelines', 'write'],
     'browser:read': ['browser', 'read'],
@@ -212,6 +216,11 @@ export function requiredApiKeyCapability(
             if (segments[2] === 'report' && normalizedMethod === 'GET') return 'instance:admin'
         }
         return null
+    }
+
+    // Personal notification settings (the key owner's own alert routing).
+    if (segments[1] === 'user' && segments[2] === 'notification-settings') {
+        return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
     }
 
     if (segments[1] === 'assistant') {

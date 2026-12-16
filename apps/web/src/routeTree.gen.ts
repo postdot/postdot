@@ -27,6 +27,7 @@ import { Route as DashboardPreferencesIndexRouteImport } from './routes/dashboar
 import { Route as DashboardPreferencesAccountRouteImport } from './routes/dashboard/preferences/account'
 import { Route as DashboardPreferencesApiKeysRouteImport } from './routes/dashboard/preferences/api-keys'
 import { Route as DashboardPreferencesAssistantMemoryRouteImport } from './routes/dashboard/preferences/assistant-memory'
+import { Route as DashboardPreferencesNotificationsRouteImport } from './routes/dashboard/preferences/notifications'
 import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboard/projects/$projectId'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardSettingsAccessRouteImport } from './routes/dashboard/settings/access'
@@ -150,6 +151,12 @@ const DashboardPreferencesAssistantMemoryRoute =
   DashboardPreferencesAssistantMemoryRouteImport.update({
     id: '/assistant-memory',
     path: '/assistant-memory',
+    getParentRoute: () => DashboardPreferencesRoute,
+  } as any)
+const DashboardPreferencesNotificationsRoute =
+  DashboardPreferencesNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
     getParentRoute: () => DashboardPreferencesRoute,
   } as any)
 const DashboardProjectsProjectIdRoute =
@@ -347,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -396,6 +404,7 @@ export interface FileRoutesByTo {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -446,6 +455,7 @@ export interface FileRoutesById {
   '/dashboard/preferences/account': typeof DashboardPreferencesAccountRoute
   '/dashboard/preferences/api-keys': typeof DashboardPreferencesApiKeysRoute
   '/dashboard/preferences/assistant-memory': typeof DashboardPreferencesAssistantMemoryRoute
+  '/dashboard/preferences/notifications': typeof DashboardPreferencesNotificationsRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRouteWithChildren
   '/dashboard/settings/access': typeof DashboardSettingsAccessRoute
   '/dashboard/settings/archives': typeof DashboardSettingsArchivesRoute
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -547,6 +558,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -596,6 +608,7 @@ export interface FileRouteTypes {
     | '/dashboard/preferences/account'
     | '/dashboard/preferences/api-keys'
     | '/dashboard/preferences/assistant-memory'
+    | '/dashboard/preferences/notifications'
     | '/dashboard/projects/$projectId'
     | '/dashboard/settings/access'
     | '/dashboard/settings/archives'
@@ -770,6 +783,13 @@ declare module '@tanstack/react-router' {
       path: '/assistant-memory'
       fullPath: '/dashboard/preferences/assistant-memory'
       preLoaderRoute: typeof DashboardPreferencesAssistantMemoryRouteImport
+      parentRoute: typeof DashboardPreferencesRoute
+    }
+    '/dashboard/preferences/notifications': {
+      id: '/dashboard/preferences/notifications'
+      path: '/notifications'
+      fullPath: '/dashboard/preferences/notifications'
+      preLoaderRoute: typeof DashboardPreferencesNotificationsRouteImport
       parentRoute: typeof DashboardPreferencesRoute
     }
     '/dashboard/projects/$projectId': {
@@ -989,6 +1009,7 @@ interface DashboardPreferencesRouteChildren {
   DashboardPreferencesAccountRoute: typeof DashboardPreferencesAccountRoute
   DashboardPreferencesApiKeysRoute: typeof DashboardPreferencesApiKeysRoute
   DashboardPreferencesAssistantMemoryRoute: typeof DashboardPreferencesAssistantMemoryRoute
+  DashboardPreferencesNotificationsRoute: typeof DashboardPreferencesNotificationsRoute
   DashboardPreferencesIndexRoute: typeof DashboardPreferencesIndexRoute
 }
 
@@ -997,6 +1018,8 @@ const DashboardPreferencesRouteChildren: DashboardPreferencesRouteChildren = {
   DashboardPreferencesApiKeysRoute: DashboardPreferencesApiKeysRoute,
   DashboardPreferencesAssistantMemoryRoute:
     DashboardPreferencesAssistantMemoryRoute,
+  DashboardPreferencesNotificationsRoute:
+    DashboardPreferencesNotificationsRoute,
   DashboardPreferencesIndexRoute: DashboardPreferencesIndexRoute,
 }
 

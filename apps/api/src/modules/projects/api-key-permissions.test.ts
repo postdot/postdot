@@ -355,6 +355,11 @@ describe('user API-key capability policy', () => {
         ['DELETE', '/api/assistant/memories', 'memory:write'],
         ['GET', '/api/assistant/memory-settings', 'memory:read'],
         ['PUT', '/api/assistant/memory-settings', 'memory:write'],
+        ['GET', '/api/user/notification-settings', 'notifications:read'],
+        ['PATCH', '/api/user/notification-settings/preferences', 'notifications:write'],
+        ['PUT', '/api/user/notification-settings/channels/ntfy', 'notifications:write'],
+        ['DELETE', '/api/user/notification-settings/channels/telegram', 'notifications:write'],
+        ['POST', '/api/user/notification-settings/channels/email/test', 'notifications:write'],
         ['GET', '/api/settings/assistant/memories', 'instance:admin'],
         ['DELETE', '/api/settings/assistant/memories', 'instance:admin'],
     ] as const)('maps %s %s to %s', (method, path, expected) => {

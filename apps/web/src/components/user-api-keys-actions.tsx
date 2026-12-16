@@ -30,6 +30,8 @@ const projectCapabilities: readonly UserApiKeyCapability[] = [
     'conversation:approve',
     'memory:read',
     'memory:write',
+    'notifications:read',
+    'notifications:write',
     'guidelines:read',
     'guidelines:write',
     'browser:read',
@@ -110,6 +112,10 @@ export function capabilityLabel(capability: UserApiKeyCapability) {
             return m.api_keys_action_read_memory()
         case 'memory:write':
             return m.api_keys_action_write_memory()
+        case 'notifications:read':
+            return m.api_keys_action_read_notifications()
+        case 'notifications:write':
+            return m.api_keys_action_write_notifications()
     }
 }
 

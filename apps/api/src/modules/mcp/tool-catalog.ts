@@ -340,6 +340,33 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance: 'Turns Assistant memory on or off for the user; entries are kept when off.',
     },
+    // Personal notification settings: the caller's own alert routing
+    { operationId: 'getPersonalNotificationSettings' },
+    {
+        operationId: 'updatePersonalNotificationPreference',
+        confirm: true,
+        guidance:
+            'Turns one personal alert on or off: one event (approval_waiting, publication_failed, manual_due) on one channel (email, ntfy, telegram).',
+    },
+    {
+        operationId: 'setPersonalNotificationChannel',
+        confirm: true,
+        guidance:
+            'Saves the ntfy server and topic or the Telegram chat id, with an optional new secret. Secrets are write-only and never returned.',
+    },
+    {
+        operationId: 'clearPersonalNotificationChannel',
+        destructive: true,
+        confirm: true,
+        guidance: 'Removes one personal notification channel setup and its stored secret.',
+    },
+    {
+        operationId: 'testPersonalNotificationChannel',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Sends one test alert to the channel so the person can confirm it arrives on their phone.',
+    },
     { operationId: 'getTranscriptionSettings' },
     {
         operationId: 'saveTranscriptionSettings',

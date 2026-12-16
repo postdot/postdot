@@ -111,7 +111,10 @@ import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectInboxRoutes } from './inbox-routes'
 import { registerProjectMemberRoutes } from './member-routes'
-import { registerNotificationRoutes } from './notification-routes'
+import {
+    registerNotificationRoutes,
+    type PersonalNotificationRoutesOptions,
+} from './notification-routes'
 import { registerOnboardingChecklistRoutes } from './onboarding-checklist-routes'
 import { registerPostPendingQuoteRoutes } from './post-pending-quote-routes'
 import { registerPostRoutes } from './post-routes'
@@ -240,6 +243,7 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
         store: NotificationEmailStore
         available: boolean | (() => boolean)
     }
+    readonly personalNotifications?: PersonalNotificationRoutesOptions
     readonly notifications: NotificationStore
     readonly analytics: AnalyticsStore
     readonly publicationFirstComments: PublicationFirstCommentService
@@ -706,7 +710,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
     const notificationRoutes = registerNotificationRoutes(
         identityImageRoutes,
         options.notifications,
-        options.emailAlerts
+        options.emailAlerts,
+        options.personalNotifications
     )
     const analyticsRoutes = registerAnalyticsRoutes(notificationRoutes, options.analytics)
     const providerAnalyticsRoutes = registerProjectProviderAnalytics(analyticsRoutes, options)

@@ -1507,6 +1507,47 @@ export const api = {
         )
     },
 
+    async getPersonalNotificationSettings() {
+        return unwrap(await client.api.user['notification-settings'].get())
+    },
+
+    async setPersonalNotificationPreference(input: {
+        eventKind: 'approval_waiting' | 'publication_failed' | 'manual_due'
+        channel: 'email' | 'ntfy' | 'telegram'
+        enabled: boolean
+    }) {
+        return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
+    },
+
+    async setPersonalNotificationChannel(
+        channel: 'ntfy' | 'telegram',
+        configuration: Record<string, string>,
+        secret?: string
+    ) {
+        return unwrap(
+            await client.api.user['notification-settings']
+                .channels({ channel })
+                .put({ configuration, ...(secret === undefined ? {} : { secret }) })
+        )
+    },
+
+    async clearPersonalNotificationChannel(channel: 'ntfy' | 'telegram') {
+        return unwrap(await client.api.user['notification-settings'].channels({ channel }).delete())
+    },
+
+    async testPersonalNotificationChannel(
+        channel: 'email' | 'ntfy' | 'telegram',
+        configuration?: Record<string, string>,
+        secret?: string
+    ) {
+        return unwrap(
+            await client.api.user['notification-settings'].channels({ channel }).test.post({
+                ...(configuration === undefined ? {} : { configuration }),
+                ...(secret === undefined ? {} : { secret }),
+            })
+        )
+    },
+
     async disconnectPublisher(projectId: string, channelId: string) {
         return unwrap(
             await client.api.projects({ projectId }).channels({ channelId }).publisher.delete()
