@@ -9,6 +9,7 @@ import {
     DialogTitle,
 } from '@postdot/ui/components/dialog'
 import { Kbd } from '@postdot/ui/components/kbd'
+import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
@@ -82,6 +83,20 @@ const ChannelCreationDialog = lazy(() =>
     }))
 )
 
+/**
+ * Whether the server draft for this project and person has landed at least once. A background
+ * refetch starts from the ready key, so readiness can only be lost by switching project or
+ * person, never by refetching: the composer then cannot fall back into its first-load shape
+ * and swallow the input typed meanwhile.
+ */
+export function serverDraftReadyFor(
+    readyKey: string | null,
+    projectId: string,
+    userId: string
+): boolean {
+    return readyKey === `${projectId}:${userId}`
+}
+
 export function NewPublicationPage({
     calendarDate,
     calendarTime,
@@ -144,7 +159,12 @@ export function NewPublicationPage({
         hasCurrentComposerContent ? null : localRecoveryAtMount
     )
     const [serverDraft, setServerDraft] = useState<PublicationComposerDraft | null>(null)
-    const [serverDraftReady, setServerDraftReady] = useState(false)
+    // Ready is keyed by project and person: the first read for a key shows the loading shape,
+    // and a background refetch of a key that already landed never brings it back, so input
+    // typed meanwhile is never swallowed by an inert form again.
+    const [readyServerDraftKey, setReadyServerDraftKey] = useState<string | null>(null)
+    const readyServerDraftKeyRef = useRef<string | null>(null)
+    const serverDraftReady = serverDraftReadyFor(readyServerDraftKey, project.id, userId)
     const [serverDraftLoadFailed, setServerDraftLoadFailed] = useState(false)
     const [serverDraftLoadAttempt, setServerDraftLoadAttempt] = useState(0)
     const [discardingRecovery, setDiscardingRecovery] = useState(false)
@@ -736,8 +756,10 @@ export function NewPublicationPage({
 
     useEffect(() => {
         let cancelled = false
-        setServerDraftReady(false)
-        setServerDraftLoadFailed(false)
+        const draftKey = `${project.id}:${userId}`
+        // Only a key that never landed is a first load again; a refetch of a ready key keeps
+        // the composer editable and its input intact.
+        if (readyServerDraftKeyRef.current !== draftKey) setServerDraftLoadFailed(false)
 
         void api
             .getPublicationComposerDraft(project.id, userId)
@@ -745,7 +767,8 @@ export function NewPublicationPage({
                 if (cancelled) return
                 serverDraftRef.current = draft
                 setServerDraft(draft)
-                setServerDraftReady(true)
+                readyServerDraftKeyRef.current = draftKey
+                setReadyServerDraftKey(draftKey)
 
                 const localRecovery = readPublicationRecovery(project.id, userId)
                 if (
@@ -787,7 +810,8 @@ export function NewPublicationPage({
                 if (pauseForSessionError(caught)) {
                     return
                 }
-                setServerDraftLoadFailed(true)
+                // A failed background refetch of a ready draft changes nothing on screen.
+                if (readyServerDraftKeyRef.current !== draftKey) setServerDraftLoadFailed(true)
             })
 
         return () => {
@@ -1129,9 +1153,20 @@ export function NewPublicationPage({
                         onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
                     />
                 ) : (
-                    <p role="status" className="mb-6 text-sm text-muted-foreground">
-                        {m.common_loading()}
-                    </p>
+                    // First load only: a skeleton in the composer's shape, never a bare
+                    // "Loading" line, and never again once this draft has landed (S19).
+                    <SkeletonRegion
+                        className="mb-6 space-y-3"
+                        label={m.common_loading()}
+                        data-new-publication-loading="true">
+                        <Skeleton className="h-9 w-72 max-w-full rounded-full" />
+                        <Skeleton className="h-10 w-full max-w-md" />
+                        <Skeleton className="h-56 w-full" />
+                        <div className="flex items-center justify-between gap-3">
+                            <Skeleton className="h-4 w-36" />
+                            <Skeleton className="h-9 w-44" />
+                        </div>
+                    </SkeletonRegion>
                 )
             ) : null}
             {visibleError !== null &&
@@ -1148,6 +1183,15 @@ export function NewPublicationPage({
 
             <form
                 ref={formRef}
+                // While the first read is in flight the skeleton above stands in for the
+                // composer; the inert blank form below it would only look clickable.
+                hidden={
+                    !serverDraftReady &&
+                    !serverDraftLoadFailed &&
+                    recovery === null &&
+                    autosaveState !== 'account' &&
+                    autosaveState !== 'session'
+                }
                 aria-busy={
                     !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'
                 }

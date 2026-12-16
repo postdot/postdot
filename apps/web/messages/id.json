@@ -65,7 +65,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} postingan",
                 "countPlural=other": "{c} postingan"
@@ -109,7 +111,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publikasi",
                 "countPlural=other": "{c} publikasi"
@@ -123,7 +127,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dijadwalkan",
                 "countPlural=other": "{c} dijadwalkan"
@@ -137,7 +143,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanal",
                 "countPlural=other": "{c} kanal"
@@ -151,7 +159,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} terhubung",
                 "countPlural=other": "{c} terhubung"
@@ -165,7 +175,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} token",
                 "countPlural=other": "{c} token"
@@ -179,7 +191,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kunci API",
                 "countPlural=other": "{c} kunci API"
@@ -193,7 +207,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dipilih",
                 "countPlural=other": "{c} dipilih"
@@ -208,7 +224,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} belum dibaca",
                 "countPlural=other": "{c} belum dibaca"
@@ -222,7 +240,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} perubahan aturan",
                 "countPlural=other": "{c} perubahan aturan"
@@ -236,7 +256,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} draf kerja terdampak",
                 "countPlural=other": "{c} draf kerja terdampak"
@@ -250,7 +272,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} versi kanal terdampak",
                 "countPlural=other": "{c} versi kanal terdampak"
@@ -532,7 +556,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dipilih",
                 "countPlural=other": "{c} dipilih"
@@ -567,7 +593,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Impor {c} postingan",
                 "countPlural=other": "Impor {c} postingan"
@@ -583,7 +611,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} postingan diimpor",
                 "countPlural=other": "{c} postingan diimpor"
@@ -597,7 +627,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} baris gagal",
                 "countPlural=other": "{c} baris gagal"
@@ -654,7 +686,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dipilih",
                 "countPlural=other": "{c} dipilih"
@@ -668,7 +702,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dipilih",
                 "countPlural=other": "{c} dipilih"
@@ -687,7 +723,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Jadwalkan ulang {c} publikasi",
                 "countPlural=other": "Jadwalkan ulang {c} publikasi"
@@ -706,7 +744,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Batalkan {c} publikasi",
                 "countPlural=other": "Batalkan {c} publikasi"
@@ -810,7 +850,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanal",
                 "countPlural=other": "{c} kanal"
@@ -1174,7 +1216,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} berkas dipulihkan.",
                 "countPlural=other": "{c} berkas dipulihkan."
@@ -1188,7 +1232,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} berkas harus dipilih lagi.",
                 "countPlural=other": "{c} berkas harus dipilih lagi."
@@ -1249,7 +1295,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publikasi aktif",
                 "countPlural=other": "{c} publikasi aktif"
@@ -1263,7 +1311,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publikasi di riwayat",
                 "countPlural=other": "{c} publikasi di riwayat"
@@ -1277,7 +1327,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} entri di riwayat proyek",
                 "countPlural=other": "{c} entri di riwayat proyek"
@@ -1305,7 +1357,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} dipilih",
                 "countPlural=other": "{c} dipilih"
@@ -1320,7 +1374,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Hapus berkas ini?",
                 "countPlural=other": "Hapus {c} berkas?"
@@ -1330,8 +1386,14 @@
     "media_bulk_delete_preview_label": "Media dipilih",
     "media_bulk_delete_description": [
         {
-            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "input duration",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Disimpan di Sampah selama {duration}, lalu dihapus permanen.",
                 "countPlural=other": "Disimpan di Sampah selama {duration}, lalu dihapus permanen."
@@ -1345,7 +1407,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dihapus permanen tanpa opsi pemulihan.",
                 "countPlural=other": "{c} berkas dihapus permanen tanpa opsi pemulihan."
@@ -1359,7 +1423,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Memeriksa di mana berkas ini dipakai…",
                 "countPlural=other": "Memeriksa di mana {c} berkas ini dipakai…"
@@ -1373,7 +1439,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Pemakaian satu berkas tidak dapat diperiksa.",
                 "countPlural=other": "Pemakaian {c} berkas tidak dapat diperiksa."
@@ -1387,7 +1455,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Satu berkas yang dipilih masih dipakai.",
                 "countPlural=other": "{c} berkas yang dipilih masih dipakai."
@@ -1401,7 +1471,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Satu berkas lain terhalang.",
                 "countPlural=other": "{c} berkas lain terhalang."
@@ -1417,7 +1489,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Satu berkas tidak dapat dihapus. Pemakaiannya mungkin berubah.",
                 "countPlural=other": "{c} berkas tidak dapat dihapus. Pemakaiannya mungkin berubah."
@@ -1475,7 +1549,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Berkas dipindahkan ke Sampah.",
                 "countPlural=other": "{c} berkas dipindahkan ke Sampah."
@@ -1489,7 +1565,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} detik",
                 "countPlural=other": "{c} detik"
@@ -1503,7 +1581,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} menit",
                 "countPlural=other": "{c} menit"
@@ -1517,7 +1597,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} jam",
                 "countPlural=other": "{c} jam"
@@ -1531,7 +1613,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} hari",
                 "countPlural=other": "{c} hari"
@@ -1627,7 +1711,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} unggahan gagal",
                 "countPlural=other": "{c} unggahan gagal"
@@ -1673,7 +1759,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} belum dibaca",
                 "countPlural=other": "{c} belum dibaca"
@@ -1709,7 +1797,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 proyek",
                 "countPlural=other": "{c} proyek"
@@ -1724,7 +1814,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 proyek: {projects}",
                 "countPlural=other": "{c} proyek: {projects}"
@@ -1738,7 +1830,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 proyek",
                 "countPlural=other": "{c} proyek"
@@ -1753,7 +1847,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 tindakan",
                 "countPlural=other": "{c} tindakan"
@@ -1989,7 +2085,9 @@
                 "countPlural=one": "{t} undangan yang menunggu menyebut grup ini. Undangan itu akan bergabung tanpa grup.",
                 "countPlural=other": "{t} undangan yang menunggu menyebut grup ini. Undangan itu akan bergabung tanpa grup."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "access_workspace_group_delete": "Hapus grup",
@@ -2154,7 +2252,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publikasi",
                 "countPlural=other": "{c} publikasi"
@@ -2170,7 +2270,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "+1 lagi",
                 "countPlural=other": "+{c} lagi"
@@ -2196,7 +2298,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} hari",
                 "countPlural=other": "{c} hari"
@@ -2255,7 +2359,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanal",
                 "countPlural=other": "{c} kanal"
@@ -2274,7 +2380,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Jadwalkan",
                 "countPlural=other": "Jadwalkan di {c} kanal"
@@ -2530,7 +2638,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Pilih minimal {c} item.",
                 "countPlural=other": "Pilih minimal {c} item."
@@ -2544,7 +2654,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Pilih maksimal {c} item.",
                 "countPlural=other": "Pilih maksimal {c} item."
@@ -2699,7 +2811,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Postingan berubah. {c} kanal masih memakai versi sebelumnya.",
                 "countPlural=other": "Postingan berubah. {c} kanal masih memakai versi sebelumnya."
@@ -2713,7 +2827,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Perbarui {c} kanal",
                 "countPlural=other": "Perbarui {c} kanal"
@@ -2738,7 +2854,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} berkas media",
                 "countPlural=other": "{c} berkas media"
@@ -2768,7 +2886,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Batalkan kanal yang dijadwalkan?",
                 "countPlural=other": "Batalkan {c} kanal yang dijadwalkan?"
@@ -2777,8 +2897,13 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Tidak akan dipublikasikan. Postingan dan riwayatnya tetap ada, dan draf tidak terpengaruh.",
                 "countPlural=other": "Tidak akan dipublikasikan. Postingan dan riwayatnya tetap ada, dan draf tidak terpengaruh."
@@ -2792,7 +2917,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Batalkan {c} kanal",
                 "countPlural=other": "Batalkan {c} kanal"
@@ -2807,7 +2934,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} kanal dibatalkan.",
                 "countPlural=other": "{c} kanal dibatalkan."
@@ -3347,8 +3476,13 @@
     "thread_split_clean_post_text": "Hapus penanda",
     "pending_quote_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Kutipan tertunda",
                 "countPlural=other": "Kutipan tertunda"
@@ -3510,7 +3644,9 @@
                 "countPlural=one": "{t} publikasi terjadwal akan dibatalkan.",
                 "countPlural=other": "{t} publikasi terjadwal akan dibatalkan."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_scheduled_pending": [
@@ -3525,7 +3661,9 @@
                 "countPlural=one": "{t} publikasi terjadwal tetap terjadwal sampai Anda mencentang kotak di bawah.",
                 "countPlural=other": "{t} publikasi terjadwal tetap terjadwal sampai Anda mencentang kotak di bawah."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_removed": [
@@ -3540,7 +3678,9 @@
                 "countPlural=one": "{t} kanal akan dilepas. Kanal tetap tersedia di ruang kerja.",
                 "countPlural=other": "{t} kanal akan dilepas. Kanal tetap tersedia di ruang kerja."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
@@ -3555,7 +3695,9 @@
                 "countPlural=one": "{t} kanal akan dihapus permanen di semua proyek.",
                 "countPlural=other": "{t} kanal akan dihapus permanen di semua proyek."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_stopped": [
@@ -3570,7 +3712,9 @@
                 "countPlural=one": "{t} kanal akan berhenti memublikasikan di proyek ini.",
                 "countPlural=other": "{t} kanal akan berhenti memublikasikan di proyek ini."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
@@ -3585,7 +3729,9 @@
                 "countPlural=one": "{t} kanal akan berhenti memublikasikan di semua proyek.",
                 "countPlural=other": "{t} kanal akan berhenti memublikasikan di semua proyek."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_deleted": [
@@ -3600,7 +3746,9 @@
                 "countPlural=one": "{t} berkas media dan semua postingan lokal dihapus permanen. Postingan yang sudah tayang tetap online.",
                 "countPlural=other": "{t} berkas media dan semua postingan lokal dihapus permanen. Postingan yang sudah tayang tetap online."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_retained": [
@@ -3615,7 +3763,9 @@
                 "countPlural=one": "{t} berkas media dan semua postingan disimpan untuk pemulihan.",
                 "countPlural=other": "{t} berkas media dan semua postingan disimpan untuk pemulihan."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_posts_retained": "Semua postingan dan media disimpan untuk pemulihan.",
@@ -3684,7 +3834,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 lagi",
                 "countPlural=other": "{c} lagi"
@@ -3994,7 +4146,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} pemeriksaan gagal.",
                 "countPlural=other": "{c} pemeriksaan gagal."
@@ -4008,7 +4162,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} pemeriksaan perlu perhatian.",
                 "countPlural=other": "{c} pemeriksaan perlu perhatian."
@@ -4067,7 +4223,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} saluran diubah",
                 "countPlural=other": "{c} saluran diubah"
@@ -4310,7 +4468,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} model",
                 "countPlural=other": "{c} model"
@@ -4328,7 +4488,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} percakapan memakai penyedia ini. Riwayatnya tetap ada dan diminta pilih model lain untuk lanjut. Kunci API tersimpan dihapus.",
                 "countPlural=other": "{c} percakapan memakai penyedia ini. Riwayatnya tetap ada dan diminta pilih model lain untuk lanjut. Kunci API tersimpan dihapus."
@@ -4343,7 +4505,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} percakapan memakai penyedia ini. Anda akan diminta memilih model lain. Aktifkan lagi penyedia ini untuk memulihkannya.",
                 "countPlural=other": "{c} percakapan memakai penyedia ini. Anda akan diminta memilih model lain. Aktifkan lagi penyedia ini untuk memulihkannya."
@@ -4457,7 +4621,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Ini menghapus {c} preferensi sekaligus. Tidak bisa dibatalkan.",
                 "countPlural=other": "Ini menghapus {c} preferensi sekaligus. Tidak bisa dibatalkan."
@@ -4488,7 +4654,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} preferensi tersimpan di instalasi ini",
                 "countPlural=other": "{c} preferensi tersimpan di instalasi ini"
@@ -4504,7 +4672,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Ini menghapus {c} preferensi tersimpan semua anggota sekaligus. Tidak bisa dibatalkan.",
                 "countPlural=other": "Ini menghapus {c} preferensi tersimpan semua anggota sekaligus. Tidak bisa dibatalkan."
@@ -4519,7 +4689,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} preferensi Asisten tersimpan",
                 "countPlural=other": "{c} preferensi Asisten tersimpan"
@@ -4535,7 +4707,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Ini menghapus {c} preferensi tersimpan. Anda tidak pernah melihat teksnya.",
                 "countPlural=other": "Ini menghapus {c} preferensi tersimpan. Anda tidak pernah melihat teksnya."
@@ -4582,7 +4756,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Postingan tersimpan di sampah selama {d} hari, lalu dihapus permanen. Anda bisa memulihkannya sampai saat itu.",
                 "daysPlural=other": "Postingan tersimpan di sampah selama {d} hari, lalu dihapus permanen. Anda bisa memulihkannya sampai saat itu."
@@ -4597,7 +4773,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Kanal terjadwal ini dibatalkan:",
                 "countPlural=other": "{c} kanal terjadwal ini dibatalkan:"
@@ -4611,7 +4789,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Dipublikasikan di kanal ini:",
                 "countPlural=other": "Dipublikasikan di {c} kanal ini:"
@@ -4637,7 +4817,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Postingan ini terbit di {c} kanal: tetap ada di platform tersebut.",
                 "countPlural=other": "Postingan ini terbit di {c} kanal: tetap ada di platform tersebut."
@@ -4654,7 +4836,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Postingan yang dihapus tersimpan di sini selama {d} hari sebelum dihapus permanen.",
                 "daysPlural=other": "Postingan yang dihapus tersimpan di sini selama {d} hari sebelum dihapus permanen."
@@ -4668,7 +4852,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Postingan yang dihapus tersimpan di sini selama {d} hari. Pulihkan satu untuk mengembalikannya seperti semula. Kanal yang dibatalkan tetap dibatalkan.",
                 "daysPlural=other": "Postingan yang dihapus tersimpan di sini selama {d} hari. Pulihkan satu untuk mengembalikannya seperti semula. Kanal yang dibatalkan tetap dibatalkan."
@@ -5173,7 +5359,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 proyek",
                 "countPlural=other": "{c} proyek"
@@ -5201,7 +5389,9 @@
                 "local m = max: number numberingSystem=latn",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 dari {m} proyek dipilih",
                 "countPlural=other": "{c} dari {m} proyek dipilih"
@@ -5328,7 +5518,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} postingan dipilih",
                 "countPlural=other": "{c} postingan dipilih"
@@ -5351,5 +5543,17 @@
     "composer_schedule_past": "Waktu itu sudah lewat. Pilih waktu yang lebih lambat.",
     "composer_manual_schedule_label": "Kapan memublikasikan manual",
     "composer_manual_schedule_hint": "Postdot mengingatkan pada waktu ini ({timezone}), lalu Anda memublikasikannya sendiri.",
+    "publication_activity_state_change": "Berubah dari {from} menjadi {to}",
+    "publication_activity_rescheduled_message": "Dijadwalkan ulang dari {from} menjadi {to}",
+    "publication_activity_by": "oleh {name}",
+    "publication_activity_manual_delivery": "Manual",
+    "publication_activity_delivery_changed": "Pengiriman diubah",
+    "post_channel_schedule_finished_message": "Versi saluran ini sudah selesai, jadi waktunya tidak dapat diubah lagi.",
+    "post_channel_finished_notice": "Versi saluran ini sudah selesai. Teks dan waktunya tidak dapat diubah lagi.",
+    "publication_preview_linkedin_like": "Suka",
+    "publication_preview_linkedin_comment": "Komentari",
+    "publication_preview_linkedin_repost": "Bagikan ulang",
+    "publication_preview_linkedin_send": "Kirim",
+    "publication_activity_channel_title": "{channel}: {title}",
     "calendar_marks_heading": "Penanda"
 }

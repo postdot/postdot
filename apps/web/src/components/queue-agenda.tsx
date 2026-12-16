@@ -148,9 +148,49 @@ export function QueueAgenda({
         [publications, view, sort, duePublicationIds, timeZone, composerDraft]
     )
     const selecting = selectedPublicationIds.size > 0
+    // Every row stays mounted: off-screen rows skip layout and paint through
+    // content-visibility (see AgendaRow), so find-in-page, screen-reader list
+    // sizes, tab order and focus all keep working at 1,000+ loaded rows.
+    const renderItem = (section: (typeof sections)[number], item: AgendaItem) => (
+        <AgendaRow
+            key={item.key}
+            actions={actions}
+            channelsById={channelsById}
+            error={error}
+            timeStyle={
+                clockSections.has(section.id) ? 'clock' : section.id === 'week' ? 'weekday' : 'date'
+            }
+            browserSignedOutPublicationIds={browserSignedOutPublicationIds}
+            duePublicationIds={duePublicationIds}
+            item={item}
+            locale={locale}
+            pending={pending}
+            readOnly={readOnly}
+            selected={
+                item.composerDraft !== undefined
+                    ? composerDraftSelected
+                    : item.publications.every(publication =>
+                          selectedPublicationIds.has(publication.id)
+                      )
+            }
+            partlySelected={item.publications.some(publication =>
+                selectedPublicationIds.has(publication.id)
+            )}
+            onToggleSelection={onToggleSelection}
+            onToggleComposerDraft={onToggleComposerDraft}
+            timeZone={timeZone}
+            view={view}
+        />
+    )
     return (
         <TooltipProvider delay={350}>
-            <div className="mt-4 space-y-6" data-publication-list="true" data-queue-agenda>
+            {/* Selection visibility rides a data attribute + group-data CSS, not a
+                per-row prop: flipping `selecting` must not re-render every row. */}
+            <div
+                className="group mt-4 space-y-6"
+                data-publication-list="true"
+                data-queue-agenda
+                data-selecting={selecting ? 'true' : undefined}>
                 {sections.map(section => (
                     <section
                         key={section.id}
@@ -161,6 +201,7 @@ export function QueueAgenda({
                         {section.id === 'all' ? null : (
                             <h2
                                 id={`queue-section-${section.id}`}
+                                data-queue-section-heading={section.id}
                                 className={cn(
                                     'mb-2 flex items-baseline gap-2 px-1 text-sm font-semibold',
                                     section.id === 'attention' && 'text-state-attention'
@@ -173,42 +214,7 @@ export function QueueAgenda({
                             </h2>
                         )}
                         <ul className="overflow-hidden rounded-lg border border-border bg-surface-raised p-1">
-                            {section.items.map(item => (
-                                <AgendaRow
-                                    key={item.key}
-                                    actions={actions}
-                                    channelsById={channelsById}
-                                    error={error}
-                                    timeStyle={
-                                        clockSections.has(section.id)
-                                            ? 'clock'
-                                            : section.id === 'week'
-                                              ? 'weekday'
-                                              : 'date'
-                                    }
-                                    browserSignedOutPublicationIds={browserSignedOutPublicationIds}
-                                    duePublicationIds={duePublicationIds}
-                                    item={item}
-                                    locale={locale}
-                                    pending={pending}
-                                    readOnly={readOnly}
-                                    selected={
-                                        item.composerDraft !== undefined
-                                            ? composerDraftSelected
-                                            : item.publications.every(publication =>
-                                                  selectedPublicationIds.has(publication.id)
-                                              )
-                                    }
-                                    partlySelected={item.publications.some(publication =>
-                                        selectedPublicationIds.has(publication.id)
-                                    )}
-                                    selecting={selecting}
-                                    onToggleSelection={onToggleSelection}
-                                    onToggleComposerDraft={onToggleComposerDraft}
-                                    timeZone={timeZone}
-                                    view={view}
-                                />
-                            ))}
+                            {section.items.map(item => renderItem(section, item))}
                         </ul>
                     </section>
                 ))}
@@ -281,25 +287,7 @@ function leadingWork(
     return null
 }
 
-const AgendaRow = memo(function AgendaRow({
-    actions,
-    browserSignedOutPublicationIds,
-    channelsById,
-    error,
-    timeStyle,
-    duePublicationIds,
-    item,
-    locale,
-    onToggleSelection,
-    onToggleComposerDraft,
-    partlySelected,
-    pending,
-    readOnly,
-    selected,
-    selecting,
-    timeZone,
-    view,
-}: {
+type AgendaRowProps = {
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
@@ -317,10 +305,72 @@ const AgendaRow = memo(function AgendaRow({
     readonly pending: boolean
     readonly readOnly: boolean
     readonly selected: boolean
-    readonly selecting: boolean
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
-}) {
+}
+
+/**
+ * Row equality for the memo: derivations upstream rebuild the item objects
+ * and the due/signed-out sets on every publications change, so identity
+ * comparison alone would re-render every row for a one-row update. Sets
+ * compare through this row's own publications only; a publication object
+ * itself compares by identity (the query cache keeps unchanged rows).
+ */
+function agendaRowPropsEqual(previous: AgendaRowProps, next: AgendaRowProps): boolean {
+    if (
+        previous.actions !== next.actions ||
+        previous.channelsById !== next.channelsById ||
+        previous.error !== next.error ||
+        previous.timeStyle !== next.timeStyle ||
+        previous.locale !== next.locale ||
+        previous.onToggleSelection !== next.onToggleSelection ||
+        previous.onToggleComposerDraft !== next.onToggleComposerDraft ||
+        previous.partlySelected !== next.partlySelected ||
+        previous.pending !== next.pending ||
+        previous.readOnly !== next.readOnly ||
+        previous.selected !== next.selected ||
+        previous.timeZone !== next.timeZone ||
+        previous.view !== next.view ||
+        previous.item.key !== next.item.key ||
+        previous.item.composerDraft !== next.item.composerDraft
+    ) {
+        return false
+    }
+    const previousPublications = previous.item.publications
+    const nextPublications = next.item.publications
+    if (
+        previousPublications.length !== nextPublications.length ||
+        previousPublications.some((publication, index) => publication !== nextPublications[index])
+    ) {
+        return false
+    }
+    return previousPublications.every(
+        publication =>
+            previous.duePublicationIds.has(publication.id) ===
+                next.duePublicationIds.has(publication.id) &&
+            previous.browserSignedOutPublicationIds?.has(publication.id) ===
+                next.browserSignedOutPublicationIds?.has(publication.id)
+    )
+}
+
+const AgendaRow = memo(function AgendaRow({
+    actions,
+    browserSignedOutPublicationIds,
+    channelsById,
+    error,
+    timeStyle,
+    duePublicationIds,
+    item,
+    locale,
+    onToggleSelection,
+    onToggleComposerDraft,
+    partlySelected,
+    pending,
+    readOnly,
+    selected,
+    timeZone,
+    view,
+}: AgendaRowProps) {
     if (item.composerDraft !== undefined) {
         return (
             <ComposerDraftRow
@@ -331,7 +381,6 @@ const AgendaRow = memo(function AgendaRow({
                 onToggleComposerDraft={onToggleComposerDraft}
                 readOnly={readOnly}
                 selected={selected}
-                selecting={selecting}
                 timeZone={timeZone}
                 view={view}
             />
@@ -365,12 +414,15 @@ const AgendaRow = memo(function AgendaRow({
             data-publication-selection-active={selected || undefined}
             data-queue-post-group={view === 'posts' ? item.postId : undefined}
             data-queue-row={view === 'posts' ? 'post' : 'channel'}
+            data-queue-row-key={item.key}
             data-queue-row-state={rowState ?? undefined}
             className={cn(
                 // Audit Q2: one line on a page and two on a phone, each opening the item.
                 // The excerpt moved into the title's tooltip, so the list shows about twice
                 // the work per screen instead of repeating a sentence per row.
-                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover',
+                // Rows stay mounted; off-screen rows skip layout/paint via
+                // content-visibility with the per-breakpoint intrinsic size.
+                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-sm:[contain-intrinsic-size:auto_44px]',
                 'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
                 'page-sm:flex page-sm:items-center page-sm:gap-x-3',
                 selected && 'bg-primary/[0.07]'
@@ -381,11 +433,7 @@ const AgendaRow = memo(function AgendaRow({
                         checked={selected}
                         indeterminate={!selected && partlySelected}
                         dataPublicationSelectionToggle
-                        className={cn(
-                            selecting
-                                ? undefined
-                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
-                        )}
+                        className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-data-[selecting=true]:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                         label={
                             selected
                                 ? m.queue_deselect_publication({ title })
@@ -533,7 +581,7 @@ const AgendaRow = memo(function AgendaRow({
             </div>
         </li>
     )
-})
+}, agendaRowPropsEqual)
 
 /**
  * The author's unfinished composer draft (PUB-10): one row like any draft, opening the
@@ -549,7 +597,6 @@ function ComposerDraftRow({
     onToggleComposerDraft,
     readOnly,
     selected,
-    selecting,
     timeZone,
     view,
 }: {
@@ -560,7 +607,6 @@ function ComposerDraftRow({
     readonly onToggleComposerDraft?: (selected: boolean) => void
     readonly readOnly: boolean
     readonly selected: boolean
-    readonly selecting: boolean
     readonly timeZone: string
     readonly view: 'posts' | 'queue'
 }) {
@@ -573,7 +619,7 @@ function ComposerDraftRow({
             data-queue-row="composer-draft"
             data-publication-selection-active={selected || undefined}
             className={cn(
-                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover',
+                'group/row relative grid min-h-11 min-w-0 items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 transition-colors hover:bg-surface-hover [content-visibility:auto] [contain-intrinsic-size:auto_56px] page-sm:[contain-intrinsic-size:auto_44px]',
                 'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"check_main_chip_menu""check_meta_meta_work"]',
                 'page-sm:flex page-sm:items-center page-sm:gap-x-3',
                 selected && 'bg-primary/[0.07]'
@@ -583,11 +629,7 @@ function ComposerDraftRow({
                     <SelectionCheckbox
                         checked={selected}
                         dataPublicationSelectionToggle
-                        className={cn(
-                            selecting
-                                ? undefined
-                                : 'opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
-                        )}
+                        className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-data-[selecting=true]:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                         label={
                             selected
                                 ? m.queue_deselect_publication({ title })

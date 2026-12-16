@@ -5,9 +5,11 @@ import { join } from 'node:path'
 
 import { closeDatabase, createDatabase, type PostdotDatabase } from './client'
 import { defaultMigrationsFolder, runMigrations } from './migrations'
+import { analyzeAppliedMigrationNames, tablesTouchedByMigrations } from './postgres-analyze'
 import { applyLegacyChain, legacyChainEnd } from './sql/legacy-chain'
 import { loadPortableMigrations, runPortableMigrations } from './sql/migrator'
 import { describeSchema } from './sql/schema-introspection'
+import { postgresTestUrl, testEngines } from './sql/test-engines'
 
 function tables(database: PostdotDatabase): string[] {
     return database.$client
@@ -397,4 +399,74 @@ describe('database migrations', () => {
             ).toEqual({ n: 0 })
         })
     })
+
+    it('collects the tables a migration touches', () => {
+        const touched = tablesTouchedByMigrations([
+            {
+                id: 1,
+                name: 'widget_setup',
+                checksum: 'test',
+                sections: [
+                    {
+                        engine: 'common',
+                        maintenance: false,
+                        sql: [
+                            'CREATE TABLE "widget" ("id" INTEGER PRIMARY KEY);',
+                            'CREATE INDEX "widget_id_idx" ON "widget" ("id");',
+                            'INSERT INTO "gadget" ("id") VALUES (1);',
+                            'UPDATE "widget" SET "id" = "id";',
+                        ].join('\n'),
+                    },
+                ],
+            },
+        ])
+        expect(touched).toEqual(['gadget', 'widget'])
+    })
+
+    it.skipIf(postgresTestUrl === undefined)(
+        'refreshes planner statistics for applied migrations only when asked, and not when nothing applied',
+        async () => {
+            const engine = testEngines.find(candidate => candidate.name === 'postgres')!
+            const opened = await engine.open()
+            try {
+                // runMigrations itself never analyzes: callers schedule the
+                // refresh (server startup, in the background) so startup is
+                // never blocked on a full-database ANALYZE.
+                const applied = await runMigrations(opened.database)
+                expect(applied.applied.length).toBeGreaterThan(0)
+                const countAnalyzed = async () =>
+                    Number(
+                        (
+                            await opened.database.sql
+                                .statement<{ readonly count: number }>(
+                                    `select count(*) as count from pg_stat_user_tables
+                                     where relname = 'publications' and last_analyze is not null`
+                                )
+                                .get()
+                        )?.count ?? 0
+                    )
+                expect(await countAnalyzed()).toBe(0)
+
+                const result = await analyzeAppliedMigrationNames(
+                    opened.database,
+                    applied.applied,
+                    defaultMigrationsFolder
+                )
+                expect(result.analyzed).toContain('publications')
+                expect(await countAnalyzed()).toBe(1)
+
+                // Nothing applied, nothing analyzed.
+                const second = await runMigrations(opened.database)
+                expect(second.applied).toEqual([])
+                const empty = await analyzeAppliedMigrationNames(
+                    opened.database,
+                    second.applied,
+                    defaultMigrationsFolder
+                )
+                expect(empty).toEqual({ analyzed: [], skipped: [] })
+            } finally {
+                await opened.close()
+            }
+        }
+    )
 })

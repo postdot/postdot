@@ -17,7 +17,7 @@ import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-min
 import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useBlocker } from '@tanstack/react-router'
+import { Link, useNavigate, useBlocker, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
 
 import {
@@ -31,6 +31,7 @@ import { PageFrame } from '@/components/page-frame'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
+import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
@@ -401,20 +402,42 @@ function ExistingPostEditor({
         enableBeforeUnload: leaveGuarded,
         withResolver: true,
     })
+    const pathname = useRouterState({ select: state => state.location.pathname })
+    const onPublicationRoute = pathname.includes('/publications/')
+    // The selected channel is the URL, not reducer state alone: a reload or a cold open must
+    // land on the same tab with the same sections (QA2A-2). While edits are unsaved the URL
+    // stays put, because crossing routes would remount the page and lose them; the local
+    // recovery copy keeps the scope instead.
     const select = (id: string) => {
         composition.selectContentScope(id)
-        if (
-            activePublicationId &&
-            id !== 'shared' &&
-            !session.dirty &&
-            session.pendingIds.size === 0
-        )
-            void navigate({
-                to: '/dashboard/projects/$projectId/publications/$publicationId',
-                params: { projectId: project.id, publicationId: id },
-                search: backToCalendar ? { ...backToCalendar, from: 'calendar' } : undefined,
-                replace: true,
-            })
+        if (session.dirty || session.pendingIds.size > 0) return
+        if (onPublicationRoute) {
+            if (id === 'shared')
+                void navigate({
+                    to: '/dashboard/projects/$projectId/posts/$postId',
+                    params: { projectId: project.id, postId: data.post.id },
+                    search: backToCalendar ? { ...backToCalendar, from: 'calendar' } : undefined,
+                    replace: true,
+                })
+            else if (id !== activePublicationId)
+                void navigate({
+                    to: '/dashboard/projects/$projectId/publications/$publicationId',
+                    params: { projectId: project.id, publicationId: id },
+                    search: backToCalendar ? { ...backToCalendar, from: 'calendar' } : undefined,
+                    replace: true,
+                })
+            return
+        }
+        void navigate({
+            to: '/dashboard/projects/$projectId/posts/$postId',
+            params: { projectId: project.id, postId: data.post.id },
+            search: {
+                ...(!configuredEditor ? { editor: 'legacy' as const } : {}),
+                ...(backToCalendar ? { ...backToCalendar, from: 'calendar' as const } : {}),
+                ...(id === 'shared' ? {} : { publicationId: id }),
+            },
+            replace: true,
+        })
     }
     if (access.status === 'denied')
         return <main className="px-4 py-8 page-sm:px-6 page-lg:px-8">{access.notice}</main>
@@ -546,7 +569,8 @@ function ExistingPostEditor({
                     data-post-delete-action
                     onClick={() => setDeleteOpen(true)}>
                     <TrashBinTrashIcon aria-hidden="true" />
-                    {m.post_delete()}
+                    {/* One name for this action, on this page and in the queue (QA2A-11). */}
+                    {m.post_move_to_trash()}
                 </DropdownMenuItem>
             </PostPageMenu>
         </>
@@ -1114,6 +1138,32 @@ function ExistingPostEditor({
                         </div>
                     ))}
                 </section>
+            ) : null}
+            {!activeEditor ? (
+                // The history belongs to the post, so the shared scope shows it too: the page
+                // keeps the same sections whichever tab it opens on (QA2A-2).
+                <Disclosure
+                    className="mt-6 rounded-lg border border-border bg-surface-raised px-3"
+                    summary={<>{m.editor_activity_details()}</>}
+                    summaryClassName="cursor-pointer py-3 text-sm font-medium">
+                    <PublicationActivityTimeline
+                        projectId={project.id}
+                        publicationIds={data.editors.map(editor => editor.publication.id)}
+                        publicationChannels={
+                            new Map(
+                                data.editors.map(editor => [
+                                    editor.publication.id,
+                                    editor.channel.name,
+                                ])
+                            )
+                        }
+                        refreshKey={Math.max(
+                            0,
+                            ...data.editors.map(editor => editor.publication.updatedAt)
+                        )}
+                        timeZone={project.timeZone}
+                    />
+                </Disclosure>
             ) : null}
             {pendingCount > 0 && !readOnly ? (
                 <UnsavedChangesBar

@@ -224,6 +224,7 @@ describe('Postdot configuration', () => {
             url: 'postgres://postdot@db.internal:5432/postdot',
             poolSize: 4,
             migrationsDirectory: expect.any(String),
+            analyzeAfterMigrations: true,
         })
         // The image always sets DB_FILE_NAME; a PostgreSQL URL takes precedence.
         expect(

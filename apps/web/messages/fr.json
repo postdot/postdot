@@ -65,7 +65,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} post",
                 "countPlural=many": "{c} posts",
@@ -110,7 +112,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publication",
                 "countPlural=many": "{c} publications",
@@ -125,7 +129,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} planifiée",
                 "countPlural=many": "{c} planifiées",
@@ -140,7 +146,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} canal",
                 "countPlural=many": "{c} canaux",
@@ -155,7 +163,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} connexion",
                 "countPlural=many": "{c} connexions",
@@ -170,7 +180,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} jeton",
                 "countPlural=many": "{c} jetons",
@@ -185,7 +197,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} clé API",
                 "countPlural=many": "{c} clés API",
@@ -200,7 +214,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} sélectionné",
                 "countPlural=many": "{c} sélectionnés",
@@ -216,7 +232,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} non lue",
                 "countPlural=many": "{c} non lues",
@@ -231,7 +249,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} changement de règles",
                 "countPlural=many": "{c} changements de règles",
@@ -246,7 +266,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} brouillon concerné",
                 "countPlural=many": "{c} brouillons concernés",
@@ -261,7 +283,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} canal concerné",
                 "countPlural=many": "{c} canaux concernés",
@@ -544,7 +568,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} sélectionnée",
                 "countPlural=many": "{c} sélectionnées",
@@ -580,7 +606,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Importer {c} post",
                 "countPlural=many": "Importer {c} posts",
@@ -597,7 +625,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} post importé",
                 "countPlural=many": "{c} posts importés",
@@ -612,7 +642,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} ligne en échec",
                 "countPlural=many": "{c} lignes en échec",
@@ -670,7 +702,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} sélectionné",
                 "countPlural=many": "{c} sélectionnés",
@@ -685,7 +719,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} sélectionnée",
                 "countPlural=many": "{c} sélectionnées",
@@ -705,7 +741,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Replanifier {c} publication",
                 "countPlural=many": "Replanifier {c} publications",
@@ -725,7 +763,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Annuler {c} publication",
                 "countPlural=many": "Annuler {c} publications",
@@ -830,7 +870,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} canal",
                 "countPlural=many": "{c} canaux",
@@ -1195,7 +1237,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} fichier a été retrouvé.",
                 "countPlural=many": "{c} fichiers ont été retrouvés.",
@@ -1210,7 +1254,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} fichier doit être choisi à nouveau.",
                 "countPlural=many": "{c} fichiers doivent être choisis à nouveau.",
@@ -1272,7 +1318,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publication active",
                 "countPlural=many": "{c} publications actives",
@@ -1287,7 +1335,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publication dans l’historique",
                 "countPlural=many": "{c} publications dans l’historique",
@@ -1302,7 +1352,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} entrée dans l’historique du projet",
                 "countPlural=many": "{c} entrées dans l’historique du projet",
@@ -1331,7 +1383,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} sélectionné",
                 "countPlural=many": "{c} sélectionnés",
@@ -1347,7 +1401,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Supprimer ce fichier ?",
                 "countPlural=many": "Supprimer {c} fichiers ?",
@@ -1358,8 +1414,14 @@
     "media_bulk_delete_preview_label": "Médias sélectionnés",
     "media_bulk_delete_description": [
         {
-            "declarations": ["input count", "input duration", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "input duration",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Corbeille pendant {duration}, puis suppression définitive.",
                 "countPlural=many": "Ils resteront dans la corbeille {duration}, puis seront supprimés définitivement.",
@@ -1374,7 +1436,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Suppression définitive, sans restauration possible.",
                 "countPlural=many": "Suppression définitive de {c} fichiers, sans restauration possible.",
@@ -1389,7 +1453,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Vérification de l’utilisation de ce fichier…",
                 "countPlural=many": "Vérification de l’utilisation de ces {c} fichiers…",
@@ -1404,7 +1470,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Impossible de vérifier l’utilisation d’un fichier.",
                 "countPlural=many": "Impossible de vérifier l’utilisation de {c} fichiers.",
@@ -1419,7 +1487,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Un fichier sélectionné est encore utilisé.",
                 "countPlural=many": "{c} fichiers sélectionnés sont encore utilisés.",
@@ -1434,7 +1504,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Un autre fichier est bloqué.",
                 "countPlural=many": "{c} autres fichiers sont bloqués.",
@@ -1451,7 +1523,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Un fichier n’a pas pu être supprimé. Son utilisation a peut-être changé.",
                 "countPlural=many": "{c} fichiers n’ont pas pu être supprimés. Leur utilisation a peut-être changé.",
@@ -1510,7 +1584,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Fichier déplacé dans la corbeille.",
                 "countPlural=many": "{c} fichiers déplacés dans la corbeille.",
@@ -1525,7 +1601,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} seconde",
                 "countPlural=many": "{c} secondes",
@@ -1540,7 +1618,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} minute",
                 "countPlural=many": "{c} minutes",
@@ -1555,7 +1635,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} heure",
                 "countPlural=many": "{c} heures",
@@ -1570,7 +1652,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} jour",
                 "countPlural=many": "{c} jours",
@@ -1667,7 +1751,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} envoi en échec",
                 "countPlural=many": "{c} envois en échec",
@@ -1714,7 +1800,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} non lue",
                 "countPlural=many": "{c} non lues",
@@ -1751,7 +1839,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 projet",
                 "countPlural=many": "{c} projets",
@@ -1767,7 +1857,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 projet: {projects}",
                 "countPlural=many": "{c} projets: {projects}",
@@ -1782,7 +1874,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 projet",
                 "countPlural=many": "{c} projets",
@@ -1798,7 +1892,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 action autorisée",
                 "countPlural=many": "{c} actions autorisées",
@@ -2036,7 +2132,9 @@
                 "countPlural=many": "{t} invitations en attente nomment ce groupe. Elles rejoindront l’espace de travail sans groupe.",
                 "countPlural=other": "{t} invitations en attente nomment ce groupe. Elles rejoindront l’espace de travail sans groupe."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "access_workspace_group_delete": "Supprimer le groupe",
@@ -2201,7 +2299,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} publication",
                 "countPlural=many": "{c} publications",
@@ -2218,7 +2318,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "+1 autre",
                 "countPlural=many": "+{c} autres",
@@ -2245,7 +2347,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} jour",
                 "countPlural=many": "{c} jours",
@@ -2305,7 +2409,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} canal",
                 "countPlural=many": "{c} canaux",
@@ -2325,7 +2431,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Planifier",
                 "countPlural=many": "Planifier sur {c} canaux",
@@ -2582,7 +2690,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Sélectionnez au moins {c} élément.",
                 "countPlural=many": "Sélectionnez au moins {c} éléments.",
@@ -2597,7 +2707,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Sélectionnez au maximum {c} élément.",
                 "countPlural=many": "Sélectionnez au maximum {c} éléments.",
@@ -2753,7 +2865,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Le post a changé. {c} canal utilise encore l’ancienne version.",
                 "countPlural=many": "Le post a changé. {c} canaux utilisent encore l’ancienne version.",
@@ -2768,7 +2882,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Mettre à jour {c} canal",
                 "countPlural=many": "Mettre à jour {c} canaux",
@@ -2794,7 +2910,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} fichier média",
                 "countPlural=many": "{c} fichiers média",
@@ -2825,7 +2943,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Annuler le canal programmé ?",
                 "countPlural=many": "Annuler les {c} canaux programmés ?",
@@ -2835,8 +2955,13 @@
     ],
     "post_cancel_all_description": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Il ne sera pas publié. Le post et son historique restent, et les brouillons ne changent pas.",
                 "countPlural=many": "Ils ne seront pas publiés. Le post et son historique restent, et les brouillons ne changent pas.",
@@ -2851,7 +2976,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Annuler {c} canal",
                 "countPlural=many": "Annuler {c} canaux",
@@ -2867,7 +2994,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} canal annulé.",
                 "countPlural=many": "{c} canaux annulés.",
@@ -3408,8 +3537,13 @@
     "thread_split_clean_post_text": "Retirer les repères",
     "pending_quote_title": [
         {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Citation en attente",
                 "countPlural=many": "Citations en attente",
@@ -3573,7 +3707,9 @@
                 "countPlural=many": "{t} publications planifiées seront annulées.",
                 "countPlural=other": "{t} publications planifiées seront annulées."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_scheduled_pending": [
@@ -3589,7 +3725,9 @@
                 "countPlural=many": "{t} publications planifiées resteront planifiées tant que la case ci-dessous n’est pas cochée.",
                 "countPlural=other": "{t} publications planifiées resteront planifiées tant que la case ci-dessous n’est pas cochée."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_removed": [
@@ -3605,7 +3743,9 @@
                 "countPlural=many": "{t} canaux seront détachés. Ils resteront disponibles dans l’espace de travail.",
                 "countPlural=other": "{t} canaux seront détachés. Ils resteront disponibles dans l’espace de travail."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_deleted": [
@@ -3621,7 +3761,9 @@
                 "countPlural=many": "{t} canaux seront supprimés définitivement dans tous les projets.",
                 "countPlural=other": "{t} canaux seront supprimés définitivement dans tous les projets."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_project_channels_stopped": [
@@ -3637,7 +3779,9 @@
                 "countPlural=many": "{t} canaux cesseront de publier dans ce projet.",
                 "countPlural=other": "{t} canaux cesseront de publier dans ce projet."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_workspace_channels_stopped": [
@@ -3653,7 +3797,9 @@
                 "countPlural=many": "{t} canaux cesseront de publier dans tous les projets.",
                 "countPlural=other": "{t} canaux cesseront de publier dans tous les projets."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_deleted": [
@@ -3669,7 +3815,9 @@
                 "countPlural=many": "{t} fichiers médias et tous les posts locaux seront supprimés définitivement. Les posts publiés resteront en ligne.",
                 "countPlural=other": "{t} fichiers médias et tous les posts locaux seront supprimés définitivement. Les posts publiés resteront en ligne."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_media_retained": [
@@ -3685,7 +3833,9 @@
                 "countPlural=many": "{t} fichiers médias et tous les posts seront conservés pour la restauration.",
                 "countPlural=other": "{t} fichiers médias et tous les posts seront conservés pour la restauration."
             },
-            "selectors": ["countPlural"]
+            "selectors": [
+                "countPlural"
+            ]
         }
     ],
     "lifecycle_posts_retained": "Tous les posts et médias sont conservés pour une restauration.",
@@ -3754,7 +3904,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 autre",
                 "countPlural=many": "{c} autres",
@@ -4065,7 +4217,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} vérification en échec.",
                 "countPlural=many": "{c} vérifications en échec.",
@@ -4080,7 +4234,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} vérification demande votre attention.",
                 "countPlural=many": "{c} vérifications demandent votre attention.",
@@ -4140,7 +4296,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} canal modifié",
                 "countPlural=many": "{c} canaux modifiés",
@@ -4384,7 +4542,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} modèle",
                 "countPlural=many": "{c} modèles",
@@ -4403,7 +4563,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} conversation utilise ce fournisseur. Elle garde son historique et demande de choisir un autre modèle avant de continuer. La clé API enregistrée sera supprimée.",
                 "countPlural=many": "{c} conversations utilisent ce fournisseur. Elles gardent leur historique et demandent de choisir un autre modèle avant de continuer. La clé API enregistrée sera supprimée.",
@@ -4419,7 +4581,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} conversation utilise ce fournisseur. Elle demandera de choisir un autre modèle avant de continuer. Réactivez ce fournisseur pour le rétablir.",
                 "countPlural=many": "{c} conversations utilisent ce fournisseur. Elles demanderont de choisir un autre modèle avant de continuer. Réactivez ce fournisseur pour le rétablir.",
@@ -4534,7 +4698,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Cela supprime {c} préférence d’un coup. C’est définitif.",
                 "countPlural=many": "Cela supprime {c} préférences d’un coup. C’est définitif.",
@@ -4566,7 +4732,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} préférence enregistrée sur cette installation",
                 "countPlural=many": "{c} préférences enregistrées sur cette installation",
@@ -4583,7 +4751,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Cela supprime d’un coup {c} préférence enregistrée de tous les membres. C’est définitif.",
                 "countPlural=many": "Cela supprime d’un coup {c} préférences enregistrées de tous les membres. C’est définitif.",
@@ -4599,7 +4769,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} préférence d’Assistant enregistrée",
                 "countPlural=many": "{c} préférences d’Assistant enregistrées",
@@ -4616,7 +4788,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Cela supprime {c} préférence enregistrée. Vous ne voyez jamais son texte.",
                 "countPlural=many": "Cela supprime {c} préférences enregistrées. Vous ne voyez jamais leur texte.",
@@ -4664,7 +4838,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Il reste {d} jour dans la corbeille, puis il est supprimé définitivement. Vous pouvez le restaurer d’ici là.",
                 "daysPlural=many": "Il reste {d} jours dans la corbeille, puis il est supprimé définitivement. Vous pouvez le restaurer d’ici là.",
@@ -4680,7 +4856,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Ce canal programmé est annulé :",
                 "countPlural=many": "Ces {c} canaux programmés sont annulés :",
@@ -4695,7 +4873,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Publié sur ce canal :",
                 "countPlural=many": "Publié sur ces {c} canaux :",
@@ -4722,7 +4902,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "Il a été publié sur {c} canal : il reste sur cette plateforme.",
                 "countPlural=many": "Il a été publié sur {c} canaux : il reste sur ces plateformes.",
@@ -4740,7 +4922,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Les posts supprimés restent ici {d} jour avant leur suppression définitive.",
                 "daysPlural=many": "Les posts supprimés restent ici {d} jours avant leur suppression définitive.",
@@ -4755,7 +4939,9 @@
                 "local daysPlural = days: plural",
                 "local d = days: number numberingSystem=latn"
             ],
-            "selectors": ["daysPlural"],
+            "selectors": [
+                "daysPlural"
+            ],
             "match": {
                 "daysPlural=one": "Les posts supprimés restent ici {d} jour. Restaurez-en un pour le retrouver tel quel. Les canaux annulés restent annulés.",
                 "daysPlural=many": "Les posts supprimés restent ici {d} jours. Restaurez-en un pour le retrouver tel quel. Les canaux annulés restent annulés.",
@@ -5261,7 +5447,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 projet",
                 "countPlural=many": "{c} projets",
@@ -5290,7 +5478,9 @@
                 "local m = max: number numberingSystem=latn",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "1 projet sélectionné sur {m}",
                 "countPlural=many": "{c} projets sélectionnés sur {m}",
@@ -5418,7 +5608,9 @@
                 "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": ["countPlural"],
+            "selectors": [
+                "countPlural"
+            ],
             "match": {
                 "countPlural=one": "{c} post sélectionné",
                 "countPlural=many": "{c} posts sélectionnés",
@@ -5442,5 +5634,17 @@
     "composer_schedule_past": "Cette heure est passée. Choisissez une heure plus tardive.",
     "composer_manual_schedule_label": "Quand publier à la main",
     "composer_manual_schedule_hint": "Postdot vous prévient à cette heure ({timezone}) et vous publiez vous-même.",
+    "publication_activity_state_change": "Passée de {from} à {to}",
+    "publication_activity_rescheduled_message": "Replanifiée de {from} à {to}",
+    "publication_activity_by": "par {name}",
+    "publication_activity_manual_delivery": "À la main",
+    "publication_activity_delivery_changed": "Livraison modifiée",
+    "post_channel_schedule_finished_message": "Cette version du canal est terminée : son horaire ne peut plus changer.",
+    "post_channel_finished_notice": "Cette version du canal est terminée : son texte et son horaire ne peuvent plus changer.",
+    "publication_preview_linkedin_like": "J’aime",
+    "publication_preview_linkedin_comment": "Commenter",
+    "publication_preview_linkedin_repost": "Republier",
+    "publication_preview_linkedin_send": "Envoyer",
+    "publication_activity_channel_title": "{channel} : {title}",
     "calendar_marks_heading": "Repères"
 }

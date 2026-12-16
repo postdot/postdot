@@ -281,7 +281,7 @@ test('moves posts to the trash, restores them and deletes them permanently', asy
     // Deleting is in the page menu, beside the next step rather than at its weight
     // (ADR-103 §5, audit D4).
     await page.getByRole('button', { name: 'Post actions', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Delete post', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Move to trash', exact: true }).click()
     const dialog = page.locator('[data-post-delete-dialog]')
     await expect(dialog.getByRole('heading')).toHaveText('Move this post to the trash?')
     await expect(dialog).toContainText('These 2 scheduled channels are cancelled:')

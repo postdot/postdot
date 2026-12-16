@@ -13,25 +13,39 @@ import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectPublicationActions } from '@/lib/project-publication-actions'
 import { projectQueryKeys } from '@/lib/project-realtime'
+import { isCalendarDateKey } from '@/lib/publication-calendar'
+import {
+    isPublicationCalendarView,
+    type PublicationCalendarView,
+} from '@/lib/publication-calendar-events'
 import * as m from '@/paraglide/messages.js'
 
+export interface PostPageSearch {
+    readonly editor?: 'tiptap' | 'legacy'
+    readonly publicationId?: string
+    readonly from?: 'calendar'
+    readonly date?: string
+    readonly view?: PublicationCalendarView
+}
+
 export const Route = createFileRoute('/dashboard/projects/$projectId/posts/$postId')({
-    validateSearch: (
-        search: Record<string, unknown>
-    ): { editor?: 'tiptap' | 'legacy'; publicationId?: string } => ({
+    validateSearch: (search: Record<string, unknown>): PostPageSearch => ({
         ...(import.meta.env.DEV && (search.editor === 'legacy' || search.editor === 'tiptap')
             ? { editor: search.editor }
             : {}),
         ...(typeof search.publicationId === 'string'
             ? { publicationId: search.publicationId }
             : {}),
+        ...(search.from === 'calendar' ? { from: 'calendar' as const } : {}),
+        ...(isCalendarDateKey(search.date) ? { date: search.date } : {}),
+        ...(isPublicationCalendarView(search.view) ? { view: search.view } : {}),
     }),
     component: PostRoute,
 })
 
 function PostRoute() {
     useLanguage()
-    const { editor, publicationId } = Route.useSearch()
+    const { editor, publicationId, from, date, view } = Route.useSearch()
     const { projectId, postId } = Route.useParams()
     const query = useQuery({
         queryKey: [...projectQueryKeys.publicationEditors(projectId), 'post', postId],
@@ -47,6 +61,7 @@ function PostRoute() {
                 initialData={query.data}
                 activePublicationId={publicationId}
                 queryError={query.error}
+                backToCalendar={from === 'calendar' ? { date, view } : undefined}
                 configuredEditor={!(import.meta.env.DEV && editor === 'legacy')}
             />
         )

@@ -279,6 +279,9 @@ export function PostChannelPanel({
                     {error}
                 </p>
             ) : null}
+            {locked ? (
+                <p className="text-sm text-muted-foreground">{m.post_channel_finished_notice()}</p>
+            ) : null}
             {reading ? null : (
                 <PublicationEditorTargetSection
                     projectId={publication.projectId}
@@ -415,6 +418,7 @@ export function PostChannelPanel({
                 <PublicationActivityTimeline
                     projectId={publication.projectId}
                     publicationId={publication.id}
+                    channelName={editor.channel.name}
                     refreshKey={publication.updatedAt}
                     timeZone={timeZone}
                 />

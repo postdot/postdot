@@ -156,6 +156,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'media_accessibility_badge',
             'release_studio',
             'labs_settings_title',
@@ -240,6 +241,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'assistant_reasoning_minimal', // Minimal is also the German adjective.
             'browser_details', // Details is also the German noun.
             'browser_surface_browser', // Browser is used in German as well.
@@ -361,6 +363,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
+            'publication_preview_linkedin_repost', // Repost is the loanword Italian LinkedIn uses.
             'auth_email',
             'auth_password',
             'browser_surface_browser', // Browser is used in Italian as well.
@@ -477,6 +481,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Portuguese noun too.
             'api_blockers',
             'assistant_approval_browser_origin',
@@ -579,6 +584,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Dutch noun too.
             'access_project_access_via_group',
             'api_blockers',
@@ -709,6 +715,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email_placeholder',
             'access_role_admin',
             'access_workspace_invite_email_placeholder',
@@ -936,6 +943,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'ko',
         // Brand names, acronyms, URLs and units that stay in Latin script in Korean.
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
             'api_blockers',
@@ -1000,6 +1008,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email',
             'access_invite_email_placeholder',
             'access_project_invite_email',
@@ -1114,6 +1123,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'ru',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in ru.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
@@ -1182,6 +1192,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'tr',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in tr.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
@@ -1260,6 +1271,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'vi',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in vi.
             'access_invite_email',
             'access_invite_email_placeholder',
@@ -1342,6 +1354,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'th',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in th.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
@@ -1414,6 +1427,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'hi',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in hi.
             'access_invite_email_placeholder',
             'access_workspace_invite_email_placeholder',
@@ -1488,6 +1502,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the European Portuguese noun too.
             // Platform names, placeholders and units, plus Portuguese words that coincide with
             // English. Bare "Manual", "Editor", "Original" and "Agenda" are the pt-PT spelling.
@@ -1575,6 +1590,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'ar',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in Arabic. The three vendor
             // console paths keep the labels the vendor shows in its English interface.
             'access_invite_email_placeholder',
@@ -1644,6 +1660,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fa',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in Persian. The vendor console
             // paths keep the labels the vendor shows in its English interface.
             'access_invite_email_placeholder',
@@ -1711,6 +1728,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'ur',
         new Set([
+            'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in Urdu. The vendor console
             // paths keep the labels the vendor shows in its English interface.
             'access_invite_email_placeholder',

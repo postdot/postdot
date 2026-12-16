@@ -10,6 +10,7 @@ import {
     compositionSaved,
     editActiveChannel,
     openAllChannels,
+    openChannel,
     saveButton,
 } from './support/post-editor'
 import { createAuthenticatedProject, uploadProjectMedia } from './support/session'
@@ -130,6 +131,9 @@ test('shows one calm notice for a stale sibling and keeps its text and attachmen
         await expect(
             other.getByRole('button', { name: 'Review and update', exact: true })
         ).toHaveCount(0)
+        // The reload lands on the tab the URL names (QA2A-2): the All channels check above
+        // left it there, so pick the second channel again before its customization.
+        await openChannel(other, 'Second channel')
         await openCustomization(other)
         await expect(composerText(other)).toHaveText('Second destination')
         await expect(
