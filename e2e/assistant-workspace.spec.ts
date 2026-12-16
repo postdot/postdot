@@ -3084,7 +3084,10 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
             renderCatalogMessage(en.guideline_added_and_edited, 'en', {
                 author: 'Riley Chen',
                 editor: 'Avery Morgan',
-            }).split('{date}')[0]!
+                // The rendered date itself is not asserted; the split below
+                // keeps only the author/editor prefix.
+                date: 'today',
+            }).split(' on ')[0]!
         )
     ).toBeVisible()
     await guidelines.getByRole('button', { name: en.shared_guideline_source }).click()
