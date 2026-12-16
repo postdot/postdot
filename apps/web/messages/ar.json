@@ -5735,5 +5735,6 @@
     "personal_notifications_test_next_hint": "إذا لم يصل شيء خلال دقيقة، تحقّق من القيم أعلاه وأرسل اختبارًا آخر.",
     "personal_notifications_test_proven_message": "أُرسلت رسالة الاختبار إلى {where}.",
     "personal_notifications_test_unsaved": "احفظ للاحتفاظ بهذا الإعداد.",
-    "personal_notifications_events_empty": "أعدّ قناة أدناه لاختيار الأحداث التي تصلك."
+    "personal_notifications_events_empty": "أعدّ قناة أدناه لاختيار الأحداث التي تصلك.",
+    "calendar_marks_heading": "العلامات"
 }

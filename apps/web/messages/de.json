@@ -5373,5 +5373,6 @@
     "personal_notifications_test_next_hint": "Wenn in einer Minute nichts ankommt, prüfen Sie die Werte oben und senden Sie einen weiteren Test.",
     "personal_notifications_test_proven_message": "Testnachricht an {where} gesendet.",
     "personal_notifications_test_unsaved": "Speichern, um diese Einrichtung zu behalten.",
-    "personal_notifications_events_empty": "Richten Sie unten einen Kanal ein, um zu wählen, welche Ereignisse Sie erreichen."
+    "personal_notifications_events_empty": "Richten Sie unten einen Kanal ein, um zu wählen, welche Ereignisse Sie erreichen.",
+    "calendar_marks_heading": "Markierungen"
 }

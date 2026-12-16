@@ -5553,5 +5553,6 @@
     "personal_notifications_test_next_hint": "Jeśli nic nie dotrze w ciągu minuty, sprawdź wartości powyżej i wyślij kolejny test.",
     "personal_notifications_test_proven_message": "Wiadomość testowa wysłana do {where}.",
     "personal_notifications_test_unsaved": "Zapisz, aby zachować tę konfigurację.",
-    "personal_notifications_events_empty": "Skonfiguruj kanał poniżej, aby wybrać, które zdarzenia mają do Ciebie trafiać."
+    "personal_notifications_events_empty": "Skonfiguruj kanał poniżej, aby wybrać, które zdarzenia mają do Ciebie trafiać.",
+    "calendar_marks_heading": "Oznaczenia"
 }

@@ -5553,5 +5553,6 @@
     "personal_notifications_test_next_hint": "Если за минуту ничего не придёт, проверьте значения выше и отправьте тест ещё раз.",
     "personal_notifications_test_proven_message": "Тестовое сообщение отправлено на {where}.",
     "personal_notifications_test_unsaved": "Сохраните, чтобы оставить эту настройку.",
-    "personal_notifications_events_empty": "Настройте канал ниже, чтобы выбрать, о каких событиях вы будете получать уведомления."
+    "personal_notifications_events_empty": "Настройте канал ниже, чтобы выбрать, о каких событиях вы будете получать уведомления.",
+    "calendar_marks_heading": "Обозначения"
 }

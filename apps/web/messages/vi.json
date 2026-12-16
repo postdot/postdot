@@ -5371,5 +5371,6 @@
     "personal_notifications_test_next_hint": "Nếu sau một phút không có gì đến, hãy kiểm tra các giá trị ở trên và gửi lại thử.",
     "personal_notifications_test_proven_message": "Đã gửi tin nhắn thử đến {where}.",
     "personal_notifications_test_unsaved": "Lưu để giữ thiết lập này.",
-    "personal_notifications_events_empty": "Thiết lập một kênh bên dưới để chọn sự kiện nào sẽ thông báo cho bạn."
+    "personal_notifications_events_empty": "Thiết lập một kênh bên dưới để chọn sự kiện nào sẽ thông báo cho bạn.",
+    "calendar_marks_heading": "Dấu hiệu"
 }

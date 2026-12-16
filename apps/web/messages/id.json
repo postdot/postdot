@@ -5371,5 +5371,6 @@
     "personal_notifications_test_next_hint": "Jika tidak ada yang masuk dalam satu menit, periksa nilai di atas dan kirim uji lagi.",
     "personal_notifications_test_proven_message": "Pesan uji terkirim ke {where}.",
     "personal_notifications_test_unsaved": "Simpan untuk mempertahankan penyiapan ini.",
-    "personal_notifications_events_empty": "Siapkan kanal di bawah untuk memilih peristiwa mana yang sampai kepada Anda."
+    "personal_notifications_events_empty": "Siapkan kanal di bawah untuk memilih peristiwa mana yang sampai kepada Anda.",
+    "calendar_marks_heading": "Penanda"
 }

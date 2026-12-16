@@ -5371,5 +5371,6 @@
     "personal_notifications_test_next_hint": "एक मिनट में कुछ न आए तो ऊपर के मान जाँचें और फिर परीक्षण भेजें।",
     "personal_notifications_test_proven_message": "परीक्षण संदेश {where} पर भेजा गया।",
     "personal_notifications_test_unsaved": "यह सेटअप रखने के लिए सहेजें।",
-    "personal_notifications_events_empty": "नीचे एक चैनल सेट करें और चुनें कि कौन-सी घटनाएँ आपको पहुँचें।"
+    "personal_notifications_events_empty": "नीचे एक चैनल सेट करें और चुनें कि कौन-सी घटनाएँ आपको पहुँचें।",
+    "calendar_marks_heading": "चिह्न"
 }

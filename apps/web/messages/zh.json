@@ -5371,5 +5371,6 @@
     "personal_notifications_test_next_hint": "如果一分钟后仍未收到，请检查上面的值并再次发送测试。",
     "personal_notifications_test_proven_message": "测试消息已发送到 {where}。",
     "personal_notifications_test_unsaved": "保存后即可保留此设置。",
-    "personal_notifications_events_empty": "在下方设置一个渠道，以选择哪些事件会通知你。"
+    "personal_notifications_events_empty": "在下方设置一个渠道，以选择哪些事件会通知你。",
+    "calendar_marks_heading": "标记"
 }

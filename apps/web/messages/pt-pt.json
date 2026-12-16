@@ -5462,5 +5462,6 @@
     "personal_notifications_test_next_hint": "Se nada chegar dentro de um minuto, verifique os valores acima e envie outro teste.",
     "personal_notifications_test_proven_message": "Mensagem de teste enviada para {where}.",
     "personal_notifications_test_unsaved": "Guarde para manter esta configuração.",
-    "personal_notifications_events_empty": "Configure um canal abaixo para escolher que eventos o alcançam."
+    "personal_notifications_events_empty": "Configure um canal abaixo para escolher que eventos o alcançam.",
+    "calendar_marks_heading": "Marcadores"
 }

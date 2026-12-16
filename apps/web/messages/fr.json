@@ -5462,5 +5462,6 @@
     "personal_notifications_test_next_hint": "Si rien n’arrive d’ici une minute, vérifiez les valeurs ci-dessus et renvoyez un test.",
     "personal_notifications_test_proven_message": "Message de test envoyé à {where}.",
     "personal_notifications_test_unsaved": "Enregistrez pour conserver cette configuration.",
-    "personal_notifications_events_empty": "Configurez une option ci-dessous pour choisir les événements qui vous préviennent."
+    "personal_notifications_events_empty": "Configurez une option ci-dessous pour choisir les événements qui vous préviennent.",
+    "calendar_marks_heading": "Repères"
 }
