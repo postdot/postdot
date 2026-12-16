@@ -677,7 +677,18 @@ export function createStreamHub(options = {}) {
         return true
     }
 
+    // Activity touches feed the profile recycle quiet window: a
+    // command, panel input, or a delivered frame counts. The periodic
+    // keep-alive touch only refreshes lastUsed (idle close), never
+    // activity, so a panel left open and untouched goes quiet.
     function touch(session) {
+        if (session.profile) {
+            session.profile.lastUsed = now()
+            session.profile.lastActivityAt = now()
+        }
+    }
+
+    function touchKeepAlive(session) {
         if (session.profile) session.profile.lastUsed = now()
     }
 
@@ -760,12 +771,10 @@ export function createStreamHub(options = {}) {
                 return
             }
             const bytes = Buffer.from(shot.data, 'base64')
-            session.stillSent = true
-            session.stillEchoPending = true
             // The next screencast start happens on a quiet page: use the
             // idle quality until motion resumes and adaptation lowers it.
             if (session.adaptiveQuality < 62) session.adaptiveQuality = 62
-            deliverFrame(session, {
+            const sent = deliverFrame(session, {
                 seq: ++session.seq,
                 kind: 'still',
                 width: Math.round(
@@ -776,6 +785,10 @@ export function createStreamHub(options = {}) {
                 ),
                 bytes,
             })
+            // Only latch the still when it reached the panel: a drop
+            // under backpressure retries once the buffer drains.
+            session.stillSent = sent
+            session.stillEchoPending = sent
         } catch {
             // A failed still is not fatal: the next screencast frame wins.
         } finally {
@@ -938,10 +951,7 @@ export function createStreamHub(options = {}) {
         session.closeHandlers = remaining
     }
 
-    function teardownSession(session) {
-        if (session.closed) return
-        session.closed = true
-        logInfo('browser.stream.detached', { session: sessionRef(session.id) })
+    function unsubscribeSessionTracker(session) {
         try {
             session.unsubscribeCurrent?.()
         } catch {}
@@ -954,6 +964,52 @@ export function createStreamHub(options = {}) {
         session.unsubscribeCurrent = null
         session.unsubscribeBlocked = null
         session.unsubscribeOpened = null
+    }
+
+    // Follow the tracker's current page: a popup opening switches the
+    // screencast to it, a self-closing popup switches back to its
+    // opener, and a tab activation switches without navigating.
+    function subscribeSessionTracker(session) {
+        unsubscribeSessionTracker(session)
+        const tracker = session.profile?.pageTracker
+        if (typeof tracker?.onCurrentChange === 'function') {
+            session.unsubscribeCurrent = tracker.onCurrentChange((page, previous, reason) => {
+                if (session.closed || !page || session.page === page) return
+                const previousUrl = safePageUrl(previous)
+                void rebindSessionPage(session, page, previous, reason, previousUrl).catch(() => {})
+            })
+        }
+        if (typeof tracker?.onPopupOpened === 'function') {
+            session.unsubscribeOpened = tracker.onPopupOpened(page => {
+                announcePopupSoon(session, page, null, 'opened')
+            })
+        }
+        if (typeof tracker?.onPopupBlocked === 'function') {
+            session.unsubscribeBlocked = tracker.onPopupBlocked(() => {
+                if (session.closed || !session.socket || session.socket.readyState !== 1) return
+                sendText(session.socket, {
+                    type: 'notice',
+                    code: 'POPUP_BLOCKED',
+                    message: 'This site opened a window that could not be shown.',
+                })
+            })
+        }
+        // Popup takeover consent: only input from whoever holds control,
+        // within the last second, may switch the page under the viewer.
+        // Anything else lands as a background tab (review).
+        if (typeof tracker?.setAutoActivatePolicy === 'function') {
+            tracker.setAutoActivatePolicy(
+                () =>
+                    session.lastInputFromHolder === true && now() - session.lastInputAt <= 1000
+            )
+        }
+    }
+
+    function teardownSession(session) {
+        if (session.closed) return
+        session.closed = true
+        logInfo('browser.stream.detached', { session: sessionRef(session.id) })
+        unsubscribeSessionTracker(session)
         removeCloseHandlers(session)
         try {
             session.profile?.pageTracker?.setAutoActivatePolicy?.(null)
@@ -1036,6 +1092,9 @@ export function createStreamHub(options = {}) {
         }
         if (typeof cdp.on === 'function') {
             cdp.on('disconnected', () => {
+                // A profile restart closes Chromium on purpose; the
+                // session rebinds to the reopened profile instead.
+                if (session.restarting) return
                 if (session.cdp !== cdp) return
                 const wasReplaced = session.socket && socketSessions.get(session.socket) !== session
                 if (!wasReplaced) teardownSession(session)
@@ -1266,6 +1325,7 @@ export function createStreamHub(options = {}) {
             lastInputAt: 0,
             lastInputFromHolder: false,
             pageSwitchInProgress: false,
+            restarting: false,
             announcedPopups: new WeakSet(),
             closeWatchedPages: new WeakSet(),
             closeHandlers: [],
@@ -1293,47 +1353,13 @@ export function createStreamHub(options = {}) {
             throw error
         }
 
-        // Follow the tracker's current page: a popup opening switches the
-        // screencast to it, a self-closing popup switches back to its
-        // opener, and a tab activation switches without navigating.
-        const tracker = session.profile?.pageTracker
-        if (typeof tracker?.onCurrentChange === 'function') {
-            session.unsubscribeCurrent = tracker.onCurrentChange((page, previous, reason) => {
-                if (session.closed || !page || session.page === page) return
-                const previousUrl = safePageUrl(previous)
-                void rebindSessionPage(session, page, previous, reason, previousUrl).catch(() => {})
-            })
-        }
-        if (typeof tracker?.onPopupOpened === 'function') {
-            session.unsubscribeOpened = tracker.onPopupOpened(page => {
-                announcePopupSoon(session, page, null, 'opened')
-            })
-        }
-        if (typeof tracker?.onPopupBlocked === 'function') {
-            session.unsubscribeBlocked = tracker.onPopupBlocked(() => {
-                if (session.closed || !session.socket || session.socket.readyState !== 1) return
-                sendText(session.socket, {
-                    type: 'notice',
-                    code: 'POPUP_BLOCKED',
-                    message: 'This site opened a window that could not be shown.',
-                })
-            })
-        }
-        // Popup takeover consent: only input from whoever holds control,
-        // within the last second, may switch the page under the viewer.
-        // Anything else lands as a background tab (review).
-        if (typeof tracker?.setAutoActivatePolicy === 'function') {
-            tracker.setAutoActivatePolicy(
-                () =>
-                    session.lastInputFromHolder === true && now() - session.lastInputAt <= 1000
-            )
-        }
+        subscribeSessionTracker(session)
         // Attaching to a profile whose current page is already a popup
         // (opened while nobody watched) announces it like a fresh popup.
         announcePopupSoon(session, session.page, null, 'opened')
         session.touchTimer = setInterval(() => {
             if (session.closed) return
-            touch(session)
+            touchKeepAlive(session)
             const epoch = control.describe(session.id, {}).epoch
             if (epoch !== session.lastEpoch) broadcastState(session)
         }, 5_000)
@@ -2008,6 +2034,50 @@ export function createStreamHub(options = {}) {
         sessions.clear()
         socketSessions.clear()
     }
+
+    // A profile restart (quiet-gap recycle) closes Chromium under a
+    // watched session: keep the session and socket, swap in the
+    // reopened profile, rebind the screencast to its restored current
+    // page, and tell the panel in one calm notice line.
+    profiles.addRestartListener?.(async (id, phase, profile) => {
+        const session = sessions.get(id)
+        if (!session || session.closed) return
+        if (phase === 'closing') {
+            session.restarting = true
+            session.pageSwitchInProgress = true
+            return
+        }
+        if (phase !== 'restarted' || !profile) return
+        try {
+            session.profile = profile
+            session.presentation = presentationFor(profile, {
+                locale: session.presentation?.locale,
+                timeZone: session.presentation?.timeZone,
+            })
+            unsubscribeSessionTracker(session)
+            removeCloseHandlers(session)
+            session.lastFrame = null
+            session.stillSent = false
+            session.stillEchoPending = false
+            session.recentScreencastHashes = []
+            session.lastDeliveredAt = null
+            subscribeSessionTracker(session)
+            const page = await profile.getPage()
+            await rebindSessionPage(session, page, null, 'restarted', '')
+            if (!session.closed && session.socket && session.socket.readyState === 1) {
+                sendText(session.socket, {
+                    type: 'notice',
+                    code: 'BROWSER_RESTARTED',
+                    message:
+                        'The browser restarted. The open page was restored; anything typed but not submitted is gone.',
+                })
+            }
+        } catch {
+            // The rebind failure path closes the stream honestly.
+        } finally {
+            session.restarting = false
+        }
+    })
 
     return {
         handleMessage,

@@ -677,6 +677,7 @@ export function createBrowserServer({
     control = createProfileControl({ now }),
     uploadTempRoot = '/run/chromium',
     stream: streamOptions = {},
+    wsPingIntervalMs = 30_000,
 }) {
     if (!secret || secret.length < 32) {
         throw new Error('Set a browser token of at least 32 characters')
@@ -736,9 +737,17 @@ export function createBrowserServer({
         onTake: abortSessionCommands,
         ...(streamOptions ?? {}),
     })
-    // A watched profile must not be recycled under its viewer; the
-    // profile sweep protects it while a stream session is attached.
-    profiles.addProtectionCheck?.(id => hub.hasSession(id))
+    // Per-profile bookkeeping dies whenever the profile manager closes
+    // the profile (idle sweep, restart recycle, delete, crash), not
+    // only on an explicit delete command.
+    profiles.addCloseListener?.(id => {
+        idempotentByProfile.delete(id)
+        const sessionController = sessionControllers.get(id)
+        if (sessionController) {
+            sessionControllers.delete(id)
+            sessionController.abort(new CommandCancelledError())
+        }
+    })
     const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 })
 
     // Watching people see what the Assistant is about to do (SPEC-022): a
@@ -1353,6 +1362,11 @@ export function createBrowserServer({
                             return {
                                 ...output,
                                 ...(openedTabs.length > 0 ? { openedTabs } : {}),
+                                // The profile restarted at a quiet gap
+                                // since the previous command: the caller
+                                // must re-read the page instead of
+                                // trusting pre-restart state.
+                                ...(profiles.consumeRestarted?.(id) ? { restarted: true } : {}),
                                 ...pageInfo,
                                 taken: state.state === 'taken' && state.ownedByCaller,
                                 control: state,
@@ -1466,6 +1480,10 @@ export function createBrowserServer({
             return
         }
         webSocketServer.handleUpgrade(request, socket, head, webSocket => {
+            webSocket.isPostdotAlive = true
+            webSocket.on('pong', () => {
+                webSocket.isPostdotAlive = true
+            })
             webSocket.on('message', data => {
                 void hub.handleMessage(webSocket, data)
             })
@@ -1474,7 +1492,22 @@ export function createBrowserServer({
             webSocket.once('error', detach)
         })
     })
+    // A half-open socket (dead panel, dropped network) must not keep
+    // its profile protected forever: ping every interval and drop
+    // sockets that miss a pong, which detaches their stream session.
+    const pingTimer = setInterval(() => {
+        for (const client of webSocketServer.clients) {
+            if (client.isPostdotAlive === false) {
+                client.terminate()
+                continue
+            }
+            client.isPostdotAlive = false
+            client.ping()
+        }
+    }, wsPingIntervalMs)
+    pingTimer.unref?.()
     server.on('close', () => {
+        clearInterval(pingTimer)
         hub.closeAll()
         for (const client of webSocketServer.clients) client.close(1001, 'server closing')
         webSocketServer.close()
@@ -1489,10 +1522,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const bindHost = resolveBindHost()
     const control = createProfileControl()
     const parsedMaxAgeMs = Number(process.env.POSTDOT_BROWSER_MAX_PROFILE_AGE_MS)
+    const parsedQuietMs = Number(process.env.POSTDOT_BROWSER_RECYCLE_QUIET_MS)
     const profiles = createProfiles({
-        isProtected: id => control.hasActiveLease(id),
+        // Leased and paused profiles are protected from recycling and
+        // idle close; a merely watched profile is governed by the
+        // activity quiet window instead.
+        isProtected: id =>
+            control.hasActiveLease(id) || control.describe(id, {}).state === 'paused',
         ...(Number.isFinite(parsedMaxAgeMs) && parsedMaxAgeMs > 0
             ? { maxAgeMs: Math.floor(parsedMaxAgeMs) }
+            : {}),
+        ...(Number.isFinite(parsedQuietMs) && parsedQuietMs > 0
+            ? { recycleQuietMs: Math.floor(parsedQuietMs) }
             : {}),
     })
     const proxy = process.env.POSTDOT_BROWSER_EXTERNAL_PROXY === '1' ? undefined : startProxy()

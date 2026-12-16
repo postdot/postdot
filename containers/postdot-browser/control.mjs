@@ -64,6 +64,10 @@ export function createProfileControl(options = {}) {
             while (states.size >= maxStates) {
                 let evicted = false
                 for (const [candidateId, candidate] of states) {
+                    // Reconcile first: a lapsed lease or lock must count
+                    // as absent here, or expired states would block
+                    // eviction forever while idle ones take the fall.
+                    reconcile(candidateId)
                     if (!candidate.lease && !candidate.conversationLock && !candidate.paused) {
                         states.delete(candidateId)
                         evicted = true
