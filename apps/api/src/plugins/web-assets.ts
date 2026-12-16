@@ -1,6 +1,5 @@
 import { stat } from 'node:fs/promises'
-import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
+import { dirname, join } from 'node:path'
 
 import { staticPlugin } from '@elysia/static'
 import { parseErrorReportingDsn } from '@postdot/browser-errors/dsn'
@@ -66,14 +65,15 @@ export async function createWebAssets(
         })
     }
 
-    // The static plugin sends files uncompressed, so a first Studio load pays
-    // full size on the wire (the entry chunk alone is 515 KiB raw against
-    // 155 KiB gzip). Gzip compressible responses here, inside the Studio
-    // serving instance only, and keep the hashed variants for the process
-    // lifetime: content-hashed names never change under a running server.
-    const compressedAssets = new Map<string, Buffer>()
+    // The build emits Brotli and gzip siblings for compressible files (see
+    // precompressAssets in apps/web/vite.config.ts). Serve the sibling the
+    // client accepts, inside this Studio instance only, merging the plain
+    // response headers instead of rebuilding them. Nothing is compressed
+    // per request.
+    const indexPath = join(directory, 'index.html')
+    const etagCores = new Map<string, string>()
     const app = new Elysia().mapResponse('plugin', async context =>
-        compressStudioResponse(context, compressedAssets)
+        serveStudioVariant(context, indexPath, etagCores)
     )
     if (hashedAssets !== undefined) app.use(hashedAssets)
     app.use(assets)
@@ -90,9 +90,6 @@ export async function createWebAssets(
         })
 }
 
-const gzipMinimumBytes = 1024
-const maxCachedCompressedAssets = 1024
-
 interface StudioResponseContext {
     readonly request: Request
     readonly responseValue: unknown
@@ -102,72 +99,157 @@ interface StudioResponseContext {
     }
 }
 
-async function compressStudioResponse(
-    context: StudioResponseContext,
-    compressedAssets: Map<string, Buffer>
-): Promise<Response | undefined> {
-    const { request, responseValue, set } = context
-    if (request.method !== 'GET' || request.headers.has('range')) return undefined
-    if (!/\bgzip\b/i.test(request.headers.get('accept-encoding') ?? '')) return undefined
-    if (set.status !== undefined && set.status !== 200) return undefined
+type StudioEncoding = 'br' | 'gzip'
 
-    // Static files arrive as a Blob (the Bun file), documents as a Response.
-    // Anything else (errors, streamed values) passes through untouched.
-    const headers = new Headers()
-    let status = 200
-    let body: Buffer
-    if (responseValue instanceof Response) {
-        status = responseValue.status
-        if (status !== 200 || responseValue.headers.has('content-encoding')) return undefined
-        headers.append('content-type', responseValue.headers.get('content-type') ?? '')
-        body = Buffer.from(await responseValue.clone().arrayBuffer())
-    } else if (responseValue instanceof Blob) {
-        if (responseValue.type !== '') headers.append('content-type', responseValue.type)
-        body = Buffer.from(await responseValue.arrayBuffer())
-    } else {
-        return undefined
-    }
-    if (!isCompressibleType(headers.get('content-type') ?? '')) return undefined
-
-    const path = new URL(request.url).pathname
-    const cacheablePath = path.startsWith('/assets/')
-    let compressed = cacheablePath ? compressedAssets.get(path) : undefined
-    if (compressed === undefined) {
-        if (body.byteLength < gzipMinimumBytes) return undefined
-        compressed = gzipSync(body)
-        if (compressed.byteLength >= body.byteLength) return undefined
-        if (cacheablePath) {
-            if (compressedAssets.size >= maxCachedCompressedAssets) compressedAssets.clear()
-            compressedAssets.set(path, compressed)
+function acceptedEncodings(header: string | null): StudioEncoding[] {
+    if (header === null) return []
+    const explicit = new Map<string, number>()
+    let starAccepted = false
+    for (const part of header.split(',')) {
+        const [tokenPart, ...params] = part.split(';')
+        const token = tokenPart!.trim().toLowerCase()
+        if (token === '') continue
+        let quality = 1
+        for (const param of params) {
+            const [name, value] = param.split('=')
+            if (name?.trim().toLowerCase() === 'q') quality = Number.parseFloat(value ?? '')
         }
+        if (token === '*') starAccepted = quality > 0
+        else explicit.set(token, quality)
     }
+    const accepts = (encoding: StudioEncoding) =>
+        explicit.has(encoding) ? explicit.get(encoding)! > 0 : starAccepted
 
-    headers.delete('content-length')
-    headers.set('content-encoding', 'gzip')
+    return (['br', 'gzip'] as const).filter(accepts)
+}
+
+function headerValues(headers: Headers, values: Record<string, unknown>): void {
+    for (const [name, value] of Object.entries(values)) {
+        if (value === undefined) continue
+        headers.set(name, Array.isArray(value) ? value.join(', ') : String(value))
+    }
+}
+
+function addVary(headers: Headers): void {
     const vary = headers.get('vary')
     if (vary === null) headers.set('vary', 'Accept-Encoding')
     else if (!vary.toLowerCase().includes('accept-encoding')) {
         headers.set('vary', `${vary}, Accept-Encoding`)
     }
-    // Elysia applies set.headers after this hook; keep the validator honest
-    // by marking the encoded variant instead of reusing the raw file tag.
-    const etag = set.headers.etag
-    if (typeof etag === 'string') {
-        set.headers.etag = etag.endsWith('"') ? `${etag.slice(0, -1)}-gzip"` : `${etag}-gzip`
-    }
-
-    return new Response(Uint8Array.from(compressed), { status, headers })
 }
 
-function isCompressibleType(contentType: string): boolean {
-    const mime = contentType.split(';', 1)[0]!.trim().toLowerCase()
-    return (
-        mime.startsWith('text/') ||
-        mime === 'application/javascript' ||
-        mime === 'application/json' ||
-        mime === 'image/svg+xml' ||
-        mime.endsWith('+json')
-    )
+async function etagCoreFor(path: string, cache: Map<string, string>): Promise<string> {
+    const cached = cache.get(path)
+    if (cached !== undefined) return cached
+    const hasher = new Bun.CryptoHasher('sha256')
+    hasher.update(await Bun.file(path).arrayBuffer())
+    const core = hasher.digest('hex')
+    cache.set(path, core)
+    return core
+}
+
+function ifNoneMatchMatches(
+    header: string | null,
+    etag: string,
+    rawEtag: string | undefined
+): boolean {
+    if (header === null) return false
+    return header.split(',').some(candidate => {
+        const token = candidate.trim()
+        return (
+            token === '*' ||
+            token === etag ||
+            token === `W/${etag}` ||
+            (rawEtag !== undefined && token === rawEtag)
+        )
+    })
+}
+
+async function serveStudioVariant(
+    context: StudioResponseContext,
+    indexPath: string,
+    etagCores: Map<string, string>
+): Promise<Response | undefined> {
+    const { request, responseValue, set } = context
+    if (request.method !== 'GET' || request.headers.has('range')) return undefined
+
+    const pathname = new URL(request.url).pathname
+    const pathFor = async (): Promise<string> => {
+        if (pathname === '/' || pathname === '/index.html') return indexPath
+        const candidate = join(dirname(indexPath), pathname)
+        return (await Bun.file(candidate).exists()) ? candidate : indexPath
+    }
+
+    // Static files arrive as a Blob (the Bun file), documents as a Response.
+    // Anything else (errors, streamed values) passes through untouched.
+    const headers = new Headers()
+    let sourcePath: string
+    if (responseValue instanceof Response) {
+        for (const [name, value] of responseValue.headers) headers.append(name, value)
+        // The static plugin also leaves its validator in set.headers; merge.
+        for (const [name, value] of Object.entries(set.headers)) {
+            if (value === undefined || headers.has(name)) continue
+            headers.set(name, Array.isArray(value) ? value.join(', ') : String(value))
+        }
+        if (responseValue.status === 304) {
+            // The plugin's own 304 carries no validator; issue ours so the
+            // next revalidation can match it.
+            if (!headers.has('etag')) {
+                headers.set('etag', `"${await etagCoreFor(await pathFor(), etagCores)}"`)
+            }
+            addVary(headers)
+            return new Response(null, { status: 304, headers })
+        }
+        if (responseValue.status !== 200) return undefined
+        sourcePath = await pathFor()
+    } else if (responseValue instanceof Blob) {
+        const name = (responseValue as { readonly name?: unknown }).name
+        if (typeof name !== 'string' || name === '') return undefined
+        sourcePath = name
+        headerValues(headers, set.headers)
+        if (!headers.has('content-type') && responseValue.type !== '') {
+            headers.set('content-type', responseValue.type)
+        }
+    } else {
+        return undefined
+    }
+
+    const pluginEtag = headers.get('etag') ?? undefined
+    headers.delete('content-length')
+    headers.delete('content-encoding')
+
+    let encoding: StudioEncoding | undefined
+    let variantFile = Bun.file(sourcePath)
+    for (const candidate of acceptedEncodings(request.headers.get('accept-encoding'))) {
+        const sibling = Bun.file(`${sourcePath}.${candidate === 'br' ? 'br' : 'gz'}`)
+        if (await sibling.exists()) {
+            encoding = candidate
+            variantFile = sibling
+            break
+        }
+    }
+    if (!(await variantFile.exists())) return undefined
+
+    // One quoted validator per variant, derived from the raw bytes. The
+    // plugin tag cannot be reused: it arrives unquoted and is dropped on
+    // plugin-generated 304 responses.
+    const core = await etagCoreFor(sourcePath, etagCores)
+    const etag = encoding === undefined ? `"${core}"` : `"${core}-${encoding}"`
+    headers.set('etag', etag)
+    // Elysia applies set.headers after this hook, which would restore the
+    // plugin tag over ours; mark the set value to match instead.
+    if (typeof set.headers.etag === 'string') set.headers.etag = etag
+    addVary(headers)
+
+    if (ifNoneMatchMatches(request.headers.get('if-none-match'), etag, pluginEtag)) {
+        headers.delete('content-length')
+        headers.delete('content-encoding')
+        return new Response(null, { status: 304, headers })
+    }
+
+    if (encoding !== undefined) headers.set('content-encoding', encoding)
+    headers.set('content-length', String(variantFile.size))
+    return new Response(variantFile, { status: 200, headers })
 }
 
 function isServerPath(path: string) {
