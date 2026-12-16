@@ -1,4 +1,6 @@
-import { getLocale } from '@/paraglide/runtime.js'
+// Relative on purpose: an e2e spec imports this module directly, outside
+// the `@` alias the app otherwise uses for the generated runtime.
+import { getLocale } from '../paraglide/runtime.js'
 
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 const dateFormatters = new Map<string, Intl.DateTimeFormat>()
