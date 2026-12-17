@@ -122,7 +122,9 @@ export function channelTextBlocks(text: ChannelVersionText): readonly ChannelTex
 /**
  * Media asset ids in channel order, from the ordered-media binding only.
  * A channel that binds no media shows none, never the post source media,
- * matching the text rule above.
+ * matching the text rule above. Each thread reply carries its own media at
+ * `/thread/<n>/media` in the same item shape, so replies show theirs too,
+ * after the first message's.
  */
 export function channelMediaAssetIds(editor: PublicationEditorState): readonly string[] {
     const content = channelVersionContent(editor)
@@ -133,13 +135,24 @@ export function channelMediaAssetIds(editor: PublicationEditorState): readonly s
         seen.add(value)
         ids.push(value)
     }
+    const pushItems = (items: unknown, assetIdPath: string) => {
+        if (!Array.isArray(items)) return
+        for (const item of items) {
+            const viaBinding = readJsonPointer(item, assetIdPath)
+            push(viaBinding ?? (isRecord(item) ? item.assetId : undefined))
+        }
+    }
     for (const binding of fieldBindings(profileDefinition(editor))) {
         if (binding.semantic !== 'ordered_media' || binding.item === undefined) continue
         const assetIdPath = binding.item.assetIdPath
         if (typeof assetIdPath !== 'string') continue
-        const items = readJsonPointer(content, binding.path)
-        if (!Array.isArray(items)) continue
-        for (const item of items) push(readJsonPointer(item, assetIdPath))
+        pushItems(readJsonPointer(content, binding.path), assetIdPath)
+        const thread = readJsonPointer(content, '/thread')
+        if (!Array.isArray(thread)) continue
+        for (const entry of thread) {
+            if (!isRecord(entry) || typeof entry.text !== 'string') continue
+            pushItems(entry.media, assetIdPath)
+        }
     }
     return ids
 }

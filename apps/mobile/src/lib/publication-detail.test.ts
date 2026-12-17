@@ -120,6 +120,22 @@ describe('channelMediaAssetIds', () => {
         })
         expect(channelMediaAssetIds(value)).toEqual(['a-1', 'a-2'])
     })
+    it("reads each thread reply's own media after the first message's", () => {
+        const value = editor({
+            draftContent: {
+                body: 'First',
+                media: [{ assetId: 'a-1' }],
+                thread: [
+                    { text: 'Second', media: [{ assetId: 'a-2' }, { assetId: 'a-3' }] },
+                    { text: 'Third' },
+                    { text: 'Fourth', media: [{ assetId: 'a-1' }, { assetId: 'a-4' }] },
+                    'not a reply',
+                    { media: [{ assetId: 'a-5' }] },
+                ],
+            },
+        })
+        expect(channelMediaAssetIds(value)).toEqual(['a-1', 'a-2', 'a-3', 'a-4'])
+    })
     it('shows no media when the channel binds none, never the post source media', () => {
         const unbound = editor({
             bindings: [{ id: 'body', semantic: 'primary_text', path: '/body' }],
