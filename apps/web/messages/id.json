@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "Teks",
     "publication_activity_changed_media_label": "Media",
     "publication_activity_changed_options_label": "Opsi",
-    "publication_activity_changed_channels_label": "Kanal"
+    "publication_activity_changed_channels_label": "Kanal",
+    "preview_left_out_label": "Tidak akan diterbitkan:",
+    "preview_left_out_text": "{count} karakter melewati batas {limit} karakter",
+    "preview_left_out_media": "{count} gambar melewati batas {limit} gambar",
+    "preview_left_out_format": "{count} item dalam format yang tidak diterima kanal ini",
+    "preview_text_continues": "Postingan berlanjut"
 }

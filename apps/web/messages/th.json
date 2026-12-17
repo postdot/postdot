@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "ข้อความ",
     "publication_activity_changed_media_label": "สื่อ",
     "publication_activity_changed_options_label": "ตัวเลือก",
-    "publication_activity_changed_channels_label": "ช่องทาง"
+    "publication_activity_changed_channels_label": "ช่องทาง",
+    "preview_left_out_label": "จะไม่ถูกเผยแพร่:",
+    "preview_left_out_text": "เกินขีดจำกัด {limit} ตัวอักษรอยู่ {count} ตัวอักษร",
+    "preview_left_out_media": "เกินขีดจำกัด {limit} รูปอยู่ {count} รูป",
+    "preview_left_out_format": "{count} รายการในรูปแบบที่ช่องนี้ไม่รับ",
+    "preview_text_continues": "โพสต์ยังมีต่อ"
 }

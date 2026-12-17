@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "متن",
     "publication_activity_changed_media_label": "میڈیا",
     "publication_activity_changed_options_label": "اختیارات",
-    "publication_activity_changed_channels_label": "چینلز"
+    "publication_activity_changed_channels_label": "چینلز",
+    "preview_left_out_label": "شائع نہیں ہوگا:",
+    "preview_left_out_text": "{limit} حروف کی حد سے {count} حروف زائد",
+    "preview_left_out_media": "{limit} تصاویر کی حد سے {count} تصاویر زائد",
+    "preview_left_out_format": "{count} اشیاء ایسی شکل میں جو یہ چینل قبول نہیں کرتا",
+    "preview_text_continues": "پوسٹ جاری ہے"
 }

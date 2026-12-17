@@ -1,4 +1,5 @@
 import { readMastodonPoll } from '@postdot/mastodon/poll'
+import { countMastodonCharacters } from '@postdot/mastodon/text'
 
 import paths from '@/assets/platform-preview-icons/paths.json'
 import * as m from '@/paraglide/messages.js'
@@ -172,6 +173,7 @@ export const mastodonProvider = {
         accountDriven: true,
         mosaic: 'tight',
         Poll: MastodonPollPreview,
+        text: { count: countMastodonCharacters, unit: 'graphemes' },
         menu: 'none',
         mediaClassName: 'rounded-lg',
     },

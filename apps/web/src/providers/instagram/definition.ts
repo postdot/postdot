@@ -1,3 +1,4 @@
+import { INSTAGRAM_CAPTION_FOLD_GRAPHEMES, countInstagramCaption } from '@postdot/instagram/text'
 import { lazy } from 'react'
 
 import * as m from '@/paraglide/messages.js'
@@ -107,6 +108,11 @@ export const instagramProvider = {
         card: true,
         mediaFirst: true,
         captionAuthor: true,
+        text: {
+            count: countInstagramCaption,
+            unit: 'graphemes',
+            foldAt: INSTAGRAM_CAPTION_FOLD_GRAPHEMES,
+        },
         footerClassName: 'gap-4 px-3 pb-1 pt-3 text-muted-foreground [&_svg]:size-6',
     },
     comments: {

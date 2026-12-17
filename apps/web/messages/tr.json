@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "Metin",
     "publication_activity_changed_media_label": "Medya",
     "publication_activity_changed_options_label": "Seçenekler",
-    "publication_activity_changed_channels_label": "Kanallar"
+    "publication_activity_changed_channels_label": "Kanallar",
+    "preview_left_out_label": "Yayımlanmayacak:",
+    "preview_left_out_text": "{limit} karakter sınırının {count} karakter üzerinde",
+    "preview_left_out_media": "{limit} görsel sınırının {count} görsel üzerinde",
+    "preview_left_out_format": "Bu kanalın kabul etmediği biçimde {count} öğe",
+    "preview_text_continues": "Gönderi devam ediyor"
 }

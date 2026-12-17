@@ -26,6 +26,8 @@ export * from './remote-removal'
 
 export * from './structured-text'
 export * from './thread'
+export * from './text-fold'
+export * from './content-exclusions'
 
 export * from './content-excerpt'
 export * from './published-link'

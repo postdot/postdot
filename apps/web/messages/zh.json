@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "文本",
     "publication_activity_changed_media_label": "媒体",
     "publication_activity_changed_options_label": "选项",
-    "publication_activity_changed_channels_label": "渠道"
+    "publication_activity_changed_channels_label": "渠道",
+    "preview_left_out_label": "不会发布：",
+    "preview_left_out_text": "超出 {limit} 字上限 {count} 字",
+    "preview_left_out_media": "超出 {limit} 张上限 {count} 张",
+    "preview_left_out_format": "{count} 个项目使用了此频道不接受的格式",
+    "preview_text_continues": "帖子还有后续内容"
 }

@@ -703,6 +703,7 @@ export function PostComposer({
                         <PublicationDraftPreview
                             channel={activePreviewChannel}
                             execution={activePreviewChannel.execution}
+                            profile={activeProfile?.profile}
                             media={previewMedia}
                             mediaSelections={sourceMedia}
                             postContent={postContent}

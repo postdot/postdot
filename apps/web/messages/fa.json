@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "متن",
     "publication_activity_changed_media_label": "رسانه",
     "publication_activity_changed_options_label": "گزینه‌ها",
-    "publication_activity_changed_channels_label": "کانال‌ها"
+    "publication_activity_changed_channels_label": "کانال‌ها",
+    "preview_left_out_label": "منتشر نمی‌شود:",
+    "preview_left_out_text": "{count} نویسه فراتر از حد {limit} نویسه",
+    "preview_left_out_media": "{count} تصویر فراتر از حد {limit} تصویر",
+    "preview_left_out_format": "{count} مورد در قالبی که این کانال نمی‌پذیرد",
+    "preview_text_continues": "ادامهٔ نوشته"
 }

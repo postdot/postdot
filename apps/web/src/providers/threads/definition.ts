@@ -1,3 +1,5 @@
+import { countThreadsText } from '@postdot/threads/text'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -26,5 +28,6 @@ export const threadsProvider = {
     preview: {
         layout: 'social',
         accountDriven: true,
+        text: { count: countThreadsText, unit: 'graphemes' },
     },
 } as const satisfies ProviderDefinition

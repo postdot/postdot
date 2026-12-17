@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "Văn bản",
     "publication_activity_changed_media_label": "Phương tiện",
     "publication_activity_changed_options_label": "Tùy chọn",
-    "publication_activity_changed_channels_label": "Kênh"
+    "publication_activity_changed_channels_label": "Kênh",
+    "preview_left_out_label": "Sẽ không được đăng:",
+    "preview_left_out_text": "{count} ký tự vượt giới hạn {limit} ký tự",
+    "preview_left_out_media": "{count} ảnh vượt giới hạn {limit} ảnh",
+    "preview_left_out_format": "{count} mục ở định dạng mà kênh này không nhận",
+    "preview_text_continues": "Bài đăng còn tiếp"
 }

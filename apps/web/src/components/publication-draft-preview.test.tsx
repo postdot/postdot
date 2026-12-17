@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
+import { linkedinChannelProfile } from '@postdot/linkedin'
+import { xChannelProfile } from '@postdot/x'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
@@ -121,5 +123,80 @@ describe('publication preview action rows', () => {
             const html = renderPreview({ kind: 'built_in', contractId })
             expect(visibleText(html), contractId).not.toMatch(/\d/)
         }
+    })
+})
+
+function renderFidelity(input: {
+    contractId: string
+    profile: unknown
+    text: string
+    media?: readonly Record<string, unknown>[]
+}) {
+    return renderToStaticMarkup(
+        <LanguageProvider>
+            <PublicationDraftPreview
+                channel={channel}
+                execution={{ kind: 'built_in', contractId: input.contractId }}
+                profile={input.profile}
+                media={[]}
+                postContent={input.text}
+                postTitle=""
+                targetContent={input.text}
+                target={{ media: input.media ?? [] }}
+            />
+        </LanguageProvider>
+    )
+}
+
+// ADR-103 §8: the preview cuts text where the platform does and says, once, what will
+// not publish. Both readings come from the channel's profile, which is what the publish
+// validation compiles, so the preview cannot disagree with publishing.
+describe('preview fidelity', () => {
+    test('X cuts a long post at its weighted limit and names the rest', () => {
+        const text = '日'.repeat(150)
+        const html = renderFidelity({ contractId: 'x', profile: xChannelProfile, text })
+
+        expect(html).toContain('data-preview-left-out="true"')
+        expect(visibleText(html)).toContain('What will not publish:')
+        // 150 CJK characters weigh 300, so 20 weighted characters stay behind.
+        expect(visibleText(html)).toContain('20 characters past the 280-character limit')
+        // 140 CJK characters fill X's 280 weighted characters; the rest is hidden.
+        expect(visibleText(html)).toContain('日'.repeat(140))
+        expect(visibleText(html)).not.toContain('日'.repeat(141))
+    })
+
+    test('X shows a post inside its limit in full and stays quiet', () => {
+        const html = renderFidelity({
+            contractId: 'x',
+            profile: xChannelProfile,
+            text: 'Short post',
+        })
+        expect(html).not.toContain('data-preview-left-out')
+        expect(visibleText(html)).toContain('Short post')
+    })
+
+    test('X names the images past its four-image limit', () => {
+        const media = Array.from({ length: 6 }, (_, index) => ({ assetId: `asset-${index}` }))
+        const html = renderFidelity({
+            contractId: 'x',
+            profile: xChannelProfile,
+            text: 'Four is the limit',
+            media,
+        })
+        expect(visibleText(html)).toContain('2 images past the 4-image limit')
+    })
+
+    test('LinkedIn folds where its feed folds, not where its limit refuses', () => {
+        const text = 'a'.repeat(300)
+        const html = renderFidelity({
+            contractId: 'linkedin',
+            profile: linkedinChannelProfile,
+            text,
+        })
+
+        expect(visibleText(html)).toContain('a'.repeat(210))
+        expect(visibleText(html)).not.toContain('a'.repeat(211))
+        // A fold hides nothing from publishing, so nothing is left out.
+        expect(html).not.toContain('data-preview-left-out')
     })
 })

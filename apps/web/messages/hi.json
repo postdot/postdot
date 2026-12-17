@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "टेक्स्ट",
     "publication_activity_changed_media_label": "मीडिया",
     "publication_activity_changed_options_label": "विकल्प",
-    "publication_activity_changed_channels_label": "चैनल"
+    "publication_activity_changed_channels_label": "चैनल",
+    "preview_left_out_label": "प्रकाशित नहीं होगा:",
+    "preview_left_out_text": "{limit} अक्षरों की सीमा से {count} अक्षर अधिक",
+    "preview_left_out_media": "{limit} छवियों की सीमा से {count} छवियाँ अधिक",
+    "preview_left_out_format": "इस चैनल की अस्वीकार्य फ़ॉर्मैट में {count} आइटम",
+    "preview_text_continues": "पोस्ट आगे जारी है"
 }

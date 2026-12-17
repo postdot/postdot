@@ -1,3 +1,4 @@
+import { countBlueskyGraphemes } from '@postdot/bluesky/text'
 import { lazy } from 'react'
 
 import paths from '@/assets/platform-preview-icons/paths.json'
@@ -131,6 +132,7 @@ export const blueskyProvider = {
         layout: 'social',
         Media: BlueskyLinkMediaPreview,
         accountDriven: true,
+        text: { count: countBlueskyGraphemes, unit: 'graphemes' },
         mosaic: 'spaced',
         mediaClassName: 'rounded-lg',
     },

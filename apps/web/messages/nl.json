@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "Tekst",
     "publication_activity_changed_media_label": "Media",
     "publication_activity_changed_options_label": "Opties",
-    "publication_activity_changed_channels_label": "Kanalen"
+    "publication_activity_changed_channels_label": "Kanalen",
+    "preview_left_out_label": "Wordt niet gepubliceerd:",
+    "preview_left_out_text": "{count} tekens boven de limiet van {limit} tekens",
+    "preview_left_out_media": "{count} afbeeldingen boven de limiet van {limit} afbeeldingen",
+    "preview_left_out_format": "{count} items in een formaat dat dit kanaal niet accepteert",
+    "preview_text_continues": "Het bericht gaat verder"
 }

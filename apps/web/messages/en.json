@@ -5400,5 +5400,10 @@
     "publication_activity_changed_text_label": "Text",
     "publication_activity_changed_media_label": "Media",
     "publication_activity_changed_options_label": "Options",
-    "publication_activity_changed_channels_label": "Channels"
+    "publication_activity_changed_channels_label": "Channels",
+    "preview_left_out_label": "What will not publish:",
+    "preview_left_out_text": "{count} characters past the {limit}-character limit",
+    "preview_left_out_media": "{count} images past the {limit}-image limit",
+    "preview_left_out_format": "{count} items in a format this channel does not accept",
+    "preview_text_continues": "The post continues"
 }
