@@ -559,7 +559,7 @@ for (const [locale, copy, theme, choice] of [
         const local = comparison.getByRole('region', { name: copy.composer_conflict_local })
         const saved = comparison.getByRole('region', { name: copy.composer_conflict_saved })
         await expect(local).toContainText('Maintenance')
-        await expect(saved).toContainText(`Release · ${copy.common_archived}`)
+        await expect(saved).toContainText(`Release, ${copy.common_archived}`)
         for (const region of [local, saved]) {
             await expect(region).toContainText(data.filenames[0]!)
             await expect(region).toContainText(data.filenames[1]!)

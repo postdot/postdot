@@ -2645,8 +2645,8 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     const thinking = page.locator('[data-assistant-activity="thinking"]')
     await expect(thinking).toBeVisible({ timeout: 10_000 })
     await expect(thinking).toContainText('Thinking')
-    // Elapsed timer appears after a few seconds ("Thinking · 3s" / "Thinking · 4s").
-    await expect(thinking).toContainText(/Thinking · \d+s/, { timeout: 10_000 })
+    // Elapsed timer appears after a few seconds ("Thinking 3s" / "Thinking 4s").
+    await expect(thinking).toContainText(/Thinking \d+s/, { timeout: 10_000 })
     await capture(page, 'activity-thinking')
 
     // Reduced-motion check: shimmer animation stops while the label stays visible.
@@ -2664,14 +2664,14 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await expect(launcher.locator('[data-assistant-running-indicator]')).toBeVisible()
     await expect(launcher).toHaveAccessibleName(new RegExp(en.assistant_working))
     await launcher.click()
-    await expect(thinking).toContainText(/Thinking · \d+s/)
+    await expect(thinking).toContainText(/Thinking \d+s/)
 
     // Release into Reasoning phase and verify expandable live summary.
     thinkingGate.resolve()
     await reasoningStreamed.promise
     const reasoningLive = page.locator('[data-assistant-activity="reasoning"]')
     await expect(reasoningLive).toBeVisible({ timeout: 10_000 })
-    await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
+    await expect(reasoningLive).toContainText(/Reasoning \d+s/)
     const reasoningToggle = reasoningLive.getByRole('button')
     await expect(reasoningToggle).toHaveAttribute('aria-expanded', 'false')
     await capture(page, 'activity-reasoning-side-panel')
@@ -2688,7 +2688,7 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     })
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(reasoningLive).toBeVisible({ timeout: 10_000 })
-    await expect(reasoningLive).toContainText(/Reasoning · \d+s/)
+    await expect(reasoningLive).toContainText(/Reasoning \d+s/)
     await capture(page, 'activity-reasoning-reloaded')
 
     // Release into live Tool calls phase ("Looking up: publications…").
@@ -2707,10 +2707,10 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
         )
     ).toBeVisible({ timeout: 15_000 })
 
-    // Grouped done tool row ("Looked up: publications · 3×") and failed tool row.
+    // Grouped done tool row ("Looked up: publications (3×)") and failed tool row.
     const doneTool = page.locator('[data-assistant-tool-status="done"]')
     await expect(doneTool).toContainText('Looked up: publications')
-    await expect(doneTool).toContainText('· 3×')
+    await expect(doneTool).toContainText('(3×)')
     const failedTool = page.locator('[data-assistant-tool-status="failed"]')
     await expect(failedTool).toContainText('Looked up: a publication')
 
@@ -2736,7 +2736,7 @@ test('shows live thinking, reasoning summaries, grouped tool calls and survives 
     await page.reload()
     await page.getByRole('button', { name: en.assistant_title, exact: true }).click()
     await expect(completedReasoning).toContainText(/Thought for \d+/, { timeout: 10_000 })
-    await expect(doneTool).toContainText('· 3×')
+    await expect(doneTool).toContainText('(3×)')
 
     // Narrow mobile viewport check (390px) for completed reasoning + tools.
     await page.setViewportSize({ width: 390, height: 844 })
@@ -3024,7 +3024,7 @@ test('shares an Assistant conversation with two Studio authors and withdraws acc
         region(page).getByRole('button', { name: scopeToggle(channel.name) })
     ).toBeVisible()
     await expect(
-        page.getByText(`${channel.name} · Field Notes Editorial`, { exact: true })
+        page.getByText(`${channel.name}, Field Notes Editorial`, { exact: true })
     ).toBeVisible()
 
     await participant.goto(base + '/overview')

@@ -44,7 +44,7 @@ export function ProviderApplicationSelect({
                     {applications.map(application => (
                         <SelectItem key={application.id} value={application.id}>
                             {application.name}
-                            {application.isDefault ? ` · ${m.provider_apps_default()}` : ''}
+                            {application.isDefault ? ` (${m.provider_apps_default()})` : ''}
                         </SelectItem>
                     ))}
                 </SelectContent>

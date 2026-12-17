@@ -1347,7 +1347,7 @@ test('persists mixed and media-only publications through the dashboard', async (
     await page.getByRole('link', { name: /Back to Queue/ }).click()
     await page.locator(mediaOnlySelector).first().click()
     await expect(
-        page.getByRole('heading', { name: 'Media · 1', exact: true, level: 1 })
+        page.getByRole('heading', { name: 'Media: 1', exact: true, level: 1 })
     ).toBeVisible()
     await editActiveChannel(page)
     // A media-only post opens with an empty editor and its media; the editor toolbar sits above

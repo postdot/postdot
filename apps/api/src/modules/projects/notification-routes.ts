@@ -682,7 +682,8 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                         } else if (adapter.secretRequired && stored === null) {
                             throw new DomainInvariantError(
                                 'invalid_input',
-                                'This channel needs its secret'
+                                'This channel needs its secret',
+                                { field: 'secret' }
                             )
                         }
                     }
@@ -780,6 +781,7 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                             error: {
                                 code: 'notification_test_failed',
                                 message: error.message,
+                                ...(error.field === null ? {} : { field: error.field }),
                             },
                         })
                     }

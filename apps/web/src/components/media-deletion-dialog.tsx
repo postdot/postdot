@@ -190,5 +190,5 @@ function mediaUsageDescription(usage: MediaAssetUsage | null): string {
     if (usage.auditEventCount > 0) {
         labels.push(m.media_usage_audit({ count: usage.auditEventCount }))
     }
-    return labels.join(' · ')
+    return labels.join(', ')
 }

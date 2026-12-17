@@ -248,7 +248,7 @@ export function PublicationCalendar({
                 const channel = channelsById.get(item.channelId)?.name ?? ''
                 return item.project === null
                     ? m.calendar_occupied({ channel })
-                    : `${item.project.title ?? m.calendar_occupied({ channel })} · ${item.project.name}`
+                    : `${item.project.title ?? m.calendar_occupied({ channel })}, ${item.project.name}`
             }),
         [channelsById, occupancy]
     )

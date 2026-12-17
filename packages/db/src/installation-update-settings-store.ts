@@ -1,6 +1,6 @@
 import type { DatabaseHandle } from './client'
 
-/** Whether Studio asks GitHub for the latest release in the administrator's browser. */
+/** Whether this server asks GitHub for the latest release and shows the notice in Studio. */
 export const defaultCheckForUpdates = true
 
 export interface InstallationUpdateSettings {

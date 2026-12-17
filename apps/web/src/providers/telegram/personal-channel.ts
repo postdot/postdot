@@ -11,8 +11,13 @@ export const telegramPersonalChannel: PersonalChannelDescriptor = {
             key: 'secret',
             label: m.personal_notifications_telegram_token,
             secret: true,
+            requiredMessage: m.personal_notifications_telegram_token_required,
         },
-        { key: 'chatId', label: m.personal_notifications_telegram_chat_label },
+        {
+            key: 'chatId',
+            label: m.personal_notifications_telegram_chat_label,
+            requiredMessage: m.personal_notifications_telegram_chat_required,
+        },
     ],
     summary(configuration) {
         return `${m.personal_notifications_telegram_chat_label()} ${configuration.chatId ?? ''}`.trim()

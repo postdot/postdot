@@ -764,7 +764,7 @@ export function PublicationQueuePage({
                                                 }),
                                             })
                                         }>
-                                        {channel?.name ?? m.nav_channels()} · {m.common_clear()}
+                                        {channel?.name ?? m.nav_channels()}, {m.common_clear()}
                                     </Button>
                                 ) : null}
                                 <FilterMenu groups={queueFilterGroups} />

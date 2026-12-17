@@ -122,7 +122,7 @@ export function ComposerDraftConflict({
                                                     <>
                                                         {tag.name}
                                                         {tag.state === 'archived'
-                                                            ? ` · ${m.common_archived()}`
+                                                            ? `, ${m.common_archived()}`
                                                             : ''}
                                                     </>
                                                 ) : (
@@ -231,11 +231,12 @@ export function ComposerDraftConflict({
                                 <p className="text-xs text-muted-foreground">
                                     {target.deliveryMode === 'manual'
                                         ? m.common_manual()
-                                        : m.common_automatic()}{' '}
-                                    ·{' '}
+                                        : m.common_automatic()}
+                                    {', '}
                                     {formatCivilSchedule(target.scheduledAt, locale) ||
-                                        m.publication_unscheduled()}{' '}
-                                    · {timeZone}
+                                        m.publication_unscheduled()}
+                                    {', '}
+                                    {timeZone}
                                 </p>
                             </div>
                         ))}

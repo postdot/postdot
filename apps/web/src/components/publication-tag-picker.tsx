@@ -125,7 +125,7 @@ export function PublicationTagPicker({
                                 onCheckedChange={checked => handleTagChange(tag.id, checked)}>
                                 {tag.name}
                                 {tag.state === 'archived' && archivedLabel
-                                    ? ` · ${archivedLabel}`
+                                    ? `, ${archivedLabel}`
                                     : null}
                             </DropdownMenuCheckboxItem>
                         ))
@@ -167,7 +167,7 @@ export function PublicationTagPicker({
                         ? selectedTags.map(tag => {
                               const tagLabel =
                                   tag.state === 'archived' && archivedLabel
-                                      ? `${tag.name} · ${archivedLabel}`
+                                      ? `${tag.name}, ${archivedLabel}`
                                       : tag.name
                               return (
                                   <Badge

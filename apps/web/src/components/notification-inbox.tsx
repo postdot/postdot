@@ -698,13 +698,13 @@ function NotificationItem({
                                         locale
                                     )}
                                 </span>
-                                <span aria-hidden="true"> · </span>
+                                <span aria-hidden="true">, </span>
                             </>
                         ) : null}
                         {webhookPausedCopy !== null ? (
                             <>
                                 <span className="min-w-0 break-words">{webhookPausedCopy}</span>
-                                <span aria-hidden="true"> · </span>
+                                <span aria-hidden="true">, </span>
                             </>
                         ) : null}
                         <Tooltip>

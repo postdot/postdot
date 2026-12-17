@@ -763,14 +763,14 @@ export function DashboardSearch({
                                                     </div>
                                                     <div className="truncate text-xs text-muted-foreground">
                                                         {result.kind === 'person'
-                                                            ? `${result.scope === 'project' ? m.nav_project() : m.nav_workspace()} · ${result.scopeName}`
+                                                            ? `${result.scope === 'project' ? m.nav_project() : m.nav_workspace()}, ${result.scopeName}`
                                                             : result.projectName}
                                                         {result.kind === 'person' &&
                                                         result.entry === 'invitation'
-                                                            ? ` · ${m.people_invited()}`
+                                                            ? `, ${m.people_invited()}`
                                                             : ''}
                                                         {result.description
-                                                            ? ` · ${result.description}`
+                                                            ? `, ${result.description}`
                                                             : ''}
                                                     </div>
                                                 </div>

@@ -1370,6 +1370,8 @@ export const errorResponse = Type.Object({
         ),
         code: Type.String(),
         message: Type.String(),
+        /** The form input this refusal belongs to, when one carries it. */
+        field: Type.Optional(Type.String()),
         /** The channels that blocked the request, when it names some. */
         publicationIds: Type.Optional(Type.Array(Type.String())),
     }),

@@ -71,6 +71,7 @@ export function createErrorHandler(logger?: Logger, reportServerFailure?: Server
                 error: {
                     code: error.code,
                     message: error.message,
+                    ...(error.field === null ? {} : { field: error.field }),
                 },
             }
         }

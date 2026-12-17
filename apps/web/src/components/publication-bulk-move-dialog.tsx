@@ -185,7 +185,7 @@ export function PublicationBulkMoveDialog({
                             <p>{m.calendar_move_past()}</p>
                             {blocked.map(p => (
                                 <p key={p.id}>
-                                    {p.postTitle ?? p.sourceExcerpt} · {p.channelName}
+                                    {p.postTitle ?? p.sourceExcerpt}, {p.channelName}
                                 </p>
                             ))}
                         </div>

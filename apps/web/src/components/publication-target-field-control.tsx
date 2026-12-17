@@ -555,7 +555,7 @@ function fieldDescription(field: TargetEditorField, locale: string): string | nu
             m.editor_constraint_source({ formats: field.acceptedSourceFormats.join(', ') })
         )
     }
-    return [field.description, ...constraints].filter(Boolean).join(' · ') || null
+    return [field.description, ...constraints].filter(Boolean).join(', ') || null
 }
 
 function optionalTextValue(value: string, required: boolean): string | undefined {

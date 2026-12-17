@@ -90,7 +90,7 @@ test('settings trash set changes the retention for every project', async () => {
     expect(printed).toContain('Deleted posts now stay in the trash for 14 days.')
 })
 
-test('settings updates turns the browser update notice off and on', async () => {
+test('settings updates turns the server update check off and on', async () => {
     const off = await run(['settings', 'updates', 'set', '--no-check-for-updates'], (url, init) => {
         expect(url).toBe('https://postdot.example/api/settings/updates')
         expect(init?.method).toBe('PUT')
@@ -103,4 +103,23 @@ test('settings updates turns the browser update notice off and on', async () => 
         Response.json({ checkForUpdates: true })
     )
     expect(read).toContain('Update notice: on')
+})
+
+test('settings updates latest reports the release the server checked for', async () => {
+    const found = await run(['settings', 'updates', 'latest'], url => {
+        expect(url).toBe('https://postdot.example/api/settings/updates/latest')
+        return Response.json({
+            latest: {
+                version: '0.8.0',
+                notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.8.0',
+                summary: 'A calmer top bar.',
+            },
+        })
+    })
+    expect(found).toContain('Latest release: 0.8.0')
+
+    const quiet = await run(['settings', 'updates', 'latest'], () =>
+        Response.json({ latest: null })
+    )
+    expect(quiet).toContain('No release answer')
 })

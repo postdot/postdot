@@ -260,7 +260,7 @@ for (const [locale, messages] of [
         const taken = page.locator('[data-occupancy="true"]')
         await expect(taken).toHaveCount(1)
         // The owner can read the other project, so it is described; the draft occupies nothing.
-        await expect(taken).toContainText(`Launch ${suffix} · ${targetName}`)
+        await expect(taken).toContainText(`Launch ${suffix}, ${targetName}`)
         await expect(page.getByText(`Draft ${suffix}`)).toHaveCount(0)
         await expect(page.getByText(messages.calendar_occupied_note)).toBeVisible()
 
@@ -273,7 +273,7 @@ for (const [locale, messages] of [
         const dayKey = new Date(scheduledAt).toISOString().slice(0, 10)
         await page.goto(`/dashboard/projects/${source}/overview?view=day&date=${dayKey}`)
         await expect(page.locator('[data-occupancy="true"]')).toContainText(
-            `Launch ${suffix} · ${targetName}`
+            `Launch ${suffix}, ${targetName}`
         )
 
         // The other project sees the source's work as nothing here: it owns the scheduled item itself.

@@ -236,7 +236,7 @@ export function ResourceLifecycleSection({
                             <StatusText tone={stateTone(data.state)}>
                                 {stateLabel(data.state)}
                             </StatusText>
-                            {' · '}
+                            {', '}
                             {formatProjectDate(
                                 data.changedAt,
                                 Intl.DateTimeFormat().resolvedOptions().timeZone,

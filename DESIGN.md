@@ -690,7 +690,7 @@ window scrolling. Keep important actions visible while the page scrolls.
 ## Editing an existing post (owner decision, 2026-11-20, ISSUE-221)
 
 - A publication's time and delivery mode apply as soon as they are chosen, with an undo toast
-  ("Scheduled for Sun 22 Nov, 10:00 · Undo").
+  ("Scheduled for Sun 22 Nov, 10:00, Undo").
 - A draft's text saves itself to the server while the person writes: a draft goes nowhere, so
   nothing needs applying.
 - Text changes to a publication that is already scheduled change what will be sent: only these
@@ -698,8 +698,8 @@ window scrolling. Keep important actions visible while the page scrolls.
   applied yet") with "Apply" and "Discard changes". Each changed channel tab carries a dot.
 - The browser copy is only a safety net after a crash: Studio restores it without asking and
   says so with an undo toast. A conflict appears only when someone else changed the post, in one
-  sentence with two actions ("Sam changed this post at 14:05. Keep your changes · See their
-  version").
+  sentence with two actions ("Sam changed this post at 14:05, keep your changes or see
+  theirs").
 - The same rule holds for every form whose save action could leave the screen: the action
   stays visible while there are unsaved changes.
 
@@ -709,3 +709,19 @@ Popovers have inner padding by default. Use `padded={false}` when the content me
 Use `IconButton` with a localized action label for its accessible name and tooltip.
 Use the linear Close glyph for dismiss, clear, and remove actions. Reserve the bold CloseCircle
 glyph for error status.
+
+## Separators in copy (owner rule, 2026-12-17)
+
+Studio never joins two parts of a line with a decorative middle dot (U+00B7). The mark reads as
+machine output, it means nothing to a reader, and it carries no weight of its own. Pick what the
+line actually says:
+
+- a colon when the first part names the second: "LinkedIn page: Field Notes";
+- a comma when the two parts are facts of equal weight: "Edited 12 May, created 3 May";
+- two elements with their own weight when the second part is secondary text: a line break into
+  the value and a muted detail, or a flex row whose gap separates the parts.
+
+Every locale follows the rule with its own punctuation (a full-width colon and ideographic comma
+in Japanese and Chinese, " : " in French). `apps/web/src/lib/middle-dot-guard.test.ts` fails on
+the mark in any catalog value or in Studio source; the one allowance is the avatar glyph an
+identity shows when its name has no letters, which joins nothing.

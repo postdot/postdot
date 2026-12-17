@@ -1,16 +1,22 @@
-import { DomainInvariantError, requireNonBlank } from '@postdot/core'
+import { DomainInvariantError } from '@postdot/core'
 
 import {
     classifyHttpOutcome,
     type PersonalChannelAdapter,
 } from '../../modules/notifications/channels/adapter'
 
+/** A refusal that names the Telegram field carrying the mistake, so Studio can put it there. */
+function chatIdRefusal(message: string): DomainInvariantError {
+    return new DomainInvariantError('invalid_input', message, { field: 'chatId' })
+}
+
 export function normalizeTelegramConfiguration(configuration: Readonly<Record<string, string>>): {
     readonly chatId: string
 } {
-    const chatId = requireNonBlank(configuration.chatId ?? '', 'Telegram chat id')
+    const chatId = (configuration.chatId ?? '').trim()
+    if (chatId.length === 0) throw chatIdRefusal('The Telegram chat id is required')
     if (/\s/.test(chatId) || chatId.length > 64) {
-        throw new DomainInvariantError('invalid_input', 'Telegram chat id is invalid')
+        throw chatIdRefusal('Telegram chat id is invalid')
     }
     return { chatId }
 }

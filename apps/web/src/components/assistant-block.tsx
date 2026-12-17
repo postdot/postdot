@@ -83,7 +83,7 @@ function WebSourcesBlock({ block }: { readonly block: WebSources }) {
                             </a>
                             <span className="block text-xs text-muted-foreground">
                                 <bdi dir="ltr">{url.host}</bdi>
-                                {' · '}
+                                {', '}
                                 {m.assistant_web_sources_retrieved({
                                     date: formatDate(source.retrievedAt, timeZone, locale),
                                 })}

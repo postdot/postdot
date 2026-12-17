@@ -92,6 +92,17 @@ export interface UpdateSettings {
     readonly checkForUpdates: boolean
 }
 
+/** The newest stable release the server checked for, or null when it has no answer. */
+export interface LatestRelease {
+    readonly version: string
+    readonly notesUrl: string
+    readonly summary: string
+}
+
+export interface UpdateStatus {
+    readonly latest: LatestRelease | null
+}
+
 export interface UsagePulsePreview {
     readonly schemaVersion: 1
     readonly week: string
@@ -241,6 +252,10 @@ export const api = {
     },
     async saveUpdateSettings(input: UpdateSettings): Promise<UpdateSettings> {
         return unwrap(await client.api.settings.updates.put(input))
+    },
+    /** The newest release this server checked for; cached there for half a day. */
+    async getUpdateStatus(): Promise<UpdateStatus> {
+        return unwrap(await client.api.settings.updates.latest.get())
     },
     async getUsageTelemetrySettings(): Promise<UsageTelemetrySettings> {
         return unwrap(await client.api.settings['usage-telemetry'].get())
@@ -2568,6 +2583,8 @@ export interface ApiErrorDescription {
      * text in the server's language, so it never joins the sentence a person reads first.
      */
     readonly detail: string | null
+    /** The form input this refusal belongs to, when the server named one. */
+    readonly field: string | null
 }
 
 /**
@@ -2582,12 +2599,14 @@ export function describeApiError(error: unknown): ApiErrorDescription {
             message:
                 error instanceof TypeError ? m.api_request_failed() : m.api_action_unfinished(),
             detail: null,
+            field: null,
         }
     }
     const detail = error.message.trim()
     return {
         message: apiErrorDescription(error),
         detail: detail.length > 0 ? detail : null,
+        field: error.field,
     }
 }
 

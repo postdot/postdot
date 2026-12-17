@@ -126,7 +126,7 @@ export function PostTrashList({
                                                       locale
                                                   ),
                                               })}
-                                        {' · '}
+                                        {', '}
                                         {m.post_trash_purge_at({
                                             date: formatProjectDateTime(
                                                 post.purgeAt,

@@ -159,7 +159,7 @@ function TelemetryForm({ settings }: { readonly settings: TelemetrySettings }) {
                                   })}
                             {settings.nextPulseAt === null ? null : (
                                 <>
-                                    {' · '}
+                                    {', '}
                                     {m.usage_telemetry_next_due({
                                         date: formatProjectDate(
                                             settings.nextPulseAt,

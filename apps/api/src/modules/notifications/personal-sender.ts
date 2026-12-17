@@ -25,6 +25,14 @@ const maximumResponseBytes = 64 * 1024
 
 export class PersonalNotificationTestError extends Error {
     readonly code = 'notification_test_failed' as const
+    /** The setup field to fix, when the refusal belongs to one. */
+    readonly field: string | null
+
+    constructor(message: string, options: { readonly field?: string } = {}) {
+        super(message)
+        this.name = 'PersonalNotificationTestError'
+        this.field = options.field ?? null
+    }
 }
 
 export type { PersonalNotificationMessage }
@@ -236,7 +244,8 @@ export function createPersonalNotificationSender(
             }
             if (adapter.secretRequired && secret === null) {
                 throw new PersonalNotificationTestError(
-                    'Set up this channel with its secret before sending a test.'
+                    'Set up this channel with its secret before sending a test.',
+                    { field: 'secret' }
                 )
             }
             const language = await store.resolveUserLanguage(userId)

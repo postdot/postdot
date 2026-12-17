@@ -93,6 +93,7 @@ import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
 import { registerUpdateNoticeRoutes } from '../updates/notice-routes'
+import type { UpdateStatusReader } from '../updates/release-check'
 import { registerUpdateSettingsRoutes } from '../updates/settings-routes'
 import type { UsagePulseService } from '../usage-telemetry/pulse'
 import { registerUsageTelemetryRoutes } from '../usage-telemetry/routes'
@@ -220,6 +221,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly labsSettings: InstallationLabsSettingsStore
     readonly updateSettings: InstallationUpdateSettingsStore
     readonly updateNotice: UpdateNoticeDismissalsStore
+    /** The newest release this server checked for, cached for half a day. */
+    readonly updateStatus: UpdateStatusReader
     /** Telemetry pulse (SPEC-024); absent in minimal test apps, which then serve no routes. */
     readonly usageTelemetry?: {
         readonly settings: InstallationUsageTelemetryStore
@@ -431,7 +434,8 @@ export function createProjectModule(input: ProjectModuleOptions) {
                                 options.securitySettings
                             ),
                             options.access,
-                            options.updateSettings
+                            options.updateSettings,
+                            options.updateStatus
                         ),
                         options.updateNotice
                     ),

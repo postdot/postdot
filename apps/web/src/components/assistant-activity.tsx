@@ -141,7 +141,7 @@ export function AssistantToolRow({
 }) {
     const suffix =
         count > 1 ? (
-            <span className="text-muted-foreground tabular-nums">{` · ${formattedCount}×`}</span>
+            <span className="text-muted-foreground tabular-nums">{` (${formattedCount}×)`}</span>
         ) : null
 
     if (status === 'running') {
@@ -170,7 +170,7 @@ export function AssistantToolRow({
                 <DangerTriangleIcon aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="min-w-0 break-words">
                     {text}
-                    {count > 1 ? ` · ${formattedCount}×` : null}
+                    {count > 1 ? ` (${formattedCount}×)` : null}
                 </span>
             </li>
         )
@@ -193,7 +193,7 @@ export function AssistantToolRow({
             )}
             <span className="min-w-0 break-words">
                 {text}
-                {count > 1 ? <span className="tabular-nums">{` · ${formattedCount}×`}</span> : null}
+                {count > 1 ? <span className="tabular-nums">{` (${formattedCount}×)`}</span> : null}
             </span>
         </li>
     )

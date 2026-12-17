@@ -769,7 +769,7 @@ function EventCalendarTimeGridSlot<TData>({
                   settings.calendarSystem,
                   { day: 'numeric', month: 'long', weekday: 'long', year: 'numeric' }
               )
-    const addLabel = `${settings.i18n.labels.addEvent} · ${dayLabel} · ${timeLabel}`
+    const addLabel = `${settings.i18n.labels.addEvent}: ${dayLabel}, ${timeLabel}`
     const handleSlotClick = (event: MouseEvent<HTMLDivElement>) => {
         if (
             event.target instanceof Element &&
@@ -812,7 +812,7 @@ function EventCalendarTimeGridSlot<TData>({
     // padding = 3.375rem inside the 3.5rem cell). Three or more show the first entry plus an
     // anchored "+N more" popover so entries never overlap or spill into the next hour.
     const { visible: visibleSegments, overflowCount } = partitionTimeSlotSegments(timedSegments)
-    const slotHeaderLabel = `${dayLabel} · ${timeLabel}`
+    const slotHeaderLabel = `${dayLabel}, ${timeLabel}`
     const publicationStack =
         timedSegments.length > 0 ? (
             <div className="relative z-20 flex h-full min-w-0 flex-col gap-0.5 overflow-hidden p-0.5">

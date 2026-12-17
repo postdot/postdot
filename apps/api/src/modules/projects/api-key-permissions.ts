@@ -434,6 +434,9 @@ export function requiredApiKeyCapability(
         if (segments[2] === 'updates') {
             if (segments.length === 3 && (normalizedMethod === 'GET' || normalizedMethod === 'PUT'))
                 return 'instance:admin'
+            // The latest release the server checked for, so the CLI and MCP read what Studio reads.
+            if (segments.length === 4 && segments[3] === 'latest' && normalizedMethod === 'GET')
+                return 'instance:admin'
             return null
         }
         if (segments[2] === 'recovery') {
