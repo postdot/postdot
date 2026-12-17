@@ -953,14 +953,26 @@ export async function confirmPlannedPublication(
     expectedRevision: number,
     cadenceConfirmation?: string
 ): Promise<unknown> {
+    // The treaty type composed for this client omits the draft/promote
+    // route (the server mounts it; Studio calls the same path), so the one
+    // call is typed locally instead of widening the shared client type.
+    const publication = client.api
+        .projects({ projectId })
+        .publications({ publicationId }) as unknown as {
+        readonly draft: {
+            readonly promote: {
+                post(body: {
+                    readonly expectedRevision: number
+                    readonly cadenceConfirmation?: string
+                }): Promise<TreatyLikeResult<unknown>>
+            }
+        }
+    }
     return unwrap(
-        await client.api
-            .projects({ projectId })
-            .publications({ publicationId })
-            .draft.promote.post({
-                expectedRevision,
-                ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
-            })
+        await publication.draft.promote.post({
+            expectedRevision,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
     )
 }
 

@@ -59,6 +59,7 @@ import {
     channelMediaAssetIds,
     channelTextBlocks,
     channelVersionText,
+    editorDraftRevision,
     platformLabel,
     publicationActionFlags,
     type ChannelTextBlock,
@@ -456,7 +457,7 @@ export function PublicationSheet({
                 client!,
                 projectId!,
                 item.id,
-                editor?.draft.revision ?? item.draftRevision,
+                editorDraftRevision(editor) ?? item.draftRevision ?? 1,
                 cadenceConfirmation
             )
             notifySuccess()

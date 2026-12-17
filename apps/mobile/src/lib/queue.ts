@@ -10,7 +10,6 @@ export type QueuePublication = Pick<
     | 'channelName'
     | 'channelProfileId'
     | 'state'
-    | 'draftRevision'
     | 'scheduledAt'
     | 'publishedAt'
     | 'externalUrl'
@@ -22,7 +21,14 @@ export type QueuePublication = Pick<
     | 'errorMessage'
     | 'mediaCount'
     | 'mediaAssetIds'
->
+> & {
+    /**
+     * The draft revision the server summary carries at runtime (confirming a
+     * planned post needs it). The client summary type does not declare it,
+     * so it is read defensively and stays optional for older servers.
+     */
+    readonly draftRevision?: number
+}
 
 export interface QueueDayGroup {
     /** `YYYY-MM-DD` in the group time zone. */

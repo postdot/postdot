@@ -63,6 +63,17 @@ function fieldBindings(definition: JsonRecord | null): readonly FieldBinding[] {
  */
 const editableStates = new Set(['draft', 'scheduled', 'failed'])
 
+/**
+ * The working draft's revision, which confirming a planned post sends back
+ * as `expectedRevision`. The editor payload carries it at runtime even
+ * though the client type narrows the draft to its content, so it is read
+ * defensively and a missing or malformed value reads as unknown.
+ */
+export function editorDraftRevision(editor: PublicationEditorState | null): number | undefined {
+    const draft = editor?.draft as unknown as { readonly revision?: unknown } | undefined
+    return typeof draft?.revision === 'number' ? draft.revision : undefined
+}
+
 function channelVersionContent(editor: PublicationEditorState): Readonly<Record<string, unknown>> {
     if (editableStates.has(editor.publication.state)) return editor.draft.content
     return editor.selectedTarget?.content ?? editor.draft.content

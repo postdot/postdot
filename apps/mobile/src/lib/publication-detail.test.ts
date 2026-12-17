@@ -6,6 +6,7 @@ import {
     channelMediaAssetIds,
     channelTextBlocks,
     channelVersionText,
+    editorDraftRevision,
     platformLabel,
     platformMark,
     publicationActionFlags,
@@ -57,6 +58,18 @@ function editor(overrides: {
                 : { content: overrides.targetContent },
     }
 }
+
+describe('editorDraftRevision', () => {
+    it('reads the revision the payload carries and ignores anything else', () => {
+        const withRevision = editor({ draftContent: { body: 'Text' } }) as unknown as {
+            draft: { content: Readonly<Record<string, unknown>> }
+        }
+        withRevision.draft = { content: { body: 'Text' }, revision: 7 } as never
+        expect(editorDraftRevision(withRevision as never)).toBe(7)
+        expect(editorDraftRevision(editor({ draftContent: {} }))).toBeUndefined()
+        expect(editorDraftRevision(null)).toBeUndefined()
+    })
+})
 
 describe('channelVersionText', () => {
     it('reads the bound draft body and headline while editable', () => {
