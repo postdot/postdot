@@ -1,4 +1,8 @@
-import type { ExternalEffectOutcome } from '@postdot/core'
+import {
+    weeklyDigestPayload,
+    type ExternalEffectOutcome,
+    type WeeklyDigestPayload,
+} from '@postdot/core'
 import {
     createCustomHttpEndpointAuthorizer,
     createNodeHttpRequester,
@@ -11,14 +15,17 @@ import type {
     PersonalNotificationDelivery,
     PersonalNotificationStore,
     PushDeviceStore,
+    WeeklyDigestStore,
 } from '@postdot/db'
 
+import { weeklyDigestIntlLocale, weeklyDigestLocale } from './catalogs/digest'
 import type {
     PersonalChannelAdapter,
     PersonalChannelHttp,
     PersonalNotificationMessage,
 } from './channels/adapter'
 import { personalNotificationTestText, personalNotificationText } from './messages'
+import { weeklyDigestMessage } from './weekly-digest-message'
 
 export const PERSONAL_NOTIFICATION_TIMEOUT_MS = 10_000
 const maximumResponseBytes = 64 * 1024
@@ -37,8 +44,19 @@ export class PersonalNotificationTestError extends Error {
 
 export type { PersonalNotificationMessage }
 
+export interface WeeklyDigestPreview {
+    readonly projectId: string
+    readonly projectName: string
+}
+
 export interface PersonalNotificationSender {
     deliver(delivery: PersonalNotificationDelivery): Promise<ExternalEffectOutcome>
+    /** Sends a digest right now, so a member can see what the weekly one looks like. */
+    sendDigestPreview(
+        userId: string,
+        channel: string,
+        input?: { readonly projectId?: string }
+    ): Promise<WeeklyDigestPreview>
     /** Rotates the installation push signing key at the relay (ADR-115 L4). */
     rotateMobileInstallationIdentity(): Promise<boolean>
     sendTest(
@@ -53,6 +71,8 @@ export interface PersonalNotificationSender {
 
 export interface CreatePersonalNotificationSenderOptions extends CustomHttpEgressOptions {
     readonly store: PersonalNotificationStore
+    /** The digest outbox and reads; absent means no digest preview is offered. */
+    readonly digestStore?: WeeklyDigestStore
     readonly adapters: ReadonlyMap<string, PersonalChannelAdapter>
     readonly webOrigin: string
     /** Mobile push devices (ADR-115); absent means the mobile channel has none. */
@@ -162,7 +182,12 @@ export function createPersonalNotificationSender(
 
     return {
         async deliver(delivery) {
-            if (!(await store.userHasEditorAccess(delivery.userId, delivery.projectId))) {
+            const digest = delivery.context.digest ?? null
+            const allowed =
+                digest === null
+                    ? await store.userHasEditorAccess(delivery.userId, delivery.projectId)
+                    : await store.userCanReadProject(delivery.userId, delivery.projectId)
+            if (!allowed) {
                 return {
                     type: 'permanent_failure',
                     effectOccurred: false,
@@ -178,19 +203,29 @@ export function createPersonalNotificationSender(
                 }
             }
             const language = await store.resolveUserLanguage(delivery.userId)
-            const text = personalNotificationText({
-                locale: language,
-                kind: delivery.eventKind,
-                postTitle: delivery.context.postTitle,
-                channelName: delivery.context.channelName,
-            })
-            const message: PersonalNotificationMessage = {
-                title: text.title,
-                body: text.body,
-                url: new URL(delivery.urlPath, options.webOrigin).toString(),
-                severity: delivery.severity,
-                kind: delivery.eventKind,
-                eventId: delivery.sourceEventId,
+            const url = new URL(delivery.urlPath, options.webOrigin).toString()
+            let message: PersonalNotificationMessage
+            if (digest !== null) {
+                message = digestMessage({ payload: digest, locale: language, url })
+            } else if (delivery.eventKind === 'weekly_digest') {
+                return {
+                    type: 'permanent_failure',
+                    effectOccurred: false,
+                    errorMessage: 'The weekly digest delivery carried no digest',
+                }
+            } else {
+                message = {
+                    ...personalNotificationText({
+                        locale: language,
+                        kind: delivery.eventKind,
+                        postTitle: delivery.context.postTitle,
+                        channelName: delivery.context.channelName,
+                    }),
+                    url,
+                    severity: delivery.severity,
+                    kind: delivery.eventKind,
+                    eventId: delivery.sourceEventId,
+                }
             }
             return adapter.send({
                 configuration: stringConfiguration(delivery.configuration),
@@ -289,6 +324,94 @@ export function createPersonalNotificationSender(
                 )
             }
         },
+        async sendDigestPreview(userId, channelId, input) {
+            const digestStore = options.digestStore
+            if (digestStore === undefined) {
+                throw new PersonalNotificationTestError(
+                    'The weekly digest is not available on this installation.'
+                )
+            }
+            const adapter = adapters.get(channelId)
+            if (adapter === undefined) {
+                throw new PersonalNotificationTestError(
+                    `Unknown notification channel ${channelId}.`
+                )
+            }
+            const projects = await digestStore.listReadableProjects(userId)
+            const project =
+                input?.projectId === undefined
+                    ? projects[0]
+                    : projects.find(candidate => candidate.projectId === input.projectId)
+            if (project === undefined) {
+                throw new PersonalNotificationTestError(
+                    'Join a project before you preview a digest.'
+                )
+            }
+            const stored = await store.resolveChannelTarget(userId, channelId)
+            const configuration = stored?.configuration ?? null
+            if (configuration === null) {
+                throw new PersonalNotificationTestError(
+                    'Set up this channel before sending a preview.'
+                )
+            }
+            const secret = stored?.secret ?? null
+            if (adapter.secretRequired && secret === null) {
+                throw new PersonalNotificationTestError(
+                    'Set up this channel with its secret before sending a preview.',
+                    { field: 'secret' }
+                )
+            }
+            const language = await store.resolveUserLanguage(userId)
+            const settings = await digestStore.getSettings(userId)
+            const snapshot = await digestStore.readSnapshot({
+                projectId: project.projectId,
+                userId,
+                at: Date.now(),
+                timeZone: settings.schedule.timeZone,
+            })
+            if (snapshot === null) {
+                throw new PersonalNotificationTestError(
+                    'That project is no longer available to preview.'
+                )
+            }
+            const payload = weeklyDigestPayload(snapshot, settings.schedule.timeZone)
+            const outcome = await adapter.send({
+                configuration,
+                secret,
+                message: digestMessage({
+                    payload,
+                    locale: language,
+                    url: new URL(
+                        `/dashboard/projects/${encodeURIComponent(project.projectId)}/performance`,
+                        options.webOrigin
+                    ).toString(),
+                }),
+                resolveEmail: () => store.resolveAccountEmail(userId),
+                http,
+                resolvePushDevices: async () =>
+                    options.pushDevices === undefined
+                        ? []
+                        : (await options.pushDevices.listDevices(userId)).map(device => ({
+                              deviceId: device.id,
+                              platform: device.platform,
+                              deviceToken: device.deviceToken,
+                              publicKey: device.publicKey,
+                          })),
+                invalidatePushDevice: async deviceId => {
+                    await options.pushDevices?.deleteDevice(deviceId)
+                },
+                touchPushDevice: async deviceId => {
+                    await options.pushDevices?.touchDevice(deviceId)
+                },
+            })
+            if (outcome.type !== 'published') {
+                const hint = adapter.testHint === undefined ? '' : ` ${adapter.testHint}`
+                throw new PersonalNotificationTestError(
+                    `The preview failed for ${channelId}. ${outcome.errorMessage}${hint}`
+                )
+            }
+            return { projectId: project.projectId, projectName: project.projectName }
+        },
         async rotateMobileInstallationIdentity(): Promise<boolean> {
             const adapter = adapters.get('mobile') as
                 | (PersonalChannelAdapter & {
@@ -298,5 +421,28 @@ export function createPersonalNotificationSender(
             if (adapter?.rotateInstallation === undefined) return false
             return adapter.rotateInstallation(http)
         },
+    }
+}
+
+/** The right-to-left locales the product ships, written right to left in an email client. */
+const rtlLocales = new Set(['ar', 'fa', 'ur'])
+
+/** One weekly digest as a channel message: the compact text, plus the email layout when wanted. */
+function digestMessage(input: {
+    readonly payload: WeeklyDigestPayload
+    readonly locale: string | null
+    readonly url: string
+}): PersonalNotificationMessage {
+    const rendered = weeklyDigestMessage({ payload: input.payload, locale: input.locale })
+    return {
+        title: rendered.title,
+        body: rendered.body,
+        url: input.url,
+        severity: 'success',
+        kind: 'weekly_digest',
+        eventId: `weekly-digest:${input.payload.projectId}:${input.payload.weekStart}`,
+        digest: rendered.email,
+        lang: weeklyDigestIntlLocale(weeklyDigestLocale(input.locale)),
+        dir: rtlLocales.has(weeklyDigestLocale(input.locale)) ? 'rtl' : 'ltr',
     }
 }

@@ -360,6 +360,19 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         guidance: 'Removes one personal notification channel setup and its stored secret.',
     },
     {
+        operationId: 'setWeeklyDigestSchedule',
+        confirm: true,
+        guidance:
+            'Chooses the weekday, the hour and the IANA time zone of the weekly digest. It is off until the member turns it on in the events grid.',
+    },
+    {
+        operationId: 'previewWeeklyDigest',
+        openWorld: true,
+        confirm: true,
+        guidance:
+            'Sends one weekly digest to a channel now, for the given project or the first project the member can read. Use it when the member asks what the digest looks like.',
+    },
+    {
         operationId: 'setPersonalAccountLanguage',
         confirm: true,
         guidance:

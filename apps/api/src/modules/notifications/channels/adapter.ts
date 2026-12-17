@@ -1,5 +1,7 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 
+import type { WeeklyDigestEmailModel } from '../weekly-digest-message'
+
 export interface PersonalNotificationMessage {
     readonly title: string
     readonly body: string
@@ -9,6 +11,14 @@ export interface PersonalNotificationMessage {
     readonly kind?: string
     /** Source event id for stable collapse ids; `test` for test sends. */
     readonly eventId?: string
+    /**
+     * The weekly digest, already rendered in the recipient's language. Email lays it out as
+     * HTML plus plain text; every other channel sends `body`, the compact text.
+     */
+    readonly digest?: WeeklyDigestEmailModel
+    /** The reader's language, so a right-to-left digest is written right to left. */
+    readonly lang?: string
+    readonly dir?: 'ltr' | 'rtl'
 }
 
 export interface PersonalChannelHttpResult {

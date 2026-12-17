@@ -82,6 +82,12 @@ export function registerPersonalNotificationCommands(program: Command) {
                 `e-mail account\t${body.email.verified ? 'verified' : 'not verified'}\t${body.email.available ? 'delivery available' : 'delivery not configured'}`
             )
             lines.push(`language\t${body.language ?? 'not set'}`)
+            if (body.digest !== undefined) {
+                const schedule = body.digest.schedule
+                lines.push(
+                    `weekly digest\tday ${schedule.weekday} at ${String(schedule.hour).padStart(2, '0')}:00\t${schedule.timeZone}\tnext ${new Date(body.digest.nextRunAt).toISOString()}`
+                )
+            }
             output(body, lines.join('\n'), options)
         })
 
@@ -107,6 +113,81 @@ export function registerPersonalNotificationCommands(program: Command) {
                 )
             }
         )
+
+    const digest = notifications
+        .command('digest')
+        .description('Show when the weekly digest arrives.')
+
+    digest.action(async (_options, command: Command) => {
+        const options = command.optsWithGlobals<Options>()
+        const body = await result(connection(options).api.user['notification-settings'].get())
+        if (body.digest === undefined) {
+            throw new CliError('This installation does not offer a weekly digest.', 'not_found', 1)
+        }
+        const schedule = body.digest.schedule
+        output(
+            body.digest,
+            [
+                `day\t${schedule.weekday}`,
+                `hour\t${String(schedule.hour).padStart(2, '0')}:00`,
+                `time zone\t${schedule.timeZone}`,
+                `chosen\t${body.digest.chosen ? 'yes' : 'default'}`,
+                `next\t${new Date(body.digest.nextRunAt).toISOString()}`,
+            ].join('\n'),
+            options
+        )
+    })
+
+    digest
+        .command('set')
+        .description(
+            'Choose the weekday and hour the weekly digest arrives, in your own time zone.'
+        )
+        .requiredOption('--weekday <0-6>', '0 is Sunday, 1 is Monday')
+        .requiredOption('--hour <0-23>', 'Hour of the day, in the time zone you give')
+        .requiredOption('--time-zone <zone>', 'IANA time zone, such as Europe/Paris')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<
+                Options & { weekday: string; hour: string; timeZone: string }
+            >()
+            const weekday = Number(options.weekday)
+            const hour = Number(options.hour)
+            if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) {
+                throw new CliError('Weekday must be 0 to 6.', 'invalid_input', 2)
+            }
+            if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+                throw new CliError('Hour must be 0 to 23.', 'invalid_input', 2)
+            }
+            const body = await result(
+                connection(options).api.user['notification-settings'].digest.patch({
+                    weekday,
+                    hour,
+                    timeZone: options.timeZone,
+                })
+            )
+            output(
+                body,
+                `Weekly digest on weekday ${body.schedule.weekday} at ${String(body.schedule.hour).padStart(2, '0')}:00 ${body.schedule.timeZone}.`,
+                options
+            )
+        })
+
+    digest
+        .command('preview <channel>')
+        .description('Send one weekly digest to a channel now, to see what it looks like.')
+        .option('--project <projectId>', 'Project to summarize (default: your first project)')
+        .action(async (channel: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options & { project?: string }>()
+            const parsed = parseChannel(channel)
+            const body = await result(
+                connection(options)
+                    .api.user['notification-settings'].channels({ channel: parsed })
+                    ['digest-preview'].post(
+                        options.project === undefined ? {} : { projectId: options.project }
+                    )
+            )
+            output(body, `Digest preview sent to ${parsed}, for ${body.projectName}.`, options)
+        })
 
     const channelCommand = notifications
         .command('channel')

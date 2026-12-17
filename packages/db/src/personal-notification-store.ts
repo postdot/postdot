@@ -12,6 +12,7 @@ import {
     type PersonalNotificationChannel,
     type PersonalNotificationEventKind,
     type PersistedEffectOutcome,
+    type WeeklyDigestPayload,
 } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
@@ -65,6 +66,11 @@ export interface PersonalChannelTarget {
 export interface PersonalNotificationContext {
     readonly postTitle: string | null
     readonly channelName: string | null
+    /**
+     * The weekly digest a delivery carries, when it is one. Stored language-neutral, so the
+     * sender renders it in whatever language the recipient reads today.
+     */
+    readonly digest?: WeeklyDigestPayload | null
 }
 
 export interface PersonalNotificationDelivery extends ExternalEffectWork {
@@ -969,6 +975,10 @@ export function createPersonalNotificationStore(
         },
         async userHasEditorAccess(userId: string, projectId: string): Promise<boolean> {
             return access.canAccessProject(projectId, userId, 'editor')
+        },
+        /** A digest is read-only, so any project membership that can read it is enough. */
+        async userCanReadProject(userId: string, projectId: string): Promise<boolean> {
+            return access.canAccessProject(projectId, userId, 'viewer')
         },
         async resolveUserLanguage(userId: string): Promise<string | null> {
             const account = await accountStatement.get(requireNonBlank(userId, 'userId'))

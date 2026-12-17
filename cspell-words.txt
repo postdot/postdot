@@ -230,6 +230,7 @@ noté
 projet
 Projet
 publier
+confirmer
 toujours
 vérifier
 vérifie

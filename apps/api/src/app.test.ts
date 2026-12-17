@@ -16,6 +16,7 @@ import {
     createNotificationStore,
     createNotificationEmailStore,
     createPersonalNotificationStore,
+    createWeeklyDigestStore,
     createPushDeviceStore,
     type AssistantPeopleStore,
 } from '@postdot/db'
@@ -193,6 +194,10 @@ async function createFixture(
     const notifications = createNotificationStore(database, { now: () => now + 1_000 })
     const personalTestSender: PersonalNotificationSender = {
         deliver: async () => ({ type: 'published' }),
+        sendDigestPreview: async () => ({
+            projectId: 'project-digest',
+            projectName: 'Digest project',
+        }),
         rotateMobileInstallationIdentity: async () => !personalTestState.pushRotateRefused,
         sendTest: async (_userId, channel) => {
             personalTestCalls.push(channel)
@@ -228,6 +233,13 @@ async function createFixture(
                               keyId: 'test-v1',
                               key: new Uint8Array(32).fill(7),
                           }),
+                          channelIds:
+                              options.mobilePush === true
+                                  ? ['email', 'ntfy', 'telegram', 'mobile']
+                                  : ['email', 'ntfy', 'telegram'],
+                          emailChannelId: 'email',
+                      }),
+                      digest: createWeeklyDigestStore(database, {
                           channelIds:
                               options.mobilePush === true
                                   ? ['email', 'ntfy', 'telegram', 'mobile']
@@ -2046,6 +2058,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/notification-preferences/{kind}',
                 '/api/user/notification-settings',
                 '/api/user/notification-settings/preferences',
+                '/api/user/notification-settings/digest',
+                '/api/user/notification-settings/channels/{channel}/digest-preview',
                 '/api/user/notification-settings/language',
                 '/api/user/notification-settings/channels/{channel}',
                 '/api/user/notification-settings/channels/{channel}/test',
@@ -2858,6 +2872,51 @@ describe('Postdot API', () => {
         }
     })
 
+    it('stores the weekly digest schedule in the member own time zone', async () => {
+        const { app, database } = await createFixture({ personalNotifications: true })
+        try {
+            const cookie = await signUp(app)
+            const path = '/api/user/notification-settings/digest'
+            const saved = await jsonRequest(app, path, cookie, {
+                method: 'PATCH',
+                body: JSON.stringify({ weekday: 3, hour: 7, timeZone: 'Asia/Tokyo' }),
+            })
+            expect(saved.status).toBe(200)
+            const body = (await saved.json()) as {
+                schedule: { weekday: number; hour: number; timeZone: string }
+                chosen: boolean
+                nextRunAt: number
+            }
+            expect(body.schedule).toEqual({ weekday: 3, hour: 7, timeZone: 'Asia/Tokyo' })
+            expect(body.chosen).toBe(true)
+            // The instant reads 07:00 on a Wednesday in the zone the member chose.
+            const local = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Tokyo',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23',
+                weekday: 'short',
+            }).formatToParts(body.nextRunAt)
+            const part = (type: string) => local.find(entry => entry.type === type)?.value
+            expect(`${part('weekday')} ${part('hour')}:${part('minute')}`).toBe('Wed 07:00')
+            expect(body.nextRunAt).toBeGreaterThan(Date.now())
+
+            const settings = (await (
+                await jsonRequest(app, '/api/user/notification-settings', cookie)
+            ).json()) as { digest?: { schedule: { timeZone: string } } }
+            expect(settings.digest?.schedule.timeZone).toBe('Asia/Tokyo')
+
+            // An hour that cannot exist is refused by the request contract, never stored.
+            const refused = await jsonRequest(app, path, cookie, {
+                method: 'PATCH',
+                body: JSON.stringify({ weekday: 1, hour: 24, timeZone: 'UTC' }),
+            })
+            expect(refused.status).toBe(422)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('keeps personal notification settings owner-scoped and secret-free', async () => {
         const { app, database, personalTestCalls, personalTestState } = await createFixture({
             personalNotifications: true,
@@ -2872,7 +2931,8 @@ describe('Postdot API', () => {
                 channels: { channel: string; configured: boolean; secretSet: boolean }[]
                 email: { address: string | null; verified: boolean; available: boolean }
             }
-            expect(initialBody.preferences).toHaveLength(9)
+            // Four events (the weekly digest is the fourth), one column per channel.
+            expect(initialBody.preferences).toHaveLength(12)
             expect(initialBody.preferences.every(preference => !preference.enabled)).toBe(true)
             expect(initialBody.channels.map(channel => channel.channel)).toEqual([
                 'email',

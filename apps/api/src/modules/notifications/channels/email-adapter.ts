@@ -1,4 +1,7 @@
-import { renderPostdotPublicationOutcomeEmail } from '@postdot/email'
+import {
+    renderPostdotPublicationOutcomeEmail,
+    renderPostdotWeeklyDigestEmail,
+} from '@postdot/email'
 import type { SendMailOptions } from 'nodemailer'
 
 import { withWorkSpan } from '../../../telemetry-instrumentation'
@@ -38,12 +41,21 @@ export function createEmailChannelAdapter(input: {
                 }
             }
             try {
-                const rendered = await renderPostdotPublicationOutcomeEmail({
-                    email,
-                    title: message.title,
-                    body: message.body,
-                    url: message.url,
-                })
+                const rendered =
+                    message.digest === undefined
+                        ? await renderPostdotPublicationOutcomeEmail({
+                              email,
+                              title: message.title,
+                              body: message.body,
+                              url: message.url,
+                          })
+                        : await renderPostdotWeeklyDigestEmail({
+                              email,
+                              ...message.digest,
+                              actionURL: message.url,
+                              lang: message.lang ?? 'en',
+                              dir: message.dir ?? 'ltr',
+                          })
                 await withWorkSpan('postdot.email.send', {}, () =>
                     input.transport!.sendMail({ ...rendered, from: input.getSmtp()?.from })
                 )

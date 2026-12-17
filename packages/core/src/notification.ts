@@ -18,11 +18,16 @@ export type NotificationKind = (typeof notificationKinds)[number]
  */
 export type PersonalNotificationChannel = string
 
-/** The events a person can route to a personal channel. */
+/**
+ * The events a person can route to a personal channel. `weekly_digest` is the only scheduled one:
+ * it is planned per member, project and week by the digest runtime rather than projected from a
+ * project fact, and it is off until the member turns it on.
+ */
 export const personalNotificationEventKinds = [
     'approval_waiting',
     'publication_failed',
     'manual_due',
+    'weekly_digest',
 ] as const
 export type PersonalNotificationEventKind = (typeof personalNotificationEventKinds)[number]
 

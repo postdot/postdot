@@ -2,6 +2,13 @@ import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
 import { Field, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { Switch } from '@postdot/ui/components/switch'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -17,6 +24,13 @@ import {
     useTransientStatus,
 } from '@/components/settings-layout'
 import { api, describeApiError, formatApiError } from '@/lib/api'
+import {
+    browserTimeZone,
+    formatClockHour,
+    formatDateTime,
+    formatWeekdayName,
+    zoneLabel,
+} from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { requiredChannelFieldErrors } from '@/lib/personal-channel-validation'
 import * as m from '@/paraglide/messages.js'
@@ -31,6 +45,7 @@ const events: readonly { readonly kind: EventKind; readonly label: () => string 
     { kind: 'approval_waiting', label: m.personal_notifications_event_approval },
     { kind: 'publication_failed', label: m.personal_notifications_event_failed },
     { kind: 'manual_due', label: m.personal_notifications_event_manual_due },
+    { kind: 'weekly_digest', label: m.personal_notifications_digest_label },
 ]
 
 /**
@@ -43,6 +58,8 @@ type TestOutcome =
           readonly kind: 'sent'
           readonly target: string
           readonly stored: boolean
+          /** The project a digest preview showed, when the message was a preview. */
+          readonly project?: string
       }
     | { readonly kind: 'refused'; readonly message: string; readonly detail: string | null }
 
@@ -161,6 +178,15 @@ export function NotificationEventsGrid({
         setWorking(key)
         setError(null)
         try {
+            // Turning the digest on for the first time also records the reader's own zone, so the
+            // default Monday 09:00 lands at nine where they are rather than nine in UTC.
+            if (eventKind === 'weekly_digest' && next && settings.digest?.chosen === false) {
+                await api.setWeeklyDigestSchedule({
+                    weekday: settings.digest.schedule.weekday,
+                    hour: settings.digest.schedule.hour,
+                    timeZone: browserTimeZone(),
+                })
+            }
             await api.setPersonalNotificationPreference({ eventKind, channel, enabled: next })
             onChanged()
         } catch (caught) {
@@ -247,7 +273,122 @@ export function NotificationEventsGrid({
                     {error}
                 </p>
             ) : null}
+            {settings.digest !== undefined &&
+            ready.some(channel => enabled('weekly_digest', channel.channel)) ? (
+                <WeeklyDigestSchedule
+                    digest={settings.digest}
+                    onChanged={onChanged}
+                    onError={setError}
+                />
+            ) : null}
         </div>
+    )
+}
+
+/**
+ * When the digest arrives: one weekday and one hour, in the reader's own zone. The next run is
+ * named in the same shape every other instant in Studio uses (ADR-103 §7), so nobody has to work
+ * out whether "09:00" meant their clock or the server's.
+ */
+function WeeklyDigestSchedule({
+    digest,
+    onChanged,
+    onError,
+}: {
+    readonly digest: NonNullable<Settings['digest']>
+    readonly onChanged: () => void
+    readonly onError: (message: string) => void
+}) {
+    const { locale } = useLanguage()
+    const [saving, setSaving] = useState(false)
+    const [saved, setSaved] = useTransientStatus()
+    const save = async (schedule: { weekday: number; hour: number; timeZone: string }) => {
+        setSaving(true)
+        try {
+            await api.setWeeklyDigestSchedule(schedule)
+            setSaved(m.personal_notifications_digest_saved())
+            onChanged()
+        } catch (caught) {
+            onError(formatApiError(caught))
+        } finally {
+            setSaving(false)
+        }
+    }
+    const zone = digest.schedule.timeZone
+    return (
+        <section
+            id="personal-notifications-digest"
+            aria-label={m.personal_notifications_digest_title()}
+            className="scroll-mt-24 border-t border-border/60 py-3">
+            <p className="text-sm font-medium">{m.personal_notifications_digest_title()}</p>
+            <p className="text-sm text-muted-foreground">
+                {m.personal_notifications_digest_description()}
+            </p>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+                <div className="w-40 space-y-1">
+                    <span className="text-xs text-muted-foreground" id="digest-day-label">
+                        {m.personal_notifications_digest_day()}
+                    </span>
+                    <Select
+                        value={digest.schedule.weekday}
+                        disabled={saving}
+                        onValueChange={value => {
+                            if (typeof value !== 'number') return
+                            void save({ ...digest.schedule, weekday: value })
+                        }}>
+                        <SelectTrigger aria-labelledby="digest-day-label">
+                            <SelectValue>
+                                {formatWeekdayName(digest.schedule.weekday, locale)}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {[1, 2, 3, 4, 5, 6, 0].map(weekday => (
+                                <SelectItem key={weekday} value={weekday}>
+                                    {formatWeekdayName(weekday, locale)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="w-32 space-y-1">
+                    <span className="text-xs text-muted-foreground" id="digest-hour-label">
+                        {m.personal_notifications_digest_hour()}
+                    </span>
+                    <Select
+                        value={digest.schedule.hour}
+                        disabled={saving}
+                        onValueChange={value => {
+                            if (typeof value !== 'number') return
+                            void save({ ...digest.schedule, hour: value })
+                        }}>
+                        <SelectTrigger aria-labelledby="digest-hour-label">
+                            <SelectValue>
+                                {formatClockHour(digest.schedule.hour, locale)}
+                            </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {Array.from({ length: 24 }, (_, hour) => hour).map(hour => (
+                                <SelectItem key={hour} value={hour}>
+                                    {formatClockHour(hour, locale)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="min-w-0 space-y-1">
+                    <span className="text-xs text-muted-foreground">
+                        {m.personal_notifications_digest_zone()}
+                    </span>
+                    <p className="text-sm">{zoneLabel(zone, locale).text}</p>
+                </div>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+                {m.personal_notifications_digest_next({
+                    when: formatDateTime(digest.nextRunAt, zone, locale),
+                })}
+            </p>
+            {saved !== null ? <SettingsStatusLine>{saved}</SettingsStatusLine> : null}
+        </section>
     )
 }
 
@@ -316,6 +457,7 @@ function ChannelBlock({
                     <FormChannelForm
                         channel={channel}
                         descriptor={descriptor}
+                        digestAvailable={settings.digest !== undefined}
                         onClose={onClose}
                         onSaved={() => setSaved(m.personal_notifications_saved())}
                         onChanged={onChanged}
@@ -333,10 +475,17 @@ export function TestOutcomeLine({ outcome }: { readonly outcome: TestOutcome | n
         return (
             <div className="space-y-1">
                 <SettingsStatusLine>
-                    {m.personal_notifications_test_proven_message({ where: outcome.target })}
+                    {outcome.project === undefined
+                        ? m.personal_notifications_test_proven_message({ where: outcome.target })
+                        : m.personal_notifications_preview_sent({
+                              where: outcome.target,
+                              project: outcome.project,
+                          })}
                 </SettingsStatusLine>
                 <p className="ps-5.5 text-sm text-muted-foreground">
-                    {m.personal_notifications_test_next_hint()}
+                    {outcome.project === undefined
+                        ? m.personal_notifications_test_next_hint()
+                        : m.personal_notifications_preview_hint()}
                 </p>
                 {outcome.stored ? null : (
                     <p className="ps-5.5 text-sm text-muted-foreground">
@@ -393,6 +542,24 @@ function AccountChannelForm({
             setPending(false)
         }
     }
+    const preview = async () => {
+        setPending(true)
+        setOutcome(null)
+        try {
+            const result = await api.previewWeeklyDigest(descriptorFor('email').id)
+            setOutcome({
+                kind: 'sent',
+                target: settings.email.address ?? descriptorFor('email').label(),
+                stored: true,
+                project: result.projectName,
+            })
+        } catch (caught) {
+            const { message, detail } = describeApiError(caught)
+            setOutcome({ kind: 'refused', message, detail })
+        } finally {
+            setPending(false)
+        }
+    }
     return (
         <div className="mt-3 space-y-3">
             {!settings.email.available ? (
@@ -425,6 +592,16 @@ function AccountChannelForm({
                         {pending ? m.common_loading() : m.personal_notifications_send_test()}
                     </Button>
                 ) : null}
+                {settings.digest !== undefined && configured && settings.email.verified ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        onClick={() => void preview()}>
+                        {m.personal_notifications_send_preview()}
+                    </Button>
+                ) : null}
                 <Button type="button" variant="ghost" size="sm" onClick={onClose}>
                     {m.common_cancel()}
                 </Button>
@@ -436,12 +613,14 @@ function AccountChannelForm({
 function FormChannelForm({
     channel,
     descriptor,
+    digestAvailable,
     onClose,
     onSaved,
     onChanged,
 }: {
     readonly channel: ChannelSettings
     readonly descriptor: PersonalChannelDescriptor
+    readonly digestAvailable: boolean
     readonly onClose: () => void
     readonly onSaved: () => void
     readonly onChanged: () => void
@@ -553,6 +732,32 @@ function FormChannelForm({
             setPending(null)
         }
     }
+    const preview = async () => {
+        if (!channel.configured) {
+            // A preview goes to the saved setup, so unsaved values have nothing to reach yet.
+            setOutcome({
+                kind: 'refused',
+                message: m.personal_notifications_preview_needs_setup_note(),
+                detail: null,
+            })
+            return
+        }
+        setPending('test')
+        setOutcome(null)
+        try {
+            const result = await api.previewWeeklyDigest(channel.channel)
+            setOutcome({
+                kind: 'sent',
+                target: descriptor.summary(channel.configuration) || descriptor.label(),
+                stored: true,
+                project: result.projectName,
+            })
+        } catch (caught) {
+            showRefusal(caught)
+        } finally {
+            setPending(null)
+        }
+    }
     const remove = async () => {
         setPending('remove')
         setOutcome(null)
@@ -644,6 +849,16 @@ function FormChannelForm({
                     onClick={() => void test()}>
                     {pending === 'test' ? m.common_loading() : m.personal_notifications_send_test()}
                 </Button>
+                {digestAvailable && channel.configured ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending !== null}
+                        onClick={() => void preview()}>
+                        {m.personal_notifications_send_preview()}
+                    </Button>
+                ) : null}
                 {channel.configured && descriptor.fields.length > 0 ? (
                     <Button
                         type="button"
