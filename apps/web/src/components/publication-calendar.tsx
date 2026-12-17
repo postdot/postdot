@@ -111,6 +111,7 @@ import {
     toPublicationCalendarEvents,
 } from '@/lib/publication-calendar-events'
 import { needsManualPublishConfirmation } from '@/lib/publication-lifecycle'
+import { channelOrderOf } from '@/lib/publication-order'
 import * as m from '@/paraglide/messages.js'
 
 // The quick view draws the selected channel with its full platform preview,
@@ -271,6 +272,7 @@ export function PublicationCalendar({
         () => new Map(channels.map(channel => [channel.id, channel])),
         [channels]
     )
+    const channelOrder = useMemo(() => channelOrderOf(channels), [channels])
     // Empty queue slots draw as quiet placeholders in the day and week grids
     // (0.8 candidate 1). Their cadence reads share the dialog's cache keys;
     // a channel without slots simply offers none.
@@ -427,7 +429,7 @@ export function PublicationCalendar({
     const publicationEvents = useMemo(
         () =>
             groupPublicationCalendarEvents(
-                toPublicationCalendarEvents(shownPublications, duePublicationIds),
+                toPublicationCalendarEvents(shownPublications, duePublicationIds, channelOrder),
                 timeZone
             ).map(event => ({
                 ...event,
@@ -436,7 +438,7 @@ export function PublicationCalendar({
                 // post moves too and stays planned.
                 readOnly: !draggable || !entryIsMovable(event.data?.publications ?? []),
             })),
-        [draggable, duePublicationIds, shownPublications, timeZone]
+        [channelOrder, draggable, duePublicationIds, shownPublications, timeZone]
     )
     const showMovedTimes = useCallback((times: Readonly<Record<string, number>>) => {
         setMovedTimes(current => new Map([...current, ...Object.entries(times)]))

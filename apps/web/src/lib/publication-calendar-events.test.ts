@@ -78,14 +78,80 @@ describe('publication calendar adapter', () => {
         expect(event?.title).toBe('Release announcement')
     })
 
-    test('sorts equal timestamps by stable publication id', () => {
+    test('orders equal slots by the project channel order, not publication id', () => {
+        const scheduledAt = Date.UTC(2026, 8, 12, 10, 30)
+        // The first channel in project order carries the later-sorting publication id.
+        const events = toPublicationCalendarEvents(
+            [
+                publication('alpha', scheduledAt, { channelId: 'channel-b', createdAt: 1 }),
+                publication('zulu', scheduledAt, { channelId: 'channel-a', createdAt: 2 }),
+            ],
+            new Set(),
+            new Map([
+                ['channel-a', 0],
+                ['channel-b', 1],
+            ])
+        )
+
+        expect(events.map(event => event.id)).toEqual(['zulu', 'alpha'])
+    })
+
+    test('breaks an equal-slot tie by creation order before publication id', () => {
         const scheduledAt = Date.UTC(2026, 8, 12, 10, 30)
         const events = toPublicationCalendarEvents(
-            [publication('zulu', scheduledAt), publication('alpha', scheduledAt)],
-            new Set()
+            [
+                publication('alpha', scheduledAt, { channelId: 'channel-a', createdAt: 2 }),
+                publication('zulu', scheduledAt, { channelId: 'channel-a', createdAt: 1 }),
+            ],
+            new Set(),
+            new Map([['channel-a', 0]])
+        )
+
+        expect(events.map(event => event.id)).toEqual(['zulu', 'alpha'])
+    })
+
+    test('falls back to publication id only when slot, channel and creation all tie', () => {
+        const scheduledAt = Date.UTC(2026, 8, 12, 10, 30)
+        const events = toPublicationCalendarEvents(
+            [
+                publication('zulu', scheduledAt, { channelId: 'channel-a', createdAt: 1 }),
+                publication('alpha', scheduledAt, { channelId: 'channel-a', createdAt: 1 }),
+            ],
+            new Set(),
+            new Map([['channel-a', 0]])
         )
 
         expect(events.map(event => event.id)).toEqual(['alpha', 'zulu'])
+    })
+
+    test('leads a grouped post sharing one slot with its first channel in project order', () => {
+        const scheduledAt = Date.UTC(2026, 8, 12, 10, 30)
+        const events = groupPublicationCalendarEvents(
+            toPublicationCalendarEvents(
+                [
+                    publication('aaa', scheduledAt, {
+                        channelId: 'channel-b',
+                        createdAt: 1,
+                        postId: 'launch',
+                    }),
+                    publication('zzz', scheduledAt, {
+                        channelId: 'channel-a',
+                        createdAt: 2,
+                        postId: 'launch',
+                    }),
+                ],
+                new Set(),
+                new Map([
+                    ['channel-a', 0],
+                    ['channel-b', 1],
+                ])
+            ),
+            'UTC'
+        )
+
+        expect(events).toHaveLength(1)
+        expect(events[0]?.id).toBe('zzz')
+        expect(events[0]?.data?.publications.map(item => item.id)).toEqual(['zzz', 'aaa'])
     })
 
     test('shows a post sent to several channels once a day, led by its earliest channel', () => {

@@ -54,6 +54,7 @@ import {
     canRecordManualPublication,
     needsManualPublishConfirmation,
 } from '@/lib/publication-lifecycle'
+import { channelOrderOf } from '@/lib/publication-order'
 import {
     agendaSections,
     deliveredAt,
@@ -96,6 +97,7 @@ export interface QueueAgendaActions {
 export function QueueAgenda({
     actions,
     browserSignedOutPublicationIds,
+    channelOrder,
     channelsById,
     composerDraft,
     composerDraftSelected = false,
@@ -113,6 +115,8 @@ export function QueueAgenda({
 }: {
     readonly actions: QueueAgendaActions
     readonly browserSignedOutPublicationIds?: ReadonlySet<string>
+    /** The project's channel order; a post's lead channel follows it within a shared slot. */
+    readonly channelOrder?: ReadonlyMap<string, number>
     readonly channelsById: ReadonlyMap<string, ChannelIdentity>
     /** The author's unfinished composer draft, listed with the drafts (PUB-10). */
     readonly composerDraft?: AgendaItem['composerDraft']
@@ -143,9 +147,21 @@ export function QueueAgenda({
                 duePublicationIds,
                 timeZone,
                 Date.now(),
-                composerDraft
+                composerDraft,
+                channelOrder ?? channelOrderOf([...channelsById.values()])
             ),
-        [publications, view, sort, duePublicationIds, timeZone, composerDraft]
+        // channelsById is rebuilt from the ordered channel list, so its insertion
+        // order is the fallback when the page passes no explicit order.
+        [
+            publications,
+            view,
+            sort,
+            duePublicationIds,
+            timeZone,
+            composerDraft,
+            channelOrder,
+            channelsById,
+        ]
     )
     const selecting = selectedPublicationIds.size > 0
     // Every row stays mounted: off-screen rows skip layout and paint through

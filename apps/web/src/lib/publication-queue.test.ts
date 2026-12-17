@@ -189,3 +189,62 @@ test('groups filtered destinations by first occurrence without changing input or
     ])
     expect(groupQueuePublicationsByPost([])).toEqual([])
 })
+
+test('orders a post by project channel order within a shared slot, not by publication id', () => {
+    const channelOrder = new Map([
+        ['channel-a', 0],
+        ['channel-b', 1],
+    ])
+    // The second channel was created first and its publication id sorts first; the
+    // project's channel order still puts its sibling first.
+    const second = publication('aaa', {
+        channelId: 'channel-b',
+        createdAt: 1,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+    const first = publication('zzz', {
+        channelId: 'channel-a',
+        createdAt: 2,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+
+    expect(groupQueuePublicationsByPost([second, first], channelOrder)).toEqual([
+        { postId: 'shared', publications: [first, second] },
+    ])
+    const sections = agendaSections(
+        [second, first],
+        'posts',
+        'queue',
+        new Set(),
+        'UTC',
+        0,
+        undefined,
+        channelOrder
+    )
+    expect(sections[0]?.items[0]?.publications.map(item => item.id)).toEqual(['zzz', 'aaa'])
+})
+
+test('breaks a shared-slot queue tie by publication creation order', () => {
+    const later = publication('aaa', {
+        channelId: 'channel-a',
+        createdAt: 2,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+    const earlier = publication('zzz', {
+        channelId: 'channel-a',
+        createdAt: 1,
+        postId: 'shared',
+        scheduledAt: 10,
+        state: 'scheduled',
+    })
+
+    expect(groupQueuePublicationsByPost([later, earlier])).toEqual([
+        { postId: 'shared', publications: [earlier, later] },
+    ])
+})
