@@ -31,7 +31,7 @@ function Splash() {
 
 /**
  * A deep-link publication opens in the Queue sheet, so when a tap lands
- * while another screen or tab is frontmost, bring the Queue forward
+ * while another screen or tab is in front, bring the Queue forward
  * first. The Queue itself consumes the request once its list is in.
  */
 function PublicationDeepLinkGate() {
