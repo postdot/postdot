@@ -1102,6 +1102,101 @@ describe('Postdot API', () => {
         })
     }
 
+    it('reads one platform setup checklist per provider that needs an application', async () => {
+        const { app, database } = await createFixture()
+        try {
+            const cookie = await signUp(app, 'provider-setup@postdot.local')
+            const first = await jsonRequest(app, '/api/settings/provider-setup', cookie)
+            expect(first.status).toBe(200)
+            const local = (await first.json()) as {
+                publicUrl: { value: string | null; problem: string | null }
+                providers: {
+                    providerId: string
+                    state: string
+                    callbackUrl: string | null
+                    scopes: string[]
+                    review: string
+                    guide: string
+                }[]
+            }
+            // The test deployment's own origin is loopback, so the checklist says
+            // plainly that no platform would accept the redirect.
+            expect(local.publicUrl).toEqual({ value: baseURL, problem: 'localhost' })
+            expect(local.providers.map(provider => provider.providerId)).toEqual([
+                'linkedin',
+                'x',
+                'facebook',
+                'instagram',
+                'youtube',
+                'threads',
+                'tiktok',
+                'pinterest',
+                'reddit',
+            ])
+            const x = local.providers.find(provider => provider.providerId === 'x')
+            expect(x).toMatchObject({
+                state: 'not_set_up',
+                callbackUrl: `${baseURL}/api/oauth/x/callback`,
+                guide: 'x',
+                review: 'none',
+            })
+            expect(x?.scopes).toContain('tweet.write')
+            // The token flow serves no redirect here.
+            const threads = local.providers.find(provider => provider.providerId === 'threads')
+            expect(threads).toMatchObject({ callbackUrl: null, state: 'not_set_up' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('builds the callback from a subdirectory deployment and reports a ready platform', async () => {
+        const { app, database } = await createFixture({
+            apiOrigin: 'https://postdot.example/postdot/',
+        })
+        try {
+            const cookie = await signUp(app, 'provider-setup-subpath@postdot.local')
+            const created = await jsonRequest(app, '/api/settings/provider-applications', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    providerId: 'x',
+                    name: 'X production',
+                    clientId: 'x-client',
+                    clientSecret: 'x-secret',
+                }),
+            })
+            expect(created.status).toBe(201)
+            const response = await jsonRequest(app, '/api/settings/provider-setup', cookie)
+            expect(response.status).toBe(200)
+            const checklist = (await response.json()) as {
+                publicUrl: { value: string | null; problem: string | null }
+                providers: {
+                    providerId: string
+                    state: string
+                    callbackUrl: string | null
+                    application: { name: string; hasClientSecret: boolean } | null
+                }[]
+            }
+            expect(checklist.publicUrl).toEqual({
+                value: 'https://postdot.example/postdot',
+                problem: null,
+            })
+            expect(checklist.providers.find(provider => provider.providerId === 'x')).toMatchObject(
+                {
+                    state: 'ready',
+                    callbackUrl: 'https://postdot.example/postdot/api/oauth/x/callback',
+                    application: { name: 'X production', hasClientSecret: true },
+                }
+            )
+            // A configured platform whose approval is not recorded yet asks for
+            // the review before an organization connection.
+            expect(
+                checklist.providers.find(provider => provider.providerId === 'linkedin')
+            ).toMatchObject({ state: 'not_set_up' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('connects a YouTube channel through OAuth and protects its identity during reconnection', async () => {
         const originalChannelId = 'UC1111111111111111111111'
         let googleChannelId = originalChannelId

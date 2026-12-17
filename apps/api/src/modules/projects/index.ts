@@ -89,6 +89,7 @@ import type { MediaUrlImporter } from '../media/url-import'
 import { createAgentTokenAuthenticator } from '../oauth/authentication'
 import { registerOAuthConsentRoutes } from '../oauth/consent-routes'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
+import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes'
 import { registerRecoveryRoutes } from '../recovery/routes'
 import { registerOidcSettingsRoutes } from '../sign-in/oidc-routes'
 import type { OidcSettingsService } from '../sign-in/oidc-settings'
@@ -550,11 +551,15 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.assistantMemory?.prune
     )
     const providerApplicationRoutes = registerProviderApplicationRoutes(
-        registerWorkspaceChannelRoutes(
-            workspaceRoutes,
-            options.manualStore,
-            options.access,
-            options.onWorkScheduled
+        registerProviderSetupRoutes(
+            registerWorkspaceChannelRoutes(
+                workspaceRoutes,
+                options.manualStore,
+                options.access,
+                options.onWorkScheduled
+            ),
+            options.publisher,
+            options.access
         ),
         options.publisher,
         options.access

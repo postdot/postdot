@@ -26,6 +26,8 @@ export const POSTDOT_DOCS_ORIGIN: string = normalizeDocsOrigin(
 export const DOCS_PATHS = {
     mcp: '/docs/mcp',
     connectYourAgent: '/docs/connect-your-agent',
+    /** Where the public address that callbacks are built from is configured. */
+    providerConfiguration: '/docs/provider-configuration',
 } as const
 
 /** Every shared docs path registered in Studio. */

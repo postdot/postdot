@@ -105,6 +105,14 @@ export type ProviderApplicationUsage = NonNullable<
     Awaited<ReturnType<ReturnType<ProviderApplicationsRoute>['usage']['get']>>['data']
 >['usage']
 
+type ProviderSetupRoute = PostdotClient['api']['settings']['provider-setup']
+export type ProviderSetupChecklist = NonNullable<
+    Awaited<ReturnType<ProviderSetupRoute['get']>>['data']
+>
+export type ProviderSetupRow = ProviderSetupChecklist['providers'][number]
+export type ProviderSetupProvider = ProviderSetupRow['providerId']
+export type ProviderSetupState = ProviderSetupRow['state']
+
 export type UserApiKey = NonNullable<
     Awaited<ReturnType<PostdotClient['api']['api-keys']['get']>>['data']
 >['keys'][number]

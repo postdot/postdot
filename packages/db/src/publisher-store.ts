@@ -408,6 +408,32 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
         where publisher_connections.project_id = ?1
         order by publisher_connections.created_at, publisher_connections.id
     `)
+    /**
+     * Active channels per provider for the whole installation. A platform whose
+     * connection is a pasted token has no stored application to read, so the
+     * connected channel is the proof its setup works.
+     */
+    const countPublisherConnectionsByProviderStatement = sql.statement<{
+        readonly providerId: string
+        readonly count: number | string
+    }>(`
+        select publisher_credentials.provider_id as providerId,
+               count(distinct channels.id) as count
+        from publisher_credentials
+        join publisher_connections
+          on publisher_connections.workspace_id = publisher_credentials.workspace_id
+         and publisher_connections.credential_id = publisher_credentials.id
+        join publishers
+          on publishers.workspace_id = publisher_connections.workspace_id
+         and publishers.id = publisher_connections.publisher_id
+        join channels
+          on channels.workspace_id = publishers.workspace_id
+         and channels.id = publishers.channel_id
+        where publisher_credentials.state != 'revoked'
+          and channels.state = 'active'
+        group by publisher_credentials.provider_id
+        order by publisher_credentials.provider_id
+    `)
     const loadPublisherConnectionStatement = sql.statement<
         PublisherConnectionRow,
         [projectId: string, channelId: string]
@@ -1092,6 +1118,11 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                     toPublisherConnection
                 )
             }, 'deferred')
+        },
+
+        async countPublisherConnectionsByProvider(): Promise<Readonly<Record<string, number>>> {
+            const rows = await countPublisherConnectionsByProviderStatement.all()
+            return Object.fromEntries(rows.map(row => [row.providerId, Number(row.count)] as const))
         },
 
         async disconnectPublisherConnection(

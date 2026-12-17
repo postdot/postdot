@@ -19,6 +19,7 @@ import { refreshProfileCredentialIfExpired } from './oauth-login'
 import { registerPersonalNotificationCommands } from './personal-notification-commands'
 import { registerProjectGuidelineCommands } from './project-guideline-commands'
 import { registerProjectOperations } from './project-operations'
+import { registerProviderSetupCommands } from './provider-setup-commands'
 import { registerPublicationCommands } from './publication-commands'
 import { registerPublicationOperations } from './publication-operations'
 import { registerWebhookCommands } from './webhook-commands'
@@ -83,6 +84,7 @@ export function createProgram({
     registerBrowserCommands(program)
     registerAssistantConversationCommands(program)
     registerDiagnosticsCommands(program)
+    registerProviderSetupCommands(program)
     registerDoctorCommands(program)
     registerProjectOperations(program)
     registerProjectGuidelineCommands(program)

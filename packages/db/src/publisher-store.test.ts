@@ -401,6 +401,11 @@ describe('publisher connection store', () => {
                     'user-1'
                 )
             ).toMatchObject({ state: 'active', channelId: fixture.channel.id })
+            // A platform that connects with a pasted token stores no application,
+            // so its setup checklist reads the connected channels instead.
+            expect(await fixture.publisherStore.countPublisherConnectionsByProvider()).toEqual({
+                linkedin: 1,
+            })
             expect(
                 await fixture.publisherStore.listPublisherConnections(
                     fixture.project.project.id,
@@ -414,6 +419,7 @@ describe('publisher connection store', () => {
                 subjectId: 'user-1',
             })
             expect(disconnected.kind).toBe('disconnected')
+            expect(await fixture.publisherStore.countPublisherConnectionsByProvider()).toEqual({})
             expect(
                 await fixture.publisherStore.listPublisherConnections(
                     fixture.project.project.id,
