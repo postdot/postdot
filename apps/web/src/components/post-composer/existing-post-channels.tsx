@@ -94,7 +94,7 @@ export function ExistingPostChannels({
                     const settingsDisabled =
                         blocked ||
                         target.locked ||
-                        !['draft', 'scheduled'].includes(editor.publication.state) ||
+                        !['draft', 'planned', 'scheduled'].includes(editor.publication.state) ||
                         session.saving ||
                         session.changingSettings ||
                         session.applying ||
@@ -102,7 +102,8 @@ export function ExistingPostChannels({
                     // A finished channel version keeps its schedule controls on screen only as
                     // a record; the popover says why they cannot move (QA2A-4).
                     const scheduleFinished =
-                        target.locked || !['draft', 'scheduled'].includes(editor.publication.state)
+                        target.locked ||
+                        !['draft', 'planned', 'scheduled'].includes(editor.publication.state)
                     const automaticAvailable =
                         editor.channel.executionMode === 'automatic' &&
                         connections.some(
@@ -117,7 +118,10 @@ export function ExistingPostChannels({
                     // A draft's next step is scheduling it, so its pill names that action in
                     // words even on the shared scope: after Save as draft the controls must
                     // not shrink to a bare calendar glyph (PUB-11).
-                    const scheduleLabelled = active || editor.publication.state === 'draft'
+                    const scheduleLabelled =
+                        active ||
+                        editor.publication.state === 'draft' ||
+                        editor.publication.state === 'planned'
                     return (
                         <div
                             key={target.id}
@@ -299,6 +303,22 @@ export function ExistingPostChannels({
                                                 placeholder={m.date_time_picker_placeholder()}
                                             />
                                         </Field>
+                                        {editor.publication.state === 'planned' ? (
+                                            <div className="flex flex-col gap-2">
+                                                <p className="text-xs text-muted-foreground">
+                                                    {m.publication_planned_hint()}
+                                                </p>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    disabled={settingsDisabled}
+                                                    onClick={() =>
+                                                        session.confirmPlanned(target.id)
+                                                    }>
+                                                    {m.publication_confirm_schedule()}
+                                                </Button>
+                                            </div>
+                                        ) : null}
                                     </div>
                                 </PopoverContent>
                             </Popover>

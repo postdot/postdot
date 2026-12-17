@@ -266,11 +266,14 @@ export function createPublicationPromotionStore(
             updated_at
         ) values (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7, ?8, ?8)
     `)
+    const loadActorSubjectStatement = sql.statement<{ subjectId: string | null }, [string]>(
+        'select subject_id as subjectId from actors where id=?'
+    )
     const promotePublicationStatement = sql.statement<
         { changes: number },
         [
             targetRevisionId: string,
-            state: 'draft' | 'scheduled',
+            state: 'draft' | 'planned' | 'scheduled',
             scheduledAt: number | null,
             scheduledByActorId: string | null,
             actorId: string,
@@ -295,7 +298,7 @@ export function createPublicationPromotionStore(
             updated_at = ?6
         where project_id = ?7
           and id = ?8
-          and state in ('draft', 'scheduled', 'failed')
+          and state in ('draft', 'planned', 'scheduled', 'failed')
         `)
 
     const changeDraftDeliveryModeStatement = sql.statement<
@@ -612,20 +615,64 @@ export function createPublicationPromotionStore(
             if (scheduledAt !== null && scheduledAt < timestamp) {
                 throw new DomainInvariantError('invalid_time', 'scheduledAt must not be before now')
             }
+            if (input.planned === true && input.publishNow === true) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    'A planned publication cannot publish now'
+                )
+            }
+            if (input.planned === true && publicationRow.state === 'scheduled') {
+                throw new DomainInvariantError(
+                    'invalid_transition',
+                    'A scheduled publication cannot become planned; cancel it and plan a draft instead'
+                )
+            }
             // A member whose publications need approval gives a draft its time
             // through someone else's decision, never by saving a schedule here.
-            // A project owner keeps their own powers.
-            if (
+            // A project owner keeps their own powers. Planning a time needs no
+            // approval (nothing publishes), so the gate follows the target
+            // state: entering Scheduled for the first time, or confirming a
+            // Planned publication. An approval by somebody else is itself
+            // the approval the author's policy asks for, so it needs their
+            // approving switch; the author cannot confirm their own planned
+            // work past their own gate.
+            const entersScheduled =
                 scheduledAt !== null &&
-                publicationRow.scheduledAt === null &&
-                input.approvalRequestId === undefined &&
-                (await options.loadApprovalPolicy(input.projectId, input.subjectId))
-                    .requiresApproval
-            ) {
-                throw new DomainInvariantError(
-                    'approval_required',
-                    'This project needs someone else to approve your publications before they are scheduled'
+                input.planned !== true &&
+                publicationRow.state !== 'scheduled'
+            if (entersScheduled && input.approvalRequestId === undefined) {
+                const approverPolicy = await options.loadApprovalPolicy(
+                    input.projectId,
+                    input.subjectId
                 )
+                let approvalRequired = false
+                if (publicationRow.state === 'planned') {
+                    const authorSubjectId = (
+                        await loadActorSubjectStatement.get(publicationRow.createdByActorId)
+                    )?.subjectId
+                    if (
+                        authorSubjectId === null ||
+                        authorSubjectId === undefined ||
+                        authorSubjectId === input.subjectId
+                    ) {
+                        approvalRequired = approverPolicy.requiresApproval
+                    } else {
+                        const authorPolicy = await options.loadApprovalPolicy(
+                            input.projectId,
+                            authorSubjectId
+                        )
+                        approvalRequired =
+                            authorPolicy.requiresApproval && !approverPolicy.canApprove
+                    }
+                } else if (publicationRow.scheduledAt === null) {
+                    approvalRequired = approverPolicy.requiresApproval
+                }
+                if (approvalRequired) {
+                    throw new DomainInvariantError(
+                        'approval_required',
+                        'This project needs someone else to approve your publications before they are scheduled'
+                    )
+                }
             }
             const proposedScheduledAt =
                 approvalProposal === undefined
@@ -637,7 +684,8 @@ export function createPublicationPromotionStore(
                     'The proposed schedule must be in the future'
                 )
             }
-            const nextState: 'draft' | 'scheduled' = scheduledAt === null ? 'draft' : 'scheduled'
+            const nextState: 'draft' | 'planned' | 'scheduled' =
+                scheduledAt === null ? 'draft' : input.planned === true ? 'planned' : 'scheduled'
             const approvalTargetRevision =
                 pendingApprovalRequest === null
                     ? null
@@ -663,20 +711,24 @@ export function createPublicationPromotionStore(
                     'The publication content no longer matches the revision requested for approval'
                 )
             }
-            await cadence.check({
-                projectId: input.projectId,
-                actorId: actorRow.id,
-                now: timestamp,
-                confirmation: input.cadenceConfirmation,
-                candidates: [
-                    {
-                        id: input.publicationId,
-                        channelId: publicationRow.channelId,
-                        at: scheduledAt,
-                        immediate: input.publishNow === true,
-                    },
-                ],
-            })
+            // Planned publications never count against cadence; confirming
+            // one re-checks the limits on the way to Scheduled.
+            if (nextState !== 'planned') {
+                await cadence.check({
+                    projectId: input.projectId,
+                    actorId: actorRow.id,
+                    now: timestamp,
+                    confirmation: input.cadenceConfirmation,
+                    candidates: [
+                        {
+                            id: input.publicationId,
+                            channelId: publicationRow.channelId,
+                            at: scheduledAt,
+                            immediate: input.publishNow === true,
+                        },
+                    ],
+                })
+            }
             const targetRevisionId = pendingApprovalRequest?.targetRevisionId ?? options.createId()
             const sequence =
                 approvalTargetRevision?.sequence ??
@@ -871,6 +923,7 @@ export function createPublicationPromotionStore(
                     sequence,
                     scheduledAt,
                     deliveryMode,
+                    ...(nextState === 'planned' ? { planned: true } : {}),
                     ...(changedFields.length > 0 ? { changedFields } : {}),
                     provider: deliveryMode === 'manual' ? 'manual' : channelRow.publisherKind,
                 }),

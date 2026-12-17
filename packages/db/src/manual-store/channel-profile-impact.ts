@@ -60,7 +60,7 @@ export function createChannelProfileImpactAssessor(
            and publications.id = drafts.publication_id
         where drafts.project_id = ?1
           and publications.channel_id = ?2
-          and publications.state in ('draft', 'scheduled', 'ready', 'failed')
+          and publications.state in ('draft', 'planned', 'scheduled', 'ready', 'failed')
         order by drafts.id
     `)
     const listProfileImpactTargetsStatement = sql.statement<
@@ -83,7 +83,7 @@ export function createChannelProfileImpactAssessor(
         where publications.project_id = ?1
           and publications.channel_id = ?2
           and publications.target_revision_id is not null
-          and publications.state in ('scheduled', 'ready')
+          and publications.state in ('planned', 'scheduled', 'ready')
           and not exists (
               select 1
               from jobs

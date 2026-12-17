@@ -1581,6 +1581,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     expectedPublicationUpdatedAt: body.expectedPublicationUpdatedAt,
                     deliveryMode: body.deliveryMode,
                     scheduledAt: body.scheduledAt,
+                    planned: body.planned,
                     cadenceConfirmation: body.cadenceConfirmation,
                 })
                 if (publication === null) {

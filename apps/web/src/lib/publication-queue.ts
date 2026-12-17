@@ -5,6 +5,7 @@ export type QueueFilter =
     | 'all'
     | 'attention'
     | 'draft'
+    | 'planned'
     | 'scheduled'
     | 'published'
     | 'cancelled'
@@ -59,7 +60,12 @@ export function filterQueuePublications(
                 publication.draftReviewState === 'review_required'
         )
     }
-    if (filter === 'draft' || filter === 'scheduled' || filter === 'published') {
+    if (
+        filter === 'draft' ||
+        filter === 'planned' ||
+        filter === 'scheduled' ||
+        filter === 'published'
+    ) {
         return active.filter(publication => publication.state === filter)
     }
     return active.filter(publication => publication.deliveryMode === 'manual')
@@ -97,6 +103,7 @@ export function isQueueFilter(value: string): value is QueueFilter {
         value === 'all' ||
         value === 'attention' ||
         value === 'draft' ||
+        value === 'planned' ||
         value === 'scheduled' ||
         value === 'published' ||
         value === 'cancelled' ||
@@ -213,6 +220,7 @@ export function queueRowState(
     if (has(publication => publication.state === 'publishing')) return 'publishing'
     if (has(publication => publication.state === 'ready')) return 'ready'
     if (has(publication => publication.state === 'scheduled')) return 'scheduled'
+    if (has(publication => publication.state === 'planned')) return 'planned'
     if (has(publication => publication.state === 'draft')) return 'draft'
     if (has(publication => publication.state === 'published')) return 'published'
     return 'cancelled'

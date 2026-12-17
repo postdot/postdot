@@ -164,7 +164,7 @@ export function createPublicationAuthoringStore(
            and publications.id = publication_working_drafts.publication_id
         where publication_working_drafts.project_id = ?1
           and publications.post_id = ?2
-          and publications.state in ('draft', 'scheduled', 'ready', 'failed')
+          and publications.state in ('draft', 'planned', 'scheduled', 'ready', 'failed')
     `)
     const supersedePendingApprovalRequestStatement = sql.statement<
         { changes: number },

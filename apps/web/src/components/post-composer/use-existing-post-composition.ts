@@ -818,7 +818,8 @@ export function useExistingPostComposition({
                             editor.publication.id,
                             editor.draft.revision,
                             undefined,
-                            userId
+                            userId,
+                            editor.publication.state === 'planned' ? { planned: true } : undefined
                         )
                     ).editor,
                 onApplied: next => {
@@ -935,6 +936,8 @@ export function useExistingPostComposition({
         patch: {
             readonly scheduledAt?: number | null
             readonly deliveryMode?: 'manual' | 'automatic'
+            /** Confirm a planned publication to Scheduled at its planned time. */
+            readonly confirmPlanned?: boolean
         },
         undoFrom?: number
     ) {
@@ -953,12 +956,15 @@ export function useExistingPostComposition({
         const editor = current.current.data.editors.find(
             item => item.publication.id === publicationId
         )
-        if (!editor || !['draft', 'scheduled'].includes(editor.publication.state)) return
+        if (!editor || !['draft', 'planned', 'scheduled'].includes(editor.publication.state)) return
         const previous = editor.publication
         if (undoFrom !== undefined && previous.updatedAt !== undoFrom) return
         if (
+            patch.confirmPlanned !== true &&
             Object.entries(patch).every(
-                ([key, value]) => previous[key as keyof typeof patch] === value
+                ([key, value]) =>
+                    key === 'confirmPlanned' ||
+                    previous[key as 'scheduledAt' | 'deliveryMode'] === value
             )
         )
             return
@@ -997,6 +1003,11 @@ export function useExistingPostComposition({
                     {
                         expectedPublicationUpdatedAt: previous.updatedAt,
                         deliveryMode: patch.deliveryMode,
+                        // Settings saves keep a planned post planned; only an
+                        // explicit confirmation omits the flag.
+                        ...(previous.state === 'planned' && patch.confirmPlanned !== true
+                            ? { planned: true }
+                            : {}),
                     }
                 )
                 next = response.editor
@@ -1029,17 +1040,27 @@ export function useExistingPostComposition({
                                 }),
                     type: 'success',
                     timeout: 10_000,
-                    actionProps: {
-                        children: m.common_undo(),
-                        onClick: () => {
-                            if (!validEpoch(epoch)) return
-                            toast.close(notice)
-                            const undo = patch.deliveryMode
-                                ? { deliveryMode: previous.deliveryMode }
-                                : { scheduledAt: previous.scheduledAt }
-                            void changeSettings(publicationId, undo, next.publication.updatedAt)
-                        },
-                    },
+                    // Confirming a planned post has no undo: a scheduled post
+                    // cannot go back to planned.
+                    ...(patch.confirmPlanned === true
+                        ? {}
+                        : {
+                              actionProps: {
+                                  children: m.common_undo(),
+                                  onClick: () => {
+                                      if (!validEpoch(epoch)) return
+                                      toast.close(notice)
+                                      const undo = patch.deliveryMode
+                                          ? { deliveryMode: previous.deliveryMode }
+                                          : { scheduledAt: previous.scheduledAt }
+                                      void changeSettings(
+                                          publicationId,
+                                          undo,
+                                          next.publication.updatedAt
+                                      )
+                                  },
+                              },
+                          }),
                 })
             }
         } catch (error) {
@@ -1051,6 +1072,9 @@ export function useExistingPostComposition({
             settingsBusy.current = false
             if (mounted.current) setChangingSettings(false)
         }
+    }
+    function confirmPlanned(publicationId: string) {
+        void changeSettings(publicationId, { confirmPlanned: true })
     }
     function changeSchedule(publicationId: string, value: string) {
         try {
@@ -1073,6 +1097,7 @@ export function useExistingPostComposition({
         conflictAt: conflictData ? changedRevisionTime(data, conflictData) : null,
         resolveConflict,
         changeSchedule,
+        confirmPlanned,
         changeDeliveryMode: (id: string, deliveryMode: 'manual' | 'automatic') =>
             void changeSettings(id, { deliveryMode }),
         changingSettings,

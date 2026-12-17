@@ -755,7 +755,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'createPost',
         confirm: schedulesDelivery,
-        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule. ${structuredText}`,
+        guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
     },
     { operationId: 'savePostSource', guidance: structuredText },
     {
@@ -908,7 +908,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         confirm: true,
         guidance: 'Moves pending work to another channel and may change when it is delivered.',
     },
-    { operationId: 'promotePublicationDraft', guidance: 'Turns a draft into scheduled work.' },
+    {
+        operationId: 'promotePublicationDraft',
+        guidance:
+            'Turns a draft into scheduled work. planned:true gives it a planned time instead; omitting planned on a planned publication confirms it to Scheduled (through the project approval policy).',
+    },
     { operationId: 'reschedulePublications' },
     {
         operationId: 'setPublicationRecurrence',

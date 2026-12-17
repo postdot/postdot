@@ -76,6 +76,7 @@ export const publicationRowSchema = Type.Object({
     reviewState: Type.Enum(['compatible', 'review_required']),
     state: Type.Enum([
         'draft',
+        'planned',
         'scheduled',
         'ready',
         'publishing',

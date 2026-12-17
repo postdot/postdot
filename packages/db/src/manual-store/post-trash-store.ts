@@ -156,7 +156,7 @@ interface TrashedPublicationRow {
 }
 
 /** States a deletion cancels first, as Cancel all does, so nothing is sent afterwards. */
-const cancelledOnDelete = new Set<PublicationState>(['scheduled', 'ready'])
+const cancelledOnDelete = new Set<PublicationState>(['planned', 'scheduled', 'ready'])
 
 export function createPostTrashStore(database: DatabaseHandle, options: PostTrashStoreOptions) {
     const sql = database.sql
@@ -242,7 +242,7 @@ export function createPostTrashStore(database: DatabaseHandle, options: PostTras
             updated_at = ?2
         where project_id = ?3
           and id = ?4
-          and state in ('scheduled', 'ready')
+          and state in ('planned', 'scheduled', 'ready')
           and updated_at = ?5
     `)
     const markDeletedStatement = sql.statement<

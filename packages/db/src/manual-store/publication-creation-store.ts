@@ -336,9 +336,13 @@ export function createPublicationCreationStore(
 
             // A member whose publications need approval writes a draft and asks
             // somebody else to give it a time; a project owner keeps their own
-            // powers and schedules directly.
+            // powers and schedules directly. Planning a time is not scheduling
+            // one: a planned publication publishes nothing, so the gate awaits
+            // its confirmation instead.
             if (
-                input.publications.some(publication => publication.scheduledAt != null) &&
+                input.publications.some(
+                    publication => publication.scheduledAt != null && publication.planned !== true
+                ) &&
                 (await options.loadApprovalPolicy(input.projectId, input.subjectId))
                     .requiresApproval
             ) {
@@ -503,6 +507,7 @@ export function createPublicationCreationStore(
                         deliveryMode,
                         reviewState,
                         scheduledAt: publicationInput.scheduledAt,
+                        planned: publicationInput.planned === true,
                         now: timestamp,
                     })
                     return {
@@ -521,17 +526,21 @@ export function createPublicationCreationStore(
                 }
             )
             const publications = publicationEntries.map(entry => entry.publication)
+            // Planned publications never count against cadence, so they are not
+            // planning candidates; confirmation re-checks limits then.
             await cadence.check({
                 projectId: input.projectId,
                 actorId: actor.id,
                 now: timestamp,
                 confirmation: input.cadenceConfirmation,
-                candidates: publicationEntries.map((entry, index) => ({
-                    id: `new:${index}`,
-                    actualId: entry.publication.id,
-                    channelId: entry.publication.channelId,
-                    at: entry.publication.scheduledAt,
-                })),
+                candidates: publicationEntries
+                    .filter(entry => entry.publication.state !== 'planned')
+                    .map((entry, index) => ({
+                        id: `new:${index}`,
+                        actualId: entry.publication.id,
+                        channelId: entry.publication.channelId,
+                        at: entry.publication.scheduledAt,
+                    })),
             })
 
             if (existingPost === undefined) {
@@ -654,6 +663,7 @@ export function createPublicationCreationStore(
                 if (
                     entry.publisher !== null &&
                     publication.deliveryMode === 'automatic' &&
+                    publication.state === 'scheduled' &&
                     publication.scheduledAt !== null
                 ) {
                     const job = createJob({

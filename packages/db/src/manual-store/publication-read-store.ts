@@ -111,7 +111,7 @@ export interface PublicationSummaryPageOptions {
 
 export type PublicationListState = Extract<
     Publication['state'],
-    'draft' | 'scheduled' | 'published' | 'cancelled'
+    'draft' | 'planned' | 'scheduled' | 'published' | 'cancelled'
 >
 
 export type PublicationListSort =
@@ -202,6 +202,7 @@ export interface PublicationSummaryCounts {
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
+    readonly planned: number
     readonly draft: number
     readonly published: number
     readonly cancelled: number
@@ -211,6 +212,7 @@ export interface PublicationSummaryCounts {
         readonly manual: number
         readonly automatic: number
         readonly scheduled: number
+        readonly planned: number
         readonly draft: number
         readonly published: number
         readonly cancelled: number
@@ -222,6 +224,7 @@ interface PublicationSummaryCountsRow {
     readonly manual: number
     readonly automatic: number
     readonly scheduled: number
+    readonly planned: number
     readonly draft: number
     readonly published: number
     readonly cancelled: number
@@ -230,6 +233,7 @@ interface PublicationSummaryCountsRow {
     readonly postsManual: number
     readonly postsAutomatic: number
     readonly postsScheduled: number
+    readonly postsPlanned: number
     readonly postsDraft: number
     readonly postsPublished: number
     readonly postsCancelled: number
@@ -875,6 +879,7 @@ export function createPublicationReadStore(
                coalesce(sum(case when delivery_mode = 'manual' then 1 else 0 end), 0) as manual,
                coalesce(sum(case when delivery_mode = 'automatic' then 1 else 0 end), 0) as automatic,
                coalesce(sum(case when state = 'scheduled' then 1 else 0 end), 0) as scheduled,
+               coalesce(sum(case when state = 'planned' then 1 else 0 end), 0) as planned,
                coalesce(sum(case when state = 'draft' then 1 else 0 end), 0) as draft,
                coalesce(sum(case when state = 'published' then 1 else 0 end), 0) as published,
                coalesce(sum(case when state = 'cancelled' then 1 else 0 end), 0) as cancelled,
@@ -883,6 +888,7 @@ export function createPublicationReadStore(
                count(distinct case when delivery_mode = 'manual' then postId end) as postsManual,
                count(distinct case when delivery_mode = 'automatic' then postId end) as postsAutomatic,
                count(distinct case when state = 'scheduled' then postId end) as postsScheduled,
+               count(distinct case when state = 'planned' then postId end) as postsPlanned,
                count(distinct case when state = 'draft' then postId end) as postsDraft,
                count(distinct case when state = 'published' then postId end) as postsPublished,
                count(distinct case when state = 'cancelled' then postId end) as postsCancelled
@@ -1160,6 +1166,7 @@ export function createPublicationReadStore(
                 manual: countsRow.manual,
                 automatic: countsRow.automatic,
                 scheduled: countsRow.scheduled,
+                planned: countsRow.planned,
                 draft: countsRow.draft,
                 published: countsRow.published,
                 cancelled: countsRow.cancelled,
@@ -1169,6 +1176,7 @@ export function createPublicationReadStore(
                     manual: countsRow.postsManual,
                     automatic: countsRow.postsAutomatic,
                     scheduled: countsRow.postsScheduled,
+                    planned: countsRow.postsPlanned,
                     draft: countsRow.postsDraft,
                     published: countsRow.postsPublished,
                     cancelled: countsRow.postsCancelled,

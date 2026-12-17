@@ -12,6 +12,7 @@ import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
+import { useQueries } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { enUS, type Locale } from 'date-fns/locale'
@@ -59,10 +60,15 @@ import type {
     EventCalendarProposedUpdate,
     EventCalendarSlotInfo,
 } from '@/components/reui/event-calendar/event-calendar-types'
-import type { Channel, ChannelOccupancy, PublicationSummary } from '@/lib/api'
+import { api, type Channel, type ChannelOccupancy, type PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
 import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
-import { formatProjectDateTime, formatProjectTime, getZonedDateTimeParts } from '@/lib/date-time'
+import {
+    formatProjectDateTime,
+    formatProjectTime,
+    getZonedDateTimeParts,
+    parseDateTimeLocal,
+} from '@/lib/date-time'
 import {
     calendarForLocale,
     civilMonthCursor,
@@ -242,6 +248,62 @@ export function PublicationCalendar({
         () => new Map(channels.map(channel => [channel.id, channel])),
         [channels]
     )
+    // Empty queue slots draw as quiet placeholders in the day and week grids
+    // (0.8 candidate 1). Their cadence reads share the dialog's cache keys;
+    // a channel without slots simply offers none.
+    const slotQueries = useQueries({
+        queries: channels.map(channel => ({
+            queryKey: ['channel-cadence', undefined, projectId, channel.id],
+            queryFn: () => api.getChannelCadence(projectId, channel.id),
+            enabled: !readOnly && channels.length > 0,
+            staleTime: Number.POSITIVE_INFINITY,
+            retry: 1,
+        })),
+    })
+    const slotPlaceholders = useMemo(() => {
+        if (readOnly) return []
+        const occupied = new Set<string>()
+        for (const publication of publications) {
+            if (
+                publication.state === 'scheduled' ||
+                publication.state === 'ready' ||
+                publication.state === 'publishing' ||
+                publication.state === 'published'
+            ) {
+                const at = publication.scheduledAt ?? publication.publishedAt
+                if (at !== null) occupied.add(`${publication.channelId}:${at}`)
+            }
+        }
+        const now = Date.now()
+        const horizon = now + 40 * 86400000
+        const placeholders: { channelId: string; at: number }[] = []
+        channels.forEach((channel, index) => {
+            const rules = slotQueries[index]?.data?.rules
+            if (rules === null || rules === undefined || rules.slots.length === 0) return
+            const zone = rules.timeZone
+            const start = getZonedDateTimeParts(now - 86400000, zone)
+            const startCivil = Date.UTC(start.year, start.month - 1, start.day)
+            const byWeekday = new Map<number, number[]>()
+            for (const slot of rules.slots) {
+                const minutes = byWeekday.get(slot.weekday) ?? []
+                minutes.push(slot.minuteOfDay)
+                byWeekday.set(slot.weekday, minutes)
+            }
+            for (let offset = 0; offset <= 41; offset++) {
+                const civil = new Date(startCivil + offset * 86400000)
+                const minutesOfDay = byWeekday.get(civil.getUTCDay())
+                if (minutesOfDay === undefined) continue
+                for (const minuteOfDay of minutesOfDay) {
+                    const local = `${civil.getUTCFullYear()}-${String(civil.getUTCMonth() + 1).padStart(2, '0')}-${String(civil.getUTCDate()).padStart(2, '0')}T${String(Math.floor(minuteOfDay / 60)).padStart(2, '0')}:${String(minuteOfDay % 60).padStart(2, '0')}`
+                    const at = parseDateTimeLocal(local, zone)
+                    if (typeof at !== 'number' || at <= now || at > horizon) continue
+                    if (occupied.has(`${channel.id}:${at}`)) continue
+                    placeholders.push({ channelId: channel.id, at })
+                }
+            }
+        })
+        return placeholders
+    }, [channels, publications, readOnly, slotQueries])
     const occupancyEvents = useMemo(
         () =>
             toOccupancyCalendarEvents(occupancy, item => {
@@ -690,6 +752,53 @@ export function PublicationCalendar({
                 views={CALENDAR_VIEWS}
                 weekStartsOn={1}
                 renderEvent={renderEvent}
+                renderDayColumnBackground={({ day, boundsStartMin, boundsEndMin }) => {
+                    if (readOnly || slotPlaceholders.length === 0) return null
+                    const dayKey = toDateKey(day, timeZone)
+                    const items = slotPlaceholders.filter(
+                        placeholder => toDateKey(new Date(placeholder.at), timeZone) === dayKey
+                    )
+                    if (items.length === 0) return null
+                    return (
+                        <>
+                            {items.map((placeholder, index) => {
+                                const parts = getZonedDateTimeParts(placeholder.at, timeZone)
+                                const minute = parts.hour * 60 + parts.minute
+                                if (minute < boundsStartMin || minute >= boundsEndMin) return null
+                                const channelName =
+                                    channelsById.get(placeholder.channelId)?.name ??
+                                    placeholder.channelId
+                                return (
+                                    <button
+                                        key={`${placeholder.channelId}:${placeholder.at}`}
+                                        type="button"
+                                        aria-label={m.calendar_slot_compose_label({
+                                            time: formatProjectDateTime(
+                                                placeholder.at,
+                                                timeZone,
+                                                locale
+                                            ),
+                                            channel: channelName,
+                                        })}
+                                        className="pointer-events-auto absolute inset-x-1 h-4 cursor-pointer"
+                                        style={{
+                                            top: `calc(var(--ec-hour-height) * ${minute - boundsStartMin} / 60 + ${index * 5}px)`,
+                                        }}
+                                        onClick={event => {
+                                            event.stopPropagation()
+                                            const at = new Date(placeholder.at)
+                                            createOnDate(at, at)
+                                        }}>
+                                        <span
+                                            aria-hidden="true"
+                                            className="block border-t border-dashed border-muted-foreground/50"
+                                        />
+                                    </button>
+                                )
+                            })}
+                        </>
+                    )
+                }}
                 // Our hover card replaces the browser's title tooltip on every entry.
                 eventTooltip={{ delay: 350, side: 'bottom' }}
                 renderEventTooltip={renderEventTooltip}

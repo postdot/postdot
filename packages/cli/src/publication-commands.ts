@@ -496,6 +496,21 @@ export function registerPublicationCommands(program: Command) {
         .option('--at <epoch-ms>', 'Scheduled Unix time in milliseconds', nonnegativeInteger)
         .addOption(new Option('--unscheduled', 'Promote without setting a time').conflicts('at'))
         .addOption(
+            new Option(
+                '--planned',
+                'Give the publication a planned time instead of scheduling it'
+            ).conflicts('unscheduled')
+        )
+        .addOption(
+            new Option(
+                '--confirm-planned',
+                'Confirm a planned publication to Scheduled at its planned time'
+            )
+                .conflicts('at')
+                .conflicts('unscheduled')
+                .conflicts('planned')
+        )
+        .addOption(
             new Option('--delivery-mode <mode>', 'Delivery mode').choices(['manual', 'automatic'])
         )
         .option(
@@ -514,14 +529,20 @@ export function registerPublicationCommands(program: Command) {
                     expectedRevision: number
                     at?: number
                     unscheduled?: boolean
+                    planned?: boolean
+                    confirmPlanned?: boolean
                     deliveryMode?: 'manual' | 'automatic'
                     expectedPublicationUpdatedAt?: number
                     expectedUser?: string
                     cadenceConfirmation?: string
                 }
             >()
-            if (options.at === undefined && !options.unscheduled)
-                throw new CliError('Supply --at or --unscheduled.', 'invalid_input', 2)
+            if (options.at === undefined && !options.unscheduled && !options.confirmPlanned)
+                throw new CliError(
+                    'Supply --at, --unscheduled, or --confirm-planned.',
+                    'invalid_input',
+                    2
+                )
             const { client, projectId } = projectConnection(options)
             const body = await result(
                 client.api
@@ -529,7 +550,12 @@ export function registerPublicationCommands(program: Command) {
                     .publications({ publicationId: options.publication })
                     .draft.promote.post({
                         expectedRevision: options.expectedRevision,
-                        scheduledAt: options.unscheduled ? null : options.at,
+                        scheduledAt: options.unscheduled
+                            ? null
+                            : options.confirmPlanned
+                              ? undefined
+                              : options.at,
+                        planned: options.planned === true ? true : undefined,
                         deliveryMode: options.deliveryMode,
                         expectedPublicationUpdatedAt: options.expectedPublicationUpdatedAt,
                         expectedUserId: options.expectedUser,
@@ -540,7 +566,11 @@ export function registerPublicationCommands(program: Command) {
                 body,
                 options.unscheduled
                     ? 'Draft promoted without a scheduled time.'
-                    : 'Draft promoted and scheduled.',
+                    : options.confirmPlanned
+                      ? 'Planned publication confirmed and scheduled.'
+                      : options.planned
+                        ? 'Draft promoted and planned.'
+                        : 'Draft promoted and scheduled.',
                 options
             )
         })

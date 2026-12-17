@@ -322,7 +322,7 @@ export function PublicationQueuePage({
     // Every tab states its number, the empty ones included (QA1A-12): a tab without one,
     // next to tabs that have one, reads as "not counted" rather than as "empty". History
     // and the trash stay out until they hold something.
-    // The first five tabs are the active queue and add up to All (QA1A-25); cancelled work and
+    // The first six tabs are the active queue and add up to All (QA1A-25); cancelled work and
     // the trash are separate lists, drawn after a divider so no one reads them as part of it.
     const queueTabs: readonly {
         count: number
@@ -333,6 +333,7 @@ export function PublicationQueuePage({
         { count: filterCounts.all, label: m.queue_all(), value: 'all' },
         { count: filterCounts.attention, label: m.queue_attention(), value: 'attention' },
         { count: filterCounts.scheduled, label: m.queue_scheduled(), value: 'scheduled' },
+        { count: filterCounts.planned, label: m.queue_planned_tab(), value: 'planned' },
         { count: filterCounts.draft, label: m.queue_drafts(), value: 'draft' },
         { count: filterCounts.published, label: m.queue_published(), value: 'published' },
         ...(filterCounts.cancelled > 0 || filter === 'cancelled'
@@ -1141,7 +1142,13 @@ export function queueSelectionRowCount(
  * out to two channels that went two ways is one row in one tab, never a row in two tabs whose
  * numbers then sum to more than All.
  */
-export type QueueTabBucket = 'attention' | 'scheduled' | 'draft' | 'published' | 'cancelled'
+export type QueueTabBucket =
+    | 'attention'
+    | 'planned'
+    | 'scheduled'
+    | 'draft'
+    | 'published'
+    | 'cancelled'
 
 export function queueRowBucket(
     publications: readonly PublicationSummary[],
@@ -1153,6 +1160,8 @@ export function queueRowBucket(
         case 'ambiguous':
         case 'review_required':
             return 'attention'
+        case 'planned':
+            return 'planned'
         case 'draft':
             return 'draft'
         case 'published':
@@ -1189,6 +1198,7 @@ export interface QueueTabCounts {
     readonly cancelled: number
     readonly deleted: number
     readonly draft: number
+    readonly planned: number
     readonly published: number
     readonly scheduled: number
 }
@@ -1210,6 +1220,7 @@ export function queueTabCounts({
         attention: 0,
         cancelled: 0,
         draft: 0,
+        planned: 0,
         published: 0,
         scheduled: 0,
     }
@@ -1221,6 +1232,7 @@ export function queueTabCounts({
         all:
             counts.attention +
             counts.draft +
+            counts.planned +
             counts.published +
             counts.scheduled +
             composerDraftRows,
@@ -1228,6 +1240,7 @@ export function queueTabCounts({
         cancelled: counts.cancelled,
         deleted: trashedRows,
         draft: counts.draft + composerDraftRows,
+        planned: counts.planned,
         published: counts.published,
         scheduled: counts.scheduled,
     }
@@ -1257,6 +1270,7 @@ export function queueTabPublications(
 function queueEmptyDescription(filter: QueueFilter) {
     if (filter === 'attention') return m.queue_no_attention_description()
     if (filter === 'draft') return null
+    if (filter === 'planned') return m.queue_no_planned_description()
     if (filter === 'scheduled') return m.queue_no_scheduled_description()
     if (filter === 'published') return m.queue_no_published_description()
     if (filter === 'cancelled') return m.queue_no_cancelled_description()
@@ -1268,6 +1282,7 @@ function queueEmptyDescription(filter: QueueFilter) {
 function queueEmptyTitle(filter: QueueFilter) {
     if (filter === 'attention') return m.queue_no_attention_title()
     if (filter === 'draft') return m.queue_no_drafts_title()
+    if (filter === 'planned') return m.queue_no_planned_title()
     if (filter === 'scheduled') return m.queue_no_scheduled_title()
     if (filter === 'published') return m.queue_no_published_title()
     if (filter === 'cancelled') return m.queue_no_cancelled_title()

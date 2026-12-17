@@ -576,7 +576,7 @@ export function createResourceLifecycleStore(
             id
         )
         await run(
-            "update publications set state = 'cancelled', error_message = null, updated_at = ? where project_id = ? and state in ('scheduled', 'ready') and not exists (select 1 from jobs where jobs.project_id = publications.project_id and jobs.publication_id = publications.id and jobs.state = 'running')",
+            "update publications set state = 'cancelled', error_message = null, updated_at = ? where project_id = ? and state in ('planned', 'scheduled', 'ready') and not exists (select 1 from jobs where jobs.project_id = publications.project_id and jobs.publication_id = publications.id and jobs.state = 'running')",
             now,
             id
         )
