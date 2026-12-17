@@ -15,6 +15,7 @@ import { RestartIcon } from '@solar-icons/react/linear/restart'
 import {
     lazy,
     Suspense,
+    useDeferredValue,
     useEffect,
     useMemo,
     useState,
@@ -252,9 +253,15 @@ export function PostComposer({
     const textRule = providerRegistry.forExecution(activePreviewChannel?.execution)?.text
     const TextCount = textRule?.Count
     const usesWeightedTextRules = textRule !== undefined
-    const activeTextValidation = usesWeightedTextRules ? textRule!.parse(activeText) : null
+    // The counters and the validity line are derived from the text, and a keystroke is the one
+    // moment they may lag a frame behind: reading a stale copy during the urgent render keeps the
+    // keystroke below a frame, and React re-runs this tree at low priority straight after.
+    const measuredText = useDeferredValue(activeText)
+    const activeTextValidation = usesWeightedTextRules ? textRule!.parse(measuredText) : null
     const bodyCount =
-        channelSelected && textFields?.body ? countComposerText(activeText, textFields.body) : null
+        channelSelected && textFields?.body
+            ? countComposerText(measuredText, textFields.body)
+            : null
     const sharedBodyCounter = useMemo(() => {
         if (channelSelected) return null
         let narrowest: {
@@ -272,7 +279,7 @@ export function PostComposer({
             const constraint = getComposerTextFields(profile.profile, { media: sourceMedia }).body
             if (constraint === null) continue
             const measure = strictestTextMeasure(
-                countComposerText(activeText, constraint),
+                countComposerText(measuredText, constraint),
                 constraint
             )
             if (measure === null) continue
@@ -286,10 +293,10 @@ export function PostComposer({
             : {
                   constraint: narrowest.constraint,
                   channelName: narrowest.channelName,
-                  result: countComposerText(activeText, narrowest.constraint),
+                  result: countComposerText(measuredText, narrowest.constraint),
               }
     }, [
-        activeText,
+        measuredText,
         channelProfiles,
         channelSelected,
         customizedContentTargetIds,
@@ -301,7 +308,7 @@ export function PostComposer({
         bodyCount?.invalid === true ||
         sharedBodyCounter?.result.invalid === true ||
         (activeTextValidation !== null &&
-            activeText.trim().length > 0 &&
+            measuredText.trim().length > 0 &&
             !activeTextValidation.valid)
     const previewMedia = sourceMedia
         .map(selection => availableMedia.find(asset => asset.asset.id === selection.assetId))

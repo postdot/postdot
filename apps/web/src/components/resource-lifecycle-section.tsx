@@ -538,9 +538,15 @@ export function ProjectLifecycleBoundary({
     useLanguage()
     const query = useProjectLifecycle(projectId)
     const readOnly = !query.data || query.data.state !== 'active'
+    // While the state is still being read the boundary keeps the fieldset closed but says
+    // nothing. An unknown state used to paint `lifecycle_waiting` ("New changes are blocked
+    // until publishing and saving finish") on every project route's first frame, which was both
+    // untrue and, on the composer, the largest thing on the screen before the editor painted.
+    const stateKnown = query.isError || query.data !== undefined
+    const announce = stateKnown && readOnly
     return (
         <>
-            {readOnly && (
+            {announce && (
                 <div role="status" className="border-b border-border bg-muted px-4 py-3 text-sm">
                     {query.isError
                         ? m.lifecycle_refresh_required()
