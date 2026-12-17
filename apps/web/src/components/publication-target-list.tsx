@@ -522,7 +522,7 @@ export function PublicationChannelSettings({
                                                 at: freeSlotAt,
                                             })
                                         }}>
-                                        {m.composer_next_free_slot()}
+                                        {m.composer_next_free_slot_button()}
                                     </Button>
                                     {freeSlotLabel !== null ? (
                                         <span className="text-xs text-muted-foreground">
@@ -532,7 +532,7 @@ export function PublicationChannelSettings({
                                 </div>
                             ) : (
                                 <p className="mb-2 text-xs text-muted-foreground">
-                                    {m.composer_no_free_slot()}
+                                    {m.composer_no_free_slot_hint()}
                                 </p>
                             )
                         ) : null}
