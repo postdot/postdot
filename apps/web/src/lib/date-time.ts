@@ -34,9 +34,28 @@ const searchWindowMilliseconds = 36 * 60 * minuteMilliseconds
 const probeStepMilliseconds = 30 * minuteMilliseconds
 const partsFormatters = new Map<string, Intl.DateTimeFormat>()
 
+/**
+ * The candidate search below probes 145 instants, so it is the single most expensive pure call on
+ * the composer path: typing a character re-renders the composer and re-asks the same question.
+ */
+const parseCache = new Map<string, DateTimeLocalResult>()
+const parseCacheLimit = 256
+
 export function parseDateTimeLocal(value: string, timeZone = 'UTC'): DateTimeLocalResult {
     if (value === '') return null
+    const cacheKey = `${timeZone}|${value}`
+    const cached = parseCache.get(cacheKey)
+    if (cached !== undefined) return cached
+    const parsed = parseDateTimeLocalUncached(value, timeZone)
+    if (parseCache.size >= parseCacheLimit) {
+        const oldest = parseCache.keys().next()
+        if (!oldest.done) parseCache.delete(oldest.value)
+    }
+    parseCache.set(cacheKey, parsed)
+    return parsed
+}
 
+function parseDateTimeLocalUncached(value: string, timeZone: string): DateTimeLocalResult {
     const civil = parseCivilDateTime(value)
     if (civil === null) return 'invalid'
 
@@ -84,17 +103,35 @@ export function toDateTimeLocal(timestamp: number | null, timeZone = 'UTC'): str
     }
 }
 
+/**
+ * `formatToParts` costs about 10 µs and a composer render asks for the same instants again and
+ * again (the preview, the schedule row, each channel panel), so the answers are kept. The key is
+ * the instant and the zone: both are inputs, nothing else changes the result in a session.
+ */
+const zonedPartsCache = new Map<string, ZonedDateTimeParts>()
+const zonedPartsCacheLimit = 512
+
 export function getZonedDateTimeParts(timestamp: number, timeZone: string): ZonedDateTimeParts {
+    const cacheKey = `${timestamp}|${timeZone}`
+    const cached = zonedPartsCache.get(cacheKey)
+    if (cached !== undefined) return cached
+
     const parts = getPartsFormatter(timeZone).formatToParts(new Date(timestamp))
     const values = new Map(parts.map(part => [part.type, part.value]))
 
-    return {
+    const result: ZonedDateTimeParts = {
         year: parsePart(values, 'year'),
         month: parsePart(values, 'month'),
         day: parsePart(values, 'day'),
         hour: parsePart(values, 'hour'),
         minute: parsePart(values, 'minute'),
     }
+    if (zonedPartsCache.size >= zonedPartsCacheLimit) {
+        const oldest = zonedPartsCache.keys().next()
+        if (!oldest.done) zonedPartsCache.delete(oldest.value)
+    }
+    zonedPartsCache.set(cacheKey, result)
+    return result
 }
 
 type MessageLocale = (typeof locales)[number]
