@@ -304,6 +304,15 @@ const en = {
     compose_schedule_submit: 'Schedule',
     compose_clear_schedule: 'Clear schedule',
     compose_video_badge: 'Video',
+    common_discard: 'Discard',
+    common_keep_editing: 'Keep editing',
+    compose_restored: 'Restored your unsaved post',
+    compose_discard_title: 'Discard this post?',
+    compose_discard_detail: 'This post has not been saved yet.',
+    pub_discard_url_title: 'Discard this link?',
+    pub_discard_url_detail: 'The published link has not been saved yet.',
+    approval_discard_note_title: 'Discard this note?',
+    approval_discard_note_detail: 'This note has not been sent yet.',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -540,6 +549,15 @@ const fr: Catalog = {
     compose_schedule_submit: 'Planifier',
     compose_clear_schedule: 'Effacer la planification',
     compose_video_badge: 'Vidéo',
+    common_discard: 'Abandonner',
+    common_keep_editing: 'Continuer à modifier',
+    compose_restored: 'Votre post non enregistré a été restauré',
+    compose_discard_title: 'Abandonner ce post ?',
+    compose_discard_detail: 'Ce post n’a pas encore été enregistré.',
+    pub_discard_url_title: 'Abandonner ce lien ?',
+    pub_discard_url_detail: 'Le lien publié n’a pas encore été enregistré.',
+    approval_discard_note_title: 'Abandonner cette note ?',
+    approval_discard_note_detail: 'Cette note n’a pas encore été envoyée.',
 }
 
 const de: Catalog = {
@@ -780,6 +798,15 @@ const de: Catalog = {
     compose_schedule_submit: 'Planen',
     compose_clear_schedule: 'Planung aufheben',
     compose_video_badge: 'Video',
+    common_discard: 'Verwerfen',
+    common_keep_editing: 'Weiter bearbeiten',
+    compose_restored: 'Ihr ungespeicherter Beitrag wurde wiederhergestellt',
+    compose_discard_title: 'Diesen Beitrag verwerfen?',
+    compose_discard_detail: 'Dieser Beitrag wurde noch nicht gespeichert.',
+    pub_discard_url_title: 'Diesen Link verwerfen?',
+    pub_discard_url_detail: 'Der veröffentlichte Link wurde noch nicht gespeichert.',
+    approval_discard_note_title: 'Diese Notiz verwerfen?',
+    approval_discard_note_detail: 'Diese Notiz wurde noch nicht gesendet.',
 }
 
 const es: Catalog = {
@@ -1012,6 +1039,15 @@ const es: Catalog = {
     compose_schedule_submit: 'Programar',
     compose_clear_schedule: 'Quitar la programación',
     compose_video_badge: 'Vídeo',
+    common_discard: 'Descartar',
+    common_keep_editing: 'Seguir editando',
+    compose_restored: 'Tu publicación sin guardar se ha restaurado',
+    compose_discard_title: '¿Descartar esta publicación?',
+    compose_discard_detail: 'Esta publicación aún no se ha guardado.',
+    pub_discard_url_title: '¿Descartar este enlace?',
+    pub_discard_url_detail: 'El enlace publicado aún no se ha guardado.',
+    approval_discard_note_title: '¿Descartar esta nota?',
+    approval_discard_note_detail: 'Esta nota aún no se ha enviado.',
 }
 
 const it: Catalog = {
@@ -1244,6 +1280,15 @@ const it: Catalog = {
     compose_schedule_submit: 'Pianifica',
     compose_clear_schedule: 'Rimuovi la pianificazione',
     compose_video_badge: 'Video',
+    common_discard: 'Scarta',
+    common_keep_editing: 'Continua a modificare',
+    compose_restored: 'Il tuo post non salvato è stato ripristinato',
+    compose_discard_title: 'Scartare questo post?',
+    compose_discard_detail: 'Questo post non è ancora stato salvato.',
+    pub_discard_url_title: 'Scartare questo link?',
+    pub_discard_url_detail: 'Il link pubblicato non è ancora stato salvato.',
+    approval_discard_note_title: 'Scartare questa nota?',
+    approval_discard_note_detail: 'Questa nota non è ancora stata inviata.',
 }
 
 const pt: Catalog = {
@@ -1476,6 +1521,15 @@ const pt: Catalog = {
     compose_schedule_submit: 'Agendar',
     compose_clear_schedule: 'Limpar o agendamento',
     compose_video_badge: 'Vídeo',
+    common_discard: 'Descartar',
+    common_keep_editing: 'Continuar editando',
+    compose_restored: 'Sua publicação não salva foi restaurada',
+    compose_discard_title: 'Descartar esta publicação?',
+    compose_discard_detail: 'Esta publicação ainda não foi salva.',
+    pub_discard_url_title: 'Descartar este link?',
+    pub_discard_url_detail: 'O link publicado ainda não foi salvo.',
+    approval_discard_note_title: 'Descartar esta observação?',
+    approval_discard_note_detail: 'Esta observação ainda não foi enviada.',
 }
 
 const ptPt: Catalog = {
@@ -1708,6 +1762,15 @@ const ptPt: Catalog = {
     compose_schedule_submit: 'Agendar',
     compose_clear_schedule: 'Limpar agendamento',
     compose_video_badge: 'Vídeo',
+    common_discard: 'Descartar',
+    common_keep_editing: 'Continuar a editar',
+    compose_restored: 'A sua publicação não guardada foi restaurada',
+    compose_discard_title: 'Descartar esta publicação?',
+    compose_discard_detail: 'Esta publicação ainda não foi guardada.',
+    pub_discard_url_title: 'Descartar esta ligação?',
+    pub_discard_url_detail: 'A ligação publicada ainda não foi guardada.',
+    approval_discard_note_title: 'Descartar esta nota?',
+    approval_discard_note_detail: 'Esta nota ainda não foi enviada.',
 }
 
 const nl: Catalog = {
@@ -1940,6 +2003,15 @@ const nl: Catalog = {
     compose_schedule_submit: 'Inplannen',
     compose_clear_schedule: 'Planning wissen',
     compose_video_badge: 'Video',
+    common_discard: 'Verwijderen',
+    common_keep_editing: 'Blijven bewerken',
+    compose_restored: 'Je niet-opgeslagen bericht is hersteld',
+    compose_discard_title: 'Dit bericht weggooien?',
+    compose_discard_detail: 'Dit bericht is nog niet opgeslagen.',
+    pub_discard_url_title: 'Deze link weggooien?',
+    pub_discard_url_detail: 'De gepubliceerde link is nog niet opgeslagen.',
+    approval_discard_note_title: 'Deze notitie weggooien?',
+    approval_discard_note_detail: 'Deze notitie is nog niet verzonden.',
 }
 
 const pl: Catalog = {
@@ -2172,6 +2244,15 @@ const pl: Catalog = {
     compose_schedule_submit: 'Zaplanuj',
     compose_clear_schedule: 'Wyczyść harmonogram',
     compose_video_badge: 'Wideo',
+    common_discard: 'Odrzuć',
+    common_keep_editing: 'Kontynuuj edycję',
+    compose_restored: 'Przywrócono niezapisany post',
+    compose_discard_title: 'Odrzucić ten post?',
+    compose_discard_detail: 'Ten post nie został jeszcze zapisany.',
+    pub_discard_url_title: 'Odrzucić ten link?',
+    pub_discard_url_detail: 'Opublikowany link nie został jeszcze zapisany.',
+    approval_discard_note_title: 'Odrzucić tę notatkę?',
+    approval_discard_note_detail: 'Ta notatka nie została jeszcze wysłana.',
 }
 
 const ja: Catalog = {
@@ -2404,6 +2485,15 @@ const ja: Catalog = {
     compose_schedule_submit: '予約',
     compose_clear_schedule: '予約を解除',
     compose_video_badge: '動画',
+    common_discard: '破棄',
+    common_keep_editing: '編集を続ける',
+    compose_restored: '保存されていない投稿を復元しました',
+    compose_discard_title: 'この投稿を破棄しますか？',
+    compose_discard_detail: 'この投稿はまだ保存されていません。',
+    pub_discard_url_title: 'このリンクを破棄しますか？',
+    pub_discard_url_detail: '公開済みリンクはまだ保存されていません。',
+    approval_discard_note_title: 'このメモを破棄しますか？',
+    approval_discard_note_detail: 'このメモはまだ送信されていません。',
 }
 
 const zh: Catalog = {
@@ -2624,6 +2714,15 @@ const zh: Catalog = {
     compose_schedule_submit: '排期',
     compose_clear_schedule: '清除排期',
     compose_video_badge: '视频',
+    common_discard: '丢弃',
+    common_keep_editing: '继续编辑',
+    compose_restored: '已恢复您未保存的帖子',
+    compose_discard_title: '丢弃这篇帖子？',
+    compose_discard_detail: '这篇帖子尚未保存。',
+    pub_discard_url_title: '丢弃此链接？',
+    pub_discard_url_detail: '已发布的链接尚未保存。',
+    approval_discard_note_title: '丢弃这条备注？',
+    approval_discard_note_detail: '这条备注尚未发送。',
 }
 
 const ko: Catalog = {
@@ -2852,6 +2951,15 @@ const ko: Catalog = {
     compose_schedule_submit: '예약',
     compose_clear_schedule: '예약 해제',
     compose_video_badge: '동영상',
+    common_discard: '버리기',
+    common_keep_editing: '계속 편집',
+    compose_restored: '저장되지 않은 게시물을 복원했습니다',
+    compose_discard_title: '이 게시물을 버릴까요?',
+    compose_discard_detail: '이 게시물은 아직 저장되지 않았습니다.',
+    pub_discard_url_title: '이 링크를 버릴까요?',
+    pub_discard_url_detail: '게시된 링크가 아직 저장되지 않았습니다.',
+    approval_discard_note_title: '이 메모를 버릴까요?',
+    approval_discard_note_detail: '이 메모는 아직 전송되지 않았습니다.',
 }
 
 const id: Catalog = {
@@ -3082,6 +3190,15 @@ const id: Catalog = {
     compose_schedule_submit: 'Jadwalkan',
     compose_clear_schedule: 'Hapus jadwal',
     compose_video_badge: 'Video',
+    common_discard: 'Buang',
+    common_keep_editing: 'Terus mengedit',
+    compose_restored: 'Postingan Anda yang belum disimpan dipulihkan',
+    compose_discard_title: 'Buang postingan ini?',
+    compose_discard_detail: 'Postingan ini belum disimpan.',
+    pub_discard_url_title: 'Buang tautan ini?',
+    pub_discard_url_detail: 'Tautan yang diterbitkan belum disimpan.',
+    approval_discard_note_title: 'Buang catatan ini?',
+    approval_discard_note_detail: 'Catatan ini belum dikirim.',
 }
 
 const ru: Catalog = {
@@ -3313,6 +3430,15 @@ const ru: Catalog = {
     compose_schedule_submit: 'Запланировать',
     compose_clear_schedule: 'Снять расписание',
     compose_video_badge: 'Видео',
+    common_discard: 'Отбросить',
+    common_keep_editing: 'Продолжить редактирование',
+    compose_restored: 'Ваша несохранённая публикация восстановлена',
+    compose_discard_title: 'Отбросить эту публикацию?',
+    compose_discard_detail: 'Эта публикация ещё не сохранена.',
+    pub_discard_url_title: 'Отбросить эту ссылку?',
+    pub_discard_url_detail: 'Опубликованная ссылка ещё не сохранена.',
+    approval_discard_note_title: 'Отбросить эту заметку?',
+    approval_discard_note_detail: 'Эта заметка ещё не отправлена.',
 }
 
 const tr: Catalog = {
@@ -3544,6 +3670,15 @@ const tr: Catalog = {
     compose_schedule_submit: 'Zamanla',
     compose_clear_schedule: 'Zamanlamayı temizle',
     compose_video_badge: 'Video',
+    common_discard: 'Vazgeç',
+    common_keep_editing: 'Düzenlemeye devam et',
+    compose_restored: 'Kaydedilmemiş gönderiniz geri yüklendi',
+    compose_discard_title: 'Bu gönderiden vazgeçilsin mi?',
+    compose_discard_detail: 'Bu gönderi henüz kaydedilmedi.',
+    pub_discard_url_title: 'Bu bağlantıdan vazgeçilsin mi?',
+    pub_discard_url_detail: 'Yayınlanan bağlantı henüz kaydedilmedi.',
+    approval_discard_note_title: 'Bu nottan vazgeçilsin mi?',
+    approval_discard_note_detail: 'Bu not henüz gönderilmedi.',
 }
 
 const vi: Catalog = {
@@ -3772,6 +3907,15 @@ const vi: Catalog = {
     compose_schedule_submit: 'Lên lịch',
     compose_clear_schedule: 'Xóa lịch',
     compose_video_badge: 'Video',
+    common_discard: 'Hủy bỏ',
+    common_keep_editing: 'Tiếp tục chỉnh sửa',
+    compose_restored: 'Bài viết chưa lưu của bạn đã được khôi phục',
+    compose_discard_title: 'Hủy bài viết này?',
+    compose_discard_detail: 'Bài viết này chưa được lưu.',
+    pub_discard_url_title: 'Hủy liên kết này?',
+    pub_discard_url_detail: 'Liên kết đã xuất bản chưa được lưu.',
+    approval_discard_note_title: 'Hủy ghi chú này?',
+    approval_discard_note_detail: 'Ghi chú này chưa được gửi.',
 }
 
 const th: Catalog = {
@@ -3990,6 +4134,15 @@ const th: Catalog = {
     compose_schedule_submit: 'ตั้งเวลา',
     compose_clear_schedule: 'ล้างกำหนดเวลา',
     compose_video_badge: 'วิดีโอ',
+    common_discard: 'ทิ้ง',
+    common_keep_editing: 'แก้ไขต่อ',
+    compose_restored: 'กู้คืนโพสต์ที่ยังไม่บันทึกของคุณแล้ว',
+    compose_discard_title: 'ทิ้งโพสต์นี้?',
+    compose_discard_detail: 'โพสต์นี้ยังไม่ได้บันทึก',
+    pub_discard_url_title: 'ทิ้งลิงก์นี้?',
+    pub_discard_url_detail: 'ลิงก์ที่เผยแพร่ยังไม่ได้บันทึก',
+    approval_discard_note_title: 'ทิ้งบันทึกนี้?',
+    approval_discard_note_detail: 'บันทึกนี้ยังไม่ได้ส่ง',
 }
 
 const hi: Catalog = {
@@ -4215,6 +4368,15 @@ const hi: Catalog = {
     compose_schedule_submit: 'शेड्यूल करें',
     compose_clear_schedule: 'शेड्यूल हटाएँ',
     compose_video_badge: 'वीडियो',
+    common_discard: 'त्यागें',
+    common_keep_editing: 'संपादन जारी रखें',
+    compose_restored: 'आपकी असहेजी गई पोस्ट बहाल कर दी गई',
+    compose_discard_title: 'यह पोस्ट त्यागें?',
+    compose_discard_detail: 'यह पोस्ट अभी सहेजी नहीं गई है।',
+    pub_discard_url_title: 'यह लिंक त्यागें?',
+    pub_discard_url_detail: 'प्रकाशित लिंक अभी सहेजा नहीं गया है।',
+    approval_discard_note_title: 'यह नोट त्यागें?',
+    approval_discard_note_detail: 'यह नोट अभी भेजा नहीं गया है।',
 }
 
 const ar: Catalog = {
@@ -4440,6 +4602,15 @@ const ar: Catalog = {
     compose_schedule_submit: 'جدولة',
     compose_clear_schedule: 'مسح الجدولة',
     compose_video_badge: 'فيديو',
+    common_discard: 'تجاهل',
+    common_keep_editing: 'متابعة التحرير',
+    compose_restored: 'تمت استعادة منشورك غير المحفوظ',
+    compose_discard_title: 'تجاهل هذا المنشور؟',
+    compose_discard_detail: 'لم يُحفظ هذا المنشور بعد.',
+    pub_discard_url_title: 'تجاهل هذا الرابط؟',
+    pub_discard_url_detail: 'لم يُحفظ الرابط المنشور بعد.',
+    approval_discard_note_title: 'تجاهل هذه الملاحظة؟',
+    approval_discard_note_detail: 'لم تُرسل هذه الملاحظة بعد.',
 }
 
 const fa: Catalog = {
@@ -4669,6 +4840,15 @@ const fa: Catalog = {
     compose_schedule_submit: 'زمان‌بندی',
     compose_clear_schedule: 'پاک کردن زمان‌بندی',
     compose_video_badge: 'ویدیو',
+    common_discard: 'دور انداختن',
+    common_keep_editing: 'ادامه ویرایش',
+    compose_restored: 'پست ذخیره‌نشده شما بازیابی شد',
+    compose_discard_title: 'این پست دور انداخته شود؟',
+    compose_discard_detail: 'این پست هنوز ذخیره نشده است.',
+    pub_discard_url_title: 'این پیوند دور انداخته شود؟',
+    pub_discard_url_detail: 'پیوند منتشرشده هنوز ذخیره نشده است.',
+    approval_discard_note_title: 'این یادداشت دور انداخته شود؟',
+    approval_discard_note_detail: 'این یادداشت هنوز ارسال نشده است.',
 }
 
 const ur: Catalog = {
@@ -4897,6 +5077,15 @@ const ur: Catalog = {
     compose_schedule_submit: 'شیڈول کریں',
     compose_clear_schedule: 'شیڈول صاف کریں',
     compose_video_badge: 'ویڈیو',
+    common_discard: 'مسترد کریں',
+    common_keep_editing: 'ترمیم جاری رکھیں',
+    compose_restored: 'آپ کی غیر محفوظ پوسٹ بحال کر دی گئی',
+    compose_discard_title: 'کیا یہ پوسٹ مسترد کر دی جائے؟',
+    compose_discard_detail: 'یہ پوسٹ ابھی محفوظ نہیں ہوئی ہے۔',
+    pub_discard_url_title: 'کیا یہ لنک مسترد کر دیا جائے؟',
+    pub_discard_url_detail: 'شائع شدہ لنک ابھی محفوظ نہیں ہوا ہے۔',
+    approval_discard_note_title: 'کیا یہ نوٹ مسترد کر دیا جائے؟',
+    approval_discard_note_detail: 'یہ نوٹ ابھی بھیجا نہیں گیا ہے۔',
 }
 
 /* cspell:enable */

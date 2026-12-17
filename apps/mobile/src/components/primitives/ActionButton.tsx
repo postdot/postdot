@@ -30,6 +30,7 @@ export function ActionButton({
     icon,
     iconMirrored = false,
     fontSize = 16,
+    numberOfLines = 1,
     accessibilityLabel,
     style,
     testID,
@@ -44,6 +45,8 @@ export function ActionButton({
     readonly iconMirrored?: boolean
     /** Label size for compact rows that share space with sibling actions. */
     readonly fontSize?: number
+    /** Lines the label may use before it ellipsizes; long locales wrap. */
+    readonly numberOfLines?: number
     readonly accessibilityLabel?: string
     readonly style?: StyleProp<ViewStyle>
     readonly testID?: string
@@ -118,12 +121,14 @@ export function ActionButton({
                 />
             ) : null}
             <Text
-                numberOfLines={1}
+                numberOfLines={numberOfLines}
                 ellipsizeMode="tail"
                 style={{
                     color: palette.foreground,
                     fontFamily: fontFor(500),
                     fontSize,
+                    textAlign: 'center',
+                    flexShrink: 1,
                 }}>
                 {label}
             </Text>

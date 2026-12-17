@@ -47,6 +47,7 @@ import {
     type CadenceConflictError,
     type PublicationsPage,
 } from '../lib/api'
+import { hasDiscardableInput } from '../lib/compose-draft'
 import {
     civilFromTimestamp,
     formatScheduledDateTime,
@@ -317,6 +318,7 @@ const ApprovalCard = memo(function ApprovalCard({
     const [busy, setBusy] = useState(false)
     const [menuOpen, setMenuOpen] = useState(false)
     const [rejectOpen, setRejectOpen] = useState(false)
+    const [noteDiscardOpen, setNoteDiscardOpen] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
     const [capabilityBlocked, setCapabilityBlocked] = useState(false)
@@ -354,6 +356,7 @@ const ApprovalCard = memo(function ApprovalCard({
         setBusy(false)
         setMenuOpen(false)
         setRejectOpen(false)
+        setNoteDiscardOpen(false)
         setMessage(null)
         setFailed(false)
         setCapabilityBlocked(false)
@@ -431,6 +434,7 @@ const ApprovalCard = memo(function ApprovalCard({
             setMessage(t('approval_done_rejected'))
             setCivil(null)
             setScheduleError(null)
+            setNoteDiscardOpen(false)
             setRejectOpen(false)
             setMenuOpen(false)
             onDecided()
@@ -451,6 +455,23 @@ const ApprovalCard = memo(function ApprovalCard({
 
     function closeReject() {
         if (busy) return
+        // A typed rejection note is worth asking about before it is lost:
+        // Cancel first cancels an open question, then asks.
+        if (noteDiscardOpen) {
+            setNoteDiscardOpen(false)
+            return
+        }
+        if (hasDiscardableInput(note)) {
+            setNoteDiscardOpen(true)
+            return
+        }
+        setRejectOpen(false)
+        setFailed(false)
+    }
+
+    function discardNoteAndClose() {
+        setNoteDiscardOpen(false)
+        setNote('')
         setRejectOpen(false)
         setFailed(false)
     }
@@ -797,7 +818,25 @@ const ApprovalCard = memo(function ApprovalCard({
                 visible={rejectOpen}
                 onClose={closeReject}
                 title={t('approval_reject_confirm')}
-                canDismiss={() => !busy}>
+                canDismiss={() => {
+                    // Drag, backdrop and Back pass here first: a typed note
+                    // holds the sheet back and asks instead of vanishing.
+                    if (busy) return false
+                    if (noteDiscardOpen) return false
+                    if (hasDiscardableInput(note)) {
+                        setNoteDiscardOpen(true)
+                        return false
+                    }
+                    return true
+                }}
+                onCloseRequest={() => {
+                    if (noteDiscardOpen) {
+                        setNoteDiscardOpen(false)
+                        return true
+                    }
+                    return false
+                }}
+                scrollToEndOnOpen={noteDiscardOpen}>
                 <ConfirmSubject title={channelName} detail={subjectDetail} />
                 <TextField
                     label={t('approval_note_label')}
@@ -809,6 +848,26 @@ const ApprovalCard = memo(function ApprovalCard({
                 {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
                 {capabilityBlocked ? (
                     <ErrorBanner message={t('approval_missing_capability')} />
+                ) : null}
+                {noteDiscardOpen ? (
+                    <View style={{ gap: 8 }}>
+                        <ConfirmSubject
+                            title={t('approval_discard_note_title')}
+                            detail={t('approval_discard_note_detail')}
+                        />
+                        <View style={{ gap: 10 }}>
+                            <ActionButton
+                                label={t('common_keep_editing')}
+                                variant="secondary"
+                                onPress={() => setNoteDiscardOpen(false)}
+                            />
+                            <ActionButton
+                                label={t('common_discard')}
+                                variant="destructive"
+                                onPress={discardNoteAndClose}
+                            />
+                        </View>
+                    </View>
                 ) : null}
                 <Pressable
                     accessibilityRole="button"
