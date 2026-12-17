@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "범위",
     "provider_setup_step_review_heading": "검토",
     "provider_setup_step_credentials_heading": "자격 증명",
-    "provider_setup_copy_all_scopes_button": "모든 범위 복사"
+    "provider_setup_copy_all_scopes_button": "모든 범위 복사",
+    "provider_setup_step_test_heading": "연결 테스트",
+    "provider_setup_test_button": "이 설정 테스트",
+    "provider_setup_test_running_label": "테스트 중…",
+    "provider_setup_test_failed_notice": "테스트를 실행하지 못했습니다. 이 설치의 네트워크 접근을 확인하고 다시 시도하세요.",
+    "provider_setup_test_checked_configuration_note": "플랫폼에 묻기 전에 여기서 확인했습니다.",
+    "provider_setup_test_checked_credentials_note": "플랫폼이 저장된 클라이언트 ID와 시크릿에 대해 답했습니다.",
+    "provider_setup_test_checked_reachability_note": "플랫폼이 답했으므로 이 설치에서 접근할 수 있습니다. 자격 증명은 연결할 때 확인합니다.",
+    "provider_setup_test_ready_note": "준비됨: 플랫폼이 저장된 설정을 받아들였습니다.",
+    "provider_setup_test_not_configured_note": "설정 안 됨: 먼저 클라이언트 ID와 시크릿을 저장하세요.",
+    "provider_setup_test_callback_mismatch_note": "리디렉션 URL 필요: 이 설치가 플랫폼의 리디렉션을 처리할 수 없습니다.",
+    "provider_setup_test_unreachable_note": "접근 불가: 응답이 없거나 플랫폼이 중단되었습니다.",
+    "provider_setup_test_wrong_client_id_note": "잘못된 클라이언트 ID: 플랫폼이 쌍을 거부했습니다. ID부터 확인하세요.",
+    "provider_setup_test_wrong_secret_note": "잘못된 시크릿: ID는 받아들여졌지만 시크릿은 아닙니다.",
+    "provider_setup_test_missing_scope_note": "범위 부족: 토큰에 위의 범위가 빠졌습니다.",
+    "provider_setup_test_not_reviewed_note": "검토 필요: 플랫폼은 앱을 검토할 때까지 호출을 거부합니다.",
+    "provider_setup_test_detail_address_label": "감지된 주소: {detail}",
+    "provider_setup_test_detail_platform_label": "플랫폼 응답: {detail}"
 }

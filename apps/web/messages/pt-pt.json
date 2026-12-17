@@ -5576,5 +5576,22 @@
     "provider_setup_step_scopes_heading": "Permissões",
     "provider_setup_step_review_heading": "Aprovação",
     "provider_setup_step_credentials_heading": "Credenciais",
-    "provider_setup_copy_all_scopes_button": "Copiar todas as permissões"
+    "provider_setup_copy_all_scopes_button": "Copiar todas as permissões",
+    "provider_setup_step_test_heading": "Teste de ligação",
+    "provider_setup_test_button": "Testar esta configuração",
+    "provider_setup_test_running_label": "A testar…",
+    "provider_setup_test_failed_notice": "O teste não pôde ser executado. Verifique o acesso à rede desta instalação e tente novamente.",
+    "provider_setup_test_checked_configuration_note": "Verificado aqui, antes de questionar a plataforma.",
+    "provider_setup_test_checked_credentials_note": "A plataforma respondeu sobre o id de cliente e o segredo guardados.",
+    "provider_setup_test_checked_reachability_note": "A plataforma respondeu, por isso esta instalação consegue alcançá-la. As credenciais são verificadas ao ligar.",
+    "provider_setup_test_ready_note": "Pronto: a plataforma aceitou a configuração guardada.",
+    "provider_setup_test_not_configured_note": "Não configurado: guarde primeiro o id de cliente e o segredo.",
+    "provider_setup_test_callback_mismatch_note": "Falta a URL de retorno: esta instalação não consegue servir o redirecionamento da plataforma.",
+    "provider_setup_test_unreachable_note": "Inacessível: não chegou resposta, ou a plataforma está em baixo.",
+    "provider_setup_test_wrong_client_id_note": "Id de cliente errado: a plataforma recusou o par. Verifique primeiro o id.",
+    "provider_setup_test_wrong_secret_note": "Segredo errado: o id é aceite, o segredo não.",
+    "provider_setup_test_missing_scope_note": "Permissão em falta: falta ao token uma permissão listada acima.",
+    "provider_setup_test_not_reviewed_note": "Revisão necessária: a plataforma recusa a chamada até rever a aplicação.",
+    "provider_setup_test_detail_address_label": "Endereço detetado: {detail}",
+    "provider_setup_test_detail_platform_label": "Resposta da plataforma: {detail}"
 }

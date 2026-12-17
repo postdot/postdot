@@ -5576,5 +5576,22 @@
     "provider_setup_step_scopes_heading": "Autorisations",
     "provider_setup_step_review_heading": "Validation",
     "provider_setup_step_credentials_heading": "Identifiants",
-    "provider_setup_copy_all_scopes_button": "Copier toutes les autorisations"
+    "provider_setup_copy_all_scopes_button": "Copier toutes les autorisations",
+    "provider_setup_step_test_heading": "Test de connexion",
+    "provider_setup_test_button": "Tester cette configuration",
+    "provider_setup_test_running_label": "Test en cours…",
+    "provider_setup_test_failed_notice": "Le test n’a pas pu s’exécuter. Vérifiez l’accès réseau de cette installation, puis réessayez.",
+    "provider_setup_test_checked_configuration_note": "Vérifié ici, avant d’interroger la plateforme.",
+    "provider_setup_test_checked_credentials_note": "La plateforme a répondu au sujet de l’identifiant client et du secret enregistrés.",
+    "provider_setup_test_checked_reachability_note": "La plateforme a répondu, cette installation peut donc l’atteindre. Les identifiants sont vérifiés à la connexion.",
+    "provider_setup_test_ready_note": "Prêt : la plateforme a accepté la configuration enregistrée.",
+    "provider_setup_test_not_configured_note": "Non configuré : enregistrez d’abord l’identifiant client et le secret.",
+    "provider_setup_test_callback_mismatch_note": "URL de retour requise : cette installation ne peut pas servir la redirection envoyée par la plateforme.",
+    "provider_setup_test_unreachable_note": "Injoignable : aucune réponse n’est revenue, ou la plateforme est indisponible.",
+    "provider_setup_test_wrong_client_id_note": "Identifiant client incorrect : la plateforme a refusé la paire. Vérifiez d’abord l’identifiant.",
+    "provider_setup_test_wrong_secret_note": "Secret incorrect : l’identifiant est accepté, le secret non.",
+    "provider_setup_test_missing_scope_note": "Portée manquante : le jeton n’a pas une portée listée ci-dessus.",
+    "provider_setup_test_not_reviewed_note": "Validation requise : la plateforme refuse l’appel jusqu’à l’examen de l’application.",
+    "provider_setup_test_detail_address_label": "Adresse détectée : {detail}",
+    "provider_setup_test_detail_platform_label": "Réponse de la plateforme : {detail}"
 }

@@ -5576,5 +5576,22 @@
     "provider_setup_step_scopes_heading": "Autorizzazioni",
     "provider_setup_step_review_heading": "Revisione",
     "provider_setup_step_credentials_heading": "Credenziali",
-    "provider_setup_copy_all_scopes_button": "Copia tutte le autorizzazioni"
+    "provider_setup_copy_all_scopes_button": "Copia tutte le autorizzazioni",
+    "provider_setup_step_test_heading": "Test di connessione",
+    "provider_setup_test_button": "Prova questa configurazione",
+    "provider_setup_test_running_label": "Prova in corso…",
+    "provider_setup_test_failed_notice": "Il test non è partito. Controlla l’accesso di rete di questa installazione e riprova.",
+    "provider_setup_test_checked_configuration_note": "Verificato qui, prima di interrogare la piattaforma.",
+    "provider_setup_test_checked_credentials_note": "La piattaforma ha risposto sull’id client e sul segreto salvati.",
+    "provider_setup_test_checked_reachability_note": "La piattaforma ha risposto, quindi questa installazione la raggiunge. Le credenziali si verificano al collegamento.",
+    "provider_setup_test_ready_note": "Pronto: la piattaforma ha accettato la configurazione salvata.",
+    "provider_setup_test_not_configured_note": "Non configurato: salva prima l’id client e il segreto.",
+    "provider_setup_test_callback_mismatch_note": "Manca l’URL di ritorno: questa installazione non può servire il reindirizzamento della piattaforma.",
+    "provider_setup_test_unreachable_note": "Irraggiungibile: nessuna risposta, oppure la piattaforma è giù.",
+    "provider_setup_test_wrong_client_id_note": "Id client errato: la piattaforma ha rifiutato la coppia. Controlla prima l’id.",
+    "provider_setup_test_wrong_secret_note": "Segreto errato: l’id è accettato, il segreto no.",
+    "provider_setup_test_missing_scope_note": "Permesso mancante: al token manca un permesso elencato sopra.",
+    "provider_setup_test_not_reviewed_note": "Revisione necessaria: la piattaforma rifiuta la chiamata finché non esamina l’app.",
+    "provider_setup_test_detail_address_label": "Indirizzo rilevato: {detail}",
+    "provider_setup_test_detail_platform_label": "Risposta della piattaforma: {detail}"
 }

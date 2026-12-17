@@ -657,6 +657,12 @@ export const api = {
         return unwrap(await client.api.settings['provider-setup'].get())
     },
 
+    async testProviderSetup(provider: string) {
+        return unwrap(
+            await client.api.settings['provider-setup']({ provider: provider }).test.post()
+        )
+    },
+
     async listChannelProfilePresets() {
         return unwrap(await client.api['channel-profile-presets'].get())
     },
@@ -2541,8 +2547,12 @@ export type {
     ProviderApplicationUpdateInput,
     ProviderApplicationUsage,
     ProviderSetupChecklist,
+    ProviderSetupProvider,
     ProviderSetupRow,
     ProviderSetupState,
+    ProviderSetupTest,
+    ProviderSetupTestCheck,
+    ProviderSetupTestStep,
     UserApiKey,
     UserApiKeyCapability,
     InstanceSetupStatus,

@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "دامنه‌های دسترسی",
     "provider_setup_step_review_heading": "بررسی",
     "provider_setup_step_credentials_heading": "اعتبارنامه‌ها",
-    "provider_setup_copy_all_scopes_button": "رونوشت همهٔ دامنه‌ها"
+    "provider_setup_copy_all_scopes_button": "رونوشت همهٔ دامنه‌ها",
+    "provider_setup_step_test_heading": "آزمون اتصال",
+    "provider_setup_test_button": "این تنظیم را بیازما",
+    "provider_setup_test_running_label": "در حال آزمون…",
+    "provider_setup_test_failed_notice": "آزمون اجرا نشد. دسترسی شبکه این نصب را بررسی کنید و دوباره تلاش کنید.",
+    "provider_setup_test_checked_configuration_note": "همین‌جا بررسی شد، پیش از پرسش از پلتفرم.",
+    "provider_setup_test_checked_credentials_note": "پلتفرم درباره شناسه کارخواه و راز ذخیره‌شده پاسخ داد.",
+    "provider_setup_test_checked_reachability_note": "پلتفرم پاسخ داد، پس این نصب به آن می‌رسد. هنگام اتصال، اطلاعات ورود بررسی می‌شود.",
+    "provider_setup_test_ready_note": "آماده: پلتفرم تنظیم ذخیره‌شده را پذیرفت.",
+    "provider_setup_test_not_configured_note": "تنظیم‌نشده: نخست شناسه کارخواه و راز را ذخیره کنید.",
+    "provider_setup_test_callback_mismatch_note": "نشانی بازگشت لازم است: این نصب نمی‌تواند تغییرمسیر پلتفرم را پاسخ دهد.",
+    "provider_setup_test_unreachable_note": "دسترسی‌ناپذیر: پاسخی نرسید یا پلتفرم از کار افتاده است.",
+    "provider_setup_test_wrong_client_id_note": "شناسه کارخواه نادرست: پلتفرم جفت را رد کرد. نخست شناسه را بررسی کنید.",
+    "provider_setup_test_wrong_secret_note": "راز نادرست: شناسه پذیرفته شد، راز نه.",
+    "provider_setup_test_missing_scope_note": "حوزه ناقص: توکن یکی از حوزه‌های بالا را ندارد.",
+    "provider_setup_test_not_reviewed_note": "بازبینی لازم است: پلتفرم تا بازبینی برنامه، فراخوانی را رد می‌کند.",
+    "provider_setup_test_detail_address_label": "نشانی یافت‌شده: {detail}",
+    "provider_setup_test_detail_platform_label": "پاسخ پلتفرم: {detail}"
 }

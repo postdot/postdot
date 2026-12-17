@@ -24,8 +24,28 @@ export type ProviderSetupCredential =
  */
 export type ProviderSetupReview = 'none' | 'conditional' | 'required'
 
+/**
+ * The cheapest real answer the platform gives about a saved application.
+ * - `credentials`: the platform accepts a client-only grant, so the test proves
+ *   the id and secret. Nothing is published.
+ * - `reachability`: the platform offers no credential-only check, so the test
+ *   proves that this installation can reach it at all.
+ */
+export type ProviderSetupProbeMode = 'credentials' | 'reachability'
+
+export interface ProviderSetupProbe {
+    readonly mode: ProviderSetupProbeMode
+    readonly method: 'GET' | 'POST'
+    readonly url: string
+    /** Where the platform takes the client id and secret, when it takes them. */
+    readonly credentials: 'basic' | 'body' | 'none'
+    /** The grant the check asks for, when the platform has a client-only one. */
+    readonly grantType: string | null
+}
+
 export interface ProviderSetupDeclaration {
     readonly providerId: string
+    readonly probe: ProviderSetupProbe
     readonly credential: ProviderSetupCredential
     /** The redirect this installation serves; null when the platform flow owns it. */
     readonly callbackPath: string | null

@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "スコープ",
     "provider_setup_step_review_heading": "審査",
     "provider_setup_step_credentials_heading": "認証情報",
-    "provider_setup_copy_all_scopes_button": "すべてのスコープをコピー"
+    "provider_setup_copy_all_scopes_button": "すべてのスコープをコピー",
+    "provider_setup_step_test_heading": "接続テスト",
+    "provider_setup_test_button": "この設定をテスト",
+    "provider_setup_test_running_label": "テスト中…",
+    "provider_setup_test_failed_notice": "テストを実行できませんでした。このインストールのネットワーク接続を確認して、もう一度お試しください。",
+    "provider_setup_test_checked_configuration_note": "プラットフォームに問い合わせる前に、ここで確認しました。",
+    "provider_setup_test_checked_credentials_note": "保存されたクライアント ID とシークレットについてプラットフォームが応答しました。",
+    "provider_setup_test_checked_reachability_note": "プラットフォームが応答したため、このインストールから到達できます。認証情報は接続時に確認します。",
+    "provider_setup_test_ready_note": "準備完了: プラットフォームは保存された設定を受け入れました。",
+    "provider_setup_test_not_configured_note": "未設定: 先にクライアント ID とシークレットを保存してください。",
+    "provider_setup_test_callback_mismatch_note": "リダイレクト URL が必要: このインストールはプラットフォームのリダイレクトを提供できません。",
+    "provider_setup_test_unreachable_note": "到達できません: 応答がないか、プラットフォームが停止しています。",
+    "provider_setup_test_wrong_client_id_note": "クライアント ID が違います: プラットフォームは組を拒否しました。まず ID を確認してください。",
+    "provider_setup_test_wrong_secret_note": "シークレットが違います: ID は受け入れられましたが、シークレットは違います。",
+    "provider_setup_test_missing_scope_note": "スコープ不足: トークンに上のスコープが足りません。",
+    "provider_setup_test_not_reviewed_note": "審査が必要: プラットフォームはアプリを審査するまで呼び出しを拒否します。",
+    "provider_setup_test_detail_address_label": "検出されたアドレス: {detail}",
+    "provider_setup_test_detail_platform_label": "プラットフォームの応答: {detail}"
 }

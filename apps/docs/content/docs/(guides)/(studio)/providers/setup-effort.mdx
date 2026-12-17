@@ -134,3 +134,20 @@ support separately from these connection requirements.
 Requirements checked November 1, 2026, December 2, 2026 for YouTube, and
 December 13, 2026 for Ghost, Hashnode, Micropub and WordPress. The
 current developer console and provider documentation determine actual access.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: `https://postdot.example/api/oauth/facebook/callback` — replace the origin with this deployment’s public address.
+- Scopes: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `read_insights`, `pages_read_user_content`, `pages_manage_engagement`
+- Review: Assets you manage connect now. Assets you do not manage need the platform’s review first.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

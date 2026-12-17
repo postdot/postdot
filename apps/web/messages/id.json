@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "Cakupan",
     "provider_setup_step_review_heading": "Peninjauan",
     "provider_setup_step_credentials_heading": "Kredensial",
-    "provider_setup_copy_all_scopes_button": "Salin semua cakupan"
+    "provider_setup_copy_all_scopes_button": "Salin semua cakupan",
+    "provider_setup_step_test_heading": "Uji koneksi",
+    "provider_setup_test_button": "Uji penyiapan ini",
+    "provider_setup_test_running_label": "Menguji…",
+    "provider_setup_test_failed_notice": "Uji tidak berjalan. Periksa akses jaringan instalasi ini lalu coba lagi.",
+    "provider_setup_test_checked_configuration_note": "Diperiksa di sini, sebelum bertanya ke platform.",
+    "provider_setup_test_checked_credentials_note": "Platform menjawab soal id klien dan rahasia yang tersimpan.",
+    "provider_setup_test_checked_reachability_note": "Platform menjawab, jadi instalasi ini menjangkaunya. Kredensial diperiksa saat menghubungkan.",
+    "provider_setup_test_ready_note": "Siap: platform menerima penyiapan yang tersimpan.",
+    "provider_setup_test_not_configured_note": "Belum disiapkan: simpan id klien dan rahasia dulu.",
+    "provider_setup_test_callback_mismatch_note": "URL pengalihan belum ada: instalasi ini tidak dapat melayani pengalihan dari platform.",
+    "provider_setup_test_unreachable_note": "Tidak terjangkau: tidak ada jawaban, atau platform sedang mati.",
+    "provider_setup_test_wrong_client_id_note": "Id klien salah: platform menolak pasangan itu. Periksa id lebih dulu.",
+    "provider_setup_test_wrong_secret_note": "Rahasia salah: id diterima, rahasianya tidak.",
+    "provider_setup_test_missing_scope_note": "Cakupan kurang: token tidak memuat cakupan yang terdaftar di atas.",
+    "provider_setup_test_not_reviewed_note": "Perlu tinjauan: platform menolak panggilan sampai aplikasi ditinjau.",
+    "provider_setup_test_detail_address_label": "Alamat terdeteksi: {detail}",
+    "provider_setup_test_detail_platform_label": "Jawaban platform: {detail}"
 }

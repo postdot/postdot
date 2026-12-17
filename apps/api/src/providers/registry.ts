@@ -194,6 +194,27 @@ export function validateThreadReceipt(input: ThreadReceiptValidationInput): bool
     )
 }
 
+/**
+ * The client id and secret an operator set in the deployment environment. The
+ * setup test asks the same platform question whether the application was saved
+ * in Studio or supplied from the environment, so this is the one place that
+ * knows where each provider keeps them.
+ */
+export function deploymentApplicationCredentials(
+    options: ProviderRuntimeOptions,
+    providerId: string
+): { readonly clientId: string; readonly clientSecret: string } | null {
+    const applications: Record<
+        string,
+        { readonly clientId: string; readonly clientSecret: string }
+    > = {
+        ...(options.linkedin === undefined ? {} : { linkedin: options.linkedin }),
+        ...(options.facebook === undefined ? {} : { facebook: options.facebook }),
+        ...(options.x === undefined ? {} : { x: options.x }),
+    }
+    return applications[providerId] ?? null
+}
+
 export function configuredDeploymentApplications(options: ProviderRuntimeOptions) {
     return [
         ...(options.linkedin ? ['linkedin'] : []),

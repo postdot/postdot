@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "权限范围",
     "provider_setup_step_review_heading": "审核",
     "provider_setup_step_credentials_heading": "凭据",
-    "provider_setup_copy_all_scopes_button": "复制全部权限范围"
+    "provider_setup_copy_all_scopes_button": "复制全部权限范围",
+    "provider_setup_step_test_heading": "连接测试",
+    "provider_setup_test_button": "测试此设置",
+    "provider_setup_test_running_label": "正在测试…",
+    "provider_setup_test_failed_notice": "测试未能运行。请检查此安装的网络访问后重试。",
+    "provider_setup_test_checked_configuration_note": "在询问平台之前已在这里检查。",
+    "provider_setup_test_checked_credentials_note": "平台已就保存的客户端 ID 和密钥作出回应。",
+    "provider_setup_test_checked_reachability_note": "平台已回应，说明此安装可以访问它。凭据在连接时检查。",
+    "provider_setup_test_ready_note": "已就绪：平台接受了保存的设置。",
+    "provider_setup_test_not_configured_note": "未设置：请先保存客户端 ID 和密钥。",
+    "provider_setup_test_callback_mismatch_note": "需要回调地址：此安装无法提供平台发来的重定向。",
+    "provider_setup_test_unreachable_note": "无法访问：没有回应，或平台已停止。",
+    "provider_setup_test_wrong_client_id_note": "客户端 ID 错误：平台拒绝了这组凭据。请先检查 ID。",
+    "provider_setup_test_wrong_secret_note": "密钥错误：ID 被接受，密钥未被接受。",
+    "provider_setup_test_missing_scope_note": "缺少权限：令牌缺少上面列出的某项权限。",
+    "provider_setup_test_not_reviewed_note": "需要审核：平台在审核应用之前拒绝该调用。",
+    "provider_setup_test_detail_address_label": "检测到的地址：{detail}",
+    "provider_setup_test_detail_platform_label": "平台回应：{detail}"
 }

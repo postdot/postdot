@@ -226,3 +226,73 @@ test('names every state and shows the LinkedIn review boundary on a public addre
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 })
+
+test('runs the connection test and names the step that failed', async ({ page }, info) => {
+    const suffix = await signUp(page)
+    await page.request.post('/api/settings/provider-applications', {
+        data: {
+            providerId: 'x',
+            name: `X production ${suffix}`,
+            clientId: 'x-client-id',
+            clientSecret: 'x-client-secret',
+        },
+    })
+    // The test asks the platform from the server, so the answer is stubbed
+    // rather than reached for: what matters here is what Studio does with it.
+    const publicOrigin = 'https://postdot.example'
+    await page.route(`**${CHECKLIST}`, route =>
+        fulfillEditedJson(route, body => {
+            body.publicUrl = { value: publicOrigin, problem: null }
+            for (const provider of body.providers as {
+                providerId: string
+                state: string
+                callbackUrl: string | null
+            }[]) {
+                if (provider.callbackUrl !== null)
+                    provider.callbackUrl = new URL(
+                        new URL(provider.callbackUrl).pathname,
+                        publicOrigin
+                    ).toString()
+                if (provider.providerId === 'x') provider.state = 'ready'
+            }
+            return body
+        })
+    )
+    const asked: string[] = []
+    await page.route('**/api/settings/provider-setup/*/test', async route => {
+        asked.push(new URL(route.request().url()).pathname)
+        await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                providerId: 'x',
+                step: 'wrong_secret',
+                checked: 'credentials',
+                detail: 'Error validating client secret.',
+            }),
+        })
+    })
+    await page.goto('/dashboard/settings/provider-applications?projectId=none')
+
+    const x = row(page, 'X')
+    await x.getByRole('button', { name: en.provider_setup_open, exact: true }).click()
+    const region = page.getByRole('region', {
+        name: renderCatalogMessage(en.provider_setup_region, 'en', { platform: 'X' }),
+    })
+    await region.getByRole('button', { name: en.provider_setup_test_button }).click()
+
+    await expect(region).toContainText(en.provider_setup_test_wrong_secret_note)
+    await expect(region).toContainText(en.provider_setup_test_checked_credentials_note)
+    // The platform's own words travel with the step, labelled so a bare line
+    // cannot read as part of the message.
+    await expect(region).toContainText(
+        renderCatalogMessage(en.provider_setup_test_detail_platform_label, 'en', {
+            detail: 'Error validating client secret.',
+        })
+    )
+    expect(asked).toEqual(['/api/settings/provider-setup/x/test'])
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await captureEvidenceScreenshot(page, info, 'platform-setup-test-failed-en.png', {
+        fullPage: true,
+    })
+})

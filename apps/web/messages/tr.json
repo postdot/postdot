@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "Kapsamlar",
     "provider_setup_step_review_heading": "İnceleme",
     "provider_setup_step_credentials_heading": "Kimlik bilgileri",
-    "provider_setup_copy_all_scopes_button": "Tüm kapsamları kopyala"
+    "provider_setup_copy_all_scopes_button": "Tüm kapsamları kopyala",
+    "provider_setup_step_test_heading": "Bağlantı testi",
+    "provider_setup_test_button": "Bu kurulumu test et",
+    "provider_setup_test_running_label": "Test ediliyor…",
+    "provider_setup_test_failed_notice": "Test çalışmadı. Bu kurulumun ağ erişimini kontrol edip yeniden deneyin.",
+    "provider_setup_test_checked_configuration_note": "Platforma sormadan burada kontrol edildi.",
+    "provider_setup_test_checked_credentials_note": "Platform, kayıtlı istemci kimliği ve gizli anahtar hakkında yanıt verdi.",
+    "provider_setup_test_checked_reachability_note": "Platform yanıt verdi, yani bu kurulum ona ulaşıyor. Kimlik bilgileri bağlanırken kontrol edilir.",
+    "provider_setup_test_ready_note": "Hazır: platform kayıtlı kurulumu kabul etti.",
+    "provider_setup_test_not_configured_note": "Kurulmadı: önce istemci kimliğini ve gizli anahtarı kaydedin.",
+    "provider_setup_test_callback_mismatch_note": "Geri dönüş URL’si gerekli: bu kurulum platformun yönlendirmesini sunamıyor.",
+    "provider_setup_test_unreachable_note": "Ulaşılamıyor: yanıt gelmedi ya da platform kapalı.",
+    "provider_setup_test_wrong_client_id_note": "Yanlış istemci kimliği: platform çifti reddetti. Önce kimliği kontrol edin.",
+    "provider_setup_test_wrong_secret_note": "Yanlış gizli anahtar: kimlik kabul edildi, anahtar edilmedi.",
+    "provider_setup_test_missing_scope_note": "Eksik kapsam: belirteçte yukarıdaki kapsamlardan biri yok.",
+    "provider_setup_test_not_reviewed_note": "İnceleme gerekli: platform uygulamayı inceleyene kadar çağrıyı reddediyor.",
+    "provider_setup_test_detail_address_label": "Bulunan adres: {detail}",
+    "provider_setup_test_detail_platform_label": "Platform yanıtı: {detail}"
 }

@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "Phạm vi quyền",
     "provider_setup_step_review_heading": "Phê duyệt",
     "provider_setup_step_credentials_heading": "Thông tin xác thực",
-    "provider_setup_copy_all_scopes_button": "Sao chép mọi phạm vi quyền"
+    "provider_setup_copy_all_scopes_button": "Sao chép mọi phạm vi quyền",
+    "provider_setup_step_test_heading": "Kiểm tra kết nối",
+    "provider_setup_test_button": "Kiểm tra cấu hình này",
+    "provider_setup_test_running_label": "Đang kiểm tra…",
+    "provider_setup_test_failed_notice": "Không chạy được kiểm tra. Hãy xem quyền truy cập mạng của bản cài này rồi thử lại.",
+    "provider_setup_test_checked_configuration_note": "Đã kiểm tra ở đây, trước khi hỏi nền tảng.",
+    "provider_setup_test_checked_credentials_note": "Nền tảng đã trả lời về id ứng dụng và khoá bí mật đã lưu.",
+    "provider_setup_test_checked_reachability_note": "Nền tảng đã trả lời, nên bản cài này tới được nó. Thông tin đăng nhập được kiểm tra khi kết nối.",
+    "provider_setup_test_ready_note": "Sẵn sàng: nền tảng đã chấp nhận cấu hình đã lưu.",
+    "provider_setup_test_not_configured_note": "Chưa thiết lập: hãy lưu id ứng dụng và khoá bí mật trước.",
+    "provider_setup_test_callback_mismatch_note": "Thiếu URL chuyển hướng: bản cài này không phục vụ được chuyển hướng của nền tảng.",
+    "provider_setup_test_unreachable_note": "Không tới được: không có phản hồi, hoặc nền tảng đang ngừng.",
+    "provider_setup_test_wrong_client_id_note": "Sai id ứng dụng: nền tảng từ chối cặp này. Hãy kiểm tra id trước.",
+    "provider_setup_test_wrong_secret_note": "Sai khoá bí mật: id được chấp nhận, khoá thì không.",
+    "provider_setup_test_missing_scope_note": "Thiếu phạm vi: token thiếu phạm vi nêu trên.",
+    "provider_setup_test_not_reviewed_note": "Cần xét duyệt: nền tảng từ chối lệnh cho tới khi xét duyệt ứng dụng.",
+    "provider_setup_test_detail_address_label": "Địa chỉ phát hiện: {detail}",
+    "provider_setup_test_detail_platform_label": "Phản hồi của nền tảng: {detail}"
 }

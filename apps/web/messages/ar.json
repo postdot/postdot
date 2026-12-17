@@ -5852,5 +5852,22 @@
     "provider_setup_step_scopes_heading": "النطاقات",
     "provider_setup_step_review_heading": "المراجعة",
     "provider_setup_step_credentials_heading": "بيانات الاعتماد",
-    "provider_setup_copy_all_scopes_button": "نسخ كل النطاقات"
+    "provider_setup_copy_all_scopes_button": "نسخ كل النطاقات",
+    "provider_setup_step_test_heading": "اختبار الاتصال",
+    "provider_setup_test_button": "اختبر هذا الإعداد",
+    "provider_setup_test_running_label": "جارٍ الاختبار…",
+    "provider_setup_test_failed_notice": "لم يبدأ الاختبار. تحقق من وصول هذا التنصيب إلى الشبكة ثم أعد المحاولة.",
+    "provider_setup_test_checked_configuration_note": "فُحص هنا قبل سؤال المنصة.",
+    "provider_setup_test_checked_credentials_note": "أجابت المنصة عن معرّف العميل والسر المحفوظين.",
+    "provider_setup_test_checked_reachability_note": "أجابت المنصة، أي أن هذا التنصيب يصل إليها. تُفحص بيانات الدخول عند الربط.",
+    "provider_setup_test_ready_note": "جاهز: قبلت المنصة الإعداد المحفوظ.",
+    "provider_setup_test_not_configured_note": "غير مهيأ: احفظ معرّف العميل والسر أولاً.",
+    "provider_setup_test_callback_mismatch_note": "يلزم عنوان URL للعودة: هذا التنصيب لا يخدم التحويل الذي ترسله المنصة.",
+    "provider_setup_test_unreachable_note": "غير قابل للوصول: لم يصل رد، أو أن المنصة متوقفة.",
+    "provider_setup_test_wrong_client_id_note": "معرّف عميل خاطئ: رفضت المنصة الزوج. تحقق من المعرّف أولاً.",
+    "provider_setup_test_wrong_secret_note": "سر خاطئ: المعرّف مقبول والسر غير مقبول.",
+    "provider_setup_test_missing_scope_note": "نطاق ناقص: ينقص الرمز نطاق مذكور أعلاه.",
+    "provider_setup_test_not_reviewed_note": "يلزم مراجعة: ترفض المنصة النداء حتى تراجع التطبيق.",
+    "provider_setup_test_detail_address_label": "العنوان المكتشف: {detail}",
+    "provider_setup_test_detail_platform_label": "رد المنصة: {detail}"
 }

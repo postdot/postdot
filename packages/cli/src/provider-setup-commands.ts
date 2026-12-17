@@ -19,6 +19,20 @@ interface ProviderSetupChecklist {
     readonly providers: readonly ProviderSetupRow[]
 }
 
+interface ProviderSetupTest {
+    readonly providerId: string
+    readonly step: string
+    readonly checked: string
+    readonly detail: string | null
+}
+
+function formatTest(test: ProviderSetupTest): string {
+    const lines = [`${test.providerId}: ${test.step}`]
+    lines.push(`  checked: ${test.checked}`)
+    if (test.detail !== null) lines.push(`  detail: ${test.detail}`)
+    return lines.join('\n')
+}
+
 function publicUrlLine(publicUrl: ProviderSetupChecklist['publicUrl']): string {
     if (publicUrl.problem === null) return `Public address: ${publicUrl.value}`
     if (publicUrl.problem === 'missing') return 'Public address: not set (no callback is complete)'
@@ -76,5 +90,22 @@ export function registerProviderSetupCommands(program: Command) {
                 `${publicUrlLine(checklist.publicUrl)}\n\n${formatRow(row)}`,
                 options
             )
+        })
+
+    providers
+        .command('test <provider>')
+        .description(
+            'Ask the platform the cheapest question it allows about the saved application.'
+        )
+        .action(async (provider: string, _options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const test = (await result(
+                connection(options)
+                    .api.settings['provider-setup']({ provider: provider })
+                    .test.post()
+            )) as ProviderSetupTest
+            output(test, formatTest(test), options)
+            // A named failing step is the report, not an error: the command
+            // succeeded at telling the operator what to correct.
         })
 }

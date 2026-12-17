@@ -4,6 +4,13 @@ import type { ProviderSetupDeclaration } from '../setup/types'
 
 export const tiktokSetup = {
     providerId: 'tiktok',
+    probe: {
+        mode: 'credentials',
+        method: 'POST',
+        url: 'https://open.tiktokapis.com/v2/oauth/token/',
+        credentials: 'body',
+        grantType: 'client_credentials',
+    },
     credential: 'token',
     callbackPath: null,
     scopes: tiktokPublishingScopes,

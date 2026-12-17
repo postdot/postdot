@@ -5484,5 +5484,22 @@
     "provider_setup_step_scopes_heading": "Scopes",
     "provider_setup_step_review_heading": "Review",
     "provider_setup_step_credentials_heading": "Credentials",
-    "provider_setup_copy_all_scopes_button": "Copy all scopes"
+    "provider_setup_copy_all_scopes_button": "Copy all scopes",
+    "provider_setup_step_test_heading": "Connection test",
+    "provider_setup_test_button": "Test this setup",
+    "provider_setup_test_running_label": "Testing…",
+    "provider_setup_test_failed_notice": "The test could not run. Check this installation’s network access and try again.",
+    "provider_setup_test_checked_configuration_note": "Checked here, before asking the platform.",
+    "provider_setup_test_checked_credentials_note": "The platform answered about the saved client id and secret.",
+    "provider_setup_test_checked_reachability_note": "The platform answered, so this installation can reach it. Credentials are checked when you connect.",
+    "provider_setup_test_ready_note": "Ready: the platform accepted the saved setup.",
+    "provider_setup_test_not_configured_note": "Not set up: save the client id and secret first.",
+    "provider_setup_test_callback_mismatch_note": "Needs callback: this installation cannot serve the redirect the platform sends.",
+    "provider_setup_test_unreachable_note": "Unreachable: no answer came back, or the platform is down.",
+    "provider_setup_test_wrong_client_id_note": "Wrong client id: the platform rejected the pair. Check the id first.",
+    "provider_setup_test_wrong_secret_note": "Wrong secret: the id is accepted, the secret is not.",
+    "provider_setup_test_missing_scope_note": "Missing scope: the token lacks a scope listed above.",
+    "provider_setup_test_not_reviewed_note": "Needs review: the platform refuses the call until it reviews the app.",
+    "provider_setup_test_detail_address_label": "Detected address: {detail}",
+    "provider_setup_test_detail_platform_label": "Platform reply: {detail}"
 }

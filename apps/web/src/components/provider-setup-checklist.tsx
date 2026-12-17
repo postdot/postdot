@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { useState } from 'react'
 
@@ -7,7 +8,12 @@ import { CopyableSecretBox, CopyButton } from '@/components/secret-box'
 import { SettingsCard, SettingsRow, SettingsStatusLine } from '@/components/settings-layout'
 import { SetupGuideLink } from '@/components/setup-guide-link'
 import { StatusText, type StatusTone } from '@/components/status-text'
-import { type ProviderSetupChecklist, type ProviderSetupRow } from '@/lib/api'
+import {
+    type ProviderSetupChecklist,
+    type ProviderSetupRow,
+    type ProviderSetupTest,
+    type ProviderSetupTestStep,
+} from '@/lib/api'
 import { buildDocsUrl, DOCS_PATHS } from '@/lib/docs-links'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
@@ -60,15 +66,132 @@ function reviewNote(review: ProviderSetupRow['review']): string {
     }
 }
 
+/** One test run: the platform's answer, or the fact that it never arrived. */
+export interface ProviderSetupTestOutcome {
+    readonly providerId: string
+    readonly result: ProviderSetupTest | null
+    readonly failed: boolean
+}
+
+/** What the test stopped at, in the operator's words, with its own tone. */
+function testStepWord(step: ProviderSetupTestStep): {
+    readonly label: string
+    readonly tone: StatusTone
+} {
+    switch (step) {
+        case 'ready':
+            return { label: m.provider_setup_test_ready_note(), tone: 'neutral' }
+        case 'not_configured':
+            return { label: m.provider_setup_test_not_configured_note(), tone: 'attention' }
+        case 'callback_mismatch':
+            return { label: m.provider_setup_test_callback_mismatch_note(), tone: 'attention' }
+        case 'unreachable':
+            return { label: m.provider_setup_test_unreachable_note(), tone: 'attention' }
+        case 'wrong_client_id':
+            return { label: m.provider_setup_test_wrong_client_id_note(), tone: 'attention' }
+        case 'wrong_secret':
+            return { label: m.provider_setup_test_wrong_secret_note(), tone: 'attention' }
+        case 'missing_scope':
+            return { label: m.provider_setup_test_missing_scope_note(), tone: 'attention' }
+        default:
+            return { label: m.provider_setup_test_not_reviewed_note(), tone: 'attention' }
+    }
+}
+
+// The step is a sentence, so it wraps; StatusText is built for one word and
+// would clip it. The colour still marks the step that asks for work.
+const testToneClass: Record<StatusTone, string> = {
+    attention: 'text-state-attention',
+    critical: 'text-state-failed',
+    neutral: 'text-muted-foreground',
+    positive: 'text-state-published',
+    progress: 'text-state-queued',
+}
+
+function testCheckNote(checked: ProviderSetupTest['checked']): string {
+    switch (checked) {
+        case 'credentials':
+            return m.provider_setup_test_checked_credentials_note()
+        case 'reachability':
+            return m.provider_setup_test_checked_reachability_note()
+        default:
+            return m.provider_setup_test_checked_configuration_note()
+    }
+}
+
+/** The one real question the platform allows, and what it answered. */
+function SetupTest({
+    disabled,
+    failed,
+    onTest,
+    result,
+    row,
+    testing,
+}: {
+    readonly disabled: boolean
+    readonly failed: boolean
+    readonly onTest: (row: ProviderSetupRow) => void
+    readonly result: ProviderSetupTest | null
+    readonly row: ProviderSetupRow
+    readonly testing: boolean
+}) {
+    const word = result === null ? null : testStepWord(result.step)
+    return (
+        <div className="space-y-1.5">
+            <h4 className="text-xs font-semibold text-muted-foreground">
+                {m.provider_setup_step_test_heading()}
+            </h4>
+            <Button
+                disabled={disabled || testing}
+                size="sm"
+                type="button"
+                variant="outline"
+                onClick={() => onTest(row)}>
+                {testing ? m.provider_setup_test_running_label() : m.provider_setup_test_button()}
+            </Button>
+            {failed ? (
+                <p className="text-sm text-muted-foreground">
+                    {m.provider_setup_test_failed_notice()}
+                </p>
+            ) : null}
+            {result === null || word === null ? null : (
+                <div className="space-y-1">
+                    <p className={cn('text-sm', testToneClass[word.tone])}>{word.label}</p>
+                    <p className="text-xs text-muted-foreground">{testCheckNote(result.checked)}</p>
+                    {result.detail === null ? null : (
+                        <p className="text-xs break-all text-muted-foreground">
+                            {result.checked === 'configuration'
+                                ? m.provider_setup_test_detail_address_label({
+                                      detail: result.detail,
+                                  })
+                                : m.provider_setup_test_detail_platform_label({
+                                      detail: result.detail,
+                                  })}
+                        </p>
+                    )}
+                </div>
+            )}
+        </div>
+    )
+}
+
 /** The steps of one platform, in the order an operator works through them. */
 function PlatformChecklist({
     disabled,
+    failed,
     onConfigure,
+    onTest,
+    result,
     row,
+    testing,
 }: {
     readonly disabled: boolean
+    readonly failed: boolean
     readonly onConfigure: (row: ProviderSetupRow) => void
+    readonly onTest: (row: ProviderSetupRow) => void
+    readonly result: ProviderSetupTest | null
     readonly row: ProviderSetupRow
+    readonly testing: boolean
 }) {
     return (
         <div className="space-y-4 px-4 pt-1 pb-4">
@@ -152,6 +275,15 @@ function PlatformChecklist({
                 ) : null}
             </div>
 
+            <SetupTest
+                disabled={disabled}
+                failed={failed}
+                onTest={onTest}
+                result={result}
+                row={row}
+                testing={testing}
+            />
+
             <SetupGuideLink provider={row.guide} />
         </div>
     )
@@ -168,10 +300,16 @@ export function ProviderSetupRows({
     checklist,
     disabled,
     onConfigure,
+    onTest,
+    testResult,
+    testingProvider,
 }: {
     readonly checklist: ProviderSetupChecklist
     readonly disabled: boolean
     readonly onConfigure: (row: ProviderSetupRow) => void
+    readonly onTest: (row: ProviderSetupRow) => void
+    readonly testResult: ProviderSetupTestOutcome | null
+    readonly testingProvider: string | null
 }) {
     const [openId, setOpenId] = useState<string | null>(null)
     const warning = publicUrlWarning(checklist.publicUrl)
@@ -234,8 +372,19 @@ export function ProviderSetupRows({
                                     role="region">
                                     <PlatformChecklist
                                         disabled={disabled}
+                                        failed={
+                                            testResult?.providerId === row.providerId &&
+                                            testResult.failed
+                                        }
                                         onConfigure={onConfigure}
+                                        onTest={onTest}
+                                        result={
+                                            testResult?.providerId === row.providerId
+                                                ? (testResult.result ?? null)
+                                                : null
+                                        }
                                         row={row}
+                                        testing={testingProvider === row.providerId}
                                     />
                                 </div>
                             ) : null}

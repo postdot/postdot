@@ -54,6 +54,17 @@ test('providers setup prints the callback, scopes and state from the checklist A
             if (request.method === 'GET' && url.pathname === '/api/settings/provider-setup') {
                 return jsonResponse(checklistPayload)
             }
+            if (
+                request.method === 'POST' &&
+                url.pathname === '/api/settings/provider-setup/linkedin/test'
+            ) {
+                return jsonResponse({
+                    providerId: 'linkedin',
+                    step: 'wrong_secret',
+                    checked: 'credentials',
+                    detail: 'Client authentication failed',
+                })
+            }
             return jsonResponse({ error: { code: 'not_found', message: 'Not found' } }, 404)
         },
     })
@@ -103,10 +114,26 @@ test('providers setup prints the callback, scopes and state from the checklist A
                 (error: Error) => error.message
             )
         ).toBe('No platform named myspace. Known platforms: linkedin, reddit.')
+        // A named failing step is the answer, so the command reports it and exits 0.
+        const tested = await runCapture(['providers', 'test', 'linkedin'])
+        expect(tested).toContain('linkedin: wrong_secret')
+        expect(tested).toContain('checked: credentials')
+        expect(tested).toContain('detail: Client authentication failed')
+
+        const testedJson = await runCapture(['--json', 'providers', 'test', 'linkedin'])
+        expect(JSON.parse(testedJson)).toEqual({
+            providerId: 'linkedin',
+            step: 'wrong_secret',
+            checked: 'credentials',
+            detail: 'Client authentication failed',
+        })
+
         expect(calls).toEqual([
             'GET /api/settings/provider-setup',
             'GET /api/settings/provider-setup',
             'GET /api/settings/provider-setup',
+            'POST /api/settings/provider-setup/linkedin/test',
+            'POST /api/settings/provider-setup/linkedin/test',
         ])
     } finally {
         void server.stop(true)
