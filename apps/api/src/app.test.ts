@@ -1167,7 +1167,7 @@ describe('Postdot API', () => {
             expect(created.status).toBe(201)
 
             const asked: string[] = []
-            globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+            globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
                 asked.push(`${init?.method ?? 'GET'} ${String(input)}`)
                 return new Response(
                     JSON.stringify({
