@@ -1,3 +1,4 @@
+import { X_MAX_IMAGES } from '@postdot/x/contract'
 import {
     X_MAX_WEIGHTED_POST_LENGTH,
     X_TEXT_COUNTING_ALGORITHM,
@@ -17,18 +18,25 @@ import { XWeightedTextCount } from './text-count'
 export const xProvider = {
     id: 'x',
     fields: [
-        threadField('x', ['post-v2', 'post-v3'], text => {
-            const result = parseXPostText(text)
-            return {
-                count: result.weightedLength,
-                limit: X_MAX_WEIGHTED_POST_LENGTH,
-                invalid:
-                    !text.trim() ||
-                    !result.valid ||
-                    result.weightedLength === null ||
-                    result.weightedLength > X_MAX_WEIGHTED_POST_LENGTH,
-            }
-        }),
+        threadField(
+            'x',
+            ['post-v2', 'post-v3'],
+            text => {
+                const result = parseXPostText(text)
+                return {
+                    count: result.weightedLength,
+                    limit: X_MAX_WEIGHTED_POST_LENGTH,
+                    unit: 'weighted',
+                    invalid:
+                        !text.trim() ||
+                        !result.valid ||
+                        result.weightedLength === null ||
+                        result.weightedLength > X_MAX_WEIGHTED_POST_LENGTH,
+                }
+            },
+            [],
+            X_MAX_IMAGES
+        ),
         quoteField('x', ['post-v3']),
     ],
     quote: {

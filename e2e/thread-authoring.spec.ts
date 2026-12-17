@@ -276,6 +276,96 @@ test('splits a marked thread into messages after a preview, and undoes it', asyn
     await expect(editor.locator('[data-thread-message]')).toHaveCount(0)
 })
 
+const overflowText = [
+    'Field notes from launch week: the queue now schedules every channel on its own clock.',
+    'A thread can follow a launch without waking anyone up at three in the morning.',
+    "We also cut the composer's server round trips by keeping the draft in the browser.",
+    'The next step is a calendar that reads the queue back to you, one channel at a time.',
+    'Every part keeps its own media, its own count and its own place in the queue.',
+    'Nothing is split silently: you choose it, you see it, and you can undo it.',
+    'Replies carry their own attachments now, so a screenshot lands on the message it belongs to.',
+    'The splitter reads sentence ends in every script we ship, from French to Arabic to Japanese.',
+].join(' ')
+
+// A text longer than one message on a channel that publishes threads: the composer offers
+// the split, never applies it, keeps every part inside the platform's own limit, ends each
+// part at a sentence, and previews the parts as the thread they become. Undo takes it back.
+test('splits a text longer than one message into a thread on demand and previews every part', async ({
+    page,
+}) => {
+    test.setTimeout(90_000)
+    expect(
+        (
+            await page.request.post('/api/auth/sign-up/email', {
+                data: {
+                    name: 'Overflow writer',
+                    email: `thread-overflow-${randomUUID()}@example.test`,
+                    password: 'thread-overflow-password',
+                },
+            })
+        ).status()
+    ).toBe(200)
+    const project = await page.request.post('/api/projects', { data: { name: 'Overflow' } })
+    const projectId = ((await project.json()) as { project: { id: string } }).project.id
+    const channel = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: 'X.com (@postdotapp)', profile: 'x', executionMode: 'manual' },
+    })
+    const channelId = ((await channel.json()) as { channel: { id: string } }).channel.id
+    const post = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            sourceContent: { body: { format: 'plain_text', text: overflowText }, media: [] },
+            publications: [{ channelId, deliveryMode: 'manual' }],
+        },
+    })
+    expect(post.status()).toBe(201)
+    const publication = ((await post.json()) as { publications: { id: string }[] }).publications[0]!
+    const base = `/api/projects/${projectId}/publications/${publication.id}`
+    const draft = async () =>
+        (
+            (await (await page.request.get(`${base}/editor`)).json()) as {
+                editor: { draft: { content: Record<string, unknown> } }
+            }
+        ).editor.draft
+
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.goto(`/dashboard/projects/${projectId}/publications/${publication.id}`)
+    const overflow = page.locator('[data-thread-overflow-split]')
+    await expect(overflow).toContainText(en.thread_overflow_hint)
+    const editor = page.locator('[data-thread-editor]')
+    // Nothing is split for the writer: the thread still has no second message.
+    await expect(editor.locator('[data-thread-message]')).toHaveCount(0)
+    await expect(page.locator('[data-thread-preview]')).toHaveCount(0)
+
+    await overflow.getByRole('button', { name: en.thread_overflow_action, exact: true }).click()
+    await expect(overflow).toHaveCount(0)
+
+    // Every part is an ordinary message of the thread, still inside X's own limit.
+    const parts = await page
+        .locator('[data-thread-editor] textarea')
+        .evaluateAll(nodes => nodes.map(node => (node as HTMLTextAreaElement).value))
+    expect(parts.length).toBeGreaterThan(1)
+    // The messages are the tail of the text, in order and without a lost character: the first
+    // message keeps the head.
+    expect(overflowText.endsWith(parts.join(' '))).toBe(true)
+    // Each part ends at a sentence, so nothing reads as cut mid-thought.
+    expect(parts.every(part => part.endsWith('.'))).toBe(true)
+    await expect(editor).not.toContainText(en.thread_message_invalid)
+    await expect.poll(async () => (await draft()).content.thread).toHaveLength(parts.length)
+
+    // The preview draws the same messages, each as its own post of the thread.
+    const preview = page.locator('[data-thread-preview]')
+    await expect(preview.locator('li[data-thread-message]')).toHaveCount(parts.length)
+    await expect(preview).toContainText('Field notes from launch week')
+    for (const part of parts) await expect(preview).toContainText(part)
+    await expect(page.locator('[data-preview-left-out]')).toHaveCount(0)
+
+    // Undo takes the whole change back in one step.
+    await page.getByRole('button', { name: en.common_undo, exact: true }).click()
+    await expect(editor.locator('[data-thread-message]')).toHaveCount(0)
+    await expect(overflow).toContainText(en.thread_overflow_hint)
+    await expect.poll(async () => (await draft()).content.thread ?? null).toBeNull()
+})
+
 // GH #158: "Remove the markers" saves the quote first, then rewrites the post text as it is by then.
 // Text typed while the quote saves stays, and another open tab sees the quote without a reload.
 test('keeps text typed while the quote saves before the markers are removed', async ({

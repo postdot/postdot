@@ -33,6 +33,11 @@ interface PublicationDraftPreviewProps {
     readonly execution: ChannelListItem['execution']
     readonly className?: string
     readonly media: readonly MediaReference[]
+    /**
+     * The media of each reply, by reply index: a thread message publishes its own attachments,
+     * so the preview shows them under its own text.
+     */
+    readonly threadMedia?: readonly (readonly MediaReference[])[]
     readonly mediaSelections?: readonly MediaSelection[]
     readonly postContent: string
     readonly postTitle: string
@@ -53,6 +58,7 @@ export function PublicationDraftPreview({
     execution,
     className,
     media,
+    threadMedia,
     mediaSelections,
     postContent,
     postTitle,
@@ -437,10 +443,10 @@ export function PublicationDraftPreview({
                     // A narrow frame shows the post as a phone draws it (ADR-103 §8).
                     narrow ? 'mx-auto w-[22.5rem] max-w-full' : '',
                     // The platform's own fonts are never loaded: the system stack reads close
-                    // enough to every platform without weight or licenses (GH #146).
-                    definition
-                        ? "font-[system-ui,-apple-system,'Segoe_UI',Roboto,'Helvetica_Neue',Arial,sans-serif]"
-                        : undefined,
+                    // enough to every platform without weight or licenses (GH #146). The stack
+                    // is a token because it still has to reach Arabic-script glyphs, which the
+                    // system faces do not carry.
+                    definition ? '[font-family:var(--font-preview)]' : undefined,
                     professional
                         ? 'rounded-lg border border-[#e8e8e8] bg-white text-[#1f2328] dark:border-[#38434f] dark:bg-[#1b1f23] dark:text-[#e9e9e9] [&_.text-muted-foreground]:text-[#60666f] dark:[&_.text-muted-foreground]:text-[#b0b7bf]'
                         : message
@@ -479,6 +485,7 @@ export function PublicationDraftPreview({
                                             {foldedText(reply.text)}
                                         </p>
                                     </CopyableText>
+                                    <ThreadMedia media={threadMedia?.[index]} />
                                     <ThreadActions>{socialActions}</ThreadActions>
                                 </div>
                             </li>
@@ -611,6 +618,30 @@ function ThreadAuthor({ name, menu }: { readonly name: string; readonly menu: Re
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</p>
             {menu}
         </div>
+    )
+}
+
+/**
+ * What one reply attaches. Each message of a thread is a post of its own, so its media sits
+ * under its own text rather than in the first message's gallery.
+ */
+function ThreadMedia({ media }: { readonly media: readonly MediaReference[] | undefined }) {
+    if (media === undefined || media.length === 0) return null
+    return (
+        <ul data-thread-message-media="true" className="mt-2 flex flex-wrap gap-1.5">
+            {media.map(asset => (
+                <li key={asset.asset.id} className="min-w-0 overflow-hidden rounded-md">
+                    <MediaPreview
+                        sizes={mediaPreviewSizes}
+                        alt={asset.asset.defaultAccessibilityText ?? ''}
+                        projectId={asset.asset.projectId}
+                        asset={asset}
+                        representation={readyRepresentation(asset)}
+                        className="h-28 w-auto max-w-full object-cover"
+                    />
+                </li>
+            ))}
+        </ul>
     )
 }
 

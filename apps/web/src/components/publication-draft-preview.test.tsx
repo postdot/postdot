@@ -232,3 +232,82 @@ describe('preview media and links', () => {
         expect(html).not.toContain('data-link-card')
     })
 })
+
+// A thread message is a post of its own: it carries its own attachments, draws them under
+// its own text, and is named on its own when they go past its limit.
+describe('preview thread media', () => {
+    function renderThread(input: {
+        readonly thread: readonly Record<string, unknown>[]
+        readonly threadMedia?: readonly (readonly Record<string, unknown>[])[]
+    }) {
+        return renderToStaticMarkup(
+            <LanguageProvider>
+                <PublicationDraftPreview
+                    channel={channel}
+                    execution={
+                        {
+                            kind: 'built_in',
+                            contractId: 'x',
+                            revision: 'post-v3',
+                        } as unknown as ChannelListItem['execution']
+                    }
+                    profile={xChannelProfile}
+                    media={[]}
+                    threadMedia={input.threadMedia as never}
+                    postContent="First message"
+                    postTitle=""
+                    targetContent="First message"
+                    target={{ media: [], thread: input.thread }}
+                />
+            </LanguageProvider>
+        )
+    }
+
+    function imageReference(assetId: string) {
+        return {
+            asset: {
+                id: assetId,
+                projectId: 'relay-project',
+                originalFilename: `${assetId}.png`,
+                defaultAccessibilityText: null,
+                state: 'ready',
+            },
+            representations: [
+                {
+                    id: `${assetId}-original`,
+                    kind: 'original',
+                    state: 'ready',
+                    family: 'image',
+                    contentType: 'image/png',
+                    width: 400,
+                    height: 400,
+                    byteSize: 1,
+                    processorId: null,
+                    recipeJson: null,
+                    isAnimated: false,
+                },
+            ],
+        }
+    }
+
+    test('draws each message’s own attachment under its own text', () => {
+        const html = renderThread({
+            thread: [{ text: 'Second message' }, { text: 'Third message' }],
+            threadMedia: [[imageReference('asset-2')], []],
+        })
+        const second = html.indexOf('data-thread-message="2"')
+        const strip = html.indexOf('data-thread-message-media="true"')
+        const third = html.indexOf('data-thread-message="3"')
+        expect(second).toBeGreaterThan(-1)
+        // The strip belongs to the second message alone: it sits between the two messages.
+        expect(strip).toBeGreaterThan(second)
+        expect(strip).toBeLessThan(third)
+        expect(html).toContain('/media/asset-2/content')
+    })
+
+    test('names the message whose own attachments go past its limit', () => {
+        const media = Array.from({ length: 5 }, (_, index) => ({ assetId: `asset-${index}` }))
+        const html = renderThread({ thread: [{ text: 'Second message', media }] })
+        expect(visibleText(html)).toContain('1 images past the 4-image limit in message 2')
+    })
+})

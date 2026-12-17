@@ -142,6 +142,7 @@ describe('what a destination will not publish', () => {
                 count: 6,
                 limit: 4,
                 dropped: 2,
+                threadPosition: null,
             },
         ])
     })
@@ -165,6 +166,30 @@ describe('what a destination will not publish', () => {
                 path: '/media',
                 dropped: 1,
                 families: ['image'],
+                threadPosition: null,
+            },
+        ])
+    })
+
+    test('judges each thread message on its own attachments', () => {
+        const target = profile({ maxItems: 2 })
+        const content = {
+            body: 'Hello',
+            media: media(2),
+            thread: [
+                { text: 'Second', media: media(3) },
+                { text: 'Third', media: media(2) },
+            ],
+        }
+        expect(contentExclusions(target, content)).toEqual([
+            {
+                kind: 'media_over_limit',
+                bindingId: 'media',
+                path: '/thread/0/media',
+                count: 3,
+                limit: 2,
+                dropped: 1,
+                threadPosition: 0,
             },
         ])
     })

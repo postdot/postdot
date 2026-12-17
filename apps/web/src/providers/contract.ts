@@ -248,6 +248,16 @@ export interface ProviderFieldDefinition {
     readonly supports: (profile: unknown) => boolean
     readonly loadControl: () => Promise<{ default: ComponentType<ProviderFieldProps> }>
     readonly summarize: (value: unknown, target?: Readonly<Record<string, unknown>>) => string
+    /**
+     * How many attachments one message of this field takes, declared by the provider package
+     * that owns the limit. Absent when the field carries text only.
+     */
+    readonly maxMedia?: number
+    /**
+     * Splits one text written for this field into the messages it becomes, in the platform's
+     * own counting, or null when it cannot be split honestly. Absent for a text-only field.
+     */
+    readonly splitText?: (text: string) => readonly string[] | null
 }
 
 export interface ProviderTextValidation {
