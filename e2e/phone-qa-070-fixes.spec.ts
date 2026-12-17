@@ -143,14 +143,10 @@ test('week chip marks sit beside the title, never over its first letters', async
     // The marks row keeps its size beside the title: in LTR its right edge ends
     // where the title begins, so the title truncates at its end (ellipsis)
     // instead of losing its first letters under the marks (P2).
-    const geometry = await page.evaluate(
-        ([titleElement, marksElement]) => {
-            const titleRect = titleElement.getBoundingClientRect()
-            const marksRect = marksElement.getBoundingClientRect()
-            return { marksRight: marksRect.right, titleLeft: titleRect.left }
-        },
-        [await title.elementHandle(), await marks.elementHandle()]
-    )
+    const titleBox = await title.boundingBox()
+    const marksBox = await marks.boundingBox()
+    if (titleBox === null || marksBox === null) throw new Error('week chip is not laid out')
+    const geometry = { marksRight: marksBox.x + marksBox.width, titleLeft: titleBox.x }
     expect(geometry.marksRight).toBeLessThanOrEqual(geometry.titleLeft + 1)
 })
 
