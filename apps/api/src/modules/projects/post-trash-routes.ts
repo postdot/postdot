@@ -42,6 +42,7 @@ const trashedPostSchema = Type.Object({
             channelName: Type.String(),
             state: Type.Enum([
                 'draft',
+                'planned',
                 'scheduled',
                 'ready',
                 'publishing',

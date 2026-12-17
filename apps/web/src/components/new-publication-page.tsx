@@ -12,6 +12,7 @@ import { Kbd } from '@postdot/ui/components/kbd'
 import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { useNavigate } from '@tanstack/react-router'
@@ -319,7 +320,9 @@ export function NewPublicationPage({
         const mode: PublicationCreationMode =
             submitter instanceof HTMLButtonElement && submitter.value === 'draft'
                 ? 'draft'
-                : 'schedule'
+                : submitter instanceof HTMLButtonElement && submitter.value === 'planned'
+                  ? 'planned'
+                  : 'schedule'
         if (
             authoringPaused.current ||
             autosaveConflict.current ||
@@ -339,12 +342,12 @@ export function NewPublicationPage({
             })),
             constraints: textConstraints,
         })
-        if (mode === 'schedule' && breach !== null) {
+        if (mode !== 'draft' && breach !== null) {
             setComposerError(contentLimitMessage(breach, locale))
             return
         }
         if (
-            mode === 'schedule' &&
+            mode !== 'draft' &&
             publicationTargets.some(target => isPastSchedule(target.scheduledAt, project.timeZone))
         ) {
             setComposerError(m.composer_schedule_past())
@@ -1356,6 +1359,22 @@ export function NewPublicationPage({
                                             disabled={draftDisabled}>
                                             <FileTextIcon aria-hidden="true" />
                                             {m.publication_new_create_draft()}
+                                        </Button>
+                                        <Button
+                                            name="publication-action"
+                                            type="submit"
+                                            value="planned"
+                                            variant="ghost"
+                                            aria-describedby={
+                                                actionsReason !== null
+                                                    ? 'new-publication-actions-reason'
+                                                    : mediaPreparationPending
+                                                      ? 'new-publication-media-preparation'
+                                                      : undefined
+                                            }
+                                            disabled={scheduleDisabled}>
+                                            <CalendarIcon aria-hidden="true" />
+                                            {m.publication_new_plan()}
                                         </Button>
                                         <Button
                                             name="publication-action"

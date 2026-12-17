@@ -354,7 +354,7 @@ export function createChannelProfileStore(
         where project_id = ?3
           and id = ?4
           and target_revision_id = ?5
-          and state in ('scheduled', 'ready')
+          and state in ('planned', 'scheduled', 'ready')
     `)
 
     const createChannelProfileDraftTransaction = defineTransaction(
@@ -688,7 +688,7 @@ export function createChannelProfileStore(
     const hasOtherProjectWork = sql.statement<{ found: number }, [string, string]>(`
         select 1 as found from publications
         where channel_id = ?1 and project_id <> ?2
-          and state in ('draft', 'scheduled', 'ready', 'publishing', 'failed', 'ambiguous')
+          and state in ('draft', 'planned', 'scheduled', 'ready', 'publishing', 'failed', 'ambiguous')
         limit 1
     `)
 

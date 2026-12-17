@@ -738,6 +738,10 @@ export const publicationSummaryPageSchema = Type.Object({
             minimum: 0,
             description: 'Scheduled publications in the filtered set.',
         }),
+        planned: Type.Integer({
+            minimum: 0,
+            description: 'Planned publications in the filtered set.',
+        }),
         draft: Type.Integer({
             minimum: 0,
             description: 'Draft publications in the filtered set.',
@@ -771,6 +775,10 @@ export const publicationSummaryPageSchema = Type.Object({
                 scheduled: Type.Integer({
                     minimum: 0,
                     description: 'Posts with a scheduled publication.',
+                }),
+                planned: Type.Integer({
+                    minimum: 0,
+                    description: 'Posts with a planned publication.',
                 }),
                 draft: Type.Integer({
                     minimum: 0,
@@ -919,6 +927,7 @@ export const publicationListQuery = Type.Object({
     state: Type.Optional(
         Type.Union([
             Type.Literal('draft'),
+            Type.Literal('planned'),
             Type.Literal('scheduled'),
             Type.Literal('published'),
             Type.Literal('cancelled'),
@@ -954,6 +963,7 @@ export const publicationCsvExportQuery = Type.Object({
         Type.Union(
             [
                 'draft',
+                'planned',
                 'scheduled',
                 'ready',
                 'publishing',
@@ -1120,6 +1130,12 @@ export const createPostBody = Type.Object(
                 targetContent: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
                 deliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')]),
                 scheduledAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+                planned: Type.Optional(
+                    Type.Boolean({
+                        description:
+                            'Create the publication as Planned instead of Scheduled: dated and visible, but it never publishes and never counts against cadence until somebody confirms it. Needs scheduledAt.',
+                    })
+                ),
             }),
             { minItems: 1 }
         ),
@@ -1233,6 +1249,12 @@ export const promotePublicationDraftBody = Type.Object({
     cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
     expectedRevision: Type.Integer({ minimum: 1 }),
     scheduledAt: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
+    planned: Type.Optional(
+        Type.Boolean({
+            description:
+                'Give the publication a planned time, or keep a planned publication planned. Omitting it on a planned publication confirms it to Scheduled.',
+        })
+    ),
 })
 
 export const submitPublicationForApprovalBody = Type.Object({

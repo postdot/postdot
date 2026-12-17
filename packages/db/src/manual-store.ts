@@ -199,6 +199,8 @@ export interface CreatePostPublicationInput {
     readonly targetContent?: TargetContent
     readonly deliveryMode?: DeliveryMode
     readonly scheduledAt?: Timestamp | null
+    /** Dated but unconfirmed: visible everywhere, publishes and counts nowhere until confirmed. */
+    readonly planned?: boolean
     readonly tagIds?: readonly string[]
 }
 
@@ -294,6 +296,12 @@ export interface PromotePublicationDraftInput {
     readonly subjectId: string
     readonly expectedRevision: number
     readonly scheduledAt?: Timestamp | null
+    /**
+     * Give the publication a planned time (from Draft or Planned), or keep a
+     * Planned publication planned while its settings change. Omitting it on a
+     * Planned publication confirms it to Scheduled.
+     */
+    readonly planned?: boolean
     readonly publishNow?: boolean
     readonly approvalRequestId?: string
     readonly approvalRequest?: {
@@ -669,7 +677,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             updated_at = ?4
         where project_id = ?6
           and id = ?7
-          and state in ('draft', 'scheduled', 'ready', 'failed')
+          and state in ('draft', 'planned', 'scheduled', 'ready', 'failed')
     `)
     const updateWorkingDraftAssessmentStatement = sql.statement<
         { changes: number },

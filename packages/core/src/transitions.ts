@@ -9,7 +9,8 @@ import type { Actor, Job, JobState, Publication, PublicationState, Timestamp } f
 export const publicationTransitions: Readonly<
     Record<PublicationState, readonly PublicationState[]>
 > = {
-    draft: ['scheduled', 'ready', 'cancelled'],
+    draft: ['planned', 'scheduled', 'ready', 'cancelled'],
+    planned: ['scheduled', 'cancelled'],
     scheduled: ['ready', 'cancelled'],
     ready: ['publishing', 'published', 'failed', 'cancelled'],
     publishing: ['published', 'failed', 'ambiguous'],
@@ -71,8 +72,16 @@ export function transitionPublication(input: TransitionPublicationInput): Public
     let scheduledAt = publication.scheduledAt
     let scheduledByActorId = publication.scheduledByActorId
 
-    if (to === 'scheduled') {
-        scheduledAt = requireTimestamp(input.scheduledAt ?? Number.NaN, 'scheduledAt')
+    if (to === 'scheduled' || to === 'planned') {
+        // Confirming a planned publication keeps its planned time unless a new
+        // one is given; planning always needs an explicit future time.
+        scheduledAt = requireTimestamp(
+            input.scheduledAt ??
+                (publication.state === 'planned'
+                    ? (publication.scheduledAt ?? Number.NaN)
+                    : Number.NaN),
+            'scheduledAt'
+        )
         if (scheduledAt < now) {
             throw new DomainInvariantError('invalid_time', 'scheduledAt must not be before now')
         }
@@ -111,7 +120,7 @@ export function reschedulePublication(
     actor: Actor,
     now: Timestamp
 ): Publication {
-    if (publication.state !== 'scheduled') {
+    if (publication.state !== 'scheduled' && publication.state !== 'planned') {
         throw new DomainInvariantError(
             'invalid_transition',
             `Cannot reschedule a ${publication.state} publication`

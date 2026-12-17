@@ -2070,8 +2070,9 @@ export const api = {
         scheduledAt?: number | null,
         expectedUserId?: string,
         settings?: {
-            readonly expectedPublicationUpdatedAt: number
+            readonly expectedPublicationUpdatedAt?: number
             readonly deliveryMode?: 'manual' | 'automatic'
+            readonly planned?: boolean
         }
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>

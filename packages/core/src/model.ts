@@ -11,6 +11,7 @@ import { requireProjectTimeZone, type ProjectTimeZone } from './time-zone'
 export const actorKinds = ['human', 'agent', 'api_token', 'system'] as const
 export const publicationStates = [
     'draft',
+    'planned',
     'scheduled',
     'ready',
     'publishing',
@@ -382,6 +383,8 @@ export function createPublication(
         readonly deliveryMode?: DeliveryMode
         readonly reviewState?: PublicationReviewState
         readonly scheduledAt?: Timestamp | null
+        /** A dated publication that never publishes until confirmed to Scheduled. Needs scheduledAt. */
+        readonly planned?: boolean
     }
 ): Publication {
     requireSameProject(input.project.id, input.post.projectId, 'post')
@@ -433,6 +436,12 @@ export function createPublication(
     if (scheduledAt !== null && scheduledAt < input.now) {
         throw new DomainInvariantError('invalid_time', 'scheduledAt must not be before now')
     }
+    if (input.planned === true && scheduledAt === null) {
+        throw new DomainInvariantError(
+            'invalid_input',
+            'A planned publication needs a scheduled time'
+        )
+    }
 
     return {
         ...projectEntityFields(input, input.project),
@@ -441,7 +450,7 @@ export function createPublication(
         targetRevisionId,
         deliveryMode,
         reviewState,
-        state: scheduledAt === null ? 'draft' : 'scheduled',
+        state: scheduledAt === null ? 'draft' : input.planned === true ? 'planned' : 'scheduled',
         scheduledAt,
         publishedAt: null,
         externalId: null,

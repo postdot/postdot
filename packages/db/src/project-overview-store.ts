@@ -90,7 +90,7 @@ export function createProjectOverviewStore(database: DatabaseHandle): ProjectOve
                             sum(case when state = 'failed' then 1 else 0 end) as failed,
                             sum(case when state = 'ambiguous' then 1 else 0 end) as uncertain,
                             sum(case when review_state = 'review_required'
-                                      and state in ('draft', 'scheduled', 'ready', 'publishing')
+                                      and state in ('draft', 'planned', 'scheduled', 'ready', 'publishing')
                                      then 1 else 0 end) as "needsReview"
                      from publications
                      where project_id in (${idPlaceholders})

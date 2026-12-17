@@ -1,6 +1,11 @@
 import type { Publication } from '@/lib/api'
 
-const editablePublicationStates = new Set<Publication['state']>(['draft', 'scheduled', 'failed'])
+const editablePublicationStates = new Set<Publication['state']>([
+    'draft',
+    'planned',
+    'scheduled',
+    'failed',
+])
 
 export function canEditPublication(state: Publication['state']): boolean {
     return editablePublicationStates.has(state)

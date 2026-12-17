@@ -562,6 +562,8 @@ function EventCalendarTimeGrid<TData = unknown>({
                                         />
                                         {days.map(day => (
                                             <EventCalendarTimeGridSlot<TData>
+                                                boundsEndMin={endMinute}
+                                                boundsStartMin={startMinute}
                                                 day={day}
                                                 key={`${day.getTime()}-${slot.startMinute}`}
                                                 slot={slot}
@@ -720,10 +722,14 @@ function EventCalendarTimeGutterSlot<TData>({
 }
 
 function EventCalendarTimeGridSlot<TData>({
+    boundsEndMin,
+    boundsStartMin,
     day,
     slot,
     view,
 }: {
+    readonly boundsEndMin: number
+    readonly boundsStartMin: number
     readonly day: Date
     readonly slot: EventCalendarTimeSlot
     readonly view: 'week' | 'day'
@@ -845,6 +851,16 @@ function EventCalendarTimeGridSlot<TData>({
             data-slot="event-calendar-time-slot"
             data-time={format(toZoned(slotStart, settings.timeZone), 'HH:mm')}
             onClick={handleSlotClick}>
+            {/* The consumer's day-column background layer, clipped to this cell:
+                overlays position from the cell's bounds in minutes. */}
+            <div className="pointer-events-none absolute inset-0">
+                {viewConfig.renderDayColumnBackground?.({
+                    day,
+                    boundsStartMin: slot.startMinute,
+                    boundsEndMin: slot.endMinute,
+                    totalMinutes: boundsEndMin - boundsStartMin,
+                })}
+            </div>
             {publicationStack}
             {addButton}
         </div>
