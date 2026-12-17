@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font'
-import { Stack } from 'expo-router'
+import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { Platform, View } from 'react-native'
@@ -29,6 +29,22 @@ function Splash() {
     )
 }
 
+/**
+ * A deep-link publication opens in the Queue sheet, so when a tap lands
+ * while another screen or tab is frontmost, bring the Queue forward
+ * first. The Queue itself consumes the request once its list is in.
+ */
+function PublicationDeepLinkGate() {
+    const { pendingPublication } = useApp()
+    const pathname = usePathname()
+    const router = useRouter()
+    useEffect(() => {
+        if (pendingPublication === null) return
+        if (pathname !== '/' && pathname !== '/connect') router.replace('/(tabs)')
+    }, [pendingPublication, pathname, router])
+    return null
+}
+
 function RootLayout() {
     const { ready, theme, dark, locale } = useApp()
     const direction = localeDirection(locale)
@@ -56,6 +72,7 @@ function RootLayout() {
                 <Stack.Screen name="compose" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
             </Stack>
+            <PublicationDeepLinkGate />
             <StatusBar style={dark ? 'light' : 'dark'} />
         </View>
     )

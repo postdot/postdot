@@ -22,9 +22,10 @@ import {
     signInWithEmail,
     type MobileCredentials,
 } from '../lib/api'
+import { peekPendingTarget } from '../lib/push'
 import { isPublicHttpServerUrl, normalizeServerUrl } from '../lib/server-url'
 import { useApp } from '../lib/state'
-import { isWebTarget } from '../lib/storage'
+import { isWebTarget, tokenStorage } from '../lib/storage'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 
 type AuthMethod = 'email' | 'apiKey'
@@ -96,8 +97,20 @@ export function ConnectScreen() {
             setUserLabel(label)
             setProjects(loaded)
             setStep('project')
-            if (loaded.length === 1) {
-                await connect({ serverUrl, credentials: creds, userLabel: label }, loaded[0]!.id)
+            // A push tap that arrived signed out kept its target in secure
+            // storage. When this account can see that project, land on it
+            // directly instead of asking for a project first; the app
+            // provider opens the publication once the session is in.
+            const pending = await peekPendingTarget(tokenStorage).catch(() => null)
+            const pendingProjectId =
+                pending?.name === 'publication' && loaded.some(p => p.id === pending.projectId)
+                    ? pending.projectId
+                    : null
+            if (loaded.length === 1 || pendingProjectId !== null) {
+                await connect(
+                    { serverUrl, credentials: creds, userLabel: label },
+                    pendingProjectId ?? loaded[0]!.id
+                )
             }
         } catch (error) {
             // A slow server is not a rejected password: saying "sign in failed"

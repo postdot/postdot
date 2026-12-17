@@ -253,26 +253,220 @@ export type PushRoute =
     | { readonly name: 'notification-settings' }
     | { readonly name: 'queue' }
 
-/** Maps a decrypted notification URL to the in-app route it opens. */
-export function resolvePushRoute(url: string): PushRoute {
-    let pathname: string
+/**
+ * Well-formed id shape for anything a deep link may name: starts
+ * alphanumeric, then letters, digits, underscore or hyphen, 128 chars at
+ * most. Server ids are UUIDs or readable fixture slugs; an encoded slash,
+ * dot segment or punctuation fails here instead of reaching a route.
+ */
+const pushRouteIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+
+export function isWellFormedPushId(value: string): boolean {
+    return pushRouteIdPattern.test(value)
+}
+
+function decodePathSegment(raw: string): string | null {
     try {
-        pathname = new URL(url).pathname
+        return decodeURIComponent(raw)
     } catch {
-        pathname = url.split('?')[0] ?? url
+        return null
     }
-    const publication = /^\/dashboard\/projects\/([^/]+)\/publications\/([^/]+)$/.exec(pathname)
-    if (publication !== null) {
-        return {
-            name: 'publication',
-            projectId: decodeURIComponent(publication[1]!),
-            publicationId: decodeURIComponent(publication[2]!),
+}
+
+/**
+ * Parses a notification or deep-link URL into the route it opens, or null
+ * when the URL is not a known Postdot route. Only http(s) web URLs, the
+ * app `postdot` scheme and bare paths are accepted, and only the exact
+ * dashboard shapes below: a publication, the notification preferences, or
+ * the default queue for the dashboard root. Everything else — other
+ * schemes, unknown paths, extra segments, malformed ids — is null, and
+ * the caller opens the default screen.
+ */
+export function parsePushDeepLink(input: string): PushRoute | null {
+    const trimmed = input.trim()
+    if (trimmed.length === 0 || trimmed.length > 2048) return null
+    if (/[\s\\]/.test(trimmed)) return null
+    let pathname: string
+    if (trimmed.startsWith('/')) {
+        pathname = trimmed.split(/[?#]/)[0]!
+    } else {
+        let url: URL
+        try {
+            url = new URL(trimmed)
+        } catch {
+            return null
         }
+        const scheme = url.protocol.toLowerCase()
+        if (scheme !== 'http:' && scheme !== 'https:' && scheme !== 'postdot:') return null
+        if (url.username !== '' || url.password !== '') return null
+        // `postdot://dashboard/...` puts the first segment in the host.
+        const hostPath = scheme === 'postdot:' && url.hostname !== '' ? `/${url.hostname}` : ''
+        pathname = `${hostPath}${url.pathname}`
     }
-    if (pathname === '/dashboard/preferences/notifications') {
+    if (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
+    if (pathname === '' || pathname === '/') return { name: 'queue' }
+    const segments = pathname.split('/').slice(1)
+    if (segments.some(segment => segment.length === 0)) return null
+    if (segments.length === 5 && segments[0] === 'dashboard' && segments[1] === 'projects') {
+        if (segments[3] !== 'publications') return null
+        const projectId = decodePathSegment(segments[2]!)
+        const publicationId = decodePathSegment(segments[4]!)
+        if (
+            projectId === null ||
+            publicationId === null ||
+            !isWellFormedPushId(projectId) ||
+            !isWellFormedPushId(publicationId)
+        ) {
+            return null
+        }
+        return { name: 'publication', projectId, publicationId }
+    }
+    if (
+        segments.length === 3 &&
+        segments[0] === 'dashboard' &&
+        segments[1] === 'preferences' &&
+        segments[2] === 'notifications'
+    ) {
         return { name: 'notification-settings' }
     }
-    return { name: 'queue' }
+    if (segments.length === 1 && segments[0] === 'dashboard') return { name: 'queue' }
+    return null
+}
+
+/** Validates a route object read back from storage; anything off-shape is null. */
+export function validatePushRoute(value: unknown): PushRoute | null {
+    if (typeof value !== 'object' || value === null) return null
+    const record = value as Record<string, unknown>
+    if (record.name === 'notification-settings') return { name: 'notification-settings' }
+    if (record.name === 'queue') return { name: 'queue' }
+    if (record.name === 'publication') {
+        if (
+            typeof record.projectId !== 'string' ||
+            typeof record.publicationId !== 'string' ||
+            !isWellFormedPushId(record.projectId) ||
+            !isWellFormedPushId(record.publicationId)
+        ) {
+            return null
+        }
+        return {
+            name: 'publication',
+            projectId: record.projectId,
+            publicationId: record.publicationId,
+        }
+    }
+    return null
+}
+
+/** Maps a decrypted notification URL to the in-app route it opens. */
+export function resolvePushRoute(url: string): PushRoute {
+    return parsePushDeepLink(url) ?? { name: 'queue' }
+}
+
+/**
+ * Pending deep-link target (push tap while signed out). The target lives
+ * only in secure storage — never in a URL that reaches logs — and expires
+ * after about 15 minutes so a stale tap cannot reopen onto a later
+ * account's session.
+ */
+export const pendingTargetStorageKey = 'postdot.push.pendingTarget'
+export const PENDING_TARGET_TTL_MS = 15 * 60_000
+
+export interface PendingTargetEntry {
+    readonly v: 1
+    readonly route: PushRoute
+    readonly expiresAt: number
+}
+
+function parseStoredPendingTarget(text: string | null): PendingTargetEntry | null {
+    if (text === null) return null
+    try {
+        const parsed = JSON.parse(text) as Record<string, unknown>
+        if (parsed.v !== 1 || typeof parsed.expiresAt !== 'number') return null
+        const route = validatePushRoute(parsed.route)
+        if (route === null) return null
+        return { v: 1, route, expiresAt: parsed.expiresAt }
+    } catch {
+        return null
+    }
+}
+
+/** Keeps an actionable route until sign-in can consume it. The queue is the default screen, so it is never stored. */
+export async function storePendingTarget(
+    storage: KeyValueStorage,
+    route: PushRoute,
+    now: number = Date.now()
+): Promise<void> {
+    const validated = validatePushRoute(route)
+    if (validated === null || validated.name === 'queue') return
+    const stored: PendingTargetEntry = {
+        v: 1,
+        route: validated,
+        expiresAt: now + PENDING_TARGET_TTL_MS,
+    }
+    await storage.setItem(pendingTargetStorageKey, JSON.stringify(stored))
+}
+
+/**
+ * The stored entry while it is still valid, expiry included so a caller
+ * holding it in memory re-checks the deadline before opening anything.
+ * An expired or malformed entry is removed as it is read, so a later
+ * read never resurrects it.
+ */
+export async function peekPendingTargetEntry(
+    storage: KeyValueStorage,
+    now: number = Date.now()
+): Promise<PendingTargetEntry | null> {
+    const raw = await storage.getItem(pendingTargetStorageKey)
+    if (raw === null) return null
+    const stored = parseStoredPendingTarget(raw)
+    if (stored === null || now >= stored.expiresAt) {
+        await storage.removeItem(pendingTargetStorageKey)
+        return null
+    }
+    return stored
+}
+
+/** The stored route while it is still valid. */
+export async function peekPendingTarget(
+    storage: KeyValueStorage,
+    now: number = Date.now()
+): Promise<PushRoute | null> {
+    return (await peekPendingTargetEntry(storage, now))?.route ?? null
+}
+
+/** Reads the stored route and removes it, so it opens exactly once. */
+export async function takePendingTarget(
+    storage: KeyValueStorage,
+    now: number = Date.now()
+): Promise<PushRoute | null> {
+    const route = await peekPendingTarget(storage, now)
+    if (route !== null) await storage.removeItem(pendingTargetStorageKey)
+    return route
+}
+
+export async function clearPendingTarget(storage: KeyValueStorage): Promise<void> {
+    await storage.removeItem(pendingTargetStorageKey)
+}
+
+export type PendingTargetResolution =
+    | { readonly status: 'open'; readonly route: PushRoute }
+    | { readonly status: 'unavailable'; readonly route: PushRoute }
+    | { readonly status: 'none' }
+
+/**
+ * Decides a pending target against the projects the signed-in account can
+ * see. A publication in a project outside that list is dropped by the
+ * caller with a calm notice; routes without a project always open.
+ */
+export function resolvePendingTarget(
+    route: PushRoute | null,
+    visibleProjectIds: ReadonlySet<string>
+): PendingTargetResolution {
+    if (route === null) return { status: 'none' }
+    if (route.name === 'publication' && !visibleProjectIds.has(route.projectId)) {
+        return { status: 'unavailable', route }
+    }
+    return { status: 'open', route }
 }
 
 /**

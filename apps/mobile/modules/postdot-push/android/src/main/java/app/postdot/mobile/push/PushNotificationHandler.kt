@@ -123,9 +123,10 @@ object PushNotificationHandler {
         // The app only declares a VIEW filter for its own scheme
         // (`postdot`, from app.json), so an https VIEW intent would resolve
         // to nothing and the tap would silently do nothing. Convert to the
-        // app scheme, keeping path and query; the app's router lands on its
-        // home for web paths (publication-level routing from a tap is JS
-        // work that rides on the existing initial-URL handling).
+        // app scheme, keeping path and query; the JS deep-link handler
+        // (`parsePushDeepLink` in `state.tsx`) validates the path and
+        // opens the publication, holding the target across sign-in when
+        // the tap arrives without a session.
         val intent = Intent(Intent.ACTION_VIEW, appSchemeUri(plaintext.url)).apply {
             setPackage(context.packageName)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
