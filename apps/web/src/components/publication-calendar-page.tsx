@@ -436,7 +436,11 @@ export function PublicationCalendarPage({
                     onSchedule={rescheduleSelection}
                     pending={pending}
                     currentScheduledAt={uniformScheduledAt(selectedCalendarPublications)}
-                    selectedCount={selectedCount}
+                    publicationCount={selectedCount}
+                    selectedCount={
+                        new Set(selectedCalendarPublications.map(publication => publication.postId))
+                            .size
+                    }
                     timeZone={project.timeZone}
                 />
             </Suspense>

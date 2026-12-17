@@ -263,9 +263,13 @@ test('reschedules and cancels selected publications from Queue', async ({ page }
     await selectionToggles.nth(2).click()
     await rescheduleButton.click()
 
+    // P3: the dialog names what the bar counted (posts), and reconciles channel
+    // copies in a muted line only when the counts differ. Here two selected
+    // channel rows are two posts, so no reconciliation line appears.
     await expect(
-        page.getByRole('heading', { name: 'Reschedule 2 publications', exact: true })
+        page.getByRole('heading', { name: 'Reschedule 2 posts', exact: true })
     ).toBeVisible()
+    await expect(page.getByText('channel publications move together')).toHaveCount(0)
     await page.getByLabel('Publish on', { exact: true }).click()
     await expect(page.getByLabel('Time', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')

@@ -713,6 +713,21 @@
             }
         }
     ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publicación de canal se mueve con las demás",
+                "countPlural=many": "{c} publicaciones de canal se mueven juntas",
+                "countPlural=other": "{c} publicaciones de canal se mueven juntas"
+            }
+        }
+    ],
     "queue_reschedule_deliver_at": "Publicar el",
     "queue_reschedule_submit": "Aplicar programación",
     "queue_reschedule_required": "Elige una fecha y hora.",

@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{c} اشاعت دوبارہ شیڈول کریں",
-                "countPlural=other": "{c} اشاعتیں دوبارہ شیڈول کریں"
+                "countPlural=one": "{c} پوسٹ دوبارہ شیڈول کریں",
+                "countPlural=other": "{c} پوسٹ دوبارہ شیڈول کریں"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} چینل اشاعت باقی کے ساتھ منتقل ہوگی",
+                "countPlural=other": "{c} چینل اشاعتیں باقی کے ساتھ منتقل ہوں گی"
             }
         }
     ],

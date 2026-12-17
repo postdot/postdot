@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "เปลี่ยนเวลา {c} การเผยแพร่",
-                "countPlural=other": "เปลี่ยนเวลา {c} การเผยแพร่"
+                "countPlural=one": "เปลี่ยนเวลา {c} โพสต์",
+                "countPlural=other": "เปลี่ยนเวลา {c} โพสต์"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน",
+                "countPlural=other": "{c} การเผยแพร่บนช่องทางจะย้ายไปด้วยกัน"
             }
         }
     ],

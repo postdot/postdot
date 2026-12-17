@@ -102,7 +102,9 @@ export function PublicationChannelRail({
                             disabled={disabled}
                             onClick={() => onActiveChannelChange(channel.id)}
                             className={cn(
-                                'h-9 min-w-0 max-w-56 shrink-0 gap-2 rounded-full ps-1.5 pe-3 text-sm',
+                                // A chip may shrink (its name then truncates) instead of
+                                // running past the edge when the rail runs out of row (P6).
+                                'h-9 min-w-0 max-w-56 shrink gap-2 rounded-full ps-1.5 pe-3 text-sm',
                                 active
                                     ? 'bg-primary/12 text-primary ring-2 ring-primary/70 hover:bg-primary/16'
                                     : selected

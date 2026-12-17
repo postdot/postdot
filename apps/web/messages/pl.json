@@ -725,10 +725,26 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Przeplanuj {c} publikację",
-                "countPlural=few": "Przeplanuj {c} publikacje",
-                "countPlural=many": "Przeplanuj {c} publikacji",
-                "countPlural=other": "Przeplanuj {c} publikacji"
+                "countPlural=one": "Przeplanuj {c} post",
+                "countPlural=few": "Przeplanuj {c} posty",
+                "countPlural=many": "Przeplanuj {c} postów",
+                "countPlural=other": "Przeplanuj {c} posty"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publikacja kanału przesuwa się razem z pozostałymi",
+                "countPlural=few": "{c} publikacje kanału przesuwają się razem",
+                "countPlural=many": "{c} publikacji kanału przesuwa się razem",
+                "countPlural=other": "{c} publikacje kanału przesuwają się razem"
             }
         }
     ],

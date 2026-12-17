@@ -1028,7 +1028,8 @@ export function PublicationQueuePage({
                 onSchedule={rescheduleSelection}
                 pending={pending}
                 currentScheduledAt={uniformScheduledAt(selectedPublications)}
-                selectedCount={selectedCount}
+                publicationCount={selectedCount}
+                selectedCount={selectedRows}
                 timeZone={project.timeZone}
             />
             <PublicationBulkCancellationDialog

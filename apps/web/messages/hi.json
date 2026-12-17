@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{c} पब्लिकेशन का समय बदलें",
-                "countPlural=other": "{c} पब्लिकेशन का समय बदलें"
+                "countPlural=one": "{c} पोस्ट का समय बदलें",
+                "countPlural=other": "{c} पोस्टों का समय बदलें"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} चैनल पब्लिकेशन साथ में खिसकेगा",
+                "countPlural=other": "{c} चैनल पब्लिकेशन साथ में खिसकेंगे"
             }
         }
     ],

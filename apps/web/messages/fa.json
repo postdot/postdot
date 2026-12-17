@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "زمان‌بندی دوباره {cE} انتشار",
-                "countPlural=other": "زمان‌بندی دوباره {cE} انتشار"
+                "countPlural=one": "زمان‌بندی دوباره {cE} پست",
+                "countPlural=other": "زمان‌بندی دوباره {cE} پست"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{cE} انتشار کانال با هم جابه‌جا می‌شود",
+                "countPlural=other": "{cE} انتشار کانال با هم جابه‌جا می‌شود"
             }
         }
     ],
