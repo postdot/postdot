@@ -505,7 +505,7 @@ export function registerPublicationCommands(program: Command) {
             new Option(
                 '--confirm-planned',
                 'Confirm a planned publication to Scheduled at its planned time'
-            ).conflicts('at', 'unscheduled', 'planned')
+            ).conflicts('at').conflicts('unscheduled').conflicts('planned')
         )
         .addOption(
             new Option('--delivery-mode <mode>', 'Delivery mode').choices(['manual', 'automatic'])

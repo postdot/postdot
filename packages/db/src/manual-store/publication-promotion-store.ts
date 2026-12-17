@@ -632,7 +632,7 @@ export function createPublicationPromotionStore(
             // A project owner keeps their own powers. Planning a time needs no
             // approval (nothing publishes), so the gate follows the target
             // state: entering Scheduled for the first time, or confirming a
-            // Planned publication. A confirmation by somebody else is itself
+            // Planned publication. An approval by somebody else is itself
             // the approval the author's policy asks for, so it needs their
             // approving switch; the author cannot confirm their own planned
             // work past their own gate.
@@ -641,7 +641,7 @@ export function createPublicationPromotionStore(
                 input.planned !== true &&
                 publicationRow.state !== 'scheduled'
             if (entersScheduled && input.approvalRequestId === undefined) {
-                const confirmerPolicy = await options.loadApprovalPolicy(
+                const approverPolicy = await options.loadApprovalPolicy(
                     input.projectId,
                     input.subjectId
                 )
@@ -655,17 +655,17 @@ export function createPublicationPromotionStore(
                         authorSubjectId === undefined ||
                         authorSubjectId === input.subjectId
                     ) {
-                        approvalRequired = confirmerPolicy.requiresApproval
+                        approvalRequired = approverPolicy.requiresApproval
                     } else {
                         const authorPolicy = await options.loadApprovalPolicy(
                             input.projectId,
                             authorSubjectId
                         )
                         approvalRequired =
-                            authorPolicy.requiresApproval && !confirmerPolicy.canApprove
+                            authorPolicy.requiresApproval && !approverPolicy.canApprove
                     }
                 } else if (publicationRow.scheduledAt === null) {
-                    approvalRequired = confirmerPolicy.requiresApproval
+                    approvalRequired = approverPolicy.requiresApproval
                 }
                 if (approvalRequired) {
                     throw new DomainInvariantError(
