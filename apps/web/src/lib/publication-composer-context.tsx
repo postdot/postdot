@@ -25,7 +25,7 @@ import { refreshPublicationResources } from '@/lib/project-resources'
 import { useProjectTagActions } from '@/lib/project-tags'
 import { createPublicationTarget } from '@/lib/publication-authoring'
 import * as m from '@/paraglide/messages.js'
-import { providerRegistry } from '@/providers/registry'
+import { preservesEmptyHeadline } from '@/providers/preserve-empty-headline'
 
 export type PublicationCreationMode = 'draft' | 'schedule'
 
@@ -175,9 +175,9 @@ function useComposerSession() {
                         const channel = activeChannels.find(item => item.id === input.channelId)!
                         const copy = target.content.trim()
                         // Preserve the existing article override, including title-only drafts.
-                        const preserveEmptyHeadline =
-                            providerRegistry.forExecution(channel.execution)?.authoring
-                                ?.preserveEmptyHeadline === true
+                        const preserveEmptyHeadline = await preservesEmptyHeadline(
+                            channel.execution
+                        )
                         if (copy === '' && !preserveEmptyHeadline) return input
                         const { active } = await api.getChannelProfileState(
                             project.id,
