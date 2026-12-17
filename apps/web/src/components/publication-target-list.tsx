@@ -13,7 +13,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
     useEffect,
@@ -30,7 +30,14 @@ import { postSharedScopeId } from '@/components/post-composer/use-post-compositi
 import { api, type Channel, type ChannelListItem, type PublisherConnection } from '@/lib/api'
 import { channelVariant } from '@/lib/channel-identity'
 import { useChannelIdentityPeers } from '@/lib/channel-identity-context'
+import {
+    composerCadenceQueryKey,
+    composerChannelIds,
+    composerSlotQueryKey,
+    freeSlotOwners,
+} from '@/lib/composer-schedule'
 import { projectZoneName, toDateTimeLocal } from '@/lib/date-time'
+import { formatInstant } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import {
     createPublicationTarget,
@@ -424,13 +431,70 @@ export function PublicationChannelSettings({
     // "Next free slot" is the first schedule choice when the selected channels
     // define posting times (0.8 candidate 1). The lookup answers hasSlots so
     // the choice stays hidden for channels without slots.
-    const freeSlotChannelIds = [...new Set(targets.map(target => target.channelId))].sort()
+    const freeSlotChannelIds = composerChannelIds(targets)
     const freeSlotQuery = useQuery({
-        queryKey: ['channel-free-slot', projectId, freeSlotChannelIds.join(',')],
+        queryKey: composerSlotQueryKey(projectId, freeSlotChannelIds),
         queryFn: () => api.findFreeChannelSlots(projectId, freeSlotChannelIds),
         enabled: freeSlotChannelIds.length > 0,
     })
     const freeSlotAt = freeSlotQuery.data?.slots[0]?.at
+    // A jump with no word is what made this look broken (QA 0.8.0 P2): the line
+    // below names the channel whose posting time the slot is and the weekday it
+    // falls on, read from the same cadence the calendar draws its slots with.
+    const slotChannels = channels.filter(channel => freeSlotChannelIds.includes(channel.id))
+    const slotCadenceQueries = useQueries({
+        queries: slotChannels.map(channel => ({
+            queryKey: composerCadenceQueryKey(projectId, channel.id),
+            queryFn: () => api.getChannelCadence(projectId, channel.id),
+            enabled: !disabled && freeSlotAt !== undefined,
+            retry: 1,
+            staleTime: Number.POSITIVE_INFINITY,
+        })),
+    })
+    const [freeSlotReason, setFreeSlotReason] = useState<string | null>(null)
+    // The line describes the slot the field holds, so it goes the moment the
+    // field holds another time.
+    useEffect(() => {
+        if (freeSlotAt === undefined) {
+            setFreeSlotReason(null)
+            return
+        }
+        if (defaultScheduledAt !== toDateTimeLocal(freeSlotAt, timeZone)) setFreeSlotReason(null)
+    }, [defaultScheduledAt, freeSlotAt, timeZone])
+
+    function chooseFreeSlot() {
+        if (freeSlotAt === undefined) return
+        onDefaultScheduledAtChange(toDateTimeLocal(freeSlotAt, timeZone))
+        const owners = freeSlotOwners({
+            at: freeSlotAt,
+            channels: slotChannels.flatMap((channel, index) => {
+                const rules = slotCadenceQueries[index]?.data?.rules
+                if (rules === null || rules === undefined) return []
+                return [
+                    {
+                        channelId: channel.id,
+                        name: channel.name,
+                        slots: rules.slots,
+                        timeZone: rules.timeZone,
+                    },
+                ]
+            }),
+        })
+        const lead = owners[0]
+        setFreeSlotReason(
+            lead === undefined
+                ? null
+                : m.calendar_drag_slot_hint({
+                      channel: owners.map(owner => owner.name).join(', '),
+                      time: formatInstant(freeSlotAt, {
+                          locale,
+                          timeZone: lead.timeZone,
+                          parts: 'time',
+                          weekday: true,
+                      }),
+                  })
+        )
+    }
 
     function updateTarget(id: string, patch: Partial<PublicationTargetDraft>) {
         onChange(currentTargets =>
@@ -487,19 +551,24 @@ export function PublicationChannelSettings({
                         }>
                         {freeSlotQuery.data?.hasSlots === true ? (
                             freeSlotAt !== undefined ? (
-                                <div className="mb-2 flex flex-wrap items-center gap-2">
+                                <div className="mb-2 flex flex-col items-start gap-1">
                                     <Button
                                         type="button"
                                         variant="outline"
                                         size="xs"
                                         disabled={disabled}
-                                        onClick={() => {
-                                            onDefaultScheduledAtChange(
-                                                toDateTimeLocal(freeSlotAt, timeZone)
-                                            )
-                                        }}>
+                                        onClick={chooseFreeSlot}>
                                         {m.composer_next_free_slot_button()}
                                     </Button>
+                                    {freeSlotReason === null ? null : (
+                                        // One quiet line saying whose slot the field
+                                        // took and which weekday it lands on (P2).
+                                        <p
+                                            className="text-xs text-muted-foreground"
+                                            data-free-slot-reason="true">
+                                            {freeSlotReason}
+                                        </p>
+                                    )}
                                 </div>
                             ) : (
                                 <p className="mb-2 text-xs text-muted-foreground">

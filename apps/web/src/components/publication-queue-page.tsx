@@ -650,9 +650,11 @@ export function PublicationQueuePage({
                         ) : (
                             // JRN-04: a desk keeps creation in the sidebar rail; the header
                             // gives the narrow page the same action, where the rail is a
-                            // drawer. The import stays a quiet control either way.
+                            // drawer. The import stays a quiet control either way. The phone
+                            // header action is the Overview one, control for control, so the
+                            // two pages cannot drift apart (QA 0.8.0 S1).
                             <Button
-                                className={channels.length > 0 ? 'md:hidden' : undefined}
+                                className="md:hidden"
                                 nativeButton={false}
                                 render={
                                     <Link

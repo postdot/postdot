@@ -551,9 +551,34 @@ function EventCalendarTimeGrid<TData = unknown>({
                             ) : null}
 
                             <div
-                                className="mt-1 grid auto-rows-min gap-0.5"
+                                className="relative mt-1 grid auto-rows-min gap-0.5"
                                 data-slot="event-calendar-time-grid-body"
                                 style={{ gridTemplateColumns }}>
+                                {/* One marker per day column, spanning every hour: the drag
+                                    engine maps a pointer to a day through these, so a move in
+                                    this grid proposes the time under the pointer instead of
+                                    nothing at all (QA 0.8.0 P4). Month cells are the same
+                                    contract with `data-ec-day` alone. Out of flow on purpose:
+                                    a placed grid item would claim the cells the hour rows
+                                    auto-place into and shift every entry by a column. */}
+                                <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute inset-0 grid gap-0.5"
+                                    data-slot="event-calendar-time-grid-columns"
+                                    style={{ gridTemplateColumns }}>
+                                    {days.map((day, columnIndex) => (
+                                        <div
+                                            data-ec-bounds-end={endMinute}
+                                            data-ec-bounds-start={startMinute}
+                                            data-ec-day={zonedStartOfDay(
+                                                day,
+                                                settings.timeZone
+                                            ).getTime()}
+                                            key={`ec-column-${day.getTime()}`}
+                                            style={{ gridColumn: columnIndex + 2 }}
+                                        />
+                                    ))}
+                                </div>
                                 {timeSlots.map(slot => (
                                     <Fragment key={slot.startMinute}>
                                         <EventCalendarTimeGutterSlot<TData>

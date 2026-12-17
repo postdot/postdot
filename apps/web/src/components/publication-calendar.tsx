@@ -13,7 +13,7 @@ import { DangerTriangleIcon } from '@solar-icons/react/linear/danger-triangle'
 import type { RegisterableHotkey } from '@tanstack/hotkeys'
 import { useHotkeys } from '@tanstack/react-hotkeys'
 import { useQueries } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import { enUS, type Locale } from 'date-fns/locale'
 import {
@@ -94,6 +94,7 @@ import {
     createDateTimeFormatter,
     formatCivilCalendarDate,
     formatNumber,
+    formatYear,
     getCivilCalendarParts,
     normalizeLocaleDigits,
     usesTwelveHourClock,
@@ -408,6 +409,24 @@ export function PublicationCalendar({
     // A dropped entry stays where it was dropped while the move is saved, instead of jumping
     // back until the refreshed list arrives.
     const [movedTimes, setMovedTimes] = useState<ReadonlyMap<string, number>>(new Map())
+    // The undo offer belongs to the move that produced it (QA 0.8.0 P3): it goes
+    // when it is taken, and it goes when the reader leaves for another page, so a
+    // spent Undo never sits there inviting a second, meaningless click.
+    const moveToast = useRef<string | null>(null)
+    const retireMoveToast = useCallback(() => {
+        if (moveToast.current === null) return
+        toast.close(moveToast.current)
+        moveToast.current = null
+    }, [])
+    const pathname = useRouterState({ select: state => state.location.pathname })
+    useEffect(() => {
+        retireMoveToast()
+    }, [pathname, retireMoveToast])
+    useEffect(() => {
+        // Leaving the calendar retires the offer too: a page a reader has left
+        // cannot take the undo back.
+        return retireMoveToast
+    }, [retireMoveToast])
     // Cancelled work leaves the plan, as in the Queue, where it waits under its own filter.
     const livePublications = useMemo(
         () => publications.filter(publication => publication.state !== 'cancelled'),
@@ -471,10 +490,12 @@ export function PublicationCalendar({
             void onReschedule(next, { recurrenceScope }).then(moved => {
                 forgetMovedTimes(ids)
                 if (!moved) return
-                toast.add({
+                retireMoveToast()
+                moveToast.current = toast.add({
                     actionProps: {
                         children: m.common_undo(),
                         onClick: () => {
+                            retireMoveToast()
                             showMovedTimes(previous)
                             // Undo restores the time and clears any anchor the
                             // move set, so the chain follows the restored time.
@@ -495,7 +516,7 @@ export function PublicationCalendar({
                 })
             })
         },
-        [forgetMovedTimes, locale, onReschedule, showMovedTimes, timeZone]
+        [forgetMovedTimes, locale, onReschedule, retireMoveToast, showMovedTimes, timeZone]
     )
     const moveEntry = useCallback(
         (update: EventCalendarProposedUpdate<PublicationCalendarEventData>) => {
@@ -1243,7 +1264,7 @@ function EventCalendarToolbar({
                             // typed over it rather than after it.
                             onFocus={event => event.currentTarget.select()}
                             onChange={event => commitYear(event.target.value)}
-                            value={yearDraft ?? formatNumber(stepperYear, locale)}
+                            value={yearDraft ?? formatYear(stepperYear, locale)}
                         />
                         <IconButton
                             label={settings.i18n.labels.jumpNextYear}

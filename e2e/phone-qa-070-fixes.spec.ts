@@ -76,6 +76,22 @@ test('phone header New post opens the composer from Overview and Queue', async (
     await queueHeader.getByRole('button', { name: 'New post', exact: true }).tap()
     await expect(page).toHaveURL(/\/publications\/new(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'New post', exact: true })).toBeVisible()
+
+    // The way a phone reaches Queue is the drawer, and the header action must
+    // answer the first tap after that arrival, not only a cold load (S1). The
+    // action is also the Overview control: an anchor with button semantics, so
+    // both pages present the same thing to a thumb and to assistive technology.
+    await page.goto(`/dashboard/projects/${projectId}/overview`)
+    await page.getByRole('button', { name: 'Show menu' }).tap()
+    await page.getByRole('link', { name: 'Queue', exact: true }).tap()
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/queue$`))
+    const drawerArrivalAction = page
+        .locator('[data-page-header="true"]')
+        .getByRole('button', { name: 'New post', exact: true })
+    await expect(drawerArrivalAction).toHaveAttribute('href', /\/publications\/new$/)
+    await drawerArrivalAction.tap()
+    await expect(page).toHaveURL(/\/publications\/new(?:\?.*)?$/)
+    await expect(page.getByRole('heading', { name: 'New post', exact: true })).toBeVisible()
 })
 
 test('phone queue tabs keep the active tab in view with an edge fade', async ({ page }) => {

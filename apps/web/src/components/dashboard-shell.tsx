@@ -239,11 +239,15 @@ export function DashboardShell({
         pathname,
         new URLSearchParams(searchStr).get('from') === 'calendar'
     )
+    // Every personal settings page keeps the settings state, whatever its name
+    // (QA 0.8.0 N6): one navigation lists them, so leaving one page for another
+    // never drops the list that got you there.
     const isUserPreferences =
         activeSection === 'preferences' ||
         activeSection === 'preferences-api-keys' ||
         activeSection === 'preferences-account' ||
-        activeSection === 'preferences-assistant-memory'
+        activeSection === 'preferences-assistant-memory' ||
+        activeSection === 'preferences-notifications'
     const isWorkspaceSettings =
         activeSection === 'settings-workspace' || activeSection === 'settings-workspace-settings'
     const isInstanceSettings =
