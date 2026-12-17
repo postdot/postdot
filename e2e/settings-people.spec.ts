@@ -95,9 +95,14 @@ for (const [locale, copy] of [
             .getByRole('button', { name: copy.access_project_invite_button, exact: true })
             .click()
         await expect(dialog).toHaveCount(0)
+        // The heading above the list already says the invitation is pending, so the row
+        // names who was invited and what they will be, and repeats no state of its own.
+        await expect(
+            page.locator('main').getByText(`invited-${suffix}@example.test`, { exact: true })
+        ).toHaveCount(1)
         await expect(
             page.locator('main').getByText(copy.people_invited, { exact: true })
-        ).toBeVisible()
+        ).toHaveCount(0)
         await page.goto(`/dashboard/projects/${project.id}/settings`)
         await expect(page.locator('[data-page-column="reading"]')).toBeVisible()
         await expect(

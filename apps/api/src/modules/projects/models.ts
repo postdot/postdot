@@ -1275,6 +1275,21 @@ export const reconcilePublicationBody = Type.Object({
     errorMessage: Type.Optional(Type.String({ minLength: 1 })),
 })
 
+/**
+ * The 400 every endpoint that records a published link answers with (GH #471).
+ *
+ * A published link is stored and later drawn as a link, so the endpoints apply the same
+ * `publishedLinkDecision` rule as the Studio field that sends it, instead of accepting
+ * whatever a client types.
+ */
+export const invalidPublishedLink = {
+    error: {
+        code: 'invalid_input',
+        field: 'externalUrl',
+        message: 'Enter a web address, starting with http:// or https://, for the published link',
+    },
+}
+
 export const publisherConnectionSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     projectId: Type.String({ minLength: 1 }),

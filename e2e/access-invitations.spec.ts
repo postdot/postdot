@@ -45,6 +45,12 @@ test('an installation admin can create, copy, revoke, and accept invitations', a
     await page.getByRole('textbox', { name: 'Email', exact: true }).fill(pendingEmail)
     await page.getByRole('button', { name: 'Invite', exact: true }).click()
     await expect(page.getByText(`Invitation for ${pendingEmail}`, { exact: true })).toBeVisible()
+    // The heading names the state of every row under it, so a waiting invitation carries no
+    // marker of its own; only a lapsed one says something the heading does not.
+    await expect(
+        page.getByRole('heading', { name: 'Pending invitations', exact: true })
+    ).toBeVisible()
+    await expect(page.getByText('Invited', { exact: true })).toHaveCount(0)
 
     const pendingLink = await readInvitationLink(page)
     expect(pendingLink).toContain('/invite?token=')
