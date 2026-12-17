@@ -43,10 +43,18 @@ import {
     PublicationHoverCard,
 } from '@/components/publication-calendar-entry'
 import {
+    entryIsMovable,
+    entryIsRecurring,
+    PublicationMoveToDialog,
+    PublicationRecurringMoveDialog,
+    type CalendarMoveScope,
+} from '@/components/publication-calendar-move-dialogs'
+import {
     EventCalendar,
     type EventCalendarApi,
     useEventCalendarNavigation,
     useEventCalendarOccurrences,
+    useEventCalendarSelector,
     useEventCalendarSettings,
     useEventCalendarView,
     type EventCalendarRenderEventProps,
@@ -62,6 +70,11 @@ import type {
 } from '@/components/reui/event-calendar/event-calendar-types'
 import { api, type Channel, type ChannelOccupancy, type PublicationSummary } from '@/lib/api'
 import { defaultTimeOn } from '@/lib/calendar-default-time'
+import {
+    calendarMoveCadenceWarnings,
+    calendarMoveSlotChannels,
+    type CalendarCadenceRules,
+} from '@/lib/calendar-drag-preview'
 import { getLoadedDateFnsLocale, loadDateFnsLocale } from '@/lib/date-fns-locale-loader'
 import {
     formatProjectDateTime,
@@ -226,10 +239,14 @@ export function PublicationCalendar({
     readonly initialView?: PublicationCalendarView
     readonly onSelectedPublicationIdsChange: (publicationIds: readonly string[]) => void
     /**
-     * Move scheduled publications to new times, one time per publication. Without it, entries
-     * cannot be dragged.
+     * Move scheduled or planned publications to new times, one time per publication.
+     * Without it, entries cannot be dragged. A recurring move carries the scope
+     * the person chose on drop.
      */
-    readonly onReschedule?: (scheduledTimes: Readonly<Record<string, number>>) => Promise<boolean>
+    readonly onReschedule?: (
+        scheduledTimes: Readonly<Record<string, number>>,
+        options?: { readonly recurrenceScope?: CalendarMoveScope }
+    ) => Promise<boolean>
     /** Time other projects already use on this project's shared channels. */
     readonly occupancy?: readonly ChannelOccupancy[]
     readonly projectId: string
@@ -304,6 +321,17 @@ export function PublicationCalendar({
         })
         return placeholders
     }, [channels, publications, readOnly, slotQueries])
+    // The same cadence reads the slot rows use, keyed for the drag preview:
+    // limits and slots in one place, fetched once.
+    const rulesByChannel = useMemo(() => {
+        const rules = new Map<string, CalendarCadenceRules>()
+        channels.forEach((channel, index) => {
+            const channelRules = slotQueries[index]?.data?.rules
+            if (channelRules !== null && channelRules !== undefined)
+                rules.set(channel.id, channelRules)
+        })
+        return rules
+    }, [channels, slotQueries])
     const occupancyEvents = useMemo(
         () =>
             toOccupancyCalendarEvents(occupancy, item => {
@@ -398,45 +426,53 @@ export function PublicationCalendar({
             ).map(event => ({
                 ...event,
                 // Only work still waiting for its time can move; drafts have no time yet and
-                // published, failed or cancelled work keeps the time it happened.
-                readOnly:
-                    !draggable ||
-                    !(event.data?.publications ?? []).every(
-                        publication => publication.state === 'scheduled'
-                    ),
+                // published, failed or cancelled work keeps the time it happened. A planned
+                // post moves too and stays planned.
+                readOnly: !draggable || !entryIsMovable(event.data?.publications ?? []),
             })),
         [draggable, duePublicationIds, shownPublications, timeZone]
     )
-    const moveEntry = useCallback(
-        (update: EventCalendarProposedUpdate<PublicationCalendarEventData>) => {
-            const members = entryPublications(update.event.data)
-            const shift = update.start.getTime() - update.event.start.getTime()
-            if (onReschedule === undefined || members.length === 0 || shift === 0) return false
-            // A post sent to several channels moves as one: every channel keeps its offset.
-            const previous = Object.fromEntries(
-                members.map(publication => [publication.id, publication.scheduledAt ?? 0])
-            )
-            const next = Object.fromEntries(
-                members.map(publication => [publication.id, (publication.scheduledAt ?? 0) + shift])
-            )
-            const showTimes = (times: Record<string, number>) =>
-                setMovedTimes(current => new Map([...current, ...Object.entries(times)]))
-            const forget = () =>
-                setMovedTimes(current => {
-                    const remaining = new Map(current)
-                    for (const id of Object.keys(next)) remaining.delete(id)
-                    return remaining
-                })
-            showTimes(next)
-            void onReschedule(next).then(moved => {
-                forget()
+    const showMovedTimes = useCallback((times: Readonly<Record<string, number>>) => {
+        setMovedTimes(current => new Map([...current, ...Object.entries(times)]))
+    }, [])
+    const forgetMovedTimes = useCallback((ids: readonly string[]) => {
+        setMovedTimes(current => {
+            const remaining = new Map(current)
+            for (const id of ids) remaining.delete(id)
+            return remaining
+        })
+    }, [])
+    // A dropped recurring post waits here for its scope choice; the entry already
+    // sits at its new time, and cancelling the choice puts it back.
+    const [pendingRecurringMove, setPendingRecurringMove] = useState<{
+        readonly members: readonly PublicationSummary[]
+        readonly next: Record<string, number>
+        readonly previous: Record<string, number>
+    } | null>(null)
+    const [moveToMembers, setMoveToMembers] = useState<readonly PublicationSummary[] | null>(null)
+    const applyMove = useCallback(
+        (
+            members: readonly PublicationSummary[],
+            next: Record<string, number>,
+            previous: Record<string, number>,
+            recurrenceScope?: CalendarMoveScope
+        ) => {
+            if (onReschedule === undefined) return
+            const ids = members.map(publication => publication.id)
+            showMovedTimes(next)
+            void onReschedule(next, { recurrenceScope }).then(moved => {
+                forgetMovedTimes(ids)
                 if (!moved) return
                 toast.add({
                     actionProps: {
                         children: m.common_undo(),
                         onClick: () => {
-                            showTimes(previous)
-                            void onReschedule(previous).finally(forget)
+                            showMovedTimes(previous)
+                            // Undo restores the time and clears any anchor the
+                            // move set, so the chain follows the restored time.
+                            void onReschedule(previous, {
+                                recurrenceScope: 'following',
+                            }).finally(() => forgetMovedTimes(ids))
                         },
                     },
                     timeout: 10_000,
@@ -450,9 +486,30 @@ export function PublicationCalendar({
                     type: 'success',
                 })
             })
+        },
+        [forgetMovedTimes, locale, onReschedule, showMovedTimes, timeZone]
+    )
+    const moveEntry = useCallback(
+        (update: EventCalendarProposedUpdate<PublicationCalendarEventData>) => {
+            const members = entryPublications(update.event.data)
+            const shift = update.start.getTime() - update.event.start.getTime()
+            if (onReschedule === undefined || members.length === 0 || shift === 0) return false
+            // A post sent to several channels moves as one: every channel keeps its offset.
+            const previous = Object.fromEntries(
+                members.map(publication => [publication.id, publication.scheduledAt ?? 0])
+            )
+            const next = Object.fromEntries(
+                members.map(publication => [publication.id, (publication.scheduledAt ?? 0) + shift])
+            )
+            if (entryIsRecurring(members) !== null) {
+                showMovedTimes(next)
+                setPendingRecurringMove({ members, next, previous })
+                return true
+            }
+            applyMove(members, next, previous)
             return true
         },
-        [locale, onReschedule, timeZone]
+        [applyMove, onReschedule, showMovedTimes]
     )
     // The past is not a destination: a publication dropped there would be due at once.
     const canDropEntry = useCallback(
@@ -621,6 +678,7 @@ export function PublicationCalendar({
                     void onPublish(publicationId)
                 }
             },
+            onMoveTo: publicationsToMove => setMoveToMembers(publicationsToMove),
             onOpen: openPublication,
             onPreview: openPublicationPreview,
             onRetry: publicationId => void onRetryPublication(publicationId),
@@ -718,6 +776,16 @@ export function PublicationCalendar({
                 interactions={CALENDAR_INTERACTIONS}
                 onEventUpdate={moveEntry}
                 canDropEvent={canDropEntry}
+                onDragBlocked={occurrence => {
+                    // The drag never started; say why in the entry's own terms.
+                    if (readOnly) return
+                    const members = entryPublications(occurrence.event.data)
+                    if (!members.some(publication => publication.state === 'published')) return
+                    toast.add({
+                        title: m.calendar_published_move_warning(),
+                        type: 'warning',
+                    })
+                }}
                 loading={loading}
                 calendarSystem={calendarSystem}
                 locale={dateFnsLocale}
@@ -855,7 +923,56 @@ export function PublicationCalendar({
                     selectionMode={selectionMode}
                     timeZone={timeZone}
                 />
+                <PublicationDragPreview
+                    channelsById={channelsById}
+                    locale={locale}
+                    publications={shownPublications}
+                    rulesByChannel={rulesByChannel}
+                    timeZone={timeZone}
+                />
             </EventCalendar>
+            {pendingRecurringMove !== null ? (
+                <PublicationRecurringMoveDialog
+                    open
+                    intervalDays={
+                        entryIsRecurring(pendingRecurringMove.members)?.recurrence?.intervalDays ??
+                        0
+                    }
+                    newTime={formatProjectDateTime(
+                        Math.min(...Object.values(pendingRecurringMove.next)),
+                        timeZone,
+                        locale
+                    )}
+                    onChoose={scope => {
+                        const pending = pendingRecurringMove
+                        setPendingRecurringMove(null)
+                        applyMove(pending.members, pending.next, pending.previous, scope)
+                    }}
+                    onOpenChange={open => {
+                        if (open) return
+                        if (pendingRecurringMove === null) return
+                        forgetMovedTimes(
+                            pendingRecurringMove.members.map(publication => publication.id)
+                        )
+                        setPendingRecurringMove(null)
+                    }}
+                />
+            ) : null}
+            {moveToMembers === null ? null : (
+                <PublicationMoveToDialog
+                    open
+                    members={moveToMembers}
+                    timeZone={timeZone}
+                    onOpenChange={open => {
+                        if (!open) setMoveToMembers(null)
+                    }}
+                    onConfirm={(next, previous, scope) => {
+                        const members = moveToMembers
+                        setMoveToMembers(null)
+                        applyMove(members, { ...next }, { ...previous }, scope)
+                    }}
+                />
+            )}
             {previewActivated ? (
                 <Suspense fallback={null}>
                     <PublicationCalendarPreview
@@ -1185,12 +1302,107 @@ function EventCalendarToolbar({
 interface EntryActions {
     readonly duePublicationIds: ReadonlySet<string>
     readonly onMarkPublished: (publicationId: string) => void
+    readonly onMoveTo: (publications: readonly PublicationSummary[]) => void
     readonly onOpen: (publicationId: string) => void
     readonly onPreview: (publicationId: string) => void
     readonly onRetry: (publicationId: string) => void
     readonly onSelect: (publicationIds: readonly string[]) => void
     readonly pending: boolean
     readonly readOnly: boolean
+}
+
+/**
+ * What a drop would do, read live from the drag state while the pointer is
+ * still down: the new local time, any channel limit the move would break,
+ * and a queue slot landed on. The grid's own ghost shows where; this panel
+ * says what it means. Warnings never block the drop.
+ */
+function PublicationDragPreview({
+    channelsById,
+    locale,
+    publications,
+    rulesByChannel,
+    timeZone,
+}: {
+    readonly channelsById: ReadonlyMap<string, ChannelIdentity>
+    readonly locale: string
+    readonly publications: readonly PublicationSummary[]
+    readonly rulesByChannel: ReadonlyMap<string, CalendarCadenceRules>
+    readonly timeZone: string
+}) {
+    const drag = useEventCalendarSelector<PublicationCalendarEventData>(state => state.drag)
+    const { view } = useEventCalendarView()
+    if (drag === null || drag.kind !== 'move') return null
+    const members = entryPublications(drag.occurrence.event.data)
+    const lead = members[0]
+    if (lead?.scheduledAt == null) return null
+    const shiftMs = drag.proposedStart.getTime() - drag.occurrence.start.getTime()
+    const newAt = lead.scheduledAt + shiftMs
+    const warnings = calendarMoveCadenceWarnings({
+        members,
+        publications,
+        rulesByChannel,
+        shiftMs,
+    })
+    const slotChannels =
+        view === 'week' || view === 'day'
+            ? calendarMoveSlotChannels({ members, rulesByChannel, shiftMs })
+            : []
+    const anyPlanned = members.some(publication => publication.state === 'planned')
+    const recurring = entryIsRecurring(members)
+    return (
+        <div
+            className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+            data-calendar-drag-preview="true">
+            <div className="grid max-w-full gap-1 rounded-lg border border-border bg-popover px-3 py-2 text-sm shadow-overlay">
+                <p className="font-medium">
+                    {m.calendar_drag_preview_time({
+                        time: formatProjectDateTime(newAt, timeZone, locale),
+                    })}
+                </p>
+                {warnings.map(warning => (
+                    <p
+                        className="flex items-center gap-1.5 text-state-attention"
+                        key={`${warning.channelId}:${warning.rule}`}
+                        data-calendar-drag-cadence-warning={warning.rule}>
+                        <DangerTriangleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                        {warning.rule === 'daily_max'
+                            ? m.calendar_drag_cadence_daily_message({
+                                  channel:
+                                      channelsById.get(warning.channelId)?.name ??
+                                      warning.channelId,
+                                  count: formatNumber(warning.count, locale),
+                                  maximum: formatNumber(warning.maximum, locale),
+                              })
+                            : m.calendar_drag_cadence_weekly_message({
+                                  channel:
+                                      channelsById.get(warning.channelId)?.name ??
+                                      warning.channelId,
+                                  count: formatNumber(warning.count, locale),
+                                  maximum: formatNumber(warning.maximum, locale),
+                              })}
+                    </p>
+                ))}
+                {slotChannels.map(channelId => (
+                    <p
+                        className="text-muted-foreground"
+                        key={channelId}
+                        data-calendar-drag-slot-hint="true">
+                        {m.calendar_drag_slot_hint({
+                            channel: channelsById.get(channelId)?.name ?? channelId,
+                            time: formatProjectDateTime(newAt, timeZone, locale),
+                        })}
+                    </p>
+                ))}
+                {anyPlanned ? (
+                    <p className="text-muted-foreground">{m.calendar_drag_planned_hint()}</p>
+                ) : null}
+                {recurring === null ? null : (
+                    <p className="text-muted-foreground">{m.calendar_drag_recurring_hint()}</p>
+                )}
+            </div>
+        </div>
+    )
 }
 
 function CalendarBody({

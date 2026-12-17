@@ -239,6 +239,39 @@ it('applies cadence limits when a planned post is confirmed', async () => {
     }
 })
 
+it('moves a planned publication through the scheduling path and keeps it planned', async () => {
+    const f = await fixture()
+    try {
+        await f.store.configureCadence(f.ctx, {
+            channelId: f.channel.id,
+            expectedRevision: 0,
+            timeZone: 'Europe/Paris',
+            dailyMax: 1,
+            weeklyMax: null,
+            minimumIntervalMs: null,
+        })
+        // The day's one counted slot is spent by a scheduled post at noon.
+        await f.create('operator', { scheduledAt: f.mondayNineParis + 4 * 3600000 })
+        const planned = (await f.create('operator', {
+            scheduledAt: f.mondayNineParis + 86400000,
+            planned: true,
+        }))!.publications[0]!
+        // A calendar drop onto the spent day moves the planned post without
+        // counting against the limit and without confirming it.
+        const moved = await f.manual.reschedulePublications({
+            projectId: f.project.id,
+            subjectId: 'operator',
+            publicationIds: [planned.id],
+            scheduledAt: f.mondayNineParis + 2 * 3600000,
+        })
+        expect(moved).toHaveLength(1)
+        expect(moved![0]!.state).toBe('planned')
+        expect(moved![0]!.scheduledAt).toBe(f.mondayNineParis + 2 * 3600000)
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
 it('does not let a planned publication occupy a queue slot', async () => {
     const f = await fixture()
     try {
