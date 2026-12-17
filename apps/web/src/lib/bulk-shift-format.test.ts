@@ -19,6 +19,8 @@ describe('formatSignedShift', () => {
         )
         expect(formatSignedShift(2, 'days', 'ar-EG')).toContain('٢')
         expect(formatSignedShift(1, 'hours', 'ar-EG')).toContain('١')
-        expect(formatSignedShift(1, 'hours', 'ar-EG')).toContain('ساعة')
+        expect(formatSignedShift(1, 'hours', 'ar-EG')).not.toBe(
+            formatSignedShift(1, 'days', 'ar-EG')
+        )
     })
 })

@@ -2,7 +2,8 @@
  * Signed shift text for the bulk-edit diff summary, e.g. "+1 day".
  *
  * Most locales keep the amount and sign inside the CLDR unit pattern.
- * Arabic drops both for the "one" and "two" categories ("يوم", "يومان"),
+ * Arabic drops both for the "one" and "two" categories (the day word
+ * alone, and its dual),
  * which would hide how far posts move, so there the signed number is
  * composed with the unit word instead.
  */
