@@ -1,12 +1,12 @@
 {
-    "reviewed": "2026-12-16",
+    "reviewed": "2026-12-18",
     "issue": 78,
     "deferred": [
         {
             "name": "@atproto/api",
             "from": "0.22.0",
-            "to": "0.34.1",
-            "reason": "The Bluesky client still ships Zod 3, so the bump does not clear the accepted Zod advisory. The 0.22 to 0.33 range also changes the session and repository code in packages/bluesky."
+            "to": "0.34.2",
+            "reason": "The Bluesky client still ships Zod 3, so the bump does not clear the accepted Zod advisory. The 0.22 to 0.34 range also changes the session and repository code in packages/bluesky."
         },
         {
             "name": "@atproto/jwk-jose",
@@ -23,7 +23,7 @@
         {
             "name": "@atproto/oauth-client",
             "from": "0.8.8",
-            "to": "0.11.0",
+            "to": "0.11.1",
             "reason": "Moves with @atproto/api: the 0.8 to 0.11 range changes the OAuth session storage types used by packages/bluesky."
         },
         {
@@ -41,7 +41,7 @@
         {
             "name": "@dicebear/core",
             "from": "10.7.0",
-            "to": "11.2.0",
+            "to": "11.2.1",
             "reason": "v11 restructures the style packages; generated channel avatars need a visual review before a release."
         },
         {
@@ -95,13 +95,13 @@
         {
             "name": "@tanstack/hotkeys",
             "from": "0.10.1",
-            "to": "1.0.0",
+            "to": "1.0.1",
             "reason": "The 1.0 release of a pre-1.0 package; the shortcut registry needs a keyboard pass in the Studio, not only a type check."
         },
         {
             "name": "@tanstack/react-hotkeys",
             "from": "0.12.1",
-            "to": "1.0.0",
+            "to": "1.0.1",
             "reason": "Follows @tanstack/hotkeys 1.0; the React bindings change with the same keyboard review."
         },
         {
@@ -311,7 +311,7 @@
         {
             "name": "typescript",
             "from": "5.9.3",
-            "to": "7.0.2",
+            "to": "7.1.2",
             "reason": "Mobile development pin stays on TypeScript 5.9 until the Expo tooling supports 7; other workspaces already run 7."
         }
     ]

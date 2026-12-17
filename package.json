@@ -74,11 +74,11 @@
         "oxc-parser": "0.163.0",
         "oxfmt": "^0.83.0",
         "oxlint": "^1.98.0",
-        "oxlint-tsgolint": "^7.0.2009",
+        "oxlint-tsgolint": "^7.1.2000",
         "rimraf": "^6.1.5",
         "turbo": "^2.11.17",
-        "typescript": "7.0.2",
-        "wrangler": "4.175.0",
+        "typescript": "7.1.2",
+        "wrangler": "4.176.0",
         "ws": "8.23.3"
     },
     "overrides": {
