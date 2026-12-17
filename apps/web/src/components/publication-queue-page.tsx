@@ -3,6 +3,7 @@ import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
+import { PenIcon } from '@solar-icons/react/linear/pen'
 import { RefreshIcon } from '@solar-icons/react/linear/refresh'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
@@ -21,6 +22,7 @@ import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
 import { PublicationApprovalRequests } from '@/components/publication-approval-requests'
 import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
+import { PublicationBulkEditDialog } from '@/components/publication-bulk-edit-dialog'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
@@ -83,6 +85,7 @@ export function PublicationQueuePage({
     const projectTags = catalogQuery.data?.tags.filter(tag => tag.state === 'active') ?? []
     const {
         error: actionError,
+        onBulkEditPublications,
         onCancelPost,
         onCancelPublications,
         onDeletePost,
@@ -114,6 +117,7 @@ export function PublicationQueuePage({
         () => new Set()
     )
     const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
+    const [bulkEditOpen, setBulkEditOpen] = useState(false)
     const [csvImportOpen, setCsvImportOpen] = useState(false)
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
     const [draftToDelete, setDraftToDelete] = useState<string | null>(null)
@@ -800,6 +804,19 @@ export function PublicationQueuePage({
                             data-queue-selection-bar="true">
                             <BulkActionBar
                                 actions={[
+                                    // Bulk edit acts on publications only. The composer
+                                    // draft in the same selection keeps its own discard
+                                    // action below and is never edited or dropped here.
+                                    ...(selectedCount > 0
+                                        ? [
+                                              {
+                                                  icon: <PenIcon aria-hidden="true" />,
+                                                  id: 'bulk-edit',
+                                                  label: m.queue_bulk_edit_button(),
+                                                  onSelect: () => setBulkEditOpen(true),
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         disabled: !canRescheduleSelection,
                                         disabledReason: m.queue_reschedule_only_scheduled(),
@@ -1023,6 +1040,17 @@ export function PublicationQueuePage({
                 ) : null}
             </section>
 
+            <PublicationBulkEditDialog
+                open={bulkEditOpen}
+                onOpenChange={setBulkEditOpen}
+                publications={selectedPublications}
+                tags={projectTags}
+                channels={channels
+                    .filter(channel => channel.state === undefined || channel.state === 'active')
+                    .map(channel => ({ id: channel.id, name: channel.name }))}
+                onApply={input => onBulkEditPublications(input)}
+                onApplied={clearPublicationSelection}
+            />
             <PublicationBulkScheduleDialog
                 open={scheduleDialogOpen}
                 onOpenChange={setScheduleDialogOpen}

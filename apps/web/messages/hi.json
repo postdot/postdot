@@ -685,6 +685,23 @@
     "queue_select_publication": "{title} चुनें",
     "queue_deselect_publication": "{title} का चयन हटाएँ",
     "queue_reschedule": "समय बदलें",
+    "queue_bulk_edit_button": "संपादित करें…",
+    "queue_bulk_edit_title": "{count} पोस्ट संपादित करें",
+    "queue_bulk_edit_tags_label": "टैग",
+    "queue_bulk_edit_channels_label": "चैनल",
+    "queue_bulk_edit_shift_label": "समय बदलें",
+    "queue_bulk_edit_submit": "बदलाव लागू करें",
+    "queue_bulk_edit_done_label": "हो गया",
+    "queue_bulk_edit_no_changes_message": "लागू करने के लिए बदलाव चुनें।",
+    "queue_bulk_edit_cannot_title": "यह बदलाव नहीं ले सकता",
+    "queue_bulk_edit_applied_message": "{count} पोस्ट अपडेट किए गए।",
+    "queue_bulk_edit_diff_add_tag_message": "+टैग {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−टैग {tag}",
+    "queue_bulk_edit_reason_published_message": "पहले से प्रकाशित",
+    "queue_bulk_edit_reason_approval_message": "पहले अनुमोदन आवश्यक है",
+    "queue_bulk_edit_reason_cadence_message": "चैनल सीमा से अधिक होगा",
+    "queue_bulk_edit_reason_invalid_message": "संपादन योग्य स्थिति में नहीं है",
+    "queue_bulk_edit_reason_not_found_message": "नहीं मिला",
     "queue_reschedule_title": [
         {
             "declarations": [

@@ -685,6 +685,23 @@
     "queue_select_publication": "{title} seç",
     "queue_deselect_publication": "{title} seçimini kaldır",
     "queue_reschedule": "Yeniden zamanla",
+    "queue_bulk_edit_button": "Düzenle…",
+    "queue_bulk_edit_title": "{count} gönderiyi düzenle",
+    "queue_bulk_edit_tags_label": "Etiketler",
+    "queue_bulk_edit_channels_label": "Kanallar",
+    "queue_bulk_edit_shift_label": "Zamanları kaydır",
+    "queue_bulk_edit_submit": "Değişikliği uygula",
+    "queue_bulk_edit_done_label": "Bitti",
+    "queue_bulk_edit_no_changes_message": "Uygulanacak bir değişiklik seçin.",
+    "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
+    "queue_bulk_edit_applied_message": "{count} gönderi güncellendi.",
+    "queue_bulk_edit_diff_add_tag_message": "+etiket {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−etiket {tag}",
+    "queue_bulk_edit_reason_published_message": "zaten yayınlandı",
+    "queue_bulk_edit_reason_approval_message": "önce onay gerekli",
+    "queue_bulk_edit_reason_cadence_message": "kanal sınırını aşar",
+    "queue_bulk_edit_reason_invalid_message": "düzenlenebilir durumda değil",
+    "queue_bulk_edit_reason_not_found_message": "bulunamadı",
     "queue_reschedule_title": [
         {
             "declarations": [

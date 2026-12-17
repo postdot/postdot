@@ -685,6 +685,23 @@
     "queue_select_publication": "{title} selecteren",
     "queue_deselect_publication": "{title} deselecteren",
     "queue_reschedule": "Opnieuw plannen",
+    "queue_bulk_edit_button": "Bewerken…",
+    "queue_bulk_edit_title": "{count} berichten bewerken",
+    "queue_bulk_edit_tags_label": "Tags",
+    "queue_bulk_edit_channels_label": "Kanalen",
+    "queue_bulk_edit_shift_label": "Tijden verschuiven",
+    "queue_bulk_edit_submit": "Wijziging toepassen",
+    "queue_bulk_edit_done_label": "Gereed",
+    "queue_bulk_edit_no_changes_message": "Kies een wijziging om toe te passen.",
+    "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
+    "queue_bulk_edit_applied_message": "{count} berichten bijgewerkt.",
+    "queue_bulk_edit_diff_add_tag_message": "+tag {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−tag {tag}",
+    "queue_bulk_edit_reason_published_message": "al gepubliceerd",
+    "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",
+    "queue_bulk_edit_reason_cadence_message": "zou de kanaallimiet overschrijden",
+    "queue_bulk_edit_reason_invalid_message": "niet in een bewerkbare staat",
+    "queue_bulk_edit_reason_not_found_message": "niet gevonden",
     "queue_reschedule_title": [
         {
             "declarations": [

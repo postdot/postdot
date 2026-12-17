@@ -29,6 +29,7 @@ import { createPostTrashStore } from './manual-store/post-trash-store'
 import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
+import { createPublicationBulkEditStore } from './manual-store/publication-bulk-edit-store'
 import { createPublicationCancellationStore } from './manual-store/publication-cancellation-store'
 import { createPublicationComposerDraftStore } from './manual-store/publication-composer-draft-store'
 import { createPublicationCreationStore } from './manual-store/publication-creation-store'
@@ -55,6 +56,7 @@ import { publicationColumns } from './manual-store/sql-fragments'
 import type { MediaAssetStore } from './media-asset-store'
 import { createPublicationDestinationStore } from './publication-destination-store'
 import { createPublicationRecurrenceStore } from './publication-recurrence-store'
+import { createTaxonomyStore } from './taxonomy-store'
 
 export type { SetPublicationRecurrenceInput } from './publication-recurrence-store'
 import type { PublicationMovement } from './publication-move-state'
@@ -1311,6 +1313,39 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         },
     })
 
+    const taxonomyStore = createTaxonomyStore(database, { now, createId })
+    const publicationBulkEditStore = createPublicationBulkEditStore(database, {
+        now,
+        createId,
+        loadActor: async (projectId, subjectId) =>
+            await loadActorStatement.get(projectId, subjectId),
+        getPost: (projectId, postId, subjectId) =>
+            publicationCreationStore.getPost(projectId, postId, subjectId),
+        createPublicationsForPost: (input, post) =>
+            publicationCreationStore.createPublicationsForPost(input, post),
+        reschedulePublications: input => publicationSchedulingStore.reschedulePublications(input),
+        cancelPublications: input => publicationCancellationStore.cancelPublications(input),
+        listProjectTags: input => taxonomyStore.listProjectTags(input),
+        listPublicationTags: input => taxonomyStore.listPublicationTags(input),
+        replacePublicationTags: input => taxonomyStore.replacePublicationTags(input),
+        loadApprovalPolicy,
+        loadChannel: async (projectId, channelId) =>
+            await loadChannelStatement.get(projectId, channelId),
+        insertAuditEvent: async input => {
+            recordDatabaseCommitProject(database, input.projectId)
+            return await insertAuditEventStatement.run(
+                input.id,
+                input.projectId,
+                input.actorId,
+                input.action,
+                input.entityType,
+                input.entityId,
+                input.metadataJson,
+                input.createdAt
+            )
+        },
+    })
+
     const cadence = createChannelCadenceStore(database)
     return {
         async getPublicationCadence(input: {
@@ -1349,6 +1384,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         savePostSource: publicationCreationStore.savePostSource,
         ...publicationAuthoringStore,
         ...publicationSchedulingStore,
+        ...publicationBulkEditStore,
         ...publicationCancellationStore,
         ...publicationOutcomeStore,
         ...publicationRecurrenceStore,

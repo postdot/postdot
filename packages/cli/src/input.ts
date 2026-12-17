@@ -12,6 +12,12 @@ export function nonnegativeInteger(value: string) {
         throw new InvalidArgumentError('Expected a nonnegative safe integer.')
     return Number(value)
 }
+
+export function signedInteger(value: string) {
+    if (!/^-?(0|[1-9]\d*)$/.test(value) || !Number.isSafeInteger(Number(value)))
+        throw new InvalidArgumentError('Expected a signed safe integer.')
+    return Number(value)
+}
 /**
  * Parses a "use none to clear" integer option. Commander turns a null parse
  * result into an empty string, so the parser returns the `'none'` sentinel

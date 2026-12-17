@@ -703,6 +703,23 @@
     "queue_select_publication": "Seleccionar {title}",
     "queue_deselect_publication": "Deseleccionar {title}",
     "queue_reschedule": "Reprogramar",
+    "queue_bulk_edit_button": "Editar…",
+    "queue_bulk_edit_title": "Editar {count} publicaciones",
+    "queue_bulk_edit_tags_label": "Etiquetas",
+    "queue_bulk_edit_channels_label": "Canales",
+    "queue_bulk_edit_shift_label": "Desplazar horarios",
+    "queue_bulk_edit_submit": "Aplicar cambios",
+    "queue_bulk_edit_done_label": "Listo",
+    "queue_bulk_edit_no_changes_message": "Elija un cambio para aplicar.",
+    "queue_bulk_edit_cannot_title": "No puede recibir este cambio",
+    "queue_bulk_edit_applied_message": "{count} publicaciones actualizadas.",
+    "queue_bulk_edit_diff_add_tag_message": "+etiqueta {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−etiqueta {tag}",
+    "queue_bulk_edit_reason_published_message": "ya publicada",
+    "queue_bulk_edit_reason_approval_message": "necesita aprobación previa",
+    "queue_bulk_edit_reason_cadence_message": "superaría el límite del canal",
+    "queue_bulk_edit_reason_invalid_message": "no está en un estado editable",
+    "queue_bulk_edit_reason_not_found_message": "no encontrada",
     "queue_reschedule_title": [
         {
             "declarations": [

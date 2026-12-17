@@ -2117,6 +2117,31 @@ export const api = {
             )
         )
     },
+    async bulkEditPublications(
+        projectId: string,
+        input: {
+            readonly postIds: readonly string[]
+            readonly addTagIds?: readonly string[]
+            readonly removeTagIds?: readonly string[]
+            readonly addChannelIds?: readonly string[]
+            readonly removeChannelIds?: readonly string[]
+            readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
+        }
+    ) {
+        return unwrap(
+            await client.api.projects({ projectId }).publications['bulk-edit'].patch({
+                postIds: [...input.postIds],
+                addTagIds: input.addTagIds === undefined ? undefined : [...input.addTagIds],
+                removeTagIds:
+                    input.removeTagIds === undefined ? undefined : [...input.removeTagIds],
+                addChannelIds:
+                    input.addChannelIds === undefined ? undefined : [...input.addChannelIds],
+                removeChannelIds:
+                    input.removeChannelIds === undefined ? undefined : [...input.removeChannelIds],
+                shift: input.shift,
+            })
+        )
+    },
     async getChannelAssistantInstruction(projectId: string, channelId: string) {
         return unwrap(
             await client.api

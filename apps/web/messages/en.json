@@ -685,6 +685,23 @@
     "queue_select_publication": "Select {title}",
     "queue_deselect_publication": "Deselect {title}",
     "queue_reschedule": "Reschedule",
+    "queue_bulk_edit_button": "Edit…",
+    "queue_bulk_edit_title": "Edit {count} posts",
+    "queue_bulk_edit_tags_label": "Tags",
+    "queue_bulk_edit_channels_label": "Channels",
+    "queue_bulk_edit_shift_label": "Shift times",
+    "queue_bulk_edit_submit": "Apply edit",
+    "queue_bulk_edit_done_label": "Done",
+    "queue_bulk_edit_no_changes_message": "Choose a change to apply.",
+    "queue_bulk_edit_cannot_title": "Can't take this change",
+    "queue_bulk_edit_applied_message": "{count} posts updated.",
+    "queue_bulk_edit_diff_add_tag_message": "+tag {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−tag {tag}",
+    "queue_bulk_edit_reason_published_message": "already published",
+    "queue_bulk_edit_reason_approval_message": "needs approval first",
+    "queue_bulk_edit_reason_cadence_message": "would go over the channel limit",
+    "queue_bulk_edit_reason_invalid_message": "not in a state that can be edited",
+    "queue_bulk_edit_reason_not_found_message": "not found",
     "queue_reschedule_title": [
         {
             "declarations": [

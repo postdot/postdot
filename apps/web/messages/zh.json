@@ -685,6 +685,23 @@
     "queue_select_publication": "选择 {title}",
     "queue_deselect_publication": "取消选择 {title}",
     "queue_reschedule": "重新排期",
+    "queue_bulk_edit_button": "编辑…",
+    "queue_bulk_edit_title": "编辑 {count} 篇帖子",
+    "queue_bulk_edit_tags_label": "标签",
+    "queue_bulk_edit_channels_label": "渠道",
+    "queue_bulk_edit_shift_label": "平移时间",
+    "queue_bulk_edit_submit": "应用编辑",
+    "queue_bulk_edit_done_label": "完成",
+    "queue_bulk_edit_no_changes_message": "请选择要应用的更改。",
+    "queue_bulk_edit_cannot_title": "无法接受此更改",
+    "queue_bulk_edit_applied_message": "已更新 {count} 篇帖子。",
+    "queue_bulk_edit_diff_add_tag_message": "+标签 {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−标签 {tag}",
+    "queue_bulk_edit_reason_published_message": "已发布",
+    "queue_bulk_edit_reason_approval_message": "需要先获批准",
+    "queue_bulk_edit_reason_cadence_message": "将超出渠道限额",
+    "queue_bulk_edit_reason_invalid_message": "状态不可编辑",
+    "queue_bulk_edit_reason_not_found_message": "未找到",
     "queue_reschedule_title": [
         {
             "declarations": [

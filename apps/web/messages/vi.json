@@ -685,6 +685,23 @@
     "queue_select_publication": "Chọn {title}",
     "queue_deselect_publication": "Bỏ chọn {title}",
     "queue_reschedule": "Đổi lịch",
+    "queue_bulk_edit_button": "Sửa…",
+    "queue_bulk_edit_title": "Sửa {count} bài viết",
+    "queue_bulk_edit_tags_label": "Thẻ",
+    "queue_bulk_edit_channels_label": "Kênh",
+    "queue_bulk_edit_shift_label": "Dịch chuyển thời gian",
+    "queue_bulk_edit_submit": "Áp dụng thay đổi",
+    "queue_bulk_edit_done_label": "Xong",
+    "queue_bulk_edit_no_changes_message": "Chọn thay đổi để áp dụng.",
+    "queue_bulk_edit_cannot_title": "Không thể nhận thay đổi này",
+    "queue_bulk_edit_applied_message": "Đã cập nhật {count} bài viết.",
+    "queue_bulk_edit_diff_add_tag_message": "+thẻ {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−thẻ {tag}",
+    "queue_bulk_edit_reason_published_message": "đã xuất bản",
+    "queue_bulk_edit_reason_approval_message": "cần phê duyệt trước",
+    "queue_bulk_edit_reason_cadence_message": "sẽ vượt giới hạn kênh",
+    "queue_bulk_edit_reason_invalid_message": "không ở trạng thái có thể sửa",
+    "queue_bulk_edit_reason_not_found_message": "không tìm thấy",
     "queue_reschedule_title": [
         {
             "declarations": [

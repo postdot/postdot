@@ -757,6 +757,23 @@
     "queue_select_publication": "تحديد {title}",
     "queue_deselect_publication": "إلغاء تحديد {title}",
     "queue_reschedule": "إعادة الجدولة",
+    "queue_bulk_edit_button": "تعديل…",
+    "queue_bulk_edit_title": "تعديل {count} منشورات",
+    "queue_bulk_edit_tags_label": "وسوم",
+    "queue_bulk_edit_channels_label": "القنوات",
+    "queue_bulk_edit_shift_label": "إزاحة الأوقات",
+    "queue_bulk_edit_submit": "تطبيق التعديل",
+    "queue_bulk_edit_done_label": "تم",
+    "queue_bulk_edit_no_changes_message": "اختر تغييرًا لتطبيقه.",
+    "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
+    "queue_bulk_edit_applied_message": "تم تحديث {count} منشورات.",
+    "queue_bulk_edit_diff_add_tag_message": "+وسم {tag}",
+    "queue_bulk_edit_diff_remove_tag_message": "−وسم {tag}",
+    "queue_bulk_edit_reason_published_message": "منشور بالفعل",
+    "queue_bulk_edit_reason_approval_message": "يحتاج إلى موافقة أولاً",
+    "queue_bulk_edit_reason_cadence_message": "سيتجاوز حد القناة",
+    "queue_bulk_edit_reason_invalid_message": "ليس في حالة قابلة للتعديل",
+    "queue_bulk_edit_reason_not_found_message": "غير موجود",
     "queue_reschedule_title": [
         {
             "declarations": [
