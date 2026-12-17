@@ -135,11 +135,12 @@ export async function testProviderSetup(
         if (publicUrl.value === null || publicUrl.problem !== null) {
             // The platform would send the operator back to an address this
             // installation cannot serve, so the registered redirect cannot match.
+            // The detail is the address that was detected, never a status code.
             return {
                 ...base,
                 step: 'callback_mismatch',
                 checked: 'configuration',
-                detail: publicUrl.problem,
+                detail: publicUrl.value,
             }
         }
     }

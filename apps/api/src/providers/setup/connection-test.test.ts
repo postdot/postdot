@@ -48,12 +48,14 @@ function record(): { fetch: ProviderSetupProbeFetch; requests: ProviderSetupProb
 
 describe('provider setup connection test', () => {
     test('names the callback as the step when this installation cannot be redirected to', async () => {
-        for (const [origin, problem] of [
-            [null, 'missing'],
-            [undefined, 'missing'],
-            ['not a url', 'invalid'],
-            ['http://localhost:3000', 'localhost'],
-            ['http://postdot.example', 'plain_http'],
+        // The detail is the address that was detected, or nothing when the
+        // value is not an address at all; a problem code would read as noise.
+        for (const [origin, detected] of [
+            [null, null],
+            [undefined, null],
+            ['not a url', null],
+            ['http://localhost:3000', 'http://localhost:3000'],
+            ['http://postdot.example', 'http://postdot.example'],
         ] as const) {
             const fetch = respond(200, '{}')
             const result = await testProviderSetup({
@@ -66,7 +68,7 @@ describe('provider setup connection test', () => {
                 providerId: 'synthetic',
                 step: 'callback_mismatch',
                 checked: 'configuration',
-                detail: problem,
+                detail: detected,
             })
         }
     })

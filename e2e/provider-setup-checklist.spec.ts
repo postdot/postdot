@@ -283,8 +283,13 @@ test('runs the connection test and names the step that failed', async ({ page },
 
     await expect(region).toContainText(en.provider_setup_test_wrong_secret_note)
     await expect(region).toContainText(en.provider_setup_test_checked_credentials_note)
-    // The platform's own words travel with the step, so nothing is lost.
-    await expect(region).toContainText('Error validating client secret.')
+    // The platform's own words travel with the step, labelled so a bare line
+    // cannot read as part of the message.
+    await expect(region).toContainText(
+        renderCatalogMessage(en.provider_setup_test_detail_platform_label, 'en', {
+            detail: 'Error validating client secret.',
+        })
+    )
     expect(asked).toEqual(['/api/settings/provider-setup/x/test'])
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await captureEvidenceScreenshot(page, info, 'platform-setup-test-failed-en.png', {

@@ -150,7 +150,15 @@ function SetupTest({
                     </p>
                     <p className="text-xs text-muted-foreground">{testCheckNote(result.checked)}</p>
                     {result.detail === null ? null : (
-                        <p className="text-xs break-all text-muted-foreground">{result.detail}</p>
+                        <p className="text-xs break-all text-muted-foreground">
+                            {result.checked === 'configuration'
+                                ? m.provider_setup_test_detail_address_label({
+                                      detail: result.detail,
+                                  })
+                                : m.provider_setup_test_detail_platform_label({
+                                      detail: result.detail,
+                                  })}
+                        </p>
                     )}
                 </div>
             )}

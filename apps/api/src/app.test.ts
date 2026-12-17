@@ -1238,7 +1238,7 @@ describe('Postdot API', () => {
                 expect(await mismatch.json()).toMatchObject({
                     step: 'callback_mismatch',
                     checked: 'configuration',
-                    detail: 'localhost',
+                    detail: 'http://localhost:3000',
                 })
             } finally {
                 await closeTestDatabase(loopback.database)
