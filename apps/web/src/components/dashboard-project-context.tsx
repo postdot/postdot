@@ -127,7 +127,7 @@ function ContextSelector({
                 // at the max width; the full name stays in the tooltip below.
                 breadcrumb &&
                     segment === 'project' &&
-                    'h-8 w-auto max-w-72 shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground',
+                    'h-8 w-auto max-w-72 shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground data-popup-open:bg-surface-control data-popup-open:text-foreground',
                 !breadcrumb && 'w-full',
                 className
             )}>
