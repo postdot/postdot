@@ -235,7 +235,10 @@ export function ChannelContinuation({
                 />
             ) : null}
             {thread ? (
+                // The project goes with the field: each message attaches its own media, and the
+                // picker needs the project those attachments belong to.
                 <TargetFieldControl
+                    context={context}
                     field={thread}
                     fieldId={`thread-${publicationId}`}
                     value={readTargetField(target, thread.path)}
