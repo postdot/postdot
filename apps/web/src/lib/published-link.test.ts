@@ -2,16 +2,14 @@ import { expect, test } from 'bun:test'
 
 import * as m from '@/paraglide/messages.js'
 
-import { publishedLinkDecision } from './manual-publish-confirm-dialog'
+import { publishedLinkDecision } from './published-link'
 
-// QA1A-22: the field carried `type="url"` inside a dialog whose confirm is a plain button, so
-// the browser never checked it and "not-a-url" was stored as the published link. These are the
-// answers the field and the action take from what a person typed.
+// QA1A-22 / GH #471: the field carried `type="url"` inside a dialog whose confirm is a plain
+// button, so the browser never checked it. These are the answers the field's own rule gives;
+// the rule itself is shared with the API and tested in `@postdot/core`.
 
 test('a link that is not a web address is refused in the product’s words', () => {
-    const decision = publishedLinkDecision('not-a-url')
-
-    expect(decision).toEqual({
+    expect(publishedLinkDecision('not-a-url')).toEqual({
         kind: 'refuse',
         sentence: m.publication_outcome_external_url_invalid(),
     })
@@ -24,14 +22,8 @@ test('a link without a scheme, or one that is not http(s), is refused rather tha
 })
 
 test('a web address is kept, so the publication records the link a person checked', () => {
-    const decision = publishedLinkDecision('  https://example.test/published  ')
-
-    expect(decision).toEqual({
+    expect(publishedLinkDecision('  https://example.test/published  ')).toEqual({
         externalUrl: 'https://example.test/published',
-        kind: 'record',
-    })
-    expect(publishedLinkDecision('http://example.test/post')).toEqual({
-        externalUrl: 'http://example.test/post',
         kind: 'record',
     })
 })

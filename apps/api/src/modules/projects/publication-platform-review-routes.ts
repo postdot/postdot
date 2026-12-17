@@ -1,3 +1,4 @@
+import { publishedLinkDecision } from '@postdot/core'
 import {
     createPublicationPlatformReviewStore,
     type AccessStore,
@@ -6,7 +7,7 @@ import {
 import { Type } from 'typebox'
 
 import { apiKeyHasCapability, type PostdotApiKeyCapability } from './api-key-permissions'
-import { errorResponse, publicationParams } from './models'
+import { errorResponse, invalidPublishedLink, publicationParams } from './models'
 import type { PublicationRemotePinService } from './publication-remote-pin-service'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
@@ -86,9 +87,7 @@ export function registerPublicationPlatformReviewRoutes<
                         attemptId: Type.String({ minLength: 1, maxLength: 128 }),
                         observed: Type.Union([Type.Literal('done'), Type.Literal('not_done')]),
                         externalId: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
-                        externalUrl: Type.Optional(
-                            Type.String({ maxLength: 2048, pattern: '^https?://' })
-                        ),
+                        externalUrl: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
                     },
                     { additionalProperties: false }
                 ),
@@ -125,6 +124,10 @@ export function registerPublicationPlatformReviewRoutes<
                                 message: 'Enter the platform identifier of the quote post',
                             },
                         })
+                    // The link is stored and drawn as one, so it follows the same rule as the
+                    // Studio field and every other endpoint that records one (GH #471).
+                    const link = publishedLinkDecision(body.externalUrl)
+                    if (link.kind === 'refuse') return status(400, invalidPublishedLink)
                     const resolved = await store.resolveQuote(
                         [params.projectId, params.publicationId],
                         body.attemptId,
@@ -135,7 +138,9 @@ export function registerPublicationPlatformReviewRoutes<
                                 resolution: body.observed === 'done' ? 'published' : 'failed',
                                 externalId,
                                 externalUrl:
-                                    body.observed === 'done' ? body.externalUrl : undefined,
+                                    body.observed === 'done' && link.kind === 'record'
+                                        ? link.externalUrl
+                                        : undefined,
                                 reviewedQuoteAttemptId: body.attemptId,
                                 errorMessage:
                                     'Checked on the platform and found the quote post was not published',

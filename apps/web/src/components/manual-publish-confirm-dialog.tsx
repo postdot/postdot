@@ -15,32 +15,8 @@ import { useState } from 'react'
 import { formatApiError, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
+import { publishedLinkDecision } from '@/lib/published-link'
 import * as m from '@/paraglide/messages.js'
-
-/**
- * What confirming does with the link a person typed (QA1A-22).
- *
- * The field carries `type="url"` but never sits in a submitting form, so the browser's own
- * check never ran and "not-a-url" was stored as the published link. Studio answers with the
- * sentence the field has to show, or with the link to record.
- */
-export type PublishedLinkDecision =
-    | { readonly externalUrl: string | undefined; readonly kind: 'record' }
-    | { readonly kind: 'refuse'; readonly sentence: string }
-
-export function publishedLinkDecision(typed: string): PublishedLinkDecision {
-    const value = typed.trim()
-    if (value.length === 0) return { externalUrl: undefined, kind: 'record' }
-    try {
-        const url = new URL(value)
-        if (url.protocol === 'http:' || url.protocol === 'https:') {
-            return { externalUrl: url.toString(), kind: 'record' }
-        }
-    } catch {
-        // Not a web address at all: refused below, with a sentence that says what to type.
-    }
-    return { kind: 'refuse', sentence: m.publication_outcome_external_url_invalid() }
-}
 
 /**
  * One confirmation for recording a future-scheduled manual publication as published

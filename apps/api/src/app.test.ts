@@ -7098,6 +7098,93 @@ describe('Postdot API', () => {
         }
     })
 
+    it('refuses a published link that is not a web address, on the API as in the field', async () => {
+        const { app, database } = await createFixture()
+
+        try {
+            const cookie = await signUp(app, 'link-checker@postdot.local')
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Published link Project' }),
+            })
+            const projectBody = (await projectResponse.json()) as { project: { id: string } }
+            const channelResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/channels`,
+                cookie,
+                { method: 'POST', body: JSON.stringify({ name: 'Manual Channel' }) }
+            )
+            const channelBody = (await channelResponse.json()) as { channel: { id: string } }
+            const postResponse = await jsonRequest(
+                app,
+                `/api/projects/${projectBody.project.id}/posts`,
+                cookie,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        sourceContent: {
+                            body: {
+                                text: 'A publication whose link is checked',
+                                format: 'plain_text',
+                            },
+                            media: [],
+                        },
+                        publications: [
+                            {
+                                channelId: channelBody.channel.id,
+                                deliveryMode: 'manual',
+                                scheduledAt: now,
+                            },
+                        ],
+                    }),
+                }
+            )
+            const postBody = (await postResponse.json()) as {
+                publications: Array<{ id: string }>
+            }
+            const publicationId = postBody.publications[0]?.id
+            if (publicationId === undefined) throw new Error('The test publication is missing')
+            await database.sql
+                .statement(
+                    'update "publications" set "state" = ?1, "error_message" = ?2 where "publications".' +
+                        '"id" = ?3'
+                )
+                .run('ambiguous', 'The external response was lost', publicationId)
+            const reconcile = (body: Record<string, unknown>) =>
+                jsonRequest(
+                    app,
+                    `/api/projects/${projectBody.project.id}/publications/${publicationId}/reconcile`,
+                    cookie,
+                    { method: 'POST', body: JSON.stringify(body) }
+                )
+
+            const refused = await reconcile({
+                resolution: 'published',
+                externalId: 'platform-42',
+                externalUrl: 'not-a-url',
+            })
+            expect(refused.status).toBe(400)
+            expect(await refused.json()).toMatchObject({
+                error: { code: 'invalid_input', field: 'externalUrl' },
+            })
+
+            const accepted = await reconcile({
+                resolution: 'published',
+                externalId: 'platform-42',
+                externalUrl: '  HTTPS://Example.Test/Post  ',
+            })
+            expect(accepted.status).toBe(200)
+            expect(await accepted.json()).toMatchObject({
+                publication: {
+                    state: 'published',
+                    externalUrl: 'https://example.test/Post',
+                },
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('applies twitter-text validation before X publication scheduling', async () => {
         const { app, database } = await createFixture()
 

@@ -1,4 +1,4 @@
-import { DomainInvariantError } from '@postdot/core'
+import { DomainInvariantError, publishedLinkDecision } from '@postdot/core'
 import type { AccessStore, PublicationDestinationState } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -12,6 +12,7 @@ import {
     duePublicationSchema,
     contentErrorResponse,
     errorResponse,
+    invalidPublishedLink,
     projectParams,
     publicationCsvExportQuery,
     publicationParams,
@@ -1596,6 +1597,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 params: publicationParams,
                 response: {
                     200: Type.Object({ publication: publicationSchema }),
+                    400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
@@ -1619,12 +1621,14 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                const link = publishedLinkDecision(body.externalUrl)
+                if (link.kind === 'refuse') return status(400, invalidPublishedLink)
                 const publication = await manualStore.publishManualPublication({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
                     subjectId: user.id,
                     externalId: body.externalId,
-                    externalUrl: body.externalUrl,
+                    externalUrl: link.externalUrl,
                 })
                 if (publication === null) {
                     return status(404, {
@@ -1758,6 +1762,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 params: publicationParams,
                 response: {
                     200: Type.Object({ publication: publicationSchema }),
+                    400: errorResponse,
                     401: errorResponse,
                     403: errorResponse,
                     404: errorResponse,
@@ -1781,6 +1786,9 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                 ) {
                     return status(403, forbiddenProjectMutation())
                 }
+                const link = publishedLinkDecision(body.externalUrl)
+                if (body.resolution === 'published' && link.kind === 'refuse')
+                    return status(400, invalidPublishedLink)
                 const result = await manualStore.reconcileAmbiguousPublication({
                     projectId: params.projectId,
                     publicationId: params.publicationId,
@@ -1789,7 +1797,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     threadMessagePosition: body.threadMessagePosition,
                     externalCid: body.externalCid,
                     externalId: body.externalId,
-                    externalUrl: body.externalUrl,
+                    externalUrl: link.kind === 'record' ? link.externalUrl : undefined,
                     errorMessage: body.errorMessage,
                 })
                 if (result.kind === 'not_found') {

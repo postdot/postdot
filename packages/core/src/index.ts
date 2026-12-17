@@ -28,6 +28,7 @@ export * from './structured-text'
 export * from './thread'
 
 export * from './content-excerpt'
+export * from './published-link'
 export * from './webhook-events'
 
 export * from './assistant-reference'

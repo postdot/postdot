@@ -97,6 +97,9 @@ test('creates tags without losing composition and synchronizes archived assignme
         await manager.getByRole('button', { name: 'Manage Release', exact: true }).click()
         await manager.getByRole('menuitem', { name: 'Archive', exact: true }).click()
         await expect(manager.getByRole('heading', { name: 'Archived', exact: true })).toBeVisible()
+        // The section heading is the only place the state is said: an archived row does not
+        // repeat it as a per-row marker.
+        await expect(manager.getByText('Archived', { exact: true })).toHaveCount(1)
         await page.bringToFront()
         await picker.click()
         const archived = page.getByRole('menuitemcheckbox', {

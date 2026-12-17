@@ -532,11 +532,13 @@ export function ProjectMembersSection({
                                             {projectRoleLabel(invitation.role)}
                                         </span>
                                     </div>
-                                    <StatusText tone="neutral">
-                                        {isProjectInvitationExpired(invitation)
-                                            ? m.access_project_invitation_expired()
-                                            : m.people_invited()}
-                                    </StatusText>
+                                    {/* The heading already says the invitation is pending; only
+                                        a lapsed one carries a word of its own. */}
+                                    {isProjectInvitationExpired(invitation) ? (
+                                        <StatusText tone="neutral">
+                                            {m.access_project_invitation_expired()}
+                                        </StatusText>
+                                    ) : null}
                                     <DropdownMenu>
                                         <DropdownMenuTrigger
                                             render={
