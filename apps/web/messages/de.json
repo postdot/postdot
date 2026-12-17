@@ -5388,8 +5388,7 @@
     "personal_notifications_test_proven_message": "Testnachricht an {where} gesendet.",
     "personal_notifications_test_unsaved": "Speichern, um diese Einrichtung zu behalten.",
     "personal_notifications_events_empty": "Richten Sie unten einen Kanal ein, um zu wählen, welche Ereignisse Sie erreichen.",
-    "calendar_marks_heading": "Markierungen"
-,
+    "calendar_marks_heading": "Markierungen",
     "publication_activity_changed_text_message": "Text geändert",
     "publication_activity_changed_media_message": "Medien geändert",
     "publication_activity_changed_options_message": "Optionen geändert",

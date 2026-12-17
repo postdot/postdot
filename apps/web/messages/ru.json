@@ -5570,8 +5570,7 @@
     "personal_notifications_test_proven_message": "Тестовое сообщение отправлено на {where}.",
     "personal_notifications_test_unsaved": "Сохраните, чтобы оставить эту настройку.",
     "personal_notifications_events_empty": "Настройте канал ниже, чтобы выбрать, о каких событиях вы будете получать уведомления.",
-    "calendar_marks_heading": "Обозначения"
-,
+    "calendar_marks_heading": "Обозначения",
     "publication_activity_changed_text_message": "Текст изменён",
     "publication_activity_changed_media_message": "Медиа изменены",
     "publication_activity_changed_options_message": "Параметры изменены",

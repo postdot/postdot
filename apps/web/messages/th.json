@@ -5386,8 +5386,7 @@
     "personal_notifications_test_proven_message": "ส่งข้อความทดสอบไปที่ {where} แล้ว",
     "personal_notifications_test_unsaved": "บันทึกเพื่อเก็บการตั้งค่านี้ไว้",
     "personal_notifications_events_empty": "ตั้งค่าช่องทางด้านล่างเพื่อเลือกว่าต้องการรับแจ้งเหตุการณ์ใด",
-    "calendar_marks_heading": "เครื่องหมาย"
-,
+    "calendar_marks_heading": "เครื่องหมาย",
     "publication_activity_changed_text_message": "แก้ไขข้อความ",
     "publication_activity_changed_media_message": "แก้ไขสื่อ",
     "publication_activity_changed_options_message": "เปลี่ยนตัวเลือก",

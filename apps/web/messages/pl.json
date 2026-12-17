@@ -5570,8 +5570,7 @@
     "personal_notifications_test_proven_message": "Wiadomość testowa wysłana do {where}.",
     "personal_notifications_test_unsaved": "Zapisz, aby zachować tę konfigurację.",
     "personal_notifications_events_empty": "Skonfiguruj kanał poniżej, aby wybrać, które zdarzenia mają do Ciebie trafiać.",
-    "calendar_marks_heading": "Oznaczenia"
-,
+    "calendar_marks_heading": "Oznaczenia",
     "publication_activity_changed_text_message": "Tekst zmieniono",
     "publication_activity_changed_media_message": "Media zmieniono",
     "publication_activity_changed_options_message": "Opcje zmieniono",

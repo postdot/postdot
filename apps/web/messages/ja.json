@@ -5386,8 +5386,7 @@
     "personal_notifications_test_proven_message": "テストメッセージを {where} に送信しました。",
     "personal_notifications_test_unsaved": "保存するとこの設定が残ります。",
     "personal_notifications_events_empty": "下でチャンネルを設定すると、どのイベントを通知するか選べます。",
-    "calendar_marks_heading": "マーク"
-,
+    "calendar_marks_heading": "マーク",
     "publication_activity_changed_text_message": "テキストを編集",
     "publication_activity_changed_media_message": "メディアを編集",
     "publication_activity_changed_options_message": "オプションを変更",

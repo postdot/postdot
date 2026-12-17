@@ -5754,8 +5754,7 @@
     "personal_notifications_test_proven_message": "أُرسلت رسالة الاختبار إلى {where}.",
     "personal_notifications_test_unsaved": "احفظ للاحتفاظ بهذا الإعداد.",
     "personal_notifications_events_empty": "أعدّ قناة أدناه لاختيار الأحداث التي تصلك.",
-    "calendar_marks_heading": "العلامات"
-,
+    "calendar_marks_heading": "العلامات",
     "publication_activity_changed_text_message": "تم تغيير النص",
     "publication_activity_changed_media_message": "تم تغيير الوسائط",
     "publication_activity_changed_options_message": "تم تغيير الخيارات",

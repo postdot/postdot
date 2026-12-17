@@ -5478,8 +5478,7 @@
     "personal_notifications_test_proven_message": "Mensagem de teste enviada para {where}.",
     "personal_notifications_test_unsaved": "Guarde para manter esta configuração.",
     "personal_notifications_events_empty": "Configure um canal abaixo para escolher que eventos o alcançam.",
-    "calendar_marks_heading": "Marcadores"
-,
+    "calendar_marks_heading": "Marcadores",
     "publication_activity_changed_text_message": "Texto modificado",
     "publication_activity_changed_media_message": "Multimédia modificada",
     "publication_activity_changed_options_message": "Opções modificadas",

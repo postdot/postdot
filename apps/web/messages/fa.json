@@ -5386,8 +5386,7 @@
     "personal_notifications_test_proven_message": "پیام آزمایش به {where} فرستاده شد.",
     "personal_notifications_test_unsaved": "برای نگه داشتن این تنظیمات ذخیره کنید.",
     "personal_notifications_events_empty": "برای انتخاب رویدادهایی که به شما میرسد، کانالی را در پایین تنظیم کنید.",
-    "calendar_marks_heading": "نشانه‌ها"
-,
+    "calendar_marks_heading": "نشانه‌ها",
     "publication_activity_changed_text_message": "متن تغییر کرد",
     "publication_activity_changed_media_message": "رسانه تغییر کرد",
     "publication_activity_changed_options_message": "گزینه‌ها تغییر کردند",

@@ -5386,8 +5386,7 @@
     "personal_notifications_test_proven_message": "परीक्षण संदेश {where} पर भेजा गया।",
     "personal_notifications_test_unsaved": "यह सेटअप रखने के लिए सहेजें।",
     "personal_notifications_events_empty": "नीचे एक चैनल सेट करें और चुनें कि कौन-सी घटनाएँ आपको पहुँचें।",
-    "calendar_marks_heading": "चिह्न"
-,
+    "calendar_marks_heading": "चिह्न",
     "publication_activity_changed_text_message": "टेक्स्ट संपादित",
     "publication_activity_changed_media_message": "मीडिया संपादित",
     "publication_activity_changed_options_message": "विकल्प बदले गए",
