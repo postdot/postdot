@@ -86,9 +86,9 @@ function ToggleChip({
             data-bulk-edit-choice={dataAttribute}
             onClick={onToggle}
             className={cn(
-                'rounded-full border border-border px-2.5 py-1 text-xs font-medium',
+                'rounded-full border border-border px-2.5 py-1 text-xs transition-colors',
                 active
-                    ? 'border-primary bg-primary text-primary-foreground'
+                    ? 'bg-surface-selected font-medium text-foreground'
                     : 'bg-surface-raised text-foreground hover:bg-surface-hover'
             )}>
             {children}
@@ -176,6 +176,16 @@ export function PublicationBulkEditDialog({
             ),
         [eligible]
     )
+    // A tag is addable where some eligible post does not carry it yet, and
+    // removable where at least one eligible post does.
+    const addableTags = tags.filter(tag =>
+        eligible.some(post =>
+            post.members
+                .filter(member => member.state !== 'cancelled')
+                .every(member => !member.tagIds.includes(tag.id))
+        )
+    )
+    const removableTags = tags.filter(tag => presentTagIds.has(tag.id))
     const addableChannels = channels.filter(channel =>
         eligible.some(post => !post.members.some(member => member.channelId === channel.id))
     )
@@ -200,45 +210,64 @@ export function PublicationBulkEditDialog({
         removeChannelIds.size > 0 ||
         shift !== undefined
 
-    const diffFragments: string[] = [
-        ...tags
-            .filter(tag => addTagIds.has(tag.id))
-            .map(tag => m.queue_bulk_edit_diff_add_tag_message({ tag: tag.name })),
-        ...tags
-            .filter(tag => removeTagIds.has(tag.id))
-            .map(tag => m.queue_bulk_edit_diff_remove_tag_message({ tag: tag.name })),
-        ...channels
-            .filter(channel => addChannelIds.has(channel.id))
-            .map(channel => `+${channel.name}`),
-        ...channels
-            .filter(channel => removeChannelIds.has(channel.id))
-            .map(channel => `−${channel.name}`),
-    ]
-    if (shift !== undefined) {
-        diffFragments.push(
-            new Intl.NumberFormat(locale, {
-                signDisplay: 'exceptZero',
-                style: 'unit',
-                unit: shift.unit === 'days' ? 'day' : 'hour',
-                unitDisplay: 'long',
-            }).format(shift.amount)
+    const summarySentences: string[] = []
+    const addedTagNames = tags.filter(tag => addTagIds.has(tag.id)).map(tag => tag.name)
+    const removedTagNames = tags.filter(tag => removeTagIds.has(tag.id)).map(tag => tag.name)
+    const addedChannelNames = channels
+        .filter(channel => addChannelIds.has(channel.id))
+        .map(channel => channel.name)
+    const removedChannelNames = channels
+        .filter(channel => removeChannelIds.has(channel.id))
+        .map(channel => channel.name)
+    if (addedTagNames.length > 0 || addedChannelNames.length > 0)
+        summarySentences.push(
+            m.queue_bulk_edit_summary_add_message({
+                items: [...addedTagNames, ...addedChannelNames].join(', '),
+            })
         )
-    }
+    if (removedTagNames.length > 0 || removedChannelNames.length > 0)
+        summarySentences.push(
+            m.queue_bulk_edit_summary_remove_message({
+                items: [...removedTagNames, ...removedChannelNames].join(', '),
+            })
+        )
+    if (shift !== undefined)
+        summarySentences.push(
+            m.queue_bulk_edit_summary_shift_message({
+                shift: new Intl.NumberFormat(locale, {
+                    signDisplay: 'exceptZero',
+                    style: 'unit',
+                    unit: shift.unit === 'days' ? 'day' : 'hour',
+                    unitDisplay: 'long',
+                }).format(shift.amount),
+            })
+        )
     const diffLine =
-        eligible.length === 0 || diffFragments.length === 0
+        eligible.length === 0 || summarySentences.length === 0
             ? m.queue_bulk_edit_no_changes_message()
-            : `${m.queue_selected_posts({ count: eligible.length })} — ${diffFragments.join(', ')}`
+            : `${m.queue_selected_posts({ count: eligible.length })}. ${summarySentences.join(' ')}`
 
+    // A name is added or removed, never both: choosing one side clears the other.
     const toggle = (
         set: (update: (current: ReadonlySet<string>) => ReadonlySet<string>) => void,
+        clear: (update: (current: ReadonlySet<string>) => ReadonlySet<string>) => void,
         id: string
-    ) =>
+    ) => {
         set(current => {
             const next = new Set(current)
-            if (next.has(id)) next.delete(id)
-            else next.add(id)
+            if (next.has(id)) {
+                next.delete(id)
+                return next
+            }
+            next.add(id)
+            clear(other => {
+                const cleared = new Set(other)
+                cleared.delete(id)
+                return cleared
+            })
             return next
         })
+    }
 
     function handleClose(nextOpen: boolean) {
         if (!nextOpen && outcome !== null && outcome.appliedPostIds.length > 0) onApplied()
@@ -306,36 +335,48 @@ export function PublicationBulkEditDialog({
                             <legend className="text-sm font-medium">
                                 {m.queue_bulk_edit_tags_label()}
                             </legend>
-                            {tags.length > 0 ? (
-                                <div
-                                    className="flex flex-wrap gap-1.5"
-                                    data-bulk-edit-add-tags="true">
-                                    {tags.map(tag => (
-                                        <ToggleChip
-                                            key={tag.id}
-                                            active={addTagIds.has(tag.id)}
-                                            dataAttribute={`add-tag:${tag.id}`}
-                                            onToggle={() => toggle(setAddTagIds, tag.id)}>
-                                            +{tag.name}
-                                        </ToggleChip>
-                                    ))}
+                            {addableTags.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                                        {m.queue_bulk_edit_add_label()}
+                                    </span>
+                                    <span
+                                        className="flex flex-wrap gap-1.5"
+                                        data-bulk-edit-add-tags="true">
+                                        {addableTags.map(tag => (
+                                            <ToggleChip
+                                                key={tag.id}
+                                                active={addTagIds.has(tag.id)}
+                                                dataAttribute={`add-tag:${tag.id}`}
+                                                onToggle={() =>
+                                                    toggle(setAddTagIds, setRemoveTagIds, tag.id)
+                                                }>
+                                                {tag.name}
+                                            </ToggleChip>
+                                        ))}
+                                    </span>
                                 </div>
                             ) : null}
-                            {[...presentTagIds].length > 0 ? (
-                                <div
-                                    className="flex flex-wrap gap-1.5"
-                                    data-bulk-edit-remove-tags="true">
-                                    {tags
-                                        .filter(tag => presentTagIds.has(tag.id))
-                                        .map(tag => (
+                            {removableTags.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                                        {m.queue_bulk_edit_remove_label()}
+                                    </span>
+                                    <span
+                                        className="flex flex-wrap gap-1.5"
+                                        data-bulk-edit-remove-tags="true">
+                                        {removableTags.map(tag => (
                                             <ToggleChip
                                                 key={tag.id}
                                                 active={removeTagIds.has(tag.id)}
                                                 dataAttribute={`remove-tag:${tag.id}`}
-                                                onToggle={() => toggle(setRemoveTagIds, tag.id)}>
-                                                −{tag.name}
+                                                onToggle={() =>
+                                                    toggle(setRemoveTagIds, setAddTagIds, tag.id)
+                                                }>
+                                                {tag.name}
                                             </ToggleChip>
                                         ))}
+                                    </span>
                                 </div>
                             ) : null}
                         </fieldset>
@@ -344,35 +385,55 @@ export function PublicationBulkEditDialog({
                                 {m.queue_bulk_edit_channels_label()}
                             </legend>
                             {addableChannels.length > 0 ? (
-                                <div
-                                    className="flex flex-wrap gap-1.5"
-                                    data-bulk-edit-add-channels="true">
-                                    {addableChannels.map(channel => (
-                                        <ToggleChip
-                                            key={channel.id}
-                                            active={addChannelIds.has(channel.id)}
-                                            dataAttribute={`add-channel:${channel.id}`}
-                                            onToggle={() => toggle(setAddChannelIds, channel.id)}>
-                                            +{channel.name}
-                                        </ToggleChip>
-                                    ))}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                                        {m.queue_bulk_edit_add_label()}
+                                    </span>
+                                    <span
+                                        className="flex flex-wrap gap-1.5"
+                                        data-bulk-edit-add-channels="true">
+                                        {addableChannels.map(channel => (
+                                            <ToggleChip
+                                                key={channel.id}
+                                                active={addChannelIds.has(channel.id)}
+                                                dataAttribute={`add-channel:${channel.id}`}
+                                                onToggle={() =>
+                                                    toggle(
+                                                        setAddChannelIds,
+                                                        setRemoveChannelIds,
+                                                        channel.id
+                                                    )
+                                                }>
+                                                {channel.name}
+                                            </ToggleChip>
+                                        ))}
+                                    </span>
                                 </div>
                             ) : null}
                             {removableChannels.length > 0 ? (
-                                <div
-                                    className="flex flex-wrap gap-1.5"
-                                    data-bulk-edit-remove-channels="true">
-                                    {removableChannels.map(channel => (
-                                        <ToggleChip
-                                            key={channel.id}
-                                            active={removeChannelIds.has(channel.id)}
-                                            dataAttribute={`remove-channel:${channel.id}`}
-                                            onToggle={() =>
-                                                toggle(setRemoveChannelIds, channel.id)
-                                            }>
-                                            −{channel.name}
-                                        </ToggleChip>
-                                    ))}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                                        {m.queue_bulk_edit_remove_label()}
+                                    </span>
+                                    <span
+                                        className="flex flex-wrap gap-1.5"
+                                        data-bulk-edit-remove-channels="true">
+                                        {removableChannels.map(channel => (
+                                            <ToggleChip
+                                                key={channel.id}
+                                                active={removeChannelIds.has(channel.id)}
+                                                dataAttribute={`remove-channel:${channel.id}`}
+                                                onToggle={() =>
+                                                    toggle(
+                                                        setRemoveChannelIds,
+                                                        setAddChannelIds,
+                                                        channel.id
+                                                    )
+                                                }>
+                                                {channel.name}
+                                            </ToggleChip>
+                                        ))}
+                                    </span>
                                 </div>
                             ) : null}
                         </fieldset>

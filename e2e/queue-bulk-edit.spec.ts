@@ -152,8 +152,8 @@ test('bulk edit shows its diff, refuses the published post, and keeps the compos
 
     await page.locator(`[data-bulk-edit-choice="add-tag:${tag.id}"]`).click()
     await page.locator(`[data-bulk-edit-choice="add-channel:${secondChannel}"]`).click()
-    await expect(page.locator('[data-bulk-edit-diff="true"]')).toContainText('+tag Launch')
-    await expect(page.locator('[data-bulk-edit-diff="true"]')).toContainText('+Second hand')
+    await expect(page.locator('[data-bulk-edit-diff="true"]')).toContainText('Add: Launch')
+    await expect(page.locator('[data-bulk-edit-diff="true"]')).toContainText('Second hand')
 
     page.on('request', request => {
         if (request.url().includes('/publications/bulk-edit')) {
