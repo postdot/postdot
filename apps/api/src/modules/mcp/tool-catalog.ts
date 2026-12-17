@@ -925,6 +925,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'reschedulePublications' },
     {
+        operationId: 'bulkEditPublications',
+        confirm: true,
+        guidance:
+            'Edit tags, channels and times across posts in one call. Each post applies atomically or is refused with a reason (published, approval_required, cadence_limit, invalid_state, not_found); appliedPostIds and refused say which.',
+    },
+    {
         operationId: 'setPublicationRecurrence',
         confirm: true,
         guidance:

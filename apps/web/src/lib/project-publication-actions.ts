@@ -103,6 +103,30 @@ export function useProjectPublicationActions() {
         },
         [project.id, refreshProject, runAction]
     )
+    const handleBulkEditPublications = useCallback(
+        async (input: {
+            readonly postIds: readonly string[]
+            readonly addTagIds?: readonly string[]
+            readonly removeTagIds?: readonly string[]
+            readonly addChannelIds?: readonly string[]
+            readonly removeChannelIds?: readonly string[]
+            readonly shift?: { readonly amount: number; readonly unit: 'hours' | 'days' }
+        }): Promise<{
+            readonly appliedPostIds: readonly string[]
+            readonly refused: readonly { readonly postId: string; readonly code: string }[]
+        } | null> => {
+            let result: {
+                readonly appliedPostIds: readonly string[]
+                readonly refused: readonly { readonly postId: string; readonly code: string }[]
+            } | null = null
+            const succeeded = await runAction(async () => {
+                result = await api.bulkEditPublications(project.id, input)
+                await refreshProject()
+            })
+            return succeeded ? result : null
+        },
+        [project.id, refreshProject, runAction]
+    )
     const handleCancelPublications = useCallback(
         async (publicationIds: readonly string[]): Promise<boolean> => {
             return runAction(async () => {
@@ -202,6 +226,7 @@ export function useProjectPublicationActions() {
         onRetryPublication: handleRetryPublication,
         onDeleteDraftPublication: handleDeleteDraftPublication,
         onDuplicateDraftPublication: handleDuplicateDraftPublication,
+        onBulkEditPublications: handleBulkEditPublications,
         onCancelPublications: handleCancelPublications,
         onReschedulePublications: handleReschedulePublications,
     }

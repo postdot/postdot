@@ -29,6 +29,8 @@ import {
     adoptPublicationDraftProfileBody,
     publicationWorkingDraftSchema,
     rebasePublicationDraftBody,
+    bulkEditPublicationsBody,
+    bulkEditRefusalSchema,
     cancelPublicationsBody,
     deleteDraftPublicationResponseSchema,
     duplicateDraftPublicationResponseSchema,
@@ -798,6 +800,70 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
 
                 options.onWorkScheduled?.()
                 return { publications }
+            }
+        )
+        .patch(
+            '/api/projects/:projectId/publications/bulk-edit',
+            {
+                auth: true,
+                body: bulkEditPublicationsBody,
+                params: projectParams,
+                response: {
+                    200: Type.Object({
+                        appliedPostIds: Type.Array(Type.String()),
+                        refused: Type.Array(bulkEditRefusalSchema),
+                    }),
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                    409: errorResponse,
+                    422: errorResponse,
+                },
+                detail: {
+                    operationId: 'bulkEditPublications',
+                    summary:
+                        'Edit tags, channels and times across posts; each post applies atomically or is refused with its reason',
+                    tags: ['Publications'],
+                },
+            },
+            async ({ authMethod, body, params, status, user }) => {
+                if (body.expectedUserId !== undefined && body.expectedUserId !== user.id)
+                    return status(409, accountChanged())
+                if (
+                    !(await canAccessProjectRole({
+                        access,
+                        authMethod,
+                        minimumRole: 'editor',
+                        projectId: params.projectId,
+                        userId: user.id,
+                    }))
+                ) {
+                    return status(403, forbiddenProjectMutation())
+                }
+
+                const result = await manualStore.bulkEditPublications({
+                    projectId: params.projectId,
+                    subjectId: user.id,
+                    postIds: body.postIds,
+                    addTagIds: body.addTagIds,
+                    removeTagIds: body.removeTagIds,
+                    addChannelIds: body.addChannelIds,
+                    removeChannelIds: body.removeChannelIds,
+                    shift: body.shift,
+                })
+                if (result === null) {
+                    return status(404, {
+                        error: { code: 'not_found', message: 'Publication not found' },
+                    })
+                }
+                if (result.appliedPostIds.length > 0) options.onWorkScheduled?.()
+                return {
+                    appliedPostIds: [...result.appliedPostIds],
+                    refused: result.refused.map(refusal => ({
+                        postId: refusal.postId,
+                        code: refusal.code,
+                    })),
+                }
             }
         )
         .patch(

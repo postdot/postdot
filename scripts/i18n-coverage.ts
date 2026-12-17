@@ -366,6 +366,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
             'publication_activity_changed_media_label', // Media is the loanword Italian uses.
+            'queue_bulk_edit_diff_add_tag_message', // Tag is the loanword Italian uses.
+            'queue_bulk_edit_diff_remove_tag_message',
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'publication_preview_linkedin_repost', // Repost is the loanword Italian LinkedIn uses.
             'auth_email',
@@ -588,6 +590,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
             'publication_activity_changed_media_label', // Media is spelled the same in Dutch.
+            'queue_bulk_edit_tags_label', // Tags is spelled the same in Dutch.
+            'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Dutch.
+            'queue_bulk_edit_diff_remove_tag_message',
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Dutch noun too.
             'access_project_access_via_group',
@@ -720,6 +725,8 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
             'publication_activity_changed_media_label', // Media is spelled the same in Polish.
+            'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Polish.
+            'queue_bulk_edit_diff_remove_tag_message',
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email_placeholder',
             'access_role_admin',
@@ -1014,6 +1021,9 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
             'publication_activity_changed_media_label', // Media is spelled the same in Indonesian.
+            'queue_bulk_edit_button', // Edit is spelled the same in Indonesian.
+            'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Indonesian.
+            'queue_bulk_edit_diff_remove_tag_message',
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email',
             'access_invite_email_placeholder',

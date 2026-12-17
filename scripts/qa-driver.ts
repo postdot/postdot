@@ -12,6 +12,8 @@
  *   /rclick?x=..&y=..      right click
  *   /move?x=..&y=..        hover
  *   /drag?x1=..&y1=..&x2=..&y2=..
+ *   /hold?x1=..&y1=..&x2=..&y2=..  press, move, and keep holding (mid-drag shot)
+ *   /up                          release the held mouse button
  *   /type?text=...         type text with the keyboard
  *   /key?k=Enter           press a key or chord (Escape, Tab, Shift+Tab, Control+k ...)
  *   /scroll?dy=400&x=..&y=..  mouse wheel at a point
@@ -168,6 +170,14 @@ Bun.serve({
                     await page.mouse.move(n('x1'), n('y1'))
                     await page.mouse.down()
                     await page.mouse.move(n('x2'), n('y2'), { steps: 12 })
+                    await page.mouse.up()
+                    break
+                case '/hold':
+                    await page.mouse.move(n('x1'), n('y1'))
+                    await page.mouse.down()
+                    await page.mouse.move(n('x2'), n('y2'), { steps: 12 })
+                    break
+                case '/up':
                     await page.mouse.up()
                     break
                 case '/type':

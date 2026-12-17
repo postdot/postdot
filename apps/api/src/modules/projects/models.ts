@@ -1288,6 +1288,44 @@ export const reschedulePublicationsBody = Type.Object({
     scheduledAt: Type.Integer({ minimum: 0 }),
 })
 
+export const bulkEditPublicationsBody = Type.Object({
+    expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
+    postIds: Type.Array(Type.String({ minLength: 1 }), {
+        minItems: 1,
+        maxItems: 100,
+        uniqueItems: true,
+    }),
+    addTagIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    removeTagIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    addChannelIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    removeChannelIds: Type.Optional(
+        Type.Array(Type.String({ minLength: 1 }), { maxItems: 100, uniqueItems: true })
+    ),
+    shift: Type.Optional(
+        Type.Object({
+            amount: Type.Integer({ minimum: -3660, maximum: 3660 }),
+            unit: Type.Union([Type.Literal('hours'), Type.Literal('days')]),
+        })
+    ),
+})
+
+export const bulkEditRefusalSchema = Type.Object({
+    postId: Type.String(),
+    code: Type.Union([
+        Type.Literal('published'),
+        Type.Literal('approval_required'),
+        Type.Literal('cadence_limit'),
+        Type.Literal('invalid_state'),
+        Type.Literal('not_found'),
+    ]),
+})
+
 export const cancelPublicationsBody = Type.Object({
     publicationIds: Type.Array(Type.String({ minLength: 1 }), {
         minItems: 1,

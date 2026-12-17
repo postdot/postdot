@@ -11,7 +11,13 @@ import {
     result,
     type Options,
 } from './context'
-import { commaSeparatedIds, nonnegativeInteger, readCsvInput, readJsonObject } from './input'
+import {
+    commaSeparatedIds,
+    nonnegativeInteger,
+    readCsvInput,
+    readJsonObject,
+    signedInteger,
+} from './input'
 
 type PublicationOptions = Options & { publication: string }
 
@@ -642,6 +648,78 @@ export function registerPublicationCommands(program: Command) {
             )
         })
     }
+    scoped(
+        'bulk-edit',
+        'Edit tags, channels and times across posts; each post applies or is refused with its reason.'
+    )
+        .requiredOption('--posts <ids>', 'Comma-separated post identifiers', commaSeparatedIds)
+        .option('--add-tags <ids>', 'Comma-separated tag identifiers to add', commaSeparatedIds)
+        .option(
+            '--remove-tags <ids>',
+            'Comma-separated tag identifiers to remove',
+            commaSeparatedIds
+        )
+        .option(
+            '--add-channels <ids>',
+            'Comma-separated channel identifiers to add',
+            commaSeparatedIds
+        )
+        .option(
+            '--remove-channels <ids>',
+            'Comma-separated channel identifiers to remove',
+            commaSeparatedIds
+        )
+        .option(
+            '--shift-hours <n>',
+            'Shift every scheduled time by this many hours (signed, e.g. --shift-hours=-3)',
+            signedInteger
+        )
+        .option(
+            '--shift-days <n>',
+            'Shift every scheduled time by this many days in the project time zone (signed)',
+            signedInteger
+        )
+        .option('--expected-user <id>', 'Require the current key owner identifier')
+        .action(async (_options, current: Command) => {
+            const options = current.optsWithGlobals<
+                Options & {
+                    posts: string[]
+                    addTags?: string[]
+                    removeTags?: string[]
+                    addChannels?: string[]
+                    removeChannels?: string[]
+                    shiftHours?: number
+                    shiftDays?: number
+                    expectedUser?: string
+                }
+            >()
+            if (options.shiftHours !== undefined && options.shiftDays !== undefined)
+                throw new CliError(
+                    'Give only one of --shift-hours and --shift-days.',
+                    'invalid_input',
+                    2
+                )
+            const { client, projectId } = projectConnection(options)
+            const body = await result(
+                client.api.projects({ projectId }).publications['bulk-edit'].patch({
+                    postIds: options.posts,
+                    addTagIds: options.addTags,
+                    removeTagIds: options.removeTags,
+                    addChannelIds: options.addChannels,
+                    removeChannelIds: options.removeChannels,
+                    shift:
+                        options.shiftHours !== undefined
+                            ? { amount: options.shiftHours, unit: 'hours' }
+                            : options.shiftDays !== undefined
+                              ? { amount: options.shiftDays, unit: 'days' }
+                              : undefined,
+                    expectedUserId: options.expectedUser,
+                })
+            )
+            const applied = (body as { appliedPostIds?: string[] }).appliedPostIds?.length ?? 0
+            const refused = (body as { refused?: unknown[] }).refused?.length ?? 0
+            output(body, `Bulk edit applied to ${applied} post(s); ${refused} refused.`, options)
+        })
     single(
         'retry',
         'Request a retry when the server permits it; uncertain delivery requires reconciliation.'

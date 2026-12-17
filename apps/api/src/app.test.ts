@@ -1981,6 +1981,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/due',
                 '/api/projects/{projectId}/publications/approval-requests',
                 '/api/projects/{projectId}/publications/schedule',
+                '/api/projects/{projectId}/publications/bulk-edit',
                 '/api/projects/{projectId}/publications/cancel',
                 '/api/projects/{projectId}/publications/{publicationId}',
                 '/api/projects/{projectId}/publications/{publicationId}/duplicate',

@@ -896,7 +896,7 @@ export function requiredApiKeyCapability(
         }
         if (
             detail.length === 1 &&
-            ['schedule', 'cancel'].includes(detail[0] ?? '') &&
+            ['schedule', 'cancel', 'bulk-edit'].includes(detail[0] ?? '') &&
             normalizedMethod === 'PATCH'
         ) {
             return 'publication:dispatch'
