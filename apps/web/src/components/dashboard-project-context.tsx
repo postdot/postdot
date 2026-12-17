@@ -120,12 +120,11 @@ function ContextSelector({
             aria-description={segment ? (selectedItem?.label ?? placeholder) : undefined}
             data-context-selector="true"
             data-context-kind={segment}
-            title={breadcrumb ? (selectedItem?.label ?? placeholder) : undefined}
             className={cn(
                 segment !== undefined && 'min-w-0',
                 // The header shows only the current project: content-sized and quiet,
                 // muted with no fill at rest and a subtle hover. Long names truncate
-                // at the max width; the full name stays in the title above.
+                // at the max width; the full name stays in the tooltip below.
                 breadcrumb &&
                     segment === 'project' &&
                     'h-8 w-auto max-w-72 shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground',
@@ -169,14 +168,12 @@ function ContextSelector({
             open={open}
             value={selectedItem}>
             <ComboboxLabel className="sr-only">{ariaLabel}</ComboboxLabel>
-            {breadcrumb ? (
-                trigger
-            ) : (
-                <Tooltip disabled={isMobile}>
-                    <TooltipTrigger render={trigger} />
-                    <TooltipContent>{selectedItem?.label ?? placeholder}</TooltipContent>
-                </Tooltip>
-            )}
+            {/* The full name rides in the shared tooltip: the header project
+                control truncates long names at its max width. */}
+            <Tooltip disabled={isMobile}>
+                <TooltipTrigger render={trigger} />
+                <TooltipContent>{selectedItem?.label ?? placeholder}</TooltipContent>
+            </Tooltip>
 
             <ComboboxPortal>
                 <ComboboxPositioner align="start" sideOffset={4}>
@@ -230,9 +227,7 @@ function ContextSelector({
                                 data-picker-workspace="true">
                                 <div className="flex items-center gap-2 px-2 py-2">
                                     {workspaceSection.currentIcon}
-                                    <span
-                                        className="min-w-0 flex-1 truncate text-start text-sm text-muted-foreground"
-                                        title={workspaceSection.currentLabel}>
+                                    <span className="min-w-0 flex-1 truncate text-start text-sm text-muted-foreground">
                                         {workspaceSection.currentLabel}
                                     </span>
                                     <button
@@ -696,7 +691,7 @@ export function DashboardWorkspaceSelector({
                     {m.nav_workspace()}
                 </p>
                 {only ? (
-                    <div className="flex items-center gap-2 px-2 py-1.5" title={only.name}>
+                    <div className="flex items-center gap-2 px-2 py-1.5">
                         <ResourceAvatar
                             imageUrl={only.imageUrl}
                             kind="workspace"
