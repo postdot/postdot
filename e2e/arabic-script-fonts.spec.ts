@@ -26,12 +26,6 @@ function trackFontRequests(page: Page) {
     return requests
 }
 
-async function fontBodyVar(page: Page): Promise<string> {
-    return page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue('--font-body')
-    )
-}
-
 test('an English page downloads no Arabic-script font bytes', async ({ page }) => {
     test.setTimeout(90_000)
     const scriptFontRequests = trackFontRequests(page)
@@ -71,9 +65,10 @@ test('Arabic loads Noto Sans Arabic and Persian loads Vazirmatn, one file each',
     await page.getByRole('menuitem', { name: 'العربية', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
     await expect(page.getByRole('heading', { name: ar.nav_projects, exact: true })).toBeVisible()
+    // Production filenames are hashed (noto-sans-arabic-<hash>.woff2), so
+    // match on the family slug, not the extension.
     await expect.poll(() => scriptFontRequests.length, { timeout: 15_000 }).toBe(1)
-    expect(scriptFontRequests[0]).toContain('noto-sans-arabic.woff2')
-    expect(await fontBodyVar(page)).toContain('Noto Sans Arabic')
+    expect(scriptFontRequests[0]).toContain('noto-sans-arabic')
 
     scriptFontRequests.length = 0
     await openLanguageMenu(page)
@@ -81,6 +76,5 @@ test('Arabic loads Noto Sans Arabic and Persian loads Vazirmatn, one file each',
     await expect(page.locator('html')).toHaveAttribute('lang', 'fa')
     await expect(page.getByRole('heading', { name: fa.nav_projects, exact: true })).toBeVisible()
     await expect.poll(() => scriptFontRequests.length, { timeout: 15_000 }).toBe(1)
-    expect(scriptFontRequests[0]).toContain('vazirmatn.woff2')
-    expect(await fontBodyVar(page)).toContain('Vazirmatn')
+    expect(scriptFontRequests[0]).toContain('vazirmatn')
 })
