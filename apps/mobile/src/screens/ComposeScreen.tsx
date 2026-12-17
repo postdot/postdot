@@ -3,9 +3,13 @@ import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import * as Linking from 'expo-linking'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigation } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     ActivityIndicator,
+    AppState,
+    BackHandler,
+    Keyboard,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -24,6 +28,7 @@ import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import {
     CadenceConfirm,
+    ConfirmSubject,
     DateTimePickerFields,
     ErrorBanner,
     LoadingRow,
@@ -43,6 +48,14 @@ import {
     type CreateIntent,
     type PickedMediaFile,
 } from '../lib/api'
+import {
+    composeSnapshot,
+    createComposeDraftStore,
+    credentialFingerprint,
+    hasUnsavedComposeChanges,
+    type ComposeDraftScope,
+    type ComposeSnapshot,
+} from '../lib/compose-draft'
 import {
     characterCounterState,
     composePrimaryAction,
@@ -67,7 +80,7 @@ import {
 } from '../lib/media-attachments'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
-import { tokenStorage } from '../lib/storage'
+import { draftStorage, tokenStorage } from '../lib/storage'
 import {
     countGraphemes,
     findGraphemeViolation,
@@ -100,6 +113,9 @@ function nativeHaptic(run: () => Promise<void>) {
 }
 
 const LAST_CHANNELS_KEY = 'postdot.compose.lastChannelIds'
+
+/** The single debounced draft writer for every composer opening. */
+const draftStore = createComposeDraftStore(draftStorage)
 
 export function ComposeScreen({
     onCreated,
@@ -152,6 +168,43 @@ export function ComposeScreen({
     // second upload run before the first setBusy lands.
     const submitting = useRef(false)
     const [cadence, setCadence] = useState<PendingCadence | null>(null)
+    // Draft autosave and the discard guard. `initialSnapshotRef` is the state
+    // the composer opened (or restored) on; exits compare against it.
+    const [discardOpen, setDiscardOpen] = useState(false)
+    const [restored, setRestored] = useState(false)
+    const [draftLoaded, setDraftLoaded] = useState(false)
+    const initialSnapshotRef = useRef<ComposeSnapshot>(
+        composeSnapshot({
+            title: '',
+            text: '',
+            media: [],
+            channelIds: [],
+            mode: initialSchedule.mode,
+            civil: initialSchedule.civil,
+        })
+    )
+    const restoredChannelsRef = useRef<readonly string[] | null>(null)
+    const preselectSeedRef = useRef<readonly string[]>([])
+    const allowCloseRef = useRef(false)
+    const keyboardVisibleRef = useRef(false)
+    const navigation = useNavigation()
+
+    // One draft per account and project. The credential itself never enters
+    // the key: an email label names the account, and the fingerprint covers
+    // the generic API-key label.
+    const draftScope: ComposeDraftScope | null = useMemo(() => {
+        if (connection === null || projectId === null) return null
+        const secret =
+            connection.credentials.kind === 'cookie'
+                ? connection.credentials.cookie
+                : connection.credentials.token
+        return {
+            serverUrl: connection.serverUrl,
+            accountLabel: connection.userLabel,
+            credentialFingerprint: credentialFingerprint(secret),
+            projectId,
+        }
+    }, [connection, projectId])
 
     const loadCatalog = useCallback(
         async (signal: AbortSignal): Promise<ComposeCatalog> => {
@@ -195,6 +248,50 @@ export function ComposeScreen({
               ? t('request_timeout')
               : t('compose_load_failed')
 
+    // Restore the autosaved draft for this account and project, once per
+    // scope. The restored channels wait in a ref for the catalog so the
+    // preselect below can limit them to channels that still exist; the
+    // snapshot starts at the restored state, so reopening and closing
+    // without edits never asks about discarding.
+    useEffect(() => {
+        if (draftScope === null) {
+            setDraftLoaded(true)
+            return
+        }
+        let live = true
+        void (async () => {
+            try {
+                const loadedDraft = await draftStore.load(draftScope)
+                if (live && loadedDraft !== null) {
+                    restoredChannelsRef.current = loadedDraft.channelIds
+                    setTitle(loadedDraft.title)
+                    setShowTitle(loadedDraft.showTitle)
+                    setText(loadedDraft.text)
+                    setMedia(loadedDraft.media)
+                    if (loadedDraft.mode === 'later' && loadedDraft.civil !== null) {
+                        setMode('later')
+                        setCivil(loadedDraft.civil)
+                    }
+                    initialSnapshotRef.current = composeSnapshot({
+                        title: loadedDraft.title,
+                        text: loadedDraft.text,
+                        media: loadedDraft.media,
+                        channelIds: loadedDraft.channelIds,
+                        mode: loadedDraft.mode,
+                        civil: loadedDraft.civil ?? initialSchedule.civil,
+                    })
+                    setRestored(true)
+                }
+            } catch {
+                // Unreadable storage reads as no draft.
+            }
+            if (live) setDraftLoaded(true)
+        })()
+        return () => {
+            live = false
+        }
+    }, [draftScope, initialSchedule])
+
     // The last-used selection, read once at mount. A corrupt or foreign
     // value reads as no stored selection.
     const [storedPreselect, setStoredPreselect] = useState<{
@@ -231,33 +328,171 @@ export function ComposeScreen({
         }
     }, [])
 
-    // Seed the selection once per project: the origin channel when named,
-    // else the last-used selection for this project, else none. A
-    // background revalidation must not undo a choice the person made,
-    // including deselecting every channel.
+    // Seed the selection once per project: a restored draft's channels
+    // (limited to channels that still exist) when a draft was restored,
+    // else the origin channel when named, else the last-used selection for
+    // this project, else none. A background revalidation must not undo a
+    // choice the person made, including deselecting every channel.
     const seededProject = useRef<string | null>(null)
     useEffect(() => {
         const loaded = catalog.data
-        if (loaded === undefined || projectId === null || !storedLoaded) return
+        if (loaded === undefined || projectId === null || !storedLoaded || !draftLoaded) return
         if (seededProject.current === projectId) return
         seededProject.current = projectId
-        setSelected(
-            new Set(
-                resolvePreselectChannelIds({
-                    availableIds: loaded.channels.map(channel => channel.id),
-                    initialChannelId,
-                    storedChannelIds:
-                        storedPreselect?.projectId === projectId
-                            ? storedPreselect.channelIds
-                            : null,
-                })
-            )
-        )
-    }, [catalog.data, projectId, storedLoaded, storedPreselect, initialChannelId])
+        const availableIds = loaded.channels.map(channel => channel.id)
+        const seed = resolvePreselectChannelIds({
+            availableIds,
+            initialChannelId,
+            storedChannelIds:
+                storedPreselect?.projectId === projectId ? storedPreselect.channelIds : null,
+        })
+        preselectSeedRef.current = seed
+        if (restoredChannelsRef.current !== null) {
+            const available = new Set(availableIds)
+            const restoredIds = restoredChannelsRef.current.filter(id => available.has(id))
+            setSelected(new Set(restoredIds))
+            initialSnapshotRef.current = {
+                ...initialSnapshotRef.current,
+                channelIds: restoredIds,
+            }
+            return
+        }
+        setSelected(new Set(seed))
+        initialSnapshotRef.current = { ...initialSnapshotRef.current, channelIds: seed }
+    }, [catalog.data, projectId, storedLoaded, storedPreselect, initialChannelId, draftLoaded])
 
     useEffect(() => {
         if (isAuthenticationError(catalog.error)) void expireSession()
     }, [catalog.error, expireSession])
+
+    // Autosave every edit as a local draft, debounced by the store, once the
+    // opening read has settled. The done state and a saved post never write:
+    // a successful save clears the draft instead.
+    useEffect(() => {
+        if (!draftLoaded || draftScope === null || done !== null) return
+        draftStore.saveDebounced(draftScope, {
+            title,
+            showTitle,
+            text,
+            channelIds: [...selected],
+            mode,
+            civil,
+            media,
+        })
+    }, [draftLoaded, draftScope, done, title, showTitle, text, selected, mode, civil, media])
+
+    // A pending debounced write must not die with the process: flush it when
+    // the app leaves the foreground (kill-and-reopen keeps the last edit).
+    useEffect(() => {
+        const subscription = AppState.addEventListener('change', state => {
+            if (state !== 'active') void draftStore.flush().catch(() => undefined)
+        })
+        return () => subscription.remove()
+    }, [])
+
+    const currentSnapshot = composeSnapshot({
+        title,
+        text,
+        media,
+        channelIds: selected,
+        mode,
+        civil,
+    })
+    const hasUnsaved = hasUnsavedComposeChanges(currentSnapshot, initialSnapshotRef.current)
+
+    /** Flush the draft, then ask before an exit that would lose edits. */
+    function askDiscardIfUnsaved(): boolean {
+        if (done !== null || allowCloseRef.current || !hasUnsaved) return false
+        void draftStore.flush().catch(() => undefined)
+        setDiscardOpen(true)
+        return true
+    }
+
+    function requestClose() {
+        if (busy || submitting.current) return
+        if (discardOpen) return
+        if (!askDiscardIfUnsaved()) onClose()
+    }
+
+    function confirmDiscard() {
+        setDiscardOpen(false)
+        allowCloseRef.current = true
+        if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
+        onClose()
+    }
+
+    /** The restored line's Discard: drop the draft and return to a fresh post. */
+    function discardRestored() {
+        if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
+        restoredChannelsRef.current = null
+        setRestored(false)
+        setTitle('')
+        setShowTitle(false)
+        setText('')
+        setMedia([])
+        setMode(initialSchedule.mode)
+        setCivil(initialSchedule.civil)
+        setSelected(new Set(preselectSeedRef.current))
+        initialSnapshotRef.current = composeSnapshot({
+            title: '',
+            text: '',
+            media: [],
+            channelIds: preselectSeedRef.current,
+            mode: initialSchedule.mode,
+            civil: initialSchedule.civil,
+        })
+    }
+
+    // Android Back: an open schedule sheet closes first, an open discard
+    // question cancels, and with the keyboard up Back only hides it, as the
+    // system does, before it can ever leave the composer.
+    useEffect(() => {
+        const show = Keyboard.addListener('keyboardDidShow', () => {
+            keyboardVisibleRef.current = true
+        })
+        const hide = Keyboard.addListener('keyboardDidHide', () => {
+            keyboardVisibleRef.current = false
+        })
+        return () => {
+            show.remove()
+            hide.remove()
+        }
+    }, [])
+
+    useEffect(() => {
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            if (scheduleOpen) {
+                setScheduleOpen(false)
+                return true
+            }
+            if (discardOpen) {
+                setDiscardOpen(false)
+                return true
+            }
+            if (keyboardVisibleRef.current) {
+                Keyboard.dismiss()
+                return true
+            }
+            if (busy || submitting.current) return true
+            if (askDiscardIfUnsaved()) return true
+            return false
+        })
+        return () => subscription.remove()
+    }, [scheduleOpen, discardOpen, busy, hasUnsaved, done])
+
+    // The stack swipe-back asks the same question: hold the screen, then ask.
+    useEffect(() => {
+        const unsubscribe = navigation.addListener('beforeRemove', event => {
+            if (allowCloseRef.current || done !== null || !hasUnsaved) return
+            if (busy || submitting.current) {
+                event.preventDefault()
+                return
+            }
+            if (!discardOpen) askDiscardIfUnsaved()
+            event.preventDefault()
+        })
+        return unsubscribe
+    }, [navigation, hasUnsaved, discardOpen, busy, done])
 
     function explainPermissionDenied(canAskAgain: boolean) {
         // Shown in place on every platform: an alert-only path would be a
@@ -365,6 +600,11 @@ export function ComposeScreen({
                 )
                 .catch(() => undefined)
             nativeHaptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+            // Saved: the autosaved draft has served its purpose, and leaving
+            // the done state needs no discard question.
+            allowCloseRef.current = true
+            if (draftScope !== null) void draftStore.clear(draftScope).catch(() => undefined)
+            setRestored(false)
             setCadence(null)
             setDone(intent.kind === 'draft' ? 'draft' : 'posted')
             setText('')
@@ -600,7 +840,13 @@ export function ComposeScreen({
                 disabled={submitDisabled}
                 loading={busy}
                 onPress={() => void submit(primaryAction)}
-                style={{ minHeight: 44, paddingHorizontal: 16, flexShrink: 1 }}
+                numberOfLines={2}
+                style={{
+                    minHeight: 44,
+                    paddingHorizontal: 16,
+                    paddingVertical: 6,
+                    flexShrink: 1,
+                }}
             />
         </View>
     )
@@ -624,7 +870,7 @@ export function ComposeScreen({
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('common_close')}
-                    onPress={onClose}
+                    onPress={requestClose}
                     hitSlop={4}
                     style={({ pressed }) => ({
                         width: 48,
@@ -660,6 +906,52 @@ export function ComposeScreen({
                         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 20 }}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}>
+                        {restored ? (
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    paddingHorizontal: 12,
+                                    paddingVertical: 2,
+                                    borderRadius: RADIUS_SM,
+                                    borderCurve: 'continuous',
+                                    backgroundColor: theme.recessed,
+                                }}>
+                                <Text
+                                    accessibilityLiveRegion="polite"
+                                    style={{
+                                        flex: 1,
+                                        color: theme.ink,
+                                        fontFamily: fontFor(),
+                                        fontSize: 14,
+                                        lineHeight: 19,
+                                    }}>
+                                    {t('compose_restored')}
+                                </Text>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={t('common_discard')}
+                                    hitSlop={8}
+                                    onPress={discardRestored}
+                                    style={({ pressed }) => ({
+                                        minHeight: 44,
+                                        justifyContent: 'center',
+                                        paddingHorizontal: 8,
+                                        borderRadius: RADIUS_SM,
+                                        opacity: pressed ? 0.6 : 1,
+                                    })}>
+                                    <Text
+                                        style={{
+                                            color: theme.danger,
+                                            fontFamily: fontFor(600),
+                                            fontSize: 14,
+                                        }}>
+                                        {t('common_discard')}
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        ) : null}
                         <View style={{ gap: 8 }}>
                             <Text
                                 style={{
@@ -1088,6 +1380,27 @@ export function ComposeScreen({
                         onPress={clearSchedule}
                     />
                 ) : null}
+            </BottomSheet>
+
+            <BottomSheet visible={discardOpen} onClose={() => setDiscardOpen(false)}>
+                <ConfirmSubject
+                    title={t('compose_discard_title')}
+                    detail={t('compose_discard_detail')}
+                />
+                {/* Stacked full-width actions: long locales ("Keep editing"
+                    in French or Russian) must never squeeze "Discard" out. */}
+                <View style={{ gap: 10 }}>
+                    <ActionButton
+                        label={t('common_keep_editing')}
+                        variant="secondary"
+                        onPress={() => setDiscardOpen(false)}
+                    />
+                    <ActionButton
+                        label={t('common_discard')}
+                        variant="destructive"
+                        onPress={confirmDiscard}
+                    />
+                </View>
             </BottomSheet>
         </Screen>
     )

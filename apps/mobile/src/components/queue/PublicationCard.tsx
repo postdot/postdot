@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
-import { memo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, {
     useAnimatedStyle,
@@ -66,13 +66,20 @@ export const PublicationCard = memo(function PublicationCard({
             : null
     const detail = errorText ?? (title === null ? null : excerpt)
     const thumbnail = publicationThumbnail(item)
-    const showcaseTile =
-        SHOWCASE_ENABLED && thumbnail !== null ? showcaseMediaSource(thumbnail.assetId) : null
-    const thumbnailSource: ImageSource | null =
-        showcaseTile ??
-        (connection !== null && projectId !== null
-            ? cardThumbnailSource(item, connection.serverUrl, connection.credentials, projectId)
-            : null)
+    // Memoized so a recycled or re-rendered row keeps the same source object:
+    // a fresh {uri, headers} per render makes expo-image reload and re-decode
+    // a thumbnail it already holds, mid-fling.
+    const thumbnailSource: ImageSource | null = useMemo(() => {
+        const assetId = publicationThumbnail(item)?.assetId ?? null
+        const showcaseTile =
+            SHOWCASE_ENABLED && assetId !== null ? showcaseMediaSource(assetId) : null
+        return (
+            showcaseTile ??
+            (connection !== null && projectId !== null
+                ? cardThumbnailSource(item, connection.serverUrl, connection.credentials, projectId)
+                : null)
+        )
+    }, [item, connection, projectId])
     // LegendList recycles rows: key the failure to this row's thumbnail so
     // a recycled slot never inherits the previous publication's failure.
     const thumbnailKey = `${item.id}|${thumbnail?.assetId ?? ''}`
@@ -231,6 +238,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 source={thumbnailSource}
                                 contentFit="cover"
                                 cachePolicy="memory-disk"
+                                recyclingKey={thumbnailKey}
                                 onError={() => setFailedThumbnailKey(thumbnailKey)}
                                 style={{ width: THUMBNAIL_SIZE, height: THUMBNAIL_SIZE }}
                             />

@@ -40,6 +40,12 @@ export function ChannelAvatar({
     const { theme } = useApp()
     const [failedSource, setFailedSource] = useState<string | ImageSource | null>(null)
     const sourceKey = imageSource !== undefined && imageSource !== null ? imageSource : imageUrl
+    // Recycled list cells swap avatars mid-scroll; keying the image to its
+    // source URI stops a recycled cell flashing the previous channel.
+    const recyclingKey =
+        typeof sourceKey === 'string'
+            ? sourceKey
+            : ((sourceKey as { readonly uri?: string } | null)?.uri ?? undefined)
     const imageFailed = failedSource !== null && failedSource === sourceKey
     const remoteSource: ImageSource | undefined =
         imageSource !== undefined && imageSource !== null
@@ -70,6 +76,7 @@ export function ChannelAvatar({
                         source={remoteSource}
                         cachePolicy="memory-disk"
                         contentFit="cover"
+                        recyclingKey={recyclingKey}
                         style={{ width: size, height: size }}
                         onError={() => setFailedSource(sourceKey ?? null)}
                         accessibilityLabel={name}
