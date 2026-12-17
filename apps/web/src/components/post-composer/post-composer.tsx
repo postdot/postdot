@@ -50,6 +50,7 @@ import { getNativeEditorProfile } from '@/lib/native-presentation'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
+import { useThreadPreviewMedia } from './thread-preview-media'
 import type { PostComposition, PostCompositionTarget } from './use-post-composition'
 
 const ConfiguredPublicationEditor = lazy(() =>
@@ -313,6 +314,12 @@ export function PostComposer({
     const previewMedia = sourceMedia
         .map(selection => availableMedia.find(asset => asset.asset.id === selection.assetId))
         .filter((asset): asset is MediaReference => asset !== undefined)
+    // Each message of a thread publishes its own attachments, so the preview draws them under
+    // the message that carries them.
+    const previewThreadMedia = useThreadPreviewMedia(
+        project.id,
+        activePreviewTarget?.content?.thread
+    )
     const [pendingRemovalId, setPendingRemovalId] = useState<string | null>(null)
     const readView =
         activeContentTarget && channelReadView ? channelReadView(activeContentTarget) : null
@@ -705,6 +712,7 @@ export function PostComposer({
                             execution={activePreviewChannel.execution}
                             profile={activeProfile?.profile}
                             media={previewMedia}
+                            threadMedia={previewThreadMedia}
                             mediaSelections={sourceMedia}
                             postContent={postContent}
                             postTitle={postTitle}

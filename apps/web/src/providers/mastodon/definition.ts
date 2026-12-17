@@ -1,3 +1,4 @@
+import { MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS } from '@postdot/mastodon/contract'
 import { readMastodonPoll } from '@postdot/mastodon/poll'
 import { countMastodonCharacters } from '@postdot/mastodon/text'
 
@@ -42,9 +43,11 @@ export const mastodonProvider = {
             text => ({
                 count: text.length,
                 limit: 500,
+                unit: 'code_units',
                 invalid: !text.trim() || text.length > 500,
             }),
-            ['/visibility']
+            ['/visibility'],
+            MASTODON_DEFAULT_MAX_MEDIA_ATTACHMENTS
         ),
         quoteField('mastodon', ['status-v5']),
         {

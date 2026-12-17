@@ -1,5 +1,6 @@
 import type { ChannelFieldBinding, ChannelProfileDefinition, MediaFamily } from './channel-profile'
 import { type TextCountUnit, textMeasureFor } from './text-fold'
+import { THREAD_CONTENT_PATH, THREAD_MEDIA_PROPERTY } from './thread'
 
 /** One reason part of a destination's content will not publish. */
 export const contentExclusionKinds = [
@@ -28,6 +29,8 @@ export interface MediaOverLimitExclusion {
     readonly limit: number
     /** How many items the destination will not accept. */
     readonly dropped: number
+    /** The thread message it belongs to; null is the channel's first message. */
+    readonly threadPosition: number | null
 }
 
 export interface MediaUnsupportedExclusion {
@@ -36,6 +39,7 @@ export interface MediaUnsupportedExclusion {
     readonly path: string
     readonly dropped: number
     readonly families: readonly MediaFamily[]
+    readonly threadPosition: number | null
 }
 
 export type ContentExclusion =
@@ -102,40 +106,42 @@ export function contentExclusions(
         const binding = mediaBinding(profile, capability.bindingId)
         if (binding === undefined) continue
 
-        const items = readPointer(content, binding.path)
-        if (!Array.isArray(items)) continue
+        // Each message of a thread is its own post, so each is judged on its own attachments.
+        for (const { path, items, threadPosition } of mediaLists(content, binding.path)) {
+            if (items.length > capability.maxItems) {
+                exclusions.push({
+                    kind: 'media_over_limit',
+                    bindingId: binding.id,
+                    path,
+                    count: items.length,
+                    limit: capability.maxItems,
+                    dropped: items.length - capability.maxItems,
+                    threadPosition,
+                })
+            }
 
-        if (items.length > capability.maxItems) {
+            const families = options.assets
+            if (families === undefined) continue
+
+            let unsupported = 0
+            for (const item of items) {
+                const assetId = readPointer(item, binding.item.assetIdPath)
+                if (typeof assetId !== 'string') continue
+                const family = families.familyFor(assetId)
+                if (family === null || capability.families.includes(family)) continue
+                unsupported += 1
+            }
+            if (unsupported === 0) continue
+
             exclusions.push({
-                kind: 'media_over_limit',
+                kind: 'media_unsupported',
                 bindingId: binding.id,
-                path: binding.path,
-                count: items.length,
-                limit: capability.maxItems,
-                dropped: items.length - capability.maxItems,
+                path,
+                dropped: unsupported,
+                families: capability.families,
+                threadPosition,
             })
         }
-
-        const families = options.assets
-        if (families === undefined) continue
-
-        let unsupported = 0
-        for (const item of items) {
-            const assetId = readPointer(item, binding.item.assetIdPath)
-            if (typeof assetId !== 'string') continue
-            const family = families.familyFor(assetId)
-            if (family === null || capability.families.includes(family)) continue
-            unsupported += 1
-        }
-        if (unsupported === 0) continue
-
-        exclusions.push({
-            kind: 'media_unsupported',
-            bindingId: binding.id,
-            path: binding.path,
-            dropped: unsupported,
-            families: capability.families,
-        })
     }
 
     return exclusions
@@ -166,6 +172,38 @@ function mediaBinding(
     return profile.fieldBindings.find(
         binding => binding.id === bindingId && binding.semantic === 'ordered_media'
     ) as Extract<ChannelFieldBinding, { semantic: 'ordered_media' }> | undefined
+}
+
+/** Every media list of a publication: the first message's, then each continuation's. */
+function mediaLists(
+    content: Readonly<Record<string, unknown>>,
+    bindingPath: string
+): readonly {
+    readonly path: string
+    readonly items: readonly unknown[]
+    readonly threadPosition: number | null
+}[] {
+    const lists: {
+        path: string
+        items: readonly unknown[]
+        threadPosition: number | null
+    }[] = []
+    const own = readPointer(content, bindingPath)
+    if (Array.isArray(own)) lists.push({ path: bindingPath, items: own, threadPosition: null })
+
+    const thread = readPointer(content, THREAD_CONTENT_PATH)
+    if (!Array.isArray(thread)) return lists
+    for (const [threadPosition, part] of thread.entries()) {
+        if (!part || typeof part !== 'object' || Array.isArray(part)) continue
+        const items = (part as Record<string, unknown>)[THREAD_MEDIA_PROPERTY]
+        if (!Array.isArray(items)) continue
+        lists.push({
+            path: `${THREAD_CONTENT_PATH}/${threadPosition}/${THREAD_MEDIA_PROPERTY}`,
+            items,
+            threadPosition,
+        })
+    }
+    return lists
 }
 
 function readPointer(root: unknown, pointer: string): unknown {

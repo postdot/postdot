@@ -27,19 +27,37 @@ export function PreviewLeftOut({
                 { locale }
             )
         }
+        // Every message of a thread is its own post, so the line names the message whose own
+        // attachments go past its limit.
+        const number =
+            exclusion.threadPosition === null ? null : formatNumber(exclusion.threadPosition + 2, locale)
         if (exclusion.kind === 'media_over_limit') {
-            return m.preview_left_out_media(
-                {
-                    count: formatNumber(exclusion.dropped, locale),
-                    limit: formatNumber(exclusion.limit, locale),
-                },
-                { locale }
-            )
+            return number === null
+                ? m.preview_left_out_media(
+                      {
+                          count: formatNumber(exclusion.dropped, locale),
+                          limit: formatNumber(exclusion.limit, locale),
+                      },
+                      { locale }
+                  )
+                : m.preview_left_out_media_message(
+                      {
+                          count: formatNumber(exclusion.dropped, locale),
+                          limit: formatNumber(exclusion.limit, locale),
+                          number,
+                      },
+                      { locale }
+                  )
         }
-        return m.preview_left_out_format(
-            { count: formatNumber(exclusion.dropped, locale) },
-            { locale }
-        )
+        return number === null
+            ? m.preview_left_out_format(
+                  { count: formatNumber(exclusion.dropped, locale) },
+                  { locale }
+              )
+            : m.preview_left_out_format_message(
+                  { count: formatNumber(exclusion.dropped, locale), number },
+                  { locale }
+              )
     })
 
     return (

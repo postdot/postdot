@@ -5,6 +5,8 @@ import { api, type PublicationEditorState } from '@/lib/api'
 import { getTargetPreviewBody, getTargetPreviewTitle } from '@/lib/publication-preview'
 import { getTargetMediaSelections } from '@/lib/target-media'
 
+import { useThreadPreviewMedia } from './thread-preview-media'
+
 export function PostChannelPreview({
     editor,
     content,
@@ -23,6 +25,7 @@ export function PostChannelPreview({
         editor.publication.deliveryMode === 'manual' &&
         ['draft', 'scheduled', 'ready'].includes(editor.publication.state)
     const ids = [...new Set(selections.map(selection => selection.assetId))]
+    const threadMedia = useThreadPreviewMedia(editor.publication.projectId, content.thread)
     const query = useQuery({
         queryKey: ['post-composer-preview-media', editor.publication.projectId, ids],
         queryFn: async () =>
@@ -41,6 +44,7 @@ export function PostChannelPreview({
             target={content}
             poll={content.poll}
             media={query.data ?? []}
+            threadMedia={threadMedia}
             mediaSelections={selections}
             postContent={getTargetPreviewBody(profile, content)}
             postTitle={getTargetPreviewTitle(profile, content)}

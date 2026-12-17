@@ -8,7 +8,8 @@
     "sideEffects": false,
     "exports": {
         ".": "./src/index.ts",
-        "./text": "./src/text.ts"
+        "./text": "./src/text.ts",
+        "./contract": "./src/contract.ts"
     },
     "scripts": {
         "build": "bun build ./src/index.ts --outdir ./dist --target bun",

@@ -19,6 +19,7 @@ import * as m from '@/paraglide/messages.js'
 import type { ProviderFieldContext } from '@/providers/contract'
 import { providerField } from '@/providers/registry'
 
+import { ThreadOverflowSplit } from './thread-overflow-split'
 import { ThreadSplitSuggestion, type ThreadSplitPost } from './thread-split'
 
 const SUMMARY_LENGTH = 28
@@ -219,6 +220,16 @@ export function ChannelContinuation({
                     target={target}
                     textPath={primaryText.path}
                     threadPath={thread.path}
+                    disabled={disabled}
+                    onTargetChange={onTargetChange}
+                />
+            ) : null}
+            {thread && primaryText ? (
+                <ThreadOverflowSplit
+                    target={target}
+                    textPath={primaryText.path}
+                    threadPath={thread.path}
+                    threadKind={thread.kind}
                     disabled={disabled}
                     onTargetChange={onTargetChange}
                 />
