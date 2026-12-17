@@ -173,7 +173,7 @@ const defaultTimers: ComposeDraftTimers = {
 /**
  * Debounced draft writes over plain key-value storage. Saving an empty
  * draft removes the stored one, so deleting the text also deletes the
- * autosave. `flush` writes a pending draft immediately (app backgrounded),
+ * autosave. `flush` writes a pending draft immediately (the app is in the background),
  * and `clear` cancels a pending write for the same scope so a discarded
  * draft cannot resurrect itself when the timer fires.
  */

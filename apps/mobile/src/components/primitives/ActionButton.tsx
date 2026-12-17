@@ -45,7 +45,7 @@ export function ActionButton({
     readonly iconMirrored?: boolean
     /** Label size for compact rows that share space with sibling actions. */
     readonly fontSize?: number
-    /** Lines the label may use before it ellipsizes; long locales wrap. */
+    /** Lines the label may use before it is cut off; long locales wrap. */
     readonly numberOfLines?: number
     readonly accessibilityLabel?: string
     readonly style?: StyleProp<ViewStyle>
