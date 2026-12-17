@@ -51,7 +51,7 @@ export function ActionButton({
     readonly style?: StyleProp<ViewStyle>
     readonly testID?: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     const reducedMotion = useReducedMotion()
     const scale = useSharedValue(1)
     const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
@@ -125,7 +125,7 @@ export function ActionButton({
                 ellipsizeMode="tail"
                 style={{
                     color: palette.foreground,
-                    fontFamily: fontFor(500),
+                    fontFamily: fontFor(500, locale),
                     fontSize,
                     textAlign: 'center',
                     flexShrink: 1,

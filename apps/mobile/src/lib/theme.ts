@@ -4,6 +4,8 @@
 // stay neutral; blue is only for links and selection, and attention is a
 // warm orange. State colours stay whatever the contract wording below
 // gives them, never a decorative tint.
+import type { MobileLocale } from './i18n'
+
 export interface MobileTheme {
     /** Page surface. */
     readonly background: string
@@ -96,10 +98,29 @@ const fontByWeight: Record<FontWeight, string> = {
     700: 'HostGroteskBold',
 }
 
+const notoSansArabicByWeight: Record<FontWeight, string> = {
+    400: 'NotoSansArabic',
+    500: 'NotoSansArabicMedium',
+    600: 'NotoSansArabicSemiBold',
+    700: 'NotoSansArabicBold',
+}
+
+const vazirmatnByWeight: Record<FontWeight, string> = {
+    400: 'Vazirmatn',
+    500: 'VazirmatnMedium',
+    600: 'VazirmatnSemiBold',
+    700: 'VazirmatnBold',
+}
+
 /**
  * Family registered for a weight. Native cannot vary a custom font, so the
  * weight selects the static instance instead of a `fontWeight` property.
+ * Arabic-script locales take the bundled script faces Studio ships (Noto
+ * Sans Arabic for ar and ur, Vazirmatn for fa, #491), never the platform
+ * fallback; every other locale keeps Host Grotesk.
  */
-export function fontFor(weight: FontWeight = 400): string {
+export function fontFor(weight: FontWeight = 400, locale?: MobileLocale): string {
+    if (locale === 'ar' || locale === 'ur') return notoSansArabicByWeight[weight]
+    if (locale === 'fa') return vazirmatnByWeight[weight]
     return fontByWeight[weight]
 }

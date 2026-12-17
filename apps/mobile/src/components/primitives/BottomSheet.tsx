@@ -67,7 +67,7 @@ export function BottomSheet({
     readonly scrollToEndOnOpen?: boolean
     readonly children: ReactNode
 }) {
-    const { t, theme, rtl } = useApp()
+    const { locale, t, theme, rtl } = useApp()
     const insets = useSafeAreaInsets()
     const reducedMotion = useReducedMotion()
     const translateY = useSharedValue(HIDDEN_OFFSET)
@@ -284,7 +284,7 @@ export function BottomSheet({
                                         accessibilityRole="header"
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 17,
                                             marginTop: 10,
                                         }}>

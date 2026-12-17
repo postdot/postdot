@@ -18,6 +18,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         channelName: 'Blog',
         channelProfileId: 'manual-message',
         state: 'scheduled',
+        draftRevision: 1,
         scheduledAt: null,
         publishedAt: null,
         deliveryMode: 'automatic',
@@ -108,6 +109,24 @@ describe('groupQueue', () => {
         ])
         expect(groups.days[0]?.items.map(item => item.id)).toEqual(['today'])
         expect(groups.drafts.map(item => item.id)).toEqual(['undated', 'draft'])
+    })
+    it('keeps planned work in its own group, out of the scheduled days', () => {
+        const groups = groupQueue(
+            [
+                publication({
+                    id: 'later-planned',
+                    state: 'planned',
+                    scheduledAt: now + 86_400_000,
+                }),
+                publication({ id: 'soon-planned', state: 'planned', scheduledAt: now + 3_600_000 }),
+                publication({ id: 'scheduled', scheduledAt: now + 3_600_000 }),
+            ],
+            now,
+            'UTC'
+        )
+        expect(groups.planned.map(item => item.id)).toEqual(['soon-planned', 'later-planned'])
+        expect(groups.days.flatMap(day => day.items).map(item => item.id)).toEqual(['scheduled'])
+        expect(groups.drafts).toHaveLength(0)
     })
     it('sorts published newest first and drops cancelled work', () => {
         const groups = groupQueue(

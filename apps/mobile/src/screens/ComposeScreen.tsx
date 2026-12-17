@@ -822,7 +822,7 @@ export function ComposeScreen({
                 accessibilityLabel={counterText}
                 style={{
                     color: counterColor,
-                    fontFamily: fontFor(500),
+                    fontFamily: fontFor(500, locale),
                     fontSize: 13,
                     fontVariant: ['tabular-nums'],
                     minWidth: 36,
@@ -887,7 +887,7 @@ export function ComposeScreen({
                     style={{
                         flex: 1,
                         color: theme.ink,
-                        fontFamily: fontFor(600),
+                        fontFamily: fontFor(600, locale),
                         fontSize: 17,
                     }}>
                     {t('nav_compose')}
@@ -923,7 +923,7 @@ export function ComposeScreen({
                                     style={{
                                         flex: 1,
                                         color: theme.ink,
-                                        fontFamily: fontFor(),
+                                        fontFamily: fontFor(400, locale),
                                         fontSize: 14,
                                         lineHeight: 19,
                                     }}>
@@ -944,7 +944,7 @@ export function ComposeScreen({
                                     <Text
                                         style={{
                                             color: theme.danger,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 14,
                                         }}>
                                         {t('common_discard')}
@@ -956,7 +956,7 @@ export function ComposeScreen({
                             <Text
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(500),
+                                    fontFamily: fontFor(500, locale),
                                     fontSize: 13,
                                 }}>
                                 {t('channels_label')}
@@ -1037,7 +1037,7 @@ export function ComposeScreen({
                                     autoCorrect={false}
                                     style={{
                                         color: theme.ink,
-                                        fontFamily: fontFor(600),
+                                        fontFamily: fontFor(600, locale),
                                         fontSize: 20,
                                         minHeight: 44,
                                         paddingVertical: 4,
@@ -1056,7 +1056,7 @@ export function ComposeScreen({
                                 autoCorrect={false}
                                 style={{
                                     color: theme.ink,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 17,
                                     lineHeight: 24,
                                     minHeight: 168,
@@ -1094,7 +1094,7 @@ export function ComposeScreen({
                                         <Text
                                             style={{
                                                 color: theme.muted,
-                                                fontFamily: fontFor(500),
+                                                fontFamily: fontFor(500, locale),
                                                 fontSize: 13,
                                             }}>
                                             {showTitle
@@ -1175,7 +1175,7 @@ export function ComposeScreen({
                                                         <Text
                                                             style={{
                                                                 color: '#ffffff',
-                                                                fontFamily: fontFor(600),
+                                                                fontFamily: fontFor(600, locale),
                                                                 fontSize: 10,
                                                             }}>
                                                             {t('compose_video_badge')}
@@ -1227,7 +1227,7 @@ export function ComposeScreen({
                                                 accessibilityLiveRegion="polite"
                                                 style={{
                                                     color: theme.muted,
-                                                    fontFamily: fontFor(500),
+                                                    fontFamily: fontFor(500, locale),
                                                     fontSize: 13,
                                                     fontVariant: ['tabular-nums'],
                                                 }}>
@@ -1283,7 +1283,7 @@ export function ComposeScreen({
                                     accessibilityLiveRegion="polite"
                                     style={{
                                         color: theme.ink,
-                                        fontFamily: fontFor(),
+                                        fontFamily: fontFor(400, locale),
                                         fontSize: 14,
                                     }}>
                                     {done === 'draft' ? t('compose_draft_done') : t('compose_done')}
@@ -1330,7 +1330,7 @@ export function ComposeScreen({
                                 <Text
                                     style={{
                                         color: theme.ink,
-                                        fontFamily: fontFor(500),
+                                        fontFamily: fontFor(500, locale),
                                         fontSize: 13,
                                         fontVariant: ['tabular-nums'],
                                     }}>

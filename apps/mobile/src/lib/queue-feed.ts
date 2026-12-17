@@ -9,7 +9,7 @@ import type { QueueGroups, QueuePublication } from './queue'
 
 export type QueueFilter = 'all' | 'scheduled' | 'drafts' | 'attention'
 
-export type QueueSectionId = 'attention' | 'drafts' | 'published'
+export type QueueSectionId = 'attention' | 'planned' | 'drafts' | 'published'
 
 export type QueueRow =
     | { readonly kind: 'header'; readonly key: string; readonly section: QueueSectionId }
@@ -36,7 +36,12 @@ export function scheduledCount(groups: QueueGroups): number {
 export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
     const scheduled = scheduledCount(groups)
     return {
-        all: groups.attention.length + scheduled + groups.drafts.length + groups.published.length,
+        all:
+            groups.attention.length +
+            scheduled +
+            groups.planned.length +
+            groups.drafts.length +
+            groups.published.length,
         scheduled,
         drafts: groups.drafts.length,
         attention: groups.attention.length,
@@ -47,11 +52,17 @@ export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
 export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGroups {
     switch (filter) {
         case 'scheduled':
-            return { attention: [], days: groups.days, drafts: [], published: [] }
+            return { attention: [], days: groups.days, planned: [], drafts: [], published: [] }
         case 'drafts':
-            return { attention: [], days: [], drafts: groups.drafts, published: [] }
+            return { attention: [], days: [], planned: [], drafts: groups.drafts, published: [] }
         case 'attention':
-            return { attention: groups.attention, days: [], drafts: [], published: [] }
+            return {
+                attention: groups.attention,
+                days: [],
+                planned: [],
+                drafts: [],
+                published: [],
+            }
         case 'all':
             return groups
     }
@@ -86,6 +97,7 @@ export function flattenQueue(groups: QueueGroups, filter: QueueFilter): readonly
             rows.push({ kind: 'item', key: `publication:${item.id}`, item })
         }
     }
+    pushSection('planned', visible.planned)
     pushSection('drafts', visible.drafts)
     pushSection('published', visible.published)
     return rows

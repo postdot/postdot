@@ -1,5 +1,4 @@
 import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
-import type { PublicationApprovalRequest } from '@postdot/client'
 import * as Haptics from 'expo-haptics'
 import { Image, type ImageSource } from 'expo-image'
 import { useFocusEffect } from 'expo-router'
@@ -7,10 +6,12 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
 import {
+    approvalCanDecide,
     approvalCardText,
     approvalInspectorTarget,
     approvalMediaCount,
     approvalNewTimeSeed,
+    approvalRequestedByCaller,
     approvalThumbnail,
     approvalTimePassed,
     hasApprovalThumbnail,
@@ -37,6 +38,7 @@ import {
     isAuthenticationError,
     isCadenceConflict,
     isInsufficientApiKeyError,
+    isSelfApprovalForbidden,
     isTimeoutError,
     listApprovalRequests,
     channelImageUrl,
@@ -45,6 +47,7 @@ import {
     MobileApiError,
     rejectRequest,
     type CadenceConflictError,
+    type PendingApprovalRequest,
     type PublicationsPage,
 } from '../lib/api'
 import { hasDiscardableInput } from '../lib/compose-draft'
@@ -65,7 +68,7 @@ import { PublicationSheet } from './PublicationSheet'
 interface ApprovalRow {
     readonly kind: 'approval'
     readonly key: string
-    readonly request: PublicationApprovalRequest
+    readonly request: PendingApprovalRequest
     readonly publication: QueuePublication | undefined
 }
 
@@ -78,11 +81,11 @@ function successTick() {
 }
 
 export function ApprovalsScreen() {
-    const { t, client, projectId, theme, connection, expireSession } = useApp()
+    const { locale, t, client, projectId, theme, connection, expireSession } = useApp()
     const [inspecting, setInspecting] = useState<QueuePublication | null>(null)
 
     const loadRequests = useCallback(
-        async (signal: AbortSignal): Promise<readonly PublicationApprovalRequest[]> => {
+        async (signal: AbortSignal): Promise<readonly PendingApprovalRequest[]> => {
             if (client === null || projectId === null) return []
             return listApprovalRequests(client, projectId, signal)
         },
@@ -245,7 +248,7 @@ export function ApprovalsScreen() {
                     accessibilityRole="header"
                     style={{
                         color: theme.ink,
-                        fontFamily: fontFor(600),
+                        fontFamily: fontFor(600, locale),
                         fontSize: 17,
                         textAlign: 'center',
                     }}>
@@ -254,7 +257,7 @@ export function ApprovalsScreen() {
                 <Text
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                         textAlign: 'center',
                     }}>
@@ -306,7 +309,7 @@ const ApprovalCard = memo(function ApprovalCard({
     onDecided,
     onInspect,
 }: {
-    readonly request: PublicationApprovalRequest
+    readonly request: PendingApprovalRequest
     readonly publication: QueuePublication | undefined
     readonly channelImageSource: ImageSource | null
     readonly onDecided: () => void
@@ -321,6 +324,7 @@ const ApprovalCard = memo(function ApprovalCard({
     const [noteDiscardOpen, setNoteDiscardOpen] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
     const [failed, setFailed] = useState(false)
+    const [selfForbidden, setSelfForbidden] = useState(false)
     const [capabilityBlocked, setCapabilityBlocked] = useState(false)
     const [imageFailed, setImageFailed] = useState(false)
     const [cadence, setCadence] = useState<{
@@ -359,6 +363,7 @@ const ApprovalCard = memo(function ApprovalCard({
         setNoteDiscardOpen(false)
         setMessage(null)
         setFailed(false)
+        setSelfForbidden(false)
         setCapabilityBlocked(false)
         setCadence(null)
         setCivil(null)
@@ -376,6 +381,7 @@ const ApprovalCard = memo(function ApprovalCard({
         if (client === null || projectId === null) return false
         setBusy(true)
         setFailed(false)
+        setSelfForbidden(false)
         setCapabilityBlocked(false)
         setMessage(null)
         try {
@@ -408,6 +414,10 @@ const ApprovalCard = memo(function ApprovalCard({
                 setCapabilityBlocked(true)
                 return false
             }
+            if (isSelfApprovalForbidden(caught)) {
+                setSelfForbidden(true)
+                return false
+            }
             setFailed(true)
             return false
         } finally {
@@ -427,6 +437,7 @@ const ApprovalCard = memo(function ApprovalCard({
         if (client === null || projectId === null) return
         setBusy(true)
         setFailed(false)
+        setSelfForbidden(false)
         setCapabilityBlocked(false)
         setMessage(null)
         try {
@@ -445,6 +456,10 @@ const ApprovalCard = memo(function ApprovalCard({
             }
             if (isInsufficientApiKeyError(caught)) {
                 setCapabilityBlocked(true)
+                return
+            }
+            if (isSelfApprovalForbidden(caught)) {
+                setSelfForbidden(true)
                 return
             }
             setFailed(true)
@@ -542,6 +557,7 @@ const ApprovalCard = memo(function ApprovalCard({
 
     // A proposed time that has gone by cannot be approved as it stands, so the
     // card says so and its first action leads to a time that can be used.
+    const canDecide = approvalCanDecide(request)
     const proposedPassed = approvalTimePassed(request.proposedScheduledAt)
     const proposedText = `${t('approval_proposed_for')} ${formatScheduledDateTime(locale, request.proposedScheduledAt, projectTimeZone)}`
     const primaryLabel = proposedPassed
@@ -588,7 +604,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             numberOfLines={1}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 15,
                             }}>
                             {channelName}
@@ -597,7 +613,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             numberOfLines={1}
                             style={{
                                 color: theme.muted,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                             }}>
                             {proposedText}
@@ -614,7 +630,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             numberOfLines={2}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 16,
                                 lineHeight: 21,
                             }}>
@@ -625,7 +641,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 numberOfLines={3}
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                     lineHeight: 19,
                                 }}>
@@ -638,7 +654,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 <Text
                                     style={{
                                         color: theme.muted,
-                                        fontFamily: fontFor(),
+                                        fontFamily: fontFor(400, locale),
                                         fontSize: 13,
                                     }}>
                                     {`${t('media_label')} ${mediaCount}`}
@@ -686,7 +702,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                     <Text
                                         style={{
                                             color: '#ffffff',
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 12,
                                         }}>
                                         {`+${thumbnail.extraCount}`}
@@ -703,13 +719,16 @@ const ApprovalCard = memo(function ApprovalCard({
                     accessibilityLiveRegion="polite"
                     style={{
                         color: theme.ink,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                     }}>
                     {message}
                 </Text>
             ) : null}
             {failed && !rejectOpen ? <ErrorBanner message={t('approval_action_failed')} /> : null}
+            {selfForbidden && !rejectOpen ? (
+                <ErrorBanner message={t('approval_self_forbidden')} />
+            ) : null}
             {capabilityBlocked && !rejectOpen ? (
                 <ErrorBanner message={t('approval_missing_capability')} />
             ) : null}
@@ -721,7 +740,20 @@ const ApprovalCard = memo(function ApprovalCard({
                     onCancel={() => setCadence(null)}
                 />
             ) : null}
-            {civil !== null ? (
+            {!canDecide ? (
+                <Text
+                    style={{
+                        color: theme.muted,
+                        fontFamily: fontFor(400, locale),
+                        fontSize: 13,
+                    }}>
+                    {t(
+                        approvalRequestedByCaller(request)
+                            ? 'approval_self_forbidden'
+                            : 'approval_waiting_hint'
+                    )}
+                </Text>
+            ) : civil !== null ? (
                 <View style={{ gap: 8 }}>
                     {scheduleError !== null ? <ErrorBanner message={scheduleError} /> : null}
                     <DateTimePickerFields civil={civil} onChange={setCivil} disabled={busy} />
@@ -846,6 +878,7 @@ const ApprovalCard = memo(function ApprovalCard({
                     editable={!busy}
                 />
                 {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
+                {selfForbidden ? <ErrorBanner message={t('approval_self_forbidden')} /> : null}
                 {capabilityBlocked ? (
                     <ErrorBanner message={t('approval_missing_capability')} />
                 ) : null}
@@ -887,7 +920,7 @@ const ApprovalCard = memo(function ApprovalCard({
                     <Text
                         style={{
                             color: theme.danger,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 16,
                         }}>
                         {t('approval_requests_reject')}

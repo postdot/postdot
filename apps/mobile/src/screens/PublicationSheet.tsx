@@ -30,6 +30,7 @@ import {
 } from '../components/ui'
 import {
     cancelPublication,
+    confirmPlannedPublication,
     channelImageUrl,
     getPublicationEditor,
     isAuthenticationError,
@@ -58,6 +59,7 @@ import {
     channelMediaAssetIds,
     channelTextBlocks,
     channelVersionText,
+    editorDraftRevision,
     platformLabel,
     publicationActionFlags,
     type ChannelTextBlock,
@@ -71,6 +73,7 @@ import { fontFor, RADIUS_SM } from '../lib/theme'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
+    planned: 'state_planned',
     scheduled: 'state_scheduled',
     ready: 'state_ready',
     publishing: 'state_publishing',
@@ -80,7 +83,7 @@ const stateKeys: Record<string, MessageKey> = {
     cancelled: 'state_cancelled',
 }
 
-type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel'
+type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel' | 'confirm'
 
 type CivilParts = CivilDateTime
 
@@ -136,7 +139,7 @@ export function PublicationSheet({
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
     const [overflowOpen, setOverflowOpen] = useState(false)
     const [cadence, setCadence] = useState<{
-        readonly kind: 'retry' | 'reschedule'
+        readonly kind: 'retry' | 'reschedule' | 'confirm'
         readonly conflict: CadenceConflictError
     } | null>(null)
     const [civil, setCivil] = useState<CivilParts>(() =>
@@ -447,6 +450,32 @@ export function PublicationSheet({
         }
     }
 
+    async function doConfirmPlanned(cadenceConfirmation?: string) {
+        if (!beginAction('confirm')) return
+        try {
+            await confirmPlannedPublication(
+                client!,
+                projectId!,
+                item.id,
+                editorDraftRevision(editor) ?? item.draftRevision ?? 1,
+                cadenceConfirmation
+            )
+            notifySuccess()
+            setCadence(null)
+            setNotice('pub_planned_confirmed')
+            announce('pub_planned_confirmed')
+            await refreshAfterAction()
+        } catch (caught) {
+            if (isCadenceConflict(caught)) {
+                setCadence({ kind: 'confirm', conflict: caught })
+            } else {
+                failWith(caught)
+            }
+        } finally {
+            endAction()
+        }
+    }
+
     async function doCancel() {
         await runAction(
             'cancel',
@@ -494,7 +523,9 @@ export function PublicationSheet({
             ? `${t('pub_published_on')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
             : item.state === 'scheduled' && shownAt !== null
               ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
-              : t(stateKey)
+              : item.state === 'planned' && shownAt !== null
+                ? `${t('state_planned')}, ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
+                : t(stateKey)
     // Undo sits with the outcome it reverses: marking published is one tap, so
     // taking it back is one tap too, even before the list behind the sheet
     // has caught up (a failed list refresh must not strand the change).
@@ -577,7 +608,7 @@ export function PublicationSheet({
                             numberOfLines={2}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 17,
                             }}>
                             {channelName}
@@ -585,7 +616,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.muted,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                             }}>
                             {subtitle}
@@ -613,7 +644,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.danger,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 14,
                             }}>
                             {failedReason}
@@ -622,7 +653,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 14,
                             }}>
                             {stateLineText}
@@ -637,7 +668,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.muted,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                             }}>
                             {t('pub_delivery_manual')}
@@ -655,7 +686,7 @@ export function PublicationSheet({
                             numberOfLines={2}
                             style={{
                                 color: theme.accent,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
                             {item.externalUrl}
@@ -666,7 +697,7 @@ export function PublicationSheet({
                         numberOfLines={2}
                         style={{
                             color: theme.muted,
-                            fontFamily: fontFor(),
+                            fontFamily: fontFor(400, locale),
                             fontSize: 14,
                         }}>
                         {item.externalUrl}
@@ -681,7 +712,7 @@ export function PublicationSheet({
                             accessibilityLiveRegion="polite"
                             style={{
                                 color: theme.published,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
                             {t(notice)}
@@ -718,7 +749,7 @@ export function PublicationSheet({
                                     <Text
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 15,
                                         }}>
                                         {text.headline}
@@ -729,7 +760,7 @@ export function PublicationSheet({
                                         selectable
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(),
+                                            fontFamily: fontFor(400, locale),
                                             fontSize: 15,
                                             lineHeight: 21,
                                         }}>
@@ -815,7 +846,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
                             {t('pub_future_consequence')}
@@ -830,7 +861,7 @@ export function PublicationSheet({
                     <Text
                         style={{
                             color: theme.ink,
-                            fontFamily: fontFor(),
+                            fontFamily: fontFor(400, locale),
                             fontSize: 14,
                         }}>
                         {t('pub_review_required_note')}
@@ -882,6 +913,15 @@ export function PublicationSheet({
                                 style={{ flex: 1, minHeight: 44 }}
                             />
                         )
+                    ) : flags.canConfirmPlanned ? (
+                        <ActionButton
+                            label={t('pub_confirm_schedule')}
+                            icon="check"
+                            loading={busy === 'confirm'}
+                            disabled={busy !== null}
+                            onPress={() => void doConfirmPlanned()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
                     ) : flags.canReschedule ? (
                         <ActionButton
                             label={t('pub_reschedule')}
@@ -950,7 +990,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 15,
                             }}>
                             {t('pub_copy_title')}
@@ -979,7 +1019,7 @@ export function PublicationSheet({
                                 accessibilityLiveRegion="polite"
                                 style={{
                                     color: theme.danger,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 13,
                                 }}>
                                 {t(scheduleError)}
@@ -1003,6 +1043,15 @@ export function PublicationSheet({
                     />
                 ) : null}
 
+                {cadence?.kind === 'confirm' ? (
+                    <CadenceConfirm
+                        warnings={cadence.conflict.warnings}
+                        busy={busy !== null}
+                        onConfirm={() => void doConfirmPlanned(cadence.conflict.confirmation)}
+                        onCancel={() => setCadence(null)}
+                    />
+                ) : null}
+
                 {flags.canCancel ? (
                     cancelConfirmOpen ? (
                         <View style={{ gap: 8 }}>
@@ -1021,7 +1070,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.ink,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                 }}>
                                 {t('pub_cancel_confirm')}
@@ -1052,7 +1101,7 @@ export function PublicationSheet({
                                     <Text
                                         style={{
                                             color: theme.danger,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 15,
                                         }}>
                                         {t('pub_cancel_publication')}
@@ -1072,7 +1121,7 @@ export function PublicationSheet({
                                     <Text
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(500),
+                                            fontFamily: fontFor(500, locale),
                                             fontSize: 15,
                                         }}>
                                         {t('pub_keep_publication')}
@@ -1095,7 +1144,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.danger,
-                                    fontFamily: fontFor(500),
+                                    fontFamily: fontFor(500, locale),
                                     fontSize: 15,
                                 }}>
                                 {t('pub_cancel_publication')}

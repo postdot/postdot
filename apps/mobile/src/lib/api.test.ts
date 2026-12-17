@@ -19,6 +19,7 @@ import {
     isAuthenticationError,
     isCadenceConflict,
     isInsufficientApiKeyError,
+    isSelfApprovalForbidden,
     isTimeoutError,
     lifecycleErrorKind,
     listAllPublications,
@@ -266,6 +267,24 @@ describe('isInsufficientApiKeyError', () => {
             )
         ).toBe(false)
         expect(isInsufficientApiKeyError(new Error('boom'))).toBe(false)
+    })
+})
+
+describe('isSelfApprovalForbidden', () => {
+    it('matches only the self-approval 403, through the parsed server code', () => {
+        expect(
+            isSelfApprovalForbidden(new MobileApiError(403, 'self_approval_forbidden', ''))
+        ).toBe(true)
+        expect(
+            isSelfApprovalForbidden(
+                parseApiError(403, { error: { code: 'self_approval_forbidden', message: 'no' } })
+            )
+        ).toBe(true)
+        expect(isSelfApprovalForbidden(new MobileApiError(403, 'forbidden', ''))).toBe(false)
+        expect(
+            isSelfApprovalForbidden(new MobileApiError(409, 'self_approval_forbidden', ''))
+        ).toBe(false)
+        expect(isSelfApprovalForbidden(new Error('boom'))).toBe(false)
     })
 })
 

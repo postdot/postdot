@@ -33,7 +33,7 @@ type AuthMethod = 'email' | 'apiKey'
 type Step = 'server' | 'auth' | 'project'
 
 export function ConnectScreen() {
-    const { t, theme, connect, sessionExpired, expiredServerUrl } = useApp()
+    const { locale, t, theme, connect, sessionExpired, expiredServerUrl } = useApp()
     const [step, setStep] = useState<Step>('server')
     const [prefsOpen, setPrefsOpen] = useState(false)
     const [serverInput, setServerInput] = useState(() => expiredServerUrl ?? '')
@@ -203,7 +203,7 @@ export function ConnectScreen() {
                     <Text
                         style={{
                             color: theme.ink,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 30,
                         }}>
                         {t('app_title')}
@@ -214,7 +214,7 @@ export function ConnectScreen() {
                                 accessibilityRole="header"
                                 style={{
                                     color: theme.ink,
-                                    fontFamily: fontFor(600),
+                                    fontFamily: fontFor(600, locale),
                                     fontSize: 20,
                                     textAlign: 'center',
                                 }}>
@@ -223,7 +223,7 @@ export function ConnectScreen() {
                             <Text
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                     lineHeight: 20,
                                     textAlign: 'center',
@@ -287,7 +287,7 @@ export function ConnectScreen() {
                                 style={{
                                     flex: 1,
                                     color: theme.ink,
-                                    fontFamily: fontFor(500),
+                                    fontFamily: fontFor(500, locale),
                                     fontSize: 14,
                                 }}>
                                 {serverHostLabel(serverUrl)}
@@ -313,7 +313,7 @@ export function ConnectScreen() {
                                 <Text
                                     style={{
                                         color: theme.accent,
-                                        fontFamily: fontFor(500),
+                                        fontFamily: fontFor(500, locale),
                                         fontSize: 14,
                                     }}>
                                     {t('change_action')}
@@ -326,7 +326,7 @@ export function ConnectScreen() {
                                 accessibilityRole="header"
                                 style={{
                                     color: theme.ink,
-                                    fontFamily: fontFor(600),
+                                    fontFamily: fontFor(600, locale),
                                     fontSize: 22,
                                 }}>
                                 {t('auth_sign_in_title')}
@@ -335,7 +335,7 @@ export function ConnectScreen() {
                                 <Text
                                     style={{
                                         color: theme.muted,
-                                        fontFamily: fontFor(),
+                                        fontFamily: fontFor(400, locale),
                                         fontSize: 13,
                                         lineHeight: 18,
                                     }}>
@@ -406,7 +406,7 @@ export function ConnectScreen() {
                                     <Text
                                         style={{
                                             color: theme.muted,
-                                            fontFamily: fontFor(),
+                                            fontFamily: fontFor(400, locale),
                                             fontSize: 13,
                                             lineHeight: 18,
                                         }}>
@@ -421,7 +421,7 @@ export function ConnectScreen() {
                                 accessibilityLiveRegion="polite"
                                 style={{
                                     color: theme.danger,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                     lineHeight: 19,
                                 }}>
@@ -445,7 +445,7 @@ export function ConnectScreen() {
                             <Text
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 13,
                                     textAlign: 'center',
                                 }}>
@@ -462,7 +462,7 @@ export function ConnectScreen() {
                                 accessibilityRole="header"
                                 style={{
                                     color: theme.ink,
-                                    fontFamily: fontFor(600),
+                                    fontFamily: fontFor(600, locale),
                                     fontSize: 22,
                                 }}>
                                 {t('project_label')}
@@ -470,7 +470,7 @@ export function ConnectScreen() {
                             <Text
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                 }}>
                                 {userLabel}

@@ -37,7 +37,7 @@ export function ChannelAvatar({
     readonly backgroundColor?: string
     readonly foregroundColor?: string
 }): ReactElement {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     const [failedSource, setFailedSource] = useState<string | ImageSource | null>(null)
     const sourceKey = imageSource !== undefined && imageSource !== null ? imageSource : imageUrl
     // Recycled list cells swap avatars mid-scroll; keying the image to its
@@ -85,7 +85,7 @@ export function ChannelAvatar({
                     <Text
                         style={{
                             color: foregroundColor,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: size * (channelMonogram(name).length > 1 ? 0.34 : 0.4),
                         }}>
                         {channelMonogram(name)}

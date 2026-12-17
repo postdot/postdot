@@ -129,7 +129,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                                     <Text
                                         style={{
                                             color: theme.background,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 11,
                                             fontVariant: ['tabular-nums'],
                                         }}>
@@ -142,7 +142,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
                             numberOfLines={1}
                             style={{
                                 color,
-                                fontFamily: fontFor(focused ? 600 : 500),
+                                fontFamily: fontFor(focused ? 600 : 500, locale),
                                 fontSize: 11,
                             }}>
                             {label}

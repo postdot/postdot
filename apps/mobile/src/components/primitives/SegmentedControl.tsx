@@ -19,7 +19,7 @@ export function SegmentedControl<T extends string>({
     readonly onChange: (value: T) => void
     readonly label: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
 
     function select(next: T) {
         if (next === value) return
@@ -66,7 +66,7 @@ export function SegmentedControl<T extends string>({
                             numberOfLines={1}
                             style={{
                                 color: selected ? theme.ink : theme.muted,
-                                fontFamily: fontFor(selected ? 600 : 500),
+                                fontFamily: fontFor(selected ? 600 : 500, locale),
                                 fontSize: 14,
                             }}>
                             {option.label}

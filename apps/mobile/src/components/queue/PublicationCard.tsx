@@ -164,7 +164,7 @@ export const PublicationCard = memo(function PublicationCard({
                             style={{
                                 flexShrink: 1,
                                 color: theme.muted,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 12,
                             }}>
                             {item.channelName}
@@ -174,7 +174,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 numberOfLines={1}
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(600),
+                                    fontFamily: fontFor(600, locale),
                                     fontSize: 12,
                                 }}>
                                 {t(attention.labelKey)}
@@ -186,7 +186,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 numberOfLines={1}
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(500),
+                                    fontFamily: fontFor(500, locale),
                                     fontSize: 12,
                                     fontVariant: ['tabular-nums'],
                                 }}>
@@ -199,7 +199,7 @@ export const PublicationCard = memo(function PublicationCard({
                             numberOfLines={1}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 15,
                                 lineHeight: 20,
                             }}>
@@ -211,7 +211,7 @@ export const PublicationCard = memo(function PublicationCard({
                             numberOfLines={1}
                             style={{
                                 color: errorText === null ? theme.muted : theme.danger,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                                 lineHeight: 18,
                             }}>
@@ -259,7 +259,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 <Text
                                     style={{
                                         color: '#ffffff',
-                                        fontFamily: fontFor(600),
+                                        fontFamily: fontFor(600, locale),
                                         fontSize: 10,
                                     }}>
                                     {`+${formatLocaleNumber(locale, thumbnail.extraCount)}`}

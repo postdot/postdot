@@ -17,6 +17,17 @@ import {
     type StrippableImageFormat,
 } from './media-metadata'
 
+/**
+ * One pending approval request as the list endpoint sends it: the request
+ * row plus who it belongs to. `requestedByCaller` marks the caller's own
+ * request, which nobody may approve themselves; `canDecide` is the server's
+ * answer to whether this caller may decide it at all.
+ */
+export type PendingApprovalRequest = PublicationApprovalRequest & {
+    readonly requestedByCaller?: boolean
+    readonly canDecide?: boolean
+}
+
 export type MobileCredentials =
     | { readonly kind: 'cookie'; readonly cookie: string }
     | { readonly kind: 'apiKey'; readonly token: string }
@@ -88,6 +99,19 @@ export function isAuthenticationError(error: unknown): boolean {
 
 export function isTimeoutError(error: unknown): boolean {
     return error instanceof MobileApiError && error.code === 'timeout'
+}
+
+/**
+ * The server refused to let the request's author decide it
+ * (`self_approval_forbidden`, 403). The person needs a different approver,
+ * not a retry, so callers say so instead of a generic failure.
+ */
+export function isSelfApprovalForbidden(error: unknown): boolean {
+    return (
+        error instanceof MobileApiError &&
+        error.status === 403 &&
+        error.code === 'self_approval_forbidden'
+    )
 }
 
 /**
@@ -777,7 +801,7 @@ export async function listApprovalRequests(
     client: PostdotClient,
     projectId: string,
     signal?: AbortSignal
-): Promise<readonly PublicationApprovalRequest[]> {
+): Promise<readonly PendingApprovalRequest[]> {
     return withReadSignal(
         signal,
         async () =>
@@ -916,7 +940,43 @@ export async function reschedulePublication(
     )
 }
 
-/** Cancel one scheduled publication. */
+/**
+ * Confirm a planned publication to Scheduled at its planned time, through
+ * the project approval policy: the server applies the policy exactly as a
+ * schedule from Studio would. A cadence conflict surfaces as a
+ * `CadenceConflictError`; the caller confirms and retries with the token.
+ */
+export async function confirmPlannedPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    expectedRevision: number,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    // The treaty type composed for this client omits the draft/promote
+    // route (the server mounts it; Studio calls the same path), so the one
+    // call is typed locally instead of widening the shared client type.
+    const publication = client.api
+        .projects({ projectId })
+        .publications({ publicationId }) as unknown as {
+        readonly draft: {
+            readonly promote: {
+                post(body: {
+                    readonly expectedRevision: number
+                    readonly cadenceConfirmation?: string
+                }): Promise<TreatyLikeResult<unknown>>
+            }
+        }
+    }
+    return unwrap(
+        await publication.draft.promote.post({
+            expectedRevision,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
+    )
+}
+
+/** Cancel one scheduled or planned publication. */
 export async function cancelPublication(
     client: PostdotClient,
     projectId: string,

@@ -14,6 +14,20 @@ describe('fontFor', () => {
         expect(fontFor(700)).toBe('HostGroteskBold')
         expect(new Set([fontFor(400), fontFor(500), fontFor(600), fontFor(700)]).size).toBe(4)
     })
+
+    it('selects the bundled Arabic-script faces by locale, Studio wording (#491)', () => {
+        expect(fontFor(400, 'ar')).toBe('NotoSansArabic')
+        expect(fontFor(600, 'ar')).toBe('NotoSansArabicSemiBold')
+        expect(fontFor(500, 'ur')).toBe('NotoSansArabicMedium')
+        expect(fontFor(700, 'ur')).toBe('NotoSansArabicBold')
+        expect(fontFor(400, 'fa')).toBe('Vazirmatn')
+        expect(fontFor(600, 'fa')).toBe('VazirmatnSemiBold')
+        expect(fontFor(700, 'fa')).toBe('VazirmatnBold')
+        for (const locale of ['en', 'fr', 'de'] as const) {
+            expect(fontFor(600, locale)).toBe('HostGroteskSemiBold')
+        }
+        expect(fontFor(600, undefined)).toBe('HostGroteskSemiBold')
+    })
 })
 
 describe('palette', () => {

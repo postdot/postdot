@@ -53,6 +53,14 @@ function RootLayout() {
         HostGroteskMedium: require('../../assets/fonts/host-grotesk-500.ttf'),
         HostGroteskSemiBold: require('../../assets/fonts/host-grotesk-600.ttf'),
         HostGroteskBold: require('../../assets/fonts/host-grotesk-700.ttf'),
+        NotoSansArabic: require('../../assets/fonts/noto-sans-arabic-400.ttf'),
+        NotoSansArabicMedium: require('../../assets/fonts/noto-sans-arabic-500.ttf'),
+        NotoSansArabicSemiBold: require('../../assets/fonts/noto-sans-arabic-600.ttf'),
+        NotoSansArabicBold: require('../../assets/fonts/noto-sans-arabic-700.ttf'),
+        Vazirmatn: require('../../assets/fonts/vazirmatn-400.ttf'),
+        VazirmatnMedium: require('../../assets/fonts/vazirmatn-500.ttf'),
+        VazirmatnSemiBold: require('../../assets/fonts/vazirmatn-600.ttf'),
+        VazirmatnBold: require('../../assets/fonts/vazirmatn-700.ttf'),
     })
     // The web preview has no native layout direction, so the document carries
     // it. Yoga mirrors the native tree from the direction style below without

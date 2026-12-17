@@ -82,7 +82,7 @@ function DateStepper({
     readonly onToday: () => void
     readonly rtl: boolean
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
 
     function segmentScale(pressed: boolean): number {
         return pressed ? 0.7 : 1
@@ -135,7 +135,12 @@ function DateStepper({
                         borderColor: theme.border,
                         opacity: segmentScale(pressed),
                     })}>
-                    <Text style={{ color: theme.ink, fontFamily: fontFor(500), fontSize: 12 }}>
+                    <Text
+                        style={{
+                            color: theme.ink,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 12,
+                        }}>
                         {todayLabel}
                     </Text>
                 </Pressable>
@@ -178,7 +183,7 @@ function ViewModeToggle({
     readonly weekLabel: string
     readonly monthLabel: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     const options: readonly { readonly value: CalendarViewMode; readonly label: string }[] = [
         { value: 'week', label: weekLabel },
         { value: 'month', label: monthLabel },
@@ -217,7 +222,7 @@ function ViewModeToggle({
                             numberOfLines={1}
                             style={{
                                 color: selected ? theme.ink : theme.muted,
-                                fontFamily: fontFor(selected ? 600 : 500),
+                                fontFamily: fontFor(selected ? 600 : 500, locale),
                                 fontSize: 12,
                             }}>
                             {option.label}
@@ -279,7 +284,7 @@ function DayCell({
                     numberOfLines={1}
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(500),
+                        fontFamily: fontFor(500, locale),
                         fontSize: 11,
                     }}>
                     {weekday}
@@ -297,7 +302,7 @@ function DayCell({
                 <Text
                     style={{
                         color: selected ? theme.actionInk : isToday ? theme.accent : theme.ink,
-                        fontFamily: fontFor(selected || isToday ? 600 : 400),
+                        fontFamily: fontFor(selected || isToday ? 600 : 400, locale),
                         fontSize: 14,
                         fontVariant: ['tabular-nums'],
                     }}>
@@ -484,7 +489,7 @@ export function CalendarScreen() {
                     style={{
                         backgroundColor: theme.background,
                         color: theme.muted,
-                        fontFamily: fontFor(600),
+                        fontFamily: fontFor(600, locale),
                         fontSize: 12,
                         paddingHorizontal: 16,
                         paddingTop: 16,
@@ -534,7 +539,7 @@ export function CalendarScreen() {
                 <Text
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                     }}>
                     {t('calendar_no_posts')}
@@ -559,7 +564,7 @@ export function CalendarScreen() {
                     <Text
                         style={{
                             color: theme.accent,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 15,
                         }}>
                         {t('calendar_schedule_post')}
@@ -601,7 +606,7 @@ export function CalendarScreen() {
                                 flex: 1,
                                 minWidth: 0,
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 16,
                             }}>
                             {formatMonth(locale, viewCivil.year, viewCivil.month)}
@@ -635,7 +640,7 @@ export function CalendarScreen() {
                                         width: '14.2857%',
                                         textAlign: 'center',
                                         color: theme.muted,
-                                        fontFamily: fontFor(500),
+                                        fontFamily: fontFor(500, locale),
                                         fontSize: 11,
                                         paddingBottom: 2,
                                     }}>
