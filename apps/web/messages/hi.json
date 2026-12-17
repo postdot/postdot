@@ -788,6 +788,43 @@
     "publication_new_plan_button": "पुष्टि लंबित के रूप में सहेजें",
     "publication_confirm_schedule": "शेड्यूल की पुष्टि करें",
     "publication_planned_hint": "पुष्टि लंबित पोस्ट कभी अपने आप प्रकाशित नहीं होते। सही समय आने पर शेड्यूल की पुष्टि करें।",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{c} चैनल में से {confirmed} की पुष्टि हुई",
+                "totalPlural=other": "{c} चैनल में से {confirmed} की पुष्टि हुई"
+            }
+        }
+    ],
+    "publication_confirm_all": "सभी की पुष्टि करें",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} चैनल की पुष्टि हुई",
+                "countPlural=other": "{c} चैनलों की पुष्टि हुई"
+            }
+        }
+    ],
+    "publication_confirm_changed": "पुष्टि के दौरान यह पोस्ट बदल गई। पुनः लोड करके फिर से प्रयास करें।",
+    "publication_review_content_rules_reason": "यह संस्करण लिखे जाने के बाद इस चैनल के सामग्री नियम बदल गए।",
+    "publication_review_open_channel": "चैनल संस्करण खोलें",
+    "publication_review_open_channel_hint": "इस चैनल को ठीक करने के लिए पोस्ट खोलें।",
+    "publication_review_approval_reason": "यह प्रोजेक्ट पोस्ट निर्धारित करने से पहले किसी और की स्वीकृति माँगता है।",
+    "publication_review_approve": "अनुरोध देखें",
+    "publication_review_ask_approver": "प्रोजेक्ट के स्वामी या स्वीकृति दे सकने वाले व्यक्ति से कहें।",
     "calendar_slot_compose_label": "{channel} पर {time} के लिए लिखें",
     "publication_state_ready": "समय आ गया",
     "publication_state_publishing": "प्रकाशित हो रहा है",
@@ -3500,6 +3537,7 @@
     "publication_new_discard_description": "यह ड्राफ़्ट आपके ड्राफ़्ट में सहेजा है। हटाने पर यह मिट जाएगा।",
     "channel_platform_setup_missing": "{platform} को जुड़ने से पहले इस इंस्टॉलेशन पर एक बार सेटअप करना होगा।",
     "common_undo": "पूर्ववत करें",
+    "common_reload": "पुनः लोड करें",
     "publication_marked_published": "प्रकाशित के रूप में चिह्नित।",
     "publication_publish_undone": "फिर मैन्युअल प्रकाशन पर।",
     "publication_undo_publish": "आख़िर में प्रकाशित नहीं",
@@ -3800,6 +3838,7 @@
     "mastodon_visibility_unlisted": "शांत सार्वजनिक",
     "mastodon_visibility_private": "केवल फ़ॉलोअर",
     "mastodon_visibility_direct": "केवल उल्लिखित लोग",
+    "mastodon_thread_visibility": "थ्रेड के लिए सार्वजनिक, सूचीबद्ध नहीं या केवल फ़ॉलोअर में से दृश्यता चुनें।",
     "channel_options": "चैनल विकल्प",
     "channel_option_default": "डिफ़ॉल्ट",
     "channel_option_none": "कोई नहीं",

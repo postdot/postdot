@@ -788,6 +788,43 @@
     "publication_new_plan_button": "확인 대기로 저장",
     "publication_confirm_schedule": "일정 확인",
     "publication_planned_hint": "확인 대기 중인 게시물은 자동으로 게시되지 않습니다. 적절한 시간에 일정을 확인하세요.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{c}개 채널 중 {confirmed}개 확인됨",
+                "totalPlural=other": "{c}개 채널 중 {confirmed}개 확인됨"
+            }
+        }
+    ],
+    "publication_confirm_all": "모두 확인",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c}개 채널 확인 완료",
+                "countPlural=other": "{c}개 채널 확인 완료"
+            }
+        }
+    ],
+    "publication_confirm_changed": "확인하는 동안 이 게시물이 변경되었습니다. 새로고침한 뒤 다시 시도하세요.",
+    "publication_review_content_rules_reason": "이 버전을 작성한 뒤 이 채널의 콘텐츠 규칙이 변경되었습니다.",
+    "publication_review_open_channel": "채널 버전 열기",
+    "publication_review_open_channel_hint": "게시물을 열어 이 채널을 조정하세요.",
+    "publication_review_approval_reason": "이 프로젝트는 게시물을 예약하기 전에 다른 사람의 승인이 필요합니다.",
+    "publication_review_approve": "요청 검토",
+    "publication_review_ask_approver": "프로젝트 소유자나 승인할 수 있는 사람에게 요청하세요.",
     "calendar_slot_compose_label": "{channel}에 {time} 게시물 작성",
     "publication_state_ready": "게시할 때",
     "publication_state_publishing": "게시 중",
@@ -3500,6 +3537,7 @@
     "publication_new_discard_description": "이 초안은 초안 목록에 저장되어 있습니다. 버리면 삭제됩니다.",
     "channel_platform_setup_missing": "{platform}은(는) 연결하려면 이 설치에서 한 번 설정해야 합니다.",
     "common_undo": "실행 취소",
+    "common_reload": "새로고침",
     "publication_marked_published": "게시됨으로 표시했습니다.",
     "publication_publish_undone": "직접 게시로 되돌렸습니다.",
     "publication_undo_publish": "게시하지 않은 것으로 되돌리기",
@@ -3800,6 +3838,7 @@
     "mastodon_visibility_unlisted": "조용한 공개",
     "mastodon_visibility_private": "팔로워만",
     "mastodon_visibility_direct": "언급한 사람만",
+    "mastodon_thread_visibility": "스레드에는 공개, 미등재, 팔로워 전용 중 하나를 선택하세요.",
     "channel_options": "채널 옵션",
     "channel_option_default": "기본값",
     "channel_option_none": "없음",

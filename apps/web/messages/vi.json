@@ -788,6 +788,43 @@
     "publication_new_plan_button": "Lưu dưới dạng đã dự kiến",
     "publication_confirm_schedule": "Xác nhận lịch",
     "publication_planned_hint": "Bài đăng đã dự kiến không bao giờ tự đăng. Hãy xác nhận lịch khi đến lúc.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "Đã xác nhận {confirmed}/{c} kênh",
+                "totalPlural=other": "Đã xác nhận {confirmed}/{c} kênh"
+            }
+        }
+    ],
+    "publication_confirm_all": "Xác nhận tất cả",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Đã xác nhận {c} kênh",
+                "countPlural=other": "Đã xác nhận {c} kênh"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Bài đăng này đã thay đổi trong khi bạn xác nhận. Hãy tải lại và thử lại.",
+    "publication_review_content_rules_reason": "Quy tắc nội dung của kênh này đã thay đổi sau khi phiên bản này được viết.",
+    "publication_review_open_channel": "Mở phiên bản kênh",
+    "publication_review_open_channel_hint": "Mở bài đăng để chỉnh kênh này.",
+    "publication_review_approval_reason": "Dự án này cần người khác phê duyệt trước khi lên lịch bài đăng.",
+    "publication_review_approve": "Xem yêu cầu",
+    "publication_review_ask_approver": "Hãy nhờ chủ dự án hoặc người có quyền phê duyệt.",
     "calendar_slot_compose_label": "Soạn cho {time} trên {channel}",
     "publication_state_ready": "Đến hạn",
     "publication_state_publishing": "Đang đăng",
@@ -3500,6 +3537,7 @@
     "publication_new_discard_description": "Bản nháp này được lưu trong Bản nháp. Bỏ sẽ xóa nó.",
     "channel_platform_setup_missing": "{platform} cần được thiết lập một lần trên bản cài này trước khi kết nối.",
     "common_undo": "Hoàn tác",
+    "common_reload": "Tải lại",
     "publication_marked_published": "Đã đánh dấu là đã đăng.",
     "publication_publish_undone": "Quay lại đăng thủ công.",
     "publication_undo_publish": "Rốt cuộc chưa đăng",
@@ -3800,6 +3838,7 @@
     "mastodon_visibility_unlisted": "Công khai yên tĩnh",
     "mastodon_visibility_private": "Chỉ người theo dõi",
     "mastodon_visibility_direct": "Chỉ người được nhắc",
+    "mastodon_thread_visibility": "Với chuỗi, hãy chọn phạm vi Công khai, Không niêm yết hoặc Chỉ người theo dõi.",
     "channel_options": "Tùy chọn kênh",
     "channel_option_default": "Mặc định",
     "channel_option_none": "Không",

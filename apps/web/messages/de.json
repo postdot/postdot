@@ -788,6 +788,43 @@
     "publication_new_plan_button": "Als vorgemerkt speichern",
     "publication_confirm_schedule": "Zeitplan bestätigen",
     "publication_planned_hint": "Vorgemerkte Beiträge werden nie automatisch veröffentlicht. Bestätigen Sie den Zeitplan, wenn der Zeitpunkt passt.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{confirmed} von {c} Kanal bestätigt",
+                "totalPlural=other": "{confirmed} von {c} Kanälen bestätigt"
+            }
+        }
+    ],
+    "publication_confirm_all": "Alle bestätigen",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Kanal bestätigt",
+                "countPlural=other": "{c} Kanäle bestätigt"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Dieser Beitrag hat sich während der Bestätigung geändert. Laden Sie neu und versuchen Sie es erneut.",
+    "publication_review_content_rules_reason": "Die Inhaltsregeln dieses Kanals haben sich geändert, seit diese Version geschrieben wurde.",
+    "publication_review_open_channel": "Kanalversion öffnen",
+    "publication_review_open_channel_hint": "Öffnen Sie den Beitrag, um diesen Kanal anzupassen.",
+    "publication_review_approval_reason": "Dieses Projekt verlangt die Zustimmung einer anderen Person, bevor ein Beitrag geplant wird.",
+    "publication_review_approve": "Anfrage prüfen",
+    "publication_review_ask_approver": "Bitten Sie eine Projektinhaberin, einen Projektinhaber oder eine Person mit Zustimmungsrecht.",
     "calendar_slot_compose_label": "Beitrag für {time} auf {channel} verfassen",
     "publication_state_ready": "Fällig",
     "publication_state_publishing": "Wird veröffentlicht",
@@ -3501,6 +3538,7 @@
     "publication_new_discard_description": "Dieser Entwurf ist in Ihren Entwürfen gespeichert. Verwerfen löscht ihn.",
     "channel_platform_setup_missing": "{platform} muss auf dieser Installation einmalig eingerichtet werden, bevor es sich verbinden kann.",
     "common_undo": "Rückgängig",
+    "common_reload": "Neu laden",
     "publication_marked_published": "Als veröffentlicht markiert.",
     "publication_publish_undone": "Wieder von Hand zu veröffentlichen.",
     "publication_undo_publish": "Doch nicht veröffentlicht",
@@ -3802,6 +3840,7 @@
     "mastodon_visibility_unlisted": "Öffentlich (still)",
     "mastodon_visibility_private": "Nur Follower",
     "mastodon_visibility_direct": "Nur erwähnte Personen",
+    "mastodon_thread_visibility": "Wählen Sie für einen Thread die Sichtbarkeit Öffentlich, Ungelistet oder Follower.",
     "channel_options": "Kanaloptionen",
     "channel_option_default": "Standard",
     "channel_option_none": "Keine",

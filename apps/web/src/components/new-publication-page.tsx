@@ -29,6 +29,7 @@ import {
 
 import { ComposerDraftConflict } from '@/components/composer-draft-conflict'
 import { DashboardPageHeader } from '@/components/dashboard-page-header'
+import { ComposerThreadContinuation } from '@/components/post-composer/composer-thread'
 import { PostComposer } from '@/components/post-composer/post-composer'
 import { initialPostComposition } from '@/components/post-composer/use-post-composition'
 import { publicationSharedTabId } from '@/components/publication-target-list'
@@ -252,6 +253,7 @@ export function NewPublicationPage({
                     target.content,
                     target.deliveryMode,
                     target.scheduledAt,
+                    target.thread?.map(message => message.text) ?? [],
                 ]),
             }),
         [postContent, postTitle, publicationTagIds, publicationTargets, sourceMedia]
@@ -537,13 +539,16 @@ export function NewPublicationPage({
     }
 
     function compositionDraftTargets() {
-        return publicationTargets.map(({ id, channelId, content, deliveryMode, scheduledAt }) => ({
-            id,
-            channelId,
-            content,
-            deliveryMode,
-            scheduledAt,
-        }))
+        return publicationTargets.map(
+            ({ id, channelId, content, deliveryMode, scheduledAt, thread }) => ({
+                id,
+                channelId,
+                content,
+                deliveryMode,
+                scheduledAt,
+                ...(thread !== undefined && thread.length > 0 ? { thread } : {}),
+            })
+        )
     }
 
     function composerDraftContent(): PublicationComposerDraftContent {
@@ -1256,6 +1261,32 @@ export function NewPublicationPage({
                         mediaReadOnly={!access.canWrite()}
                         onMediaPreparationChange={reportMediaPreparation}
                         onError={pauseForSessionError}
+                        // Split into a thread while writing it, under the same rule the saved
+                        // post uses: the channel's own counting decides when it no longer fits
+                        // one message (QA N2).
+                        channelContinuation={target => (
+                            <ComposerThreadContinuation
+                                channelId={target.channelId}
+                                disabled={pending || authoringBlocked}
+                                document={{
+                                    text: composition.activeText,
+                                    ...(target.thread !== undefined
+                                        ? { thread: target.thread }
+                                        : {}),
+                                }}
+                                onChange={document =>
+                                    composition.setTargetDocument(
+                                        target.id,
+                                        document,
+                                        typeof document.text === 'string'
+                                            ? document.text
+                                            : composition.activeText
+                                    )
+                                }
+                                profile={channelProfiles.get(target.channelId)?.profile}
+                                projectId={project.id}
+                            />
+                        )}
                         footer={
                             <div className="flex w-full flex-wrap items-center justify-between gap-3">
                                 {(autosaveState === 'error' ||

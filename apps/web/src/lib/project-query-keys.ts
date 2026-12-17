@@ -33,6 +33,13 @@ export const projectQueryKeys = {
         [...projectQueryKeys.publicationEditors(projectId), publicationId] as const,
     publicationEditorInstance: (projectId: string, publicationId: string, instanceId: string) =>
         [...projectQueryKeys.publicationEditor(projectId, publicationId), instanceId] as const,
+    /**
+     * The post page's own read of every channel version. A confirmation changes a version, so
+     * the page writes its acknowledged state back here: reopening the post reads the version
+     * as it is now, never as it was when the page first loaded (QA N4).
+     */
+    postEditor: (projectId: string, postId: string) =>
+        [...projectQueryKeys.publicationEditors(projectId), 'post', postId] as const,
     notifications: (projectId: string) => ['project', projectId, 'notifications'] as const,
     notificationPreferences: (projectId: string) =>
         ['project', projectId, 'notification-preferences'] as const,

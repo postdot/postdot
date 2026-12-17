@@ -119,6 +119,34 @@ describe('queue row state', () => {
         ).toBe('scheduled')
     })
 
+    // QA N3: confirming one channel of four used to move the whole post to Scheduled while the
+    // other three still said Planned, and would never publish.
+    test('keeps a post planned while one of its channels still waits for a confirmation', () => {
+        const planned = (id: string) => publication(id, 'p', 'planned', now + DAY)
+
+        expect(
+            queueRowState(
+                [
+                    publication('confirmed', 'p', 'scheduled', now + DAY),
+                    planned('a'),
+                    planned('b'),
+                    planned('c'),
+                ],
+                new Set()
+            )
+        ).toBe('planned')
+        expect(queueRowState([planned('a'), planned('b')], new Set())).toBe('planned')
+        expect(
+            queueRowState(
+                [
+                    publication('a', 'p', 'scheduled', now + DAY),
+                    publication('b', 'p', 'scheduled', now + DAY),
+                ],
+                new Set()
+            )
+        ).toBe('scheduled')
+    })
+
     test('reads a by-hand publication due now before its scheduled state', () => {
         expect(
             queueRowState(

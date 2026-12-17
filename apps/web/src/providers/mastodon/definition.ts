@@ -84,6 +84,10 @@ export const mastodonProvider = {
             },
         },
     ],
+    validationMessages: {
+        // The thread rule says what to choose, beside the Visibility field it is about.
+        'mastodon.thread_visibility': () => m.mastodon_thread_visibility(),
+    },
     fieldLabels: {
         '/visibility': locale => m.mastodon_field_visibility({}, { locale }),
         '/sensitive': locale => m.mastodon_field_sensitive({}, { locale }),

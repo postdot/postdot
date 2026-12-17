@@ -11,6 +11,17 @@ export interface PublicationTargetDraft {
     readonly content: string
     readonly deliveryMode: DeliveryMode
     readonly scheduledAt: string
+    /**
+     * The replies this channel publishes under its first message. A channel that publishes
+     * threads offers the split while the text is being written, so the replies belong to the
+     * composition and survive a reload (QA N2).
+     */
+    readonly thread?: readonly PublicationThreadMessageDraft[]
+}
+
+/** One message after the first: its own words, and nothing else until the channel is added. */
+export interface PublicationThreadMessageDraft {
+    readonly text: string
 }
 
 /**

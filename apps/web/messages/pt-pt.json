@@ -809,6 +809,45 @@
     "publication_new_plan_button": "Guardar como por confirmar",
     "publication_confirm_schedule": "Confirmar o planeamento",
     "publication_planned_hint": "As publicações por confirmar nunca são publicadas automaticamente. Confirme o plano quando chegar a hora.",
+    "publication_confirm_progress": [
+        {
+            "declarations": [
+                "input confirmed",
+                "input total",
+                "local totalPlural = total: plural",
+                "local c = total: number numberingSystem=latn"
+            ],
+            "selectors": ["totalPlural"],
+            "match": {
+                "totalPlural=one": "{confirmed} de {c} canal confirmado",
+                "totalPlural=many": "{confirmed} de {c} de canais confirmados",
+                "totalPlural=other": "{confirmed} de {c} canais confirmados"
+            }
+        }
+    ],
+    "publication_confirm_all": "Confirmar tudo",
+    "publication_confirm_all_done": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} canal confirmado",
+                "countPlural=many": "{c} de canais confirmados",
+                "countPlural=other": "{c} canais confirmados"
+            }
+        }
+    ],
+    "publication_confirm_changed": "Este post mudou durante a confirmação. Recarregue e tente novamente.",
+    "publication_review_content_rules_reason": "As regras de conteúdo deste canal mudaram depois de esta versão ser escrita.",
+    "publication_review_open_channel": "Abrir a versão do canal",
+    "publication_review_open_channel_hint": "Abra o post para ajustar este canal.",
+    "publication_review_approval_reason": "Este projeto exige a aprovação de outra pessoa antes de agendar um post.",
+    "publication_review_approve": "Rever o pedido",
+    "publication_review_ask_approver": "Peça a alguém do projeto que possa aprovar.",
     "calendar_slot_compose_label": "Compor para {time} em {channel}",
     "publication_state_ready": "Na hora",
     "publication_state_publishing": "A publicar",
@@ -3563,6 +3602,7 @@
     "publication_new_discard_description": "Este rascunho está guardado em Rascunhos. Se o descartar, é eliminado.",
     "channel_platform_setup_missing": "{platform} precisa de uma configuração única nesta instalação antes de poder ligar-se.",
     "common_undo": "Desfazer",
+    "common_reload": "Recarregar",
     "publication_marked_published": "Marcada como publicada.",
     "publication_publish_undone": "Voltou a publicar à mão.",
     "publication_undo_publish": "Afinal, não foi publicada",
@@ -3872,6 +3912,7 @@
     "mastodon_visibility_unlisted": "Público discreto",
     "mastodon_visibility_private": "Apenas seguidores",
     "mastodon_visibility_direct": "Apenas pessoas mencionadas",
+    "mastodon_thread_visibility": "Para um fio, escolha visibilidade Pública, Não listada ou Apenas seguidores.",
     "channel_options": "Opções do canal",
     "channel_option_default": "Predefinido",
     "channel_option_none": "Nenhum",

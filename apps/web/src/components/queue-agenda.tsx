@@ -48,6 +48,7 @@ import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
 import {
     canEditPublication,
@@ -57,8 +58,10 @@ import {
 import { channelOrderOf } from '@/lib/publication-order'
 import {
     agendaSections,
+    confirmedChannelProgress,
     deliveredAt,
     queueRowState,
+    showsConfirmProgress,
     type AgendaItem,
     type AgendaSectionId as SectionId,
     type PublicationQueueSort,
@@ -414,6 +417,9 @@ const AgendaRow = memo(function AgendaRow({
         browserSignedOutPublicationIds?.has(publication.id)
     )
     const rowState = queueRowState(item.publications, duePublicationIds)
+    // A post is Planned while any channel still waits; the count says how much is confirmed,
+    // so a partly confirmed post cannot read as fully scheduled (QA N3).
+    const confirmProgress = confirmedChannelProgress(item.publications)
     const linkProps =
         view === 'posts'
             ? ({
@@ -566,14 +572,44 @@ const AgendaRow = memo(function AgendaRow({
                         <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
                     </Tooltip>
                 ) : null}
+                {rowState === 'planned' && showsConfirmProgress(confirmProgress) ? (
+                    <span
+                        data-queue-confirm-progress="true"
+                        className="truncate text-xs tabular-nums text-muted-foreground">
+                        {m.publication_confirm_progress({
+                            confirmed: formatMessageNumber(confirmProgress.confirmed, locale),
+                            total: confirmProgress.total,
+                        })}
+                    </span>
+                ) : null}
                 {rowState === null || !attentionRowStates.has(rowState) ? null : (
                     <span data-queue-state-chip="true">
                         {rowState === 'review_required' ? (
-                            <StatusText tone="attention" variant="chip">
-                                <span data-publication-review-required="true">
-                                    {m.editor_target_review_required()}
-                                </span>
-                            </StatusText>
+                            // The chip carries the fact, the tooltip says why and what to do
+                            // about it: the post page opens on that channel version (QA N5).
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <span
+                                            tabIndex={0}
+                                            className="inline-flex rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                                        />
+                                    }>
+                                    <StatusText tone="attention" variant="chip">
+                                        <span data-publication-review-required="true">
+                                            {m.editor_target_review_required()}
+                                        </span>
+                                    </StatusText>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <span className="block">
+                                        {m.publication_review_content_rules_reason()}
+                                    </span>
+                                    <span className="mt-1 block opacity-80">
+                                        {m.publication_review_open_channel_hint()}
+                                    </span>
+                                </TooltipContent>
+                            </Tooltip>
                         ) : (
                             <PublicationStatus
                                 due={rowState === 'due'}

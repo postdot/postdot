@@ -229,13 +229,40 @@ export function queueRowState(
     if (has(publication => publication.state === 'ambiguous')) return 'ambiguous'
     if (has(publication => publication.draftReviewState === 'review_required'))
         return 'review_required'
+    // A planned channel has to be confirmed before it can publish, so it outranks the channels
+    // that are already decided: confirming one of four leaves the post Planned, under the tab
+    // that lists the work somebody still has to confirm (QA N3).
+    if (has(publication => publication.state === 'planned')) return 'planned'
     if (has(publication => publication.state === 'publishing')) return 'publishing'
     if (has(publication => publication.state === 'ready')) return 'ready'
     if (has(publication => publication.state === 'scheduled')) return 'scheduled'
-    if (has(publication => publication.state === 'planned')) return 'planned'
     if (has(publication => publication.state === 'draft')) return 'draft'
     if (has(publication => publication.state === 'published')) return 'published'
     return 'cancelled'
+}
+
+export interface ConfirmedChannelProgress {
+    /** Channels that no longer wait for a confirmation: planned is the only interim state. */
+    readonly confirmed: number
+    readonly total: number
+}
+
+/**
+ * How much of a post is confirmed, counted over its channels: a post is Planned while any of
+ * its channels still waits, so the count says what is left instead of a second state word.
+ */
+export function confirmedChannelProgress(
+    publications: readonly Pick<PublicationSummary, 'state'>[]
+): ConfirmedChannelProgress {
+    return {
+        confirmed: publications.filter(publication => publication.state !== 'planned').length,
+        total: publications.length,
+    }
+}
+
+/** Only a partly confirmed post states its progress; a whole one is simply Scheduled. */
+export function showsConfirmProgress(progress: ConfirmedChannelProgress): boolean {
+    return progress.confirmed > 0 && progress.confirmed < progress.total
 }
 
 export function deliveredAt(publication: PublicationSummary) {

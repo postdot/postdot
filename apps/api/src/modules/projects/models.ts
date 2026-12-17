@@ -822,6 +822,17 @@ const publicationComposerTargetSchema = Type.Object({
     content: Type.String(),
     deliveryMode: Type.Union([Type.Literal('manual'), Type.Literal('automatic')]),
     scheduledAt: Type.String(),
+    /**
+     * Replies the composer wrote for this channel as a thread. They are the person's own text,
+     * so the autosave keeps them with the rest of the draft (QA N2).
+     */
+    thread: Type.Optional(
+        Type.Array(
+            Type.Object({
+                text: Type.String({ maxLength: 1_000_000 }),
+            })
+        )
+    ),
 })
 
 export const publicationComposerDraftContentSchema = Type.Object({

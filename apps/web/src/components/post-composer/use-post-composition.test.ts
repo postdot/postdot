@@ -263,3 +263,40 @@ test('structured channel edits remain scoped and survive delivery changes', () =
         })
     ).toBe(locked)
 })
+
+// QA N2: the split writes the replies into the composition document, so the target has to carry
+// them. Without that, the create payload and the autosaved draft both saved a single message
+// while the editor showed a thread.
+describe('thread replies written while composing', () => {
+    const document = {
+        text: 'First message',
+        thread: [{ text: 'Second message' }, { text: 'Third message' }],
+    }
+    const split = (state: ReturnType<typeof composition>) =>
+        reducePostComposition(state, {
+            type: 'targetDocument',
+            targetId: 'one',
+            document,
+            content: 'First message',
+            customized: true,
+        })
+
+    test('keeps the replies on the target that saves them', () => {
+        expect(split(composition()).publicationTargets[0]?.thread).toEqual([
+            { text: 'Second message' },
+            { text: 'Third message' },
+        ])
+    })
+
+    test('drops them when the document no longer carries a thread', () => {
+        const withThread = split(composition())
+        const undone = reducePostComposition(withThread, {
+            type: 'targetDocument',
+            targetId: 'one',
+            document: { text: 'First message' },
+            content: 'First message',
+            customized: true,
+        })
+        expect(undone.publicationTargets[0]?.thread).toBeUndefined()
+    })
+})

@@ -13,6 +13,7 @@ import {
 
 import { usePostComposition } from '@/components/post-composer/use-post-composition'
 import { api, type Publication } from '@/lib/api'
+import { withThreadMessages } from '@/lib/composer-thread'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import {
     dateTimeLocalErrorMessage,
@@ -184,21 +185,30 @@ function useComposerSession() {
                             project.id,
                             input.channelId
                         )
+                        const projected = adaptSourceContentToProfile(
+                            {
+                                ...(postTitle.trim() === '' && !preserveEmptyHeadline
+                                    ? {}
+                                    : { headline: postTitle.trim() }),
+                                body: {
+                                    text: copy === '' ? postContent : copy,
+                                    format: 'plain_text',
+                                },
+                                media: sourceMedia,
+                            },
+                            active.profile
+                        )
+                        // The replies the split wrote while composing belong to this channel
+                        // as much as its first message does (QA N2).
+                        const thread = (target.thread ?? [])
+                            .map(message => ({ text: message.text }))
+                            .filter(message => message.text.trim() !== '')
                         return {
                             ...input,
-                            targetContent: adaptSourceContentToProfile(
-                                {
-                                    ...(postTitle.trim() === '' && !preserveEmptyHeadline
-                                        ? {}
-                                        : { headline: postTitle.trim() }),
-                                    body: {
-                                        text: copy === '' ? postContent : copy,
-                                        format: 'plain_text',
-                                    },
-                                    media: sourceMedia,
-                                },
-                                active.profile
-                            ),
+                            targetContent:
+                                thread.length === 0
+                                    ? projected
+                                    : withThreadMessages(active.profile, projected, thread),
                         }
                     })
                 )
