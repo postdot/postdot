@@ -96,7 +96,7 @@ test('shows an API-prepared publication for human approval before it is schedule
     await expect(page.getByRole('menu')).toHaveCount(0)
     const translatedSection = page.getByRole('region', { name: fr.approval_requests_title })
     await expect(translatedSection).toBeVisible()
-    await expect(translatedSection).toContainText(fr.approval_requests_waiting_for_someone_else)
+    await expect(translatedSection).toContainText(fr.approval_requests_waiting_message)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     // The waiting request keeps the publication in its draft.

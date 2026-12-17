@@ -1046,7 +1046,7 @@ function approvalSummary(grant: ProjectUserGrant) {
         ...(grant.canApprove ? [m.people_approval_can_approve()] : []),
         ...(grant.requiresApproval ? [m.people_approval_needs_approval()] : []),
     ]
-    return labels.length === 0 ? m.people_approval_none() : labels.join(' · ')
+    return labels.length === 0 ? m.people_approval_none() : labels.join(', ')
 }
 
 /**

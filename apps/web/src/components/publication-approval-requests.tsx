@@ -260,12 +260,12 @@ function PublicationApprovalRequestRow({
                     <div className="flex max-w-full shrink-0 flex-col items-start gap-1 page-sm:max-w-[22rem] page-sm:items-end">
                         <p className="text-xs text-muted-foreground">
                             {request.requestedByCaller
-                                ? m.approval_requests_waiting_for_someone_else()
-                                : m.approval_requests_waiting_for_rights()}
+                                ? m.approval_requests_waiting_message()
+                                : m.approval_requests_waiting_hint()}
                         </p>
                         {request.requestedByCaller && otherApproverCount === 0 ? (
                             <p className="text-xs text-muted-foreground">
-                                {m.approval_requests_needs_other_approver()}{' '}
+                                {m.approval_requests_other_approver_note()}{' '}
                                 <Link
                                     className="font-medium underline underline-offset-2"
                                     params={{ projectId }}
