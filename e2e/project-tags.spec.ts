@@ -100,7 +100,7 @@ test('creates tags without losing composition and synchronizes archived assignme
         await page.bringToFront()
         await picker.click()
         const archived = page.getByRole('menuitemcheckbox', {
-            name: 'Release · Archived',
+            name: 'Release, Archived',
             exact: true,
         })
         await expect(archived).toBeChecked()

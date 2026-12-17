@@ -63,7 +63,7 @@ export function SharedScopeLabel({ scope }: { readonly scope: SharedScope }) {
                     channel ? (
                         <bdi>
                             {channel}
-                            {named[0] ? ` · ${named[0]}` : ''}
+                            {named[0] ? `, ${named[0]}` : ''}
                         </bdi>
                     ) : (
                         label()

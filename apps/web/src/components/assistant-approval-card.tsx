@@ -81,8 +81,8 @@ function ApprovalTargetRow({
                 ) : null}
                 <p className="text-muted-foreground">
                     <bdi>{target.channelName}</bdi>
-                    {stateLabel ? ` · ${stateLabel}` : null}
-                    {timeValue !== null ? ` · ${formatProjectDateTime(timeValue, timeZone)}` : null}
+                    {stateLabel ? `, ${stateLabel}` : null}
+                    {timeValue !== null ? `, ${formatProjectDateTime(timeValue, timeZone)}` : null}
                 </p>
                 {externalUrl && externalHost ? (
                     <p className="text-xs text-muted-foreground">
@@ -154,7 +154,7 @@ export function ApprovalCard({
             {project && project.id !== 'browser' ? (
                 <p className="text-sm break-words text-muted-foreground">
                     {m.nav_project()}
-                    {' · '}
+                    {': '}
                     <bdi>{project.name}</bdi>
                 </p>
             ) : null}
@@ -175,7 +175,7 @@ export function ApprovalCard({
                                       ? m.assistant_browser_target_post_shortcut()
                                       : ''}{' '}
                             {snapshot.browserSubmit.targetKind && snapshot.browserSubmit.targetLabel
-                                ? '· '
+                                ? ': '
                                 : ''}
                             {snapshot.browserSubmit.targetLabel ? (
                                 <bdi>{snapshot.browserSubmit.targetLabel}</bdi>
@@ -184,13 +184,13 @@ export function ApprovalCard({
                     ) : null}
                     <p className="text-muted-foreground">
                         {m.assistant_approval_browser_session()}
-                        {' · '}
+                        {': '}
                         <bdi>{snapshot.browserSubmit.profile}</bdi>
                     </p>
                     {(snapshot.browserSubmit.origin ?? snapshot.url) ? (
                         <p className="text-muted-foreground">
                             {m.assistant_approval_browser_origin()}
-                            {' · '}
+                            {': '}
                             <bdi>{snapshot.browserSubmit.origin ?? snapshot.url}</bdi>
                         </p>
                     ) : null}
@@ -224,7 +224,7 @@ export function ApprovalCard({
                     (snapshot.channels ?? []).length > 0 ? (
                         <p className="text-muted-foreground">
                             {m.nav_channels()}
-                            {' · '}
+                            {': '}
                             {(snapshot.channels ?? []).map((channel, index) => (
                                 <bdi key={channel.id}>
                                     {index > 0 ? ', ' : ''}
@@ -256,7 +256,7 @@ export function ApprovalCard({
                     {(snapshot.media ?? []).length > 0 ? (
                         <p className="text-muted-foreground">
                             {m.assistant_reference_media()}
-                            {' · '}
+                            {': '}
                             {(snapshot.media ?? []).map((item, index) => (
                                 <bdi key={item.id}>
                                     {index > 0 ? ', ' : ''}
@@ -287,7 +287,7 @@ export function ApprovalCard({
             {data?.url ? (
                 <p className="text-sm break-all text-muted-foreground">
                     {m.assistant_approval_url()}
-                    {' · '}
+                    {': '}
                     <bdi dir="ltr">{data.url}</bdi>
                 </p>
             ) : null}

@@ -2508,7 +2508,7 @@ function mediaRestrictionMessage(
     if (file !== undefined) {
         return m.media_upload_rejected_type({
             filename: file.name,
-            types: policy.allowedContentTypes.map(mediaContentTypeLabel).join(' · '),
+            types: policy.allowedContentTypes.map(mediaContentTypeLabel).join(', '),
         })
     }
 

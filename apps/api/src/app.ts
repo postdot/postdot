@@ -223,6 +223,7 @@ import {
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
 import type { PublisherRuntime } from './modules/publishers/runtime'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
+import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
 import type { WebhookEventSender } from './modules/webhooks/runtime'
 import { createAuthRoutes } from './plugins/auth'
@@ -355,8 +356,10 @@ export interface PostdotAppOptions {
     /** Experimental Labs switches; environment variables only seed initial values. */
     readonly errorReporting?: InstallationErrorReportingStore
     readonly labsSettings?: InstallationLabsSettingsStore
-    /** Whether Studio asks GitHub for a newer release; seeded from the environment. */
+    /** Whether this server asks GitHub for a newer release; seeded from the environment. */
     readonly updateSettings?: InstallationUpdateSettingsStore
+    /** The newest release this server checked for; built from `updateSettings` when absent. */
+    readonly updateStatus?: UpdateStatusReader
     /** Telemetry settings and sender (SPEC-024); built by the server entrypoint. */
     readonly usageTelemetry?: {
         readonly settings: InstallationUsageTelemetryStore
@@ -496,6 +499,7 @@ function createDomainApp({
     errorReporting,
     labsSettings,
     updateSettings,
+    updateStatus,
     usageTelemetry,
     updateNotice,
     installationProblems,
@@ -625,6 +629,12 @@ function createDomainApp({
         createInstallationProblemsStore(database, {
             now: manualStoreOptions?.now,
         })
+    const updateSettingsStore =
+        updateSettings ??
+        createInstallationUpdateSettingsStore(database, { now: manualStoreOptions?.now })
+    // One reader per process: its cache is what keeps GitHub down to a request per half day.
+    const updateStatusReader =
+        updateStatus ?? createUpdateStatusReader({ settings: updateSettingsStore })
     const telemetryStatus = telemetry?.status ?? readTelemetryStatus()
     const resolvedDiagnosticsChecks =
         diagnosticsChecks ??
@@ -966,11 +976,8 @@ function createDomainApp({
                     createInstallationLabsSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
-                updateSettings:
-                    updateSettings ??
-                    createInstallationUpdateSettingsStore(database, {
-                        now: manualStoreOptions?.now,
-                    }),
+                updateSettings: updateSettingsStore,
+                updateStatus: updateStatusReader,
                 ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
                 updateNotice:
                     updateNotice ??
@@ -1114,6 +1121,7 @@ export function createApp({
     errorReporting,
     labsSettings,
     updateSettings,
+    updateStatus,
     usageTelemetry,
     updateNotice,
     installationProblems,
@@ -1440,6 +1448,7 @@ export function createApp({
         errorReporting,
         labsSettings: resolvedLabsSettings,
         updateSettings,
+        ...(updateStatus === undefined ? {} : { updateStatus }),
         ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
         updateNotice,
         browserReadiness,

@@ -120,7 +120,7 @@ export function ChannelProfileImpactPreview({
                                                     {impact.kind === 'working_draft'
                                                         ? m.profile_impact_draft()
                                                         : m.profile_impact_target()}
-                                                    {' · '}
+                                                    {': '}
                                                     <span
                                                         className={
                                                             impact.state === 'review_required'

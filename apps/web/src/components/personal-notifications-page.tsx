@@ -1,11 +1,11 @@
 import { Button } from '@postdot/ui/components/button'
 import { Disclosure } from '@postdot/ui/components/disclosure'
-import { Field, FieldLabel } from '@postdot/ui/components/field'
+import { Field, FieldError, FieldLabel } from '@postdot/ui/components/field'
 import { Input } from '@postdot/ui/components/input'
 import { Switch } from '@postdot/ui/components/switch'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import {
     SettingsCard,
@@ -18,6 +18,7 @@ import {
 } from '@/components/settings-layout'
 import { api, describeApiError, formatApiError } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { requiredChannelFieldErrors } from '@/lib/personal-channel-validation'
 import * as m from '@/paraglide/messages.js'
 import { personalChannelDescriptors, type PersonalChannelDescriptor } from '@/providers/registry'
 
@@ -413,7 +414,8 @@ function AccountChannelForm({
             )}
             <TestOutcomeLine outcome={outcome} />
             <div className="flex flex-wrap items-center gap-3">
-                {configured ? (
+                {/* An unverified address cannot receive anything, so no request is sent for it. */}
+                {configured && settings.email.verified ? (
                     <Button
                         type="button"
                         variant="outline"
@@ -454,7 +456,33 @@ function FormChannelForm({
     const [values, setValues] = useState(initialValues)
     const [pending, setPending] = useState<'save' | 'test' | 'remove' | null>(null)
     const [outcome, setOutcome] = useState<TestOutcome | null>(null)
+    const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({})
+    const inputs = useRef(new Map<string, HTMLInputElement | null>())
     const formId = `personal-channel-form-${channel.channel}`
+    /**
+     * Every required field states its own mistake at once, in the reader's language, and the
+     * first one takes focus: an empty setup never leaves Studio as a request whose reason comes
+     * back hidden behind a disclosure (ADR-103 §1).
+     */
+    const refuseIncompleteFields = () => {
+        const next = requiredChannelFieldErrors(descriptor, values, channel.secretSet)
+        setFieldErrors(next)
+        const first = descriptor.fields.find(field => next[field.key] !== undefined)
+        if (first === undefined) return false
+        inputs.current.get(first.key)?.focus()
+        return true
+    }
+    /** A server refusal that names a field belongs beside it, not over the whole form. */
+    const showRefusal = (caught: unknown) => {
+        const { message, detail, field } = describeApiError(caught)
+        if (field !== null && descriptor.fields.some(entry => entry.key === field)) {
+            setFieldErrors({ [field]: detail ?? message })
+            setOutcome(null)
+            inputs.current.get(field)?.focus()
+            return
+        }
+        setOutcome({ kind: 'refused', message, detail })
+    }
     const configuration = () => {
         const result: Record<string, string> = {}
         for (const field of descriptor.fields) {
@@ -480,11 +508,13 @@ function FormChannelForm({
     }
     const cancel = () => {
         setValues(initialValues())
+        setFieldErrors({})
         setOutcome(null)
         onClose()
     }
     async function save(event: FormEvent) {
         event.preventDefault()
+        if (refuseIncompleteFields()) return
         setPending('save')
         setOutcome(null)
         try {
@@ -497,13 +527,13 @@ function FormChannelForm({
             onSaved()
             onClose()
         } catch (caught) {
-            const { message, detail } = describeApiError(caught)
-            setOutcome({ kind: 'refused', message, detail })
+            showRefusal(caught)
         } finally {
             setPending(null)
         }
     }
     const test = async () => {
+        if (refuseIncompleteFields()) return
         setPending('test')
         setOutcome(null)
         try {
@@ -518,8 +548,7 @@ function FormChannelForm({
                 stored: testedAsStored(),
             })
         } catch (caught) {
-            const { message, detail } = describeApiError(caught)
-            setOutcome({ kind: 'refused', message, detail })
+            showRefusal(caught)
         } finally {
             setPending(null)
         }
@@ -549,13 +578,22 @@ function FormChannelForm({
             ) : null}
             <form id={formId} noValidate onSubmit={save} className="space-y-3">
                 {descriptor.fields.map(field => (
-                    <Field key={field.key}>
+                    <Field key={field.key} data-invalid={fieldErrors[field.key] !== undefined}>
                         <FieldLabel htmlFor={`${formId}-${field.key}`}>{field.label()}</FieldLabel>
                         <Input
                             id={`${formId}-${field.key}`}
+                            ref={element => {
+                                inputs.current.set(field.key, element)
+                            }}
                             type={field.secret ? 'password' : undefined}
                             value={values[field.key] ?? ''}
                             autoComplete="off"
+                            aria-invalid={fieldErrors[field.key] !== undefined || undefined}
+                            aria-describedby={
+                                fieldErrors[field.key] === undefined
+                                    ? undefined
+                                    : `${formId}-${field.key}-error`
+                            }
                             placeholder={
                                 field.secret && channel.secretSet
                                     ? m.personal_notifications_secret_saved()
@@ -565,12 +603,21 @@ function FormChannelForm({
                                 // A result describes the values that were tested; once they change
                                 // it stops being true, so it goes (QA2A-15).
                                 setOutcome(null)
+                                setFieldErrors(current => {
+                                    if (current[field.key] === undefined) return current
+                                    const next = { ...current }
+                                    delete next[field.key]
+                                    return next
+                                })
                                 setValues(current => ({
                                     ...current,
                                     [field.key]: event.target.value,
                                 }))
                             }}
                         />
+                        <FieldError id={`${formId}-${field.key}-error`}>
+                            {fieldErrors[field.key]}
+                        </FieldError>
                     </Field>
                 ))}
             </form>

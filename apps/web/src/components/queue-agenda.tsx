@@ -817,7 +817,7 @@ function ChannelMarks({
                         when === null ? null : formatSchedule(when, timeZone, locale),
                     ]
                         .filter(Boolean)
-                        .join(' · ')
+                        .join(', ')
                     return (
                         <Tooltip key={publication.id}>
                             <TooltipTrigger
@@ -922,7 +922,7 @@ function RowWork({
             data-publication-action={kind === 'publish' ? 'record-published' : 'retry'}
             // A row of several channels names the one this acts on (audit Q4): the same verb
             // on four channels must not pick one silently. A phone shows the mark instead.
-            aria-label={many ? `${label} · ${publication.channelName}` : undefined}
+            aria-label={many ? `${label}: ${publication.channelName}` : undefined}
             disabled={pending}
             onClick={() => void handler(publication.id)}
             size="sm"
@@ -940,8 +940,8 @@ function RowWork({
                 <span
                     className="hidden max-w-40 truncate align-middle page-sm:inline-block"
                     dir="auto">
-                    {' · '}
-                    {publication.channelName}
+                    {' '}
+                    {`(${publication.channelName})`}
                 </span>
             ) : null}
         </Button>

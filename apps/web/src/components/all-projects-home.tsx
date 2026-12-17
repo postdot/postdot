@@ -75,7 +75,7 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                                                 ? ' '
                                                 : attention.map((phrase, index) => (
                                                       <span key={index}>
-                                                          {index > 0 ? ' · ' : null}
+                                                          {index > 0 ? ', ' : null}
                                                           {phrase}
                                                       </span>
                                                   ))}
@@ -131,27 +131,27 @@ function attentionPhrases(summary: ProjectOverview): readonly ReactNode[] {
     return phrases
 }
 
-/** "Next · Dec 15, 10:56 PM · The spring issue": the value first, the label never repeated. */
+/** "Next: Dec 15, 10:56 PM, The spring issue": the value first, the label never repeated. */
 function nextText(summary: ProjectOverview | undefined, locale: string): string {
     if (summary?.nextScheduled === undefined || summary.nextScheduled === null) {
-        return `${m.projects_home_next_label()} · ${m.projects_home_nothing_scheduled()}`
+        return `${m.projects_home_next_label()}: ${m.projects_home_nothing_scheduled()}`
     }
     const item = summary.nextScheduled
     const parts = [
         formatProjectDateTime(item.scheduledAt, summary.timeZone, locale),
         item.title ?? item.channelName,
     ]
-    return `${m.projects_home_next_label()} · ${parts.join(' · ')}`
+    return `${m.projects_home_next_label()}: ${parts.join(', ')}`
 }
 
-/** "Last · 3 days ago": when it went out, which is the fact the row answers with. */
+/** "Last: 3 days ago": when it went out, which is the fact the row answers with. */
 function lastText(summary: ProjectOverview | undefined, locale: string): string {
     if (summary?.lastPublished === undefined || summary.lastPublished === null) {
-        return `${m.projects_home_last_label()} · ${m.projects_home_not_published_yet()}`
+        return `${m.projects_home_last_label()}: ${m.projects_home_not_published_yet()}`
     }
     const item = summary.lastPublished
     const when = notificationTime(item.publishedAt, summary.timeZone, locale)
-    return `${m.projects_home_last_label()} · ${when}`
+    return `${m.projects_home_last_label()}: ${when}`
 }
 
 function summaryText(summaries: readonly ProjectOverview[], projectCount: number): string {
@@ -180,5 +180,5 @@ function summaryText(summaries: readonly ProjectOverview[], projectCount: number
             ? m.projects_home_summary_attention_clear()
             : m.projects_home_summary_attention({ count: formatMessageNumber(attention) })
     )
-    return parts.join(' · ')
+    return parts.join(', ')
 }

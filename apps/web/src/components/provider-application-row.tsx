@@ -42,7 +42,7 @@ export function ProviderApplicationRow({
                                 ? m.provider_apps_active()
                                 : m.provider_apps_disabled()}
                         </StatusText>
-                        {application.isDefault ? ` · ${m.provider_apps_default()}` : ''}
+                        {application.isDefault ? ` (${m.provider_apps_default()})` : ''}
                     </>
                 }
                 control={

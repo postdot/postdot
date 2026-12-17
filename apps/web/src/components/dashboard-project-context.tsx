@@ -526,7 +526,7 @@ export function DashboardProjectCategory({
                             disabled={category.state === 'archived'}
                             value={category.id}>
                             {category.name}
-                            {category.state === 'archived' ? ` · ${m.common_archived()}` : ''}
+                            {category.state === 'archived' ? ` (${m.common_archived()})` : ''}
                         </SelectItem>
                     ))}
                 </SelectContent>

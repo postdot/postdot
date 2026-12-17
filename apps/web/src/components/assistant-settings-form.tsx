@@ -449,7 +449,7 @@ function AssistantFields({
                                                     ) : null}
                                                 </span>
                                                 <span className="mt-0.5 block break-words text-xs text-muted-foreground">
-                                                    {metaParts.join(' · ')}
+                                                    {metaParts.join(', ')}
                                                 </span>
                                             </span>
                                         </span>

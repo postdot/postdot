@@ -34,7 +34,7 @@ export function PublicationAdoptionHistory({
                 history.data.adoptions.map(entry => (
                     <div key={entry.id} className="mt-3 space-y-2">
                         <p className="text-sm">
-                            {m.profile_adoption_previous()} · {entry.draft.revision}
+                            {m.profile_adoption_previous()}: {entry.draft.revision}
                         </p>
                         <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">
                             {JSON.stringify(entry.localContent ?? entry.draft.content, null, 2)}

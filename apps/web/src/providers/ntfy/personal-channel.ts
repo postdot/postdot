@@ -4,6 +4,8 @@ export interface PersonalChannelFieldDescriptor {
     readonly key: string
     readonly label: () => string
     readonly secret?: boolean
+    /** Required fields are checked here, beside the input, before any request leaves Studio. */
+    readonly requiredMessage?: () => string
 }
 
 export interface PersonalChannelDescriptor {
@@ -20,7 +22,11 @@ export const ntfyPersonalChannel: PersonalChannelDescriptor = {
     label: m.personal_notifications_channel_ntfy_label,
     fields: [
         { key: 'serverUrl', label: m.personal_notifications_ntfy_server },
-        { key: 'topic', label: m.personal_notifications_ntfy_topic_label },
+        {
+            key: 'topic',
+            label: m.personal_notifications_ntfy_topic_label,
+            requiredMessage: m.personal_notifications_ntfy_topic_required,
+        },
         {
             key: 'secret',
             label: m.personal_notifications_ntfy_token_optional,

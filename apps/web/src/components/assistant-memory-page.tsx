@@ -500,8 +500,8 @@ export function AssistantMemoryPage() {
                                                                                       text: entry.basis,
                                                                                   }),
                                                                               ]),
-                                                                    ].join(' · ')}
-                                                                    {' · '}
+                                                                    ].join(', ')}
+                                                                    {', '}
                                                                     {entry.source ===
                                                                     'assistant' ? (
                                                                         entry.sourceRef !== null &&

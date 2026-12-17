@@ -204,8 +204,8 @@ export function PublicationEngagementHistory({
                                                 <span className="mt-1 block text-muted-foreground">
                                                     {item.unit === 'count'
                                                         ? m.engagement_count_unit()
-                                                        : item.unit.replaceAll('_', ' ')}{' '}
-                                                    ·{' '}
+                                                        : item.unit.replaceAll('_', ' ')}
+                                                    {', '}
                                                     {item.aggregation === 'cumulative_snapshot'
                                                         ? m.engagement_cumulative_basis()
                                                         : item.aggregation.replaceAll('_', ' ')}

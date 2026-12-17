@@ -37,7 +37,7 @@ export function CadenceConfirmationDialog({
                             <span className="font-medium">
                                 {channels.find(channel => channel.id === warning.channelId)?.name}
                             </span>
-                            {' · '}
+                            {': '}
                             {warning.rule === 'daily_max'
                                 ? m.cadence_daily_warning({
                                       period: warning.period,

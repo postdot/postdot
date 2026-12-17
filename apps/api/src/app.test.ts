@@ -1572,6 +1572,7 @@ describe('Postdot API', () => {
                 '/api/settings/email/test',
                 '/api/settings/security',
                 '/api/settings/updates',
+                '/api/settings/updates/latest',
                 '/api/update-notice',
                 '/api/settings/single-sign-on',
                 '/api/diagnostics/checks',

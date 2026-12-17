@@ -895,7 +895,7 @@ export function AssistantMentionComposer({
                               filename,
                               types: policy.allowedContentTypes
                                   .map(mediaContentTypeLabel)
-                                  .join(' · '),
+                                  .join(', '),
                           })
                 )
                 continue

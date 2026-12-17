@@ -987,19 +987,33 @@ export function registerAdminCommands(program: Command) {
 
     const updates = settings
         .command('updates')
-        .description('Inspect and set whether Studio checks GitHub for a newer release.')
+        .description('Inspect and set whether this server checks GitHub for a newer release.')
     updates
         .command('get')
-        .description('Show whether an administrator browser checks for updates.')
+        .description('Show whether this server checks for updates.')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options>()
             const body = await result(connection(options).api.settings.updates.get())
             output(body, `Update notice: ${body.checkForUpdates ? 'on' : 'off'}`, options)
         })
     updates
+        .command('latest')
+        .description('Show the newest release this server checked for.')
+        .action(async (_options, command: Command) => {
+            const options = command.optsWithGlobals<Options>()
+            const body = await result(connection(options).api.settings.updates.latest.get())
+            output(
+                body,
+                body.latest === null
+                    ? 'No release answer: the check is off, or GitHub could not be reached.'
+                    : `Latest release: ${body.latest.version}`,
+                options
+            )
+        })
+    updates
         .command('set')
         .description('Turn the update notice on or off for the installation.')
-        .option('--check-for-updates', 'Ask GitHub for the latest release once a day')
+        .option('--check-for-updates', 'Ask GitHub for the latest release every twelve hours')
         .option('--no-check-for-updates', 'Stop asking GitHub for the latest release')
         .action(async (_options, command: Command) => {
             const options = command.optsWithGlobals<Options & { checkForUpdates?: boolean }>()

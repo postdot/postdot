@@ -420,7 +420,7 @@ export function InstanceAccessSettingsPage({
                                                             title={member.name}
                                                             description={
                                                                 memoryCount(member.userId) > 0
-                                                                    ? `${member.email} · ${m.memory_member_count({ count: memoryCount(member.userId) })}`
+                                                                    ? `${member.email}, ${m.memory_member_count({ count: memoryCount(member.userId) })}`
                                                                     : member.email
                                                             }
                                                             control={

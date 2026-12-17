@@ -17,11 +17,21 @@ export type DomainInvariantCode = (typeof domainInvariantCodes)[number]
 
 export class DomainInvariantError extends Error {
     readonly code: DomainInvariantCode
+    /**
+     * The form input this refusal belongs to, when one carries it: a caller puts the sentence
+     * beside that field instead of over the whole form (ADR-103 §1).
+     */
+    readonly field: string | null
 
-    constructor(code: DomainInvariantCode, message: string) {
+    constructor(
+        code: DomainInvariantCode,
+        message: string,
+        options: { readonly field?: string } = {}
+    ) {
         super(message)
         this.name = 'DomainInvariantError'
         this.code = code
+        this.field = options.field ?? null
     }
 }
 

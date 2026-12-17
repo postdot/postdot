@@ -14,16 +14,17 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { api, formatApiError } from '@/lib/api'
+import { api, formatApiError, type LatestRelease } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
-import { fetchLatestRelease, isNewerVersion, type LatestRelease } from '@/lib/update-notice'
+import { isNewerVersion } from '@/lib/update-notice'
 import * as m from '@/paraglide/messages.js'
 
 const site = 'https://postdot.app'
 
 /**
- * A quiet notice for the person who can actually upgrade. The check belongs to this browser, so a
- * server that cannot reach GitHub and an installation that must not are both silent (ADR-108).
+ * A quiet notice for the person who can actually upgrade. This server makes the check, so an
+ * installation without access to GitHub and one that turned the check off are both silent, and
+ * no browser ever talks to GitHub (ADR-108).
  */
 export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: boolean }) {
     useLanguage()
@@ -52,7 +53,7 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
     })
     const latest = useQuery({
         queryKey: ['latest-release'],
-        queryFn: () => fetchLatestRelease(),
+        queryFn: api.getUpdateStatus,
         enabled: isInstanceAdmin && settings.data?.checkForUpdates === true,
         staleTime: 6 * 60 * 60_000,
         retry: false,
@@ -62,7 +63,7 @@ export function UpdateNotice({ isInstanceAdmin }: { readonly isInstanceAdmin: bo
     // Turning the check off in Settings takes the pill with it, without waiting for a reload.
     if (settings.data?.checkForUpdates === false) return null
     const current = running.data?.version ?? null
-    const found: LatestRelease | null = latest.data ?? null
+    const found: LatestRelease | null = latest.data?.latest ?? null
     if (current === null || found === null || dismissed) return null
     if (!isNewerVersion(found.version, current)) return null
     if ((notices.data?.dismissedVersions ?? []).includes(found.version)) return null

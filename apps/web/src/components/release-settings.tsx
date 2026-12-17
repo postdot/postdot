@@ -33,10 +33,12 @@ export function ReleaseSettings() {
             type: 'success',
         })
     }
-    const identity = (version: string | null | undefined, revision: string | null | undefined) =>
-        version || revision
-            ? [version, revision ? revision.slice(0, 7) : null].filter(Boolean).join(' · ')
-            : m.release_unversioned()
+    const identity = (version: string | null | undefined, revision: string | null | undefined) => {
+        const shortRevision =
+            revision === null || revision === undefined ? null : revision.slice(0, 7)
+        if (version && shortRevision) return `${version} (${shortRevision})`
+        return version ?? shortRevision ?? m.release_unversioned()
+    }
     return (
         <SettingsSection
             action={

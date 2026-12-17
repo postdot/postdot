@@ -253,7 +253,7 @@ export function AssistantHistory() {
                                         <div className="px-2 pb-1 text-xs text-muted-foreground">
                                             <SharedScopeLabel scope={hit.scope} />
                                             {'state' in hit && hit.state === 'archived' ? (
-                                                <span> · {m.shared_archived_label()}</span>
+                                                <span>, {m.shared_archived_label()}</span>
                                             ) : null}
                                         </div>
                                     </li>

@@ -609,7 +609,7 @@ export function searchSettings(
                     settings: true,
                     icon: page.icon,
                     title,
-                    context: area === null ? pageTitle : `${area} · ${pageTitle}`,
+                    context: area === null ? pageTitle : `${area}, ${pageTitle}`,
                     href: hrefFor(page, viewer, anchor),
                 },
                 // A page outranks its own sections at an equal score.

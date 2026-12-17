@@ -113,7 +113,7 @@ export function MemoryApprovalCard({
                             <bdi>{entry.statement}</bdi>
                             <span className="block text-xs text-muted-foreground">
                                 {guidelineTopicLabel(entry.topic)}
-                                {' · '}
+                                {', '}
                                 {memoryScopeLabel(
                                     entry.projectId === null ? 'all_projects' : 'project',
                                     entry.projectName
@@ -191,16 +191,16 @@ export function MemoryApprovalCard({
             <p className="mt-1 text-xs text-muted-foreground">
                 {snapshot.topic === undefined ? null : guidelineTopicLabel(snapshot.topic)}
                 {snapshot.channels !== undefined && snapshot.channels.length > 0 && sameScope
-                    ? ` · ${snapshot.channels.map(channel => channel.name).join(', ')}`
+                    ? `, ${snapshot.channels.map(channel => channel.name).join(', ')}`
                     : null}
                 {snapshot.expiresAt !== undefined && snapshot.expiresAt !== null
-                    ? ` · ${m.memory_until({ date: formatProjectDate(snapshot.expiresAt - 1, 'UTC') })}`
+                    ? `, ${m.memory_until({ date: formatProjectDate(snapshot.expiresAt - 1, 'UTC') })}`
                     : null}
             </p>
             {guideline ? null : project === null ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                     {m.memory_scope_label()}
-                    {' · '}
+                    {': '}
                     {m.memory_scope_all()}
                 </p>
             ) : (
@@ -341,7 +341,7 @@ export function AssistantMemorySaved({
             <p
                 className={`mt-1 break-words text-muted-foreground ${state === 'undone' ? 'line-through' : ''}`}>
                 <bdi>{block.statement}</bdi>
-                {' · '}
+                {', '}
                 <bdi>
                     {guideline
                         ? block.projectName

@@ -19,7 +19,7 @@ import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UnlinkIcon } from '@solar-icons/react/linear/unlink'
 import { Link } from '@tanstack/react-router'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { StatusText, type StatusTone } from '@/components/status-text'
@@ -97,14 +97,13 @@ export function ChannelRow({
                     {status ? <StatusText tone={status.tone}>{status.label}</StatusText> : null}
                 </div>
                 {visibleSecondary.length > 0 ? (
-                    <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-1.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 flex min-w-0 flex-wrap gap-x-2.5 text-xs text-muted-foreground">
                         {visibleSecondary.map((part, index) => (
-                            <Fragment key={index}>
-                                {index > 0 ? <span aria-hidden="true">·</span> : null}
-                                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                                    {part}
-                                </span>
-                            </Fragment>
+                            <span
+                                key={index}
+                                className="min-w-0 break-words [overflow-wrap:anywhere]">
+                                {part}
+                            </span>
                         ))}
                     </p>
                 ) : null}

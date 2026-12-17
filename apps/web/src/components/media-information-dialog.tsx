@@ -437,7 +437,7 @@ function UsageReference({
         reference.publicationState === null
             ? null
             : publicationStateLabel(reference.publicationState)
-    const locations = reference.locations.map(mediaUsageLocationLabel).join(' · ')
+    const locations = reference.locations.map(mediaUsageLocationLabel).join(', ')
 
     const content = (
         <>
@@ -449,7 +449,7 @@ function UsageReference({
             </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">
                 {context}
-                {state === null ? '' : ` · ${state}`}
+                {state === null ? '' : ` (${state})`}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <LinkIcon aria-hidden="true" className="size-3.5 shrink-0" />

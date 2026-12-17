@@ -67,11 +67,12 @@ for (const [locale, messages] of [
             page.getByRole('heading', { name: messages.installation_general_title, exact: true })
         ).toBeVisible()
         const section = page.getByRole('region', { name: messages.release_title })
-        // Studio shows each build as "version · short commit", or "Unversioned build".
-        const identity = (version: string | null, revision: string | null) =>
-            version || revision
-                ? [version, revision ? revision.slice(0, 7) : null].filter(Boolean).join(' · ')
-                : messages.release_unversioned
+        // Studio shows each build as "version (short commit)", or "Unversioned build".
+        const identity = (version: string | null, revision: string | null) => {
+            const shortRevision = revision === null ? null : revision.slice(0, 7)
+            if (version && shortRevision) return `${version} (${shortRevision})`
+            return version ?? shortRevision ?? messages.release_unversioned
+        }
         const studioCell = section.locator('[data-release-studio]')
         const apiCell = section.locator('[data-release-api]')
         const assertStudio = async () => {
@@ -163,26 +164,51 @@ for (const [locale, messages] of [
 
 // Folded from update-notice.spec.ts.
 
-// A fixed answer from the Releases API, so no test ever reaches GitHub.
-const release = {
-    tag_name: 'v0.5.1',
-    html_url: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
-    body: 'The top bar now says when a newer release exists.\n\n`postdot doctor` explains a broken pairing.',
-    prerelease: false,
-    draft: false,
+// The answer this server's own update check would give, so no test reaches GitHub.
+const latestRelease = {
+    version: '0.5.1',
+    notesUrl: 'https://github.com/postdot/postdot/releases/tag/v0.5.1',
+    summary:
+        'The top bar now says when a newer release exists. postdot doctor explains a broken pairing.',
 }
 
 const password = 'update-notice-password'
 
-/** Mocks the running version and the Releases API for one browser context. */
-async function mockReleaseChecks(context: BrowserContext, requested: string[]) {
+/**
+ * Mocks the running version and the release this server checked for, and records every attempt
+ * the page makes to reach GitHub itself. The Studio asks its own API, so `upstream` stays empty:
+ * Chromium would refuse that request under `connect-src 'self'`.
+ */
+async function mockReleaseChecks(
+    context: BrowserContext,
+    checks: { readonly asked: string[]; readonly upstream: string[] }
+) {
     await context.route('**/api/version', route =>
         route.fulfill({ json: { version: '0.5.0', revision: null } })
     )
-    await context.route('https://api.github.com/**', route => {
-        requested.push(route.request().url())
-        return route.fulfill({ json: release })
+    await context.route('**/api/settings/updates/latest', route => {
+        checks.asked.push(route.request().url())
+        return route.fulfill({ json: { latest: latestRelease } })
     })
+    await context.route('https://api.github.com/**', route => {
+        checks.upstream.push(route.request().url())
+        return route.abort()
+    })
+}
+
+/** Console and page errors Chromium wrote, so a refused request cannot pass unnoticed. */
+function collectPageErrors(page: Page) {
+    const errors: string[] = []
+    page.on('console', message => {
+        if (message.type() === 'error') errors.push(message.text())
+    })
+    page.on('pageerror', error => errors.push(error.message))
+    return errors
+}
+
+/** The Content Security Policy refusals among those errors: none belong in a working Studio. */
+function policyRefusals(errors: readonly string[]) {
+    return errors.filter(error => /content security policy|refused to connect/iu.test(error))
 }
 
 async function signUp(context: BrowserContext, email: string, name: string) {
@@ -209,14 +235,15 @@ test('an administrator sees the update notice and a dismissal persists', async (
     test.setTimeout(150_000)
 
     const suffix = randomUUID().slice(0, 8)
-    const adminRequests: string[] = []
+    const checks = { asked: [] as string[], upstream: [] as string[] }
+    const pageErrors = collectPageErrors(page)
     const available = renderCatalogMessage(en.update_notice_available, 'en', { version: '0.5.1' })
     const jump = jumpLine('0.5.0', '0.5.1')
 
     await page.setViewportSize({ width: 1440, height: 960 })
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
     await page.goto('/')
-    await mockReleaseChecks(page.context(), adminRequests)
+    await mockReleaseChecks(page.context(), checks)
     await signUp(page.context(), `update-admin-${suffix}@example.test`, 'Update admin')
     const created = await page.request.post('/api/projects', { data: { name: 'Update desk' } })
     expect(created.status()).toBe(201)
@@ -224,7 +251,7 @@ test('an administrator sees the update notice and a dismissal persists', async (
     await page.goto('/dashboard')
     const notice = page.getByRole('button', { name: available, exact: true })
     await expect(notice).toBeVisible()
-    expect(adminRequests.length).toBeGreaterThan(0)
+    expect(checks.asked.length).toBeGreaterThan(0)
     await capture(page, 'pill-light')
 
     // Hover reveals the title, the one short line, the collapsed summary, both links and the dismissal.
@@ -243,7 +270,7 @@ test('an administrator sees the update notice and a dismissal persists', async (
     await expect(page.locator('[data-update-summary]')).toBeVisible()
     await expect(page.getByRole('link', { name: en.update_notice_notes })).toHaveAttribute(
         'href',
-        release.html_url
+        latestRelease.notesUrl
     )
     await expect(page.getByRole('link', { name: en.update_notice_guide })).toHaveAttribute(
         'href',
@@ -269,7 +296,10 @@ test('an administrator sees the update notice and a dismissal persists', async (
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: available, exact: true })).toHaveCount(0)
-    expect(adminRequests.length).toBeLessThanOrEqual(2)
+    expect(checks.asked.length).toBeLessThanOrEqual(2)
+    // The notice came from this server, so no page ever reached GitHub and nothing was refused.
+    expect(checks.upstream).toEqual([])
+    expect(policyRefusals(pageErrors)).toEqual([])
 })
 
 test('opens and closes the notice from the keyboard on a phone-sized window', async ({ page }) => {
@@ -285,7 +315,7 @@ test('opens and closes the notice from the keyboard on a phone-sized window', as
     await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
     await page.goto('/')
-    await mockReleaseChecks(page.context(), [])
+    await mockReleaseChecks(page.context(), { asked: [], upstream: [] })
     await signUp(page.context(), `update-keyboard-${suffix}@example.test`, 'Update keyboard')
     const created = await page.request.post('/api/projects', { data: { name: 'Phone desk' } })
     expect(created.status()).toBe(201)
@@ -327,7 +357,7 @@ test('turning the check off in settings takes the pill with it, without a reload
     await page.setViewportSize({ width: 1440, height: 960 })
     await page.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
     await page.goto('/')
-    await mockReleaseChecks(page.context(), [])
+    await mockReleaseChecks(page.context(), { asked: [], upstream: [] })
     await signUp(page.context(), `update-toggle-${suffix}@example.test`, 'Update toggle')
     const created = await page.request.post('/api/projects', { data: { name: 'Toggle desk' } })
     expect(created.status()).toBe(201)
@@ -346,22 +376,23 @@ test('turning the check off in settings takes the pill with it, without a reload
     // The header drops the pill in place, so the setting is not a reload-later promise.
     await expect(notice).toHaveCount(0)
 
-    // A browser that has never cached an answer asks GitHub nothing while the check is off.
+    // Nothing asks this server for a release while the check is off, in any browser.
     const browser = page.context().browser()
     const offContext = await browser!.newContext({ baseURL: new URL(page.url()).origin })
     try {
         const offPage = await offContext.newPage()
-        const offRequests: string[] = []
+        const offChecks = { asked: [] as string[], upstream: [] as string[] }
         await offPage.setViewportSize({ width: 1440, height: 960 })
         await offPage.addInitScript(() => localStorage.setItem('PARAGLIDE_LOCALE', 'en'))
-        await mockReleaseChecks(offContext, offRequests)
+        await mockReleaseChecks(offContext, offChecks)
         await offContext.addCookies(await page.context().cookies())
         await offPage.goto('/dashboard/settings/general')
         await expect(
             offPage.getByRole('switch', { name: en.installation_updates_check_for_updates })
         ).not.toBeChecked()
         await expect(offPage.getByRole('button', { name: available, exact: true })).toHaveCount(0)
-        expect(offRequests).toEqual([])
+        expect(offChecks.asked).toEqual([])
+        expect(offChecks.upstream).toEqual([])
     } finally {
         await offContext.close()
     }

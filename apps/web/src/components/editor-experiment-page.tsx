@@ -111,7 +111,8 @@ function ExperimentSession({
             />
             <label className="block space-y-2 text-sm text-muted-foreground">
                 <span>
-                    {m.editor_lab_output()} ·{' '}
+                    {m.editor_lab_output()}
+                    {': '}
                     {profile === 'article' ? 'Markdown' : m.editor_lab_plain()}
                 </span>
                 <Textarea readOnly value={value} className="min-h-32 font-mono text-sm" />

@@ -1,45 +1,46 @@
-import { DomainInvariantError, requireNonBlank } from '@postdot/core'
+import { DomainInvariantError } from '@postdot/core'
 
 import { classifyHttpOutcome, type PersonalChannelAdapter } from './adapter'
 
 export const defaultNtfyServerUrl = 'https://ntfy.sh'
 
+/** A refusal that names the ntfy field carrying the mistake, so Studio can put it there. */
+function topicRefusal(message: string): DomainInvariantError {
+    return new DomainInvariantError('invalid_input', message, { field: 'topic' })
+}
+
+function serverUrlRefusal(message: string): DomainInvariantError {
+    return new DomainInvariantError('invalid_input', message, { field: 'serverUrl' })
+}
+
 export function normalizeNtfyConfiguration(configuration: Readonly<Record<string, string>>): {
     readonly serverUrl: string
     readonly topic: string
 } {
-    const topic = requireNonBlank(configuration.topic ?? '', 'ntfy topic')
+    const topic = (configuration.topic ?? '').trim()
+    if (topic.length === 0) throw topicRefusal('The ntfy topic is required')
     if (/[\s/\\]/.test(topic) || [...topic].some(char => char.charCodeAt(0) < 0x20)) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'ntfy topic must not contain spaces, slashes or control characters'
-        )
+        throw topicRefusal('ntfy topic must not contain spaces, slashes or control characters')
     }
     const serverUrlRaw = (configuration.serverUrl ?? '').trim() || defaultNtfyServerUrl
     let url: URL
     try {
         url = new URL(serverUrlRaw)
     } catch {
-        throw new DomainInvariantError('invalid_input', 'ntfy server URL is not a valid URL')
+        throw serverUrlRefusal('ntfy server URL is not a valid URL')
     }
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-        throw new DomainInvariantError('invalid_input', 'ntfy server URL must use HTTP or HTTPS')
+        throw serverUrlRefusal('ntfy server URL must use HTTP or HTTPS')
     }
     if (url.username.length > 0 || url.password.length > 0) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'ntfy server URL must not contain credentials'
-        )
+        throw serverUrlRefusal('ntfy server URL must not contain credentials')
     }
     if (
         (url.pathname !== '/' && url.pathname !== '') ||
         url.search.length > 0 ||
         url.hash.length > 0
     ) {
-        throw new DomainInvariantError(
-            'invalid_input',
-            'ntfy server URL must contain only an origin'
-        )
+        throw serverUrlRefusal('ntfy server URL must contain only an origin')
     }
     return { serverUrl: url.origin, topic }
 }

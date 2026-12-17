@@ -42,7 +42,7 @@ test('renders Thinking shimmer and adds elapsed timer after three seconds', () =
             partial=""
         />
     )
-    expect(elapsed).toContain('Thinking · 24s')
+    expect(elapsed).toContain('Thinking 24s')
 })
 
 test('renders live Reasoning expandable when summaries exist and collapsed after completion', () => {
@@ -57,7 +57,7 @@ test('renders live Reasoning expandable when summaries exist and collapsed after
         />
     )
     expect(liveReasoning).toContain('data-assistant-activity="reasoning"')
-    expect(liveReasoning).toContain('Reasoning · 12s')
+    expect(liveReasoning).toContain('Reasoning 12s')
     expect(liveReasoning).toContain('aria-expanded="false"')
     expect(liveReasoning).not.toContain('Checking channel schedules first.')
 
@@ -88,7 +88,7 @@ test('renders live, done and failed tool rows with grouping count', () => {
     )
     expect(running).toContain('data-assistant-tool-status="running"')
     expect(running).toContain('Looking up: publications…')
-    expect(running).toContain('· 3×')
+    expect(running).toContain('(3×)')
     expect(running).toContain('assistant-activity-shimmer')
 
     const done = renderToStaticMarkup(
@@ -102,7 +102,7 @@ test('renders live, done and failed tool rows with grouping count', () => {
     )
     expect(done).toContain('data-assistant-tool-status="done"')
     expect(done).toContain('Looked up: publications')
-    expect(done).toContain('· 3×')
+    expect(done).toContain('(3×)')
 
     const failed = renderToStaticMarkup(
         <AssistantToolRow
@@ -130,7 +130,7 @@ test('measures elapsed time on the server clock when the browser clock is skewed
             partial=""
         />
     )
-    expect(skewed).toContain('Thinking · 5s')
+    expect(skewed).toContain('Thinking 5s')
 })
 
 test('shows the server reasoning time while answering, or no number when unknown', () => {
