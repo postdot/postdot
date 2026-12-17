@@ -853,8 +853,10 @@ function capabilityValidationIssues(
     profile: ChannelProfileDefinition,
     content: Readonly<Record<string, unknown>>
 ): ValidationIssue[] {
+    // Only the character rules this compiler owns: a schema's own maxLength is already
+    // checked by the schema validator, and saying it twice would name one mistake twice.
     return contentExclusions(profile, content).flatMap(exclusion =>
-        exclusion.kind === 'text_over_limit'
+        exclusion.kind === 'text_over_limit' && exclusion.unit !== 'code_units'
             ? [
                   profileIssue(
                       exclusion.path,
