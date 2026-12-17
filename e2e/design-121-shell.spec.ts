@@ -295,11 +295,13 @@ test('keeps installation settings separate from project navigation', async ({ pa
     await expect(
         page.getByRole('navigation', { name: 'Project management navigation', exact: true })
     ).toHaveCount(0)
+    // The workspace left the header: switching lives in the settings sidebar now.
     await expect(
         page
             .locator('[data-dashboard-header="true"]')
             .getByRole('combobox', { name: 'Select workspace', exact: true })
-    ).toBeVisible()
+    ).toHaveCount(0)
+    await expect(page.locator('[data-workspace-switcher="true"]')).toBeVisible()
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
     await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/overview$/)
@@ -507,9 +509,12 @@ test('keeps navigation entries aligned with their route and context', async ({ p
     ).toHaveCount(0)
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
-    await page.getByRole('combobox', { name: 'Select workspace', exact: true }).click()
-    // QA1B-16: the workspace switcher carries no People shortcut; People is
-    // reached as a settings destination instead.
+    await page.getByRole('combobox', { name: 'Select project', exact: true }).click()
+    // QA1B-16: the project picker carries no People shortcut; People is
+    // reached as a settings destination instead. The shared account may hold
+    // several workspaces, so open the workspace section when it is there.
+    const switchWorkspace = page.getByRole('button', { name: 'Switch workspace', exact: true })
+    if (await switchWorkspace.isVisible()) await switchWorkspace.click()
     await expect(page.locator('a[href*="/settings/workspace/people"]')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await page.goto(`/dashboard/settings/workspace/people?projectId=${projectId}`)
@@ -681,6 +686,17 @@ test('keeps narrow new-publication flow and queue usable with long channel names
         'page'
     )
 
+    // A second workspace makes the drawer switcher and the project picker's
+    // workspace section real; setup goes through the API like the channels above.
+    const secondWorkspace = await page.request.post('/api/workspaces', {
+        data: { name: `E2E-121 second ${suffix}` },
+    })
+    expect(secondWorkspace.status()).toBe(201)
+    // The drawer's workspace list comes from the loaded scope, so reload to
+    // pick the new workspace up.
+    await page.reload()
+    await expect(page).toHaveURL(/\/dashboard\/projects\/[^/]+\/publications\/new(?:\?.*)?$/)
+
     await page.setViewportSize({ width: 390, height: 844 })
 
     const firstDestination = page.getByRole('button', { name: firstChannelName, exact: true })
@@ -693,8 +709,8 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     })
     await expect(availableDestination).toBeVisible()
     await expect(page.locator('[data-header-context="true"]')).toBeVisible()
-    // The header's scope is one breadcrumb at phone width: the project stays in the header
-    // and the workspace switcher is one tap inside the drawer (audit S16).
+    // At phone width the header keeps only the project: the workspace switcher is
+    // one tap inside the drawer (audit S16).
     await expect(page.getByRole('combobox', { name: 'Select workspace' })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: 'Select project' })).toBeVisible()
     await page.locator('[data-slot="sidebar-trigger"]').click()
@@ -716,6 +732,13 @@ test('keeps narrow new-publication flow and queue usable with long channel names
     await expect(page.getByRole('combobox', { name: 'Find a project…' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create project' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Project settings' })).toBeVisible()
+    // The picker's workspace section names the current workspace once, and
+    // "Switch workspace" opens the list.
+    await expect(page.getByRole('button', { name: 'Switch workspace', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Switch workspace', exact: true }).click()
+    await expect(
+        page.getByRole('button', { name: new RegExp(`E2E-121 second ${suffix}`) })
+    ).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('combobox', { name: 'Find a project…' })).toBeHidden()
     await page.setViewportSize({ width: 320, height: 700 })
