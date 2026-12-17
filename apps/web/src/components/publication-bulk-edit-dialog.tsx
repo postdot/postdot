@@ -245,7 +245,9 @@ export function PublicationBulkEditDialog({
     const diffLine =
         eligible.length === 0 || summarySentences.length === 0
             ? m.queue_bulk_edit_no_changes_message()
-            : `${m.queue_selected_posts({ count: eligible.length })}. ${summarySentences.join(' ')}`
+            : `${m.queue_selected_posts({ count: eligible.length })}. ${summarySentences
+                  .map(sentence => (sentence.endsWith('.') ? sentence : `${sentence}.`))
+                  .join(' ')}`
 
     // A name is added or removed, never both: choosing one side clears the other.
     const toggle = (
