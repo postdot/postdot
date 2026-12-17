@@ -339,6 +339,7 @@ describe('analytics store', () => {
             expect(analytics.current.publications.total).toBe(7)
             expect(byState(analytics.current.publications.byState)).toEqual({
                 draft: 0,
+                planned: 0,
                 scheduled: 4,
                 ready: 0,
                 publishing: 0,

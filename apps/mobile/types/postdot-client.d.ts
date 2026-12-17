@@ -37,6 +37,7 @@ export interface Channel {
 
 export type PublicationState =
     | 'draft'
+    | 'planned'
     | 'scheduled'
     | 'ready'
     | 'publishing'

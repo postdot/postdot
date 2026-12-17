@@ -960,8 +960,11 @@ export function useExistingPostComposition({
         const previous = editor.publication
         if (undoFrom !== undefined && previous.updatedAt !== undoFrom) return
         if (
+            patch.confirmPlanned !== true &&
             Object.entries(patch).every(
-                ([key, value]) => previous[key as keyof typeof patch] === value
+                ([key, value]) =>
+                    key === 'confirmPlanned' ||
+                    previous[key as 'scheduledAt' | 'deliveryMode'] === value
             )
         )
             return
