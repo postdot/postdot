@@ -207,6 +207,15 @@
 :root {
     --font-body: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+    /*
+     * A preview imitates the platform's own UI rather than Postdot's, so it
+     * declares the system faces instead of Host Grotesk. The script faces come
+     * after them per locale below: a stack that reaches no Arabic glyph makes
+     * the preview unreadable, and fidelity is not worth that. The
+     * unicode-range on each @font-face keeps Latin text on the system faces.
+     */
+    --font-preview-latin: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    --font-preview: var(--font-preview-latin), sans-serif;
 }
 
 /* Arabic-script locales add their face after Host Grotesk: the unicode-range
@@ -216,11 +225,13 @@
 :lang(ur) {
     --font-body: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-preview: var(--font-preview-latin), 'Noto Sans Arabic', sans-serif;
 }
 
 :lang(fa) {
     --font-body: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+    --font-preview: var(--font-preview-latin), 'Vazirmatn', sans-serif;
 }
 
 .dark {

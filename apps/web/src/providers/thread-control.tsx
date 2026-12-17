@@ -9,11 +9,7 @@ import { CloseIcon } from '@solar-icons/react/linear/close'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
-import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
-import { useMediaReferences } from '@/components/post-composer/use-media-references'
-import type { MediaReference } from '@/lib/api'
-import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMessageNumber } from '@/lib/message-number'
 import * as m from '@/paraglide/messages.js'
 
@@ -261,9 +257,11 @@ interface ThreadMessage {
 }
 
 /**
- * What one message attaches on its own. The count is the destination's own, so the control
- * stops where the channel would refuse the message, and a message without media shows only
- * the button that adds some.
+ * What one message attaches on its own. The first message's picker already draws attachments
+ * as tiles with their reorder, accessible text and remove controls, so this message uses the
+ * same picker rather than a second, smaller copy of the same picture: one tile, one shape.
+ *
+ * The picker mounts once the message has something to show, or when the writer asks for it.
  */
 function ThreadMessageMedia({
     projectId,
@@ -284,48 +282,11 @@ function ThreadMessageMedia({
     readonly onPick: (picking: boolean) => void
     readonly onChange: (media: readonly ThreadMediaItem[]) => void
 }) {
-    // One read per message: the picker and the thumbnails share the loaded items.
-    const references = useMediaReferences(
-        projectId,
-        media.map(item => item.assetId),
-        !disabled
-    )
     const atLimit = media.length >= maxMedia
+    const open = picking || media.length > 0
     return (
         <div className="mt-1" data-thread-message-media={number}>
-            {media.length > 0 ? (
-                <ul className="flex flex-wrap items-center gap-2">
-                    {media.map(item => (
-                        <li key={item.assetId} className="relative">
-                            <ThreadMediaThumb
-                                reference={references.find(
-                                    candidate => candidate.asset.id === item.assetId
-                                )}
-                                projectId={projectId}
-                            />
-                            <IconButton
-                                type="button"
-                                variant="secondary"
-                                size="icon-xs"
-                                className="absolute -end-1.5 -top-1.5"
-                                disabled={disabled}
-                                label={m.thread_media_remove({
-                                    number: formatMessageNumber(number),
-                                })}
-                                onClick={() =>
-                                    onChange(media.filter(entry => entry.assetId !== item.assetId))
-                                }>
-                                <CloseIcon aria-hidden="true" />
-                            </IconButton>
-                        </li>
-                    ))}
-                </ul>
-            ) : null}
-            {atLimit ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                    {m.thread_media_limit({ limit: formatMessageNumber(maxMedia) })}
-                </p>
-            ) : picking ? (
+            {open ? (
                 <div className="mt-2 rounded-md bg-surface-inset/40 p-2">
                     <MediaAttachmentPicker
                         variant="publication-new-inline"
@@ -359,34 +320,12 @@ function ThreadMessageMedia({
                     {m.thread_media_add({ number: formatMessageNumber(number) })}
                 </Button>
             )}
+            {atLimit ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                    {m.thread_media_limit({ limit: formatMessageNumber(maxMedia) })}
+                </p>
+            ) : null}
         </div>
-    )
-}
-
-function ThreadMediaThumb({
-    reference,
-    projectId,
-}: {
-    readonly reference: MediaReference | undefined
-    readonly projectId: string
-}) {
-    if (reference === undefined) {
-        return (
-            <span
-                className="block size-12 animate-pulse rounded-md bg-surface-inset"
-                aria-hidden="true"
-            />
-        )
-    }
-    return (
-        <MediaPreview
-            sizes={mediaPreviewSizes}
-            alt={reference.asset.defaultAccessibilityText ?? ''}
-            projectId={projectId}
-            asset={reference}
-            representation={readyRepresentation(reference)}
-            className="size-12 rounded-md object-cover"
-        />
     )
 }
 

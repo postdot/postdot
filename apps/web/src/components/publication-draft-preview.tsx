@@ -443,10 +443,10 @@ export function PublicationDraftPreview({
                     // A narrow frame shows the post as a phone draws it (ADR-103 §8).
                     narrow ? 'mx-auto w-[22.5rem] max-w-full' : '',
                     // The platform's own fonts are never loaded: the system stack reads close
-                    // enough to every platform without weight or licenses (GH #146).
-                    definition
-                        ? "font-[system-ui,-apple-system,'Segoe_UI',Roboto,'Helvetica_Neue',Arial,sans-serif]"
-                        : undefined,
+                    // enough to every platform without weight or licenses (GH #146). The stack
+                    // is a token because it still has to reach Arabic-script glyphs, which the
+                    // system faces do not carry.
+                    definition ? '[font-family:var(--font-preview)]' : undefined,
                     professional
                         ? 'rounded-lg border border-[#e8e8e8] bg-white text-[#1f2328] dark:border-[#38434f] dark:bg-[#1b1f23] dark:text-[#e9e9e9] [&_.text-muted-foreground]:text-[#60666f] dark:[&_.text-muted-foreground]:text-[#b0b7bf]'
                         : message
