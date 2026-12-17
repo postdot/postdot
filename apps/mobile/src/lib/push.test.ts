@@ -1,21 +1,30 @@
 import { describe, expect, it } from 'bun:test'
 
 import {
+    clearPendingTarget,
     ensurePushDeviceKeys,
     erasePushDeviceAfterSessionExpiry,
     flushPendingPushDeregistration,
     handlePushNotification,
     handlePushTokenRefresh,
     isPushRegistrationEnabled,
+    parsePushDeepLink,
+    peekPendingTarget,
+    pendingTargetStorageKey,
+    PENDING_TARGET_TTL_MS,
     privateScalarFromStoredKeys,
     pendingPushDeregistrationKey,
     pushDeviceIdStorageKey,
     pushDeviceKeysStorageKey,
     registerPushDeviceWithServer,
     removePushDeviceOnSignOut,
+    resolvePendingTarget,
     resolvePushRoute,
+    storePendingTarget,
     syncPushRegistrationAfterSignIn,
+    takePendingTarget,
     unconfiguredPushTokenProvider,
+    type PushRoute,
     type RegisterPushDeviceRequest,
 } from './push'
 import {
@@ -313,6 +322,125 @@ describe('push routes and foreground handling', () => {
         expect(navigated).toEqual([handled.route])
         // Sanity: the module decryption routine agrees with the handler result.
         await expect(decryptPushNotification(keys, envelope)).resolves.toEqual(handled.notification)
+    })
+})
+
+describe('deep link validation', () => {
+    const publication: PushRoute = {
+        name: 'publication',
+        projectId: 'project-1',
+        publicationId: 'publication-1',
+    }
+
+    it('accepts web, app-scheme and bare publication links', () => {
+        expect(
+            parsePushDeepLink(
+                'https://example.test/dashboard/projects/project-1/publications/publication-1'
+            )
+        ).toEqual(publication)
+        expect(
+            parsePushDeepLink('postdot:///dashboard/projects/project-1/publications/publication-1')
+        ).toEqual(publication)
+        expect(
+            parsePushDeepLink('postdot://dashboard/projects/project-1/publications/publication-1')
+        ).toEqual(publication)
+        expect(
+            parsePushDeepLink('/dashboard/projects/project-1/publications/publication-1')
+        ).toEqual(publication)
+        expect(
+            parsePushDeepLink(
+                'https://example.test/dashboard/projects/project-1/publications/publication-1/?from=push#top'
+            )
+        ).toEqual(publication)
+        expect(
+            parsePushDeepLink('https://example.test/dashboard/preferences/notifications')
+        ).toEqual({ name: 'notification-settings' })
+        expect(parsePushDeepLink('postdot:///')).toEqual({ name: 'queue' })
+        expect(parsePushDeepLink('https://example.test/dashboard')).toEqual({ name: 'queue' })
+    })
+
+    it('rejects unknown routes, schemes and malformed ids', () => {
+        const rejected = [
+            'https://example.test/somewhere/else',
+            'https://example.test/dashboard/projects/project-1/settings',
+            'https://example.test/dashboard/projects/project-1/publications/publication-1/extra',
+            'https://example.test/dashboard/projects/project-1/publications/',
+            'https://example.test/dashboard/projects//publications/publication-1',
+            'https://example.test/dashboard/projects/project-1/publications/pub%2Fevil',
+            'https://example.test/dashboard/projects/%2E%2E/publications/publication-1',
+            'https://example.test/dashboard/projects/project 1/publications/publication-1',
+            'javascript:alert(1)',
+            'file:///dashboard/projects/project-1/publications/publication-1',
+            'https://user:pass@example.test/dashboard/projects/project-1/publications/publication-1',
+            'not a url',
+            '',
+            `https://example.test/dashboard/projects/${'p'.repeat(129)}/publications/publication-1`,
+        ]
+        for (const url of rejected) expect(parsePushDeepLink(url)).toBeNull()
+    })
+})
+
+describe('pending deep-link target', () => {
+    const route: PushRoute = {
+        name: 'publication',
+        projectId: 'project-1',
+        publicationId: 'publication-1',
+    }
+    const now = 1_700_000_000_000
+
+    it('keeps the target until taken, then it is gone', async () => {
+        const storage = memoryStorage()
+        await storePendingTarget(storage, route, now)
+        await expect(peekPendingTarget(storage, now + 1000)).resolves.toEqual(route)
+        // Peeking does not consume: sign-in may look before it decides.
+        await expect(peekPendingTarget(storage, now + 2000)).resolves.toEqual(route)
+        await expect(takePendingTarget(storage, now + 3000)).resolves.toEqual(route)
+        await expect(peekPendingTarget(storage, now + 4000)).resolves.toBeNull()
+        expect(storage.map.has(pendingTargetStorageKey)).toBe(false)
+    })
+
+    it('expires after the TTL and clears the stored entry', async () => {
+        const storage = memoryStorage()
+        await storePendingTarget(storage, route, now)
+        await expect(peekPendingTarget(storage, now + PENDING_TARGET_TTL_MS - 1)).resolves.toEqual(
+            route
+        )
+        await expect(peekPendingTarget(storage, now + PENDING_TARGET_TTL_MS)).resolves.toBeNull()
+        expect(storage.map.has(pendingTargetStorageKey)).toBe(false)
+    })
+
+    it('drops malformed stored entries and never stores the default route', async () => {
+        const storage = memoryStorage()
+        await storage.setItem(pendingTargetStorageKey, 'not json')
+        await expect(peekPendingTarget(storage, now)).resolves.toBeNull()
+        await storage.setItem(
+            pendingTargetStorageKey,
+            JSON.stringify({
+                v: 1,
+                route: { name: 'publication', projectId: 'bad/../id', publicationId: 'pub-1' },
+                expiresAt: now + PENDING_TARGET_TTL_MS,
+            })
+        )
+        await expect(peekPendingTarget(storage, now)).resolves.toBeNull()
+        await storePendingTarget(storage, { name: 'queue' }, now)
+        expect(storage.map.has(pendingTargetStorageKey)).toBe(false)
+        await storePendingTarget(storage, route, now)
+        await clearPendingTarget(storage)
+        await expect(peekPendingTarget(storage, now)).resolves.toBeNull()
+    })
+
+    it('opens visible projects and marks unseen projects unavailable', () => {
+        const visible = new Set(['project-1'])
+        expect(resolvePendingTarget(route, visible)).toEqual({ status: 'open', route })
+        expect(resolvePendingTarget(route, new Set(['project-2']))).toEqual({
+            status: 'unavailable',
+            route,
+        })
+        expect(resolvePendingTarget(null, visible)).toEqual({ status: 'none' })
+        expect(resolvePendingTarget({ name: 'notification-settings' }, new Set())).toEqual({
+            status: 'open',
+            route: { name: 'notification-settings' },
+        })
     })
 })
 

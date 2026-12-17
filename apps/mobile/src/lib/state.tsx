@@ -1,5 +1,7 @@
 import type { PostdotClient, Project } from '@postdot/client'
+import * as Linking from 'expo-linking'
 import * as Localization from 'expo-localization'
+import { router } from 'expo-router'
 import {
     createContext,
     useCallback,
@@ -25,9 +27,16 @@ import {
 import { resolveProjectTimeZone } from './date-time'
 import { isRtlLocale, resolveLocale, translate, type MessageKey, type MobileLocale } from './i18n'
 import {
+    clearPendingTarget,
     erasePushDeviceAfterSessionExpiry,
+    parsePushDeepLink,
+    peekPendingTargetEntry,
+    PENDING_TARGET_TTL_MS,
     removePushDeviceOnSignOut,
+    resolvePendingTarget,
+    storePendingTarget,
     syncPushRegistrationAfterSignIn,
+    type PendingTargetEntry,
 } from './push'
 import {
     createNativePushTokenProvider,
@@ -72,6 +81,17 @@ interface AppState {
     readonly sessionExpired: boolean
     /** The server address from the expired session, kept to prefill sign-in. */
     readonly expiredServerUrl: string | null
+    /** A deep-link publication waiting for the Queue to open it, or null. */
+    readonly pendingPublication: {
+        readonly projectId: string
+        readonly publicationId: string
+    } | null
+    /** Calm one-line notice for a deep link that cannot open, or null. */
+    readonly deepLinkNotice: MessageKey | null
+    readonly clearPendingPublication: () => void
+    readonly setDeepLinkNotice: (key: MessageKey | null) => void
+    /** Validates an incoming link path/URL and keeps its target for sign-in. */
+    readonly captureDeepLink: (url: string) => void
     t(key: MessageKey): string
     setLocale(locale: MobileLocale): void
     setThemePreference(preference: ThemePreference): void
@@ -120,6 +140,18 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system')
     const [sessionExpired, setSessionExpired] = useState(false)
     const [expiredServerUrl, setExpiredServerUrl] = useState<string | null>(null)
+    // Deep-link target captured from a push tap or an incoming link. It is
+    // held in memory here and mirrored in secure storage, so it survives
+    // the Connect flow and an app kill, and it expires 15 minutes after
+    // the tap. Consumption happens only once the signed-in account's
+    // project list is known.
+    const [pendingTarget, setPendingTarget] = useState<PendingTargetEntry | null>(null)
+    const [pendingPublication, setPendingPublication] = useState<{
+        readonly projectId: string
+        readonly publicationId: string
+    } | null>(null)
+    const [deepLinkNotice, setDeepLinkNoticeState] = useState<MessageKey | null>(null)
+    const [projectsReady, setProjectsReady] = useState(false)
     // The session ends once, even though a stale secret fails every screen
     // that reads at the same moment.
     const expiry = useRef(new SessionExpiryGate())
@@ -127,12 +159,17 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     useEffect(() => {
         connectionRef.current = connection
     }, [connection])
+    const projectsRef = useRef<readonly Project[]>([])
+    useEffect(() => {
+        projectsRef.current = projects
+    }, [projects])
 
     useEffect(() => {
         if (SHOWCASE_ENABLED) {
             setConnection(showcaseConnection)
             setProjectIdState(showcaseData.project.id)
             setProjects([showcaseData.project])
+            setProjectsReady(true)
             setReady(true)
             return
         }
@@ -290,16 +327,25 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     useEffect(() => {
         if (client === null) {
             setProjects([])
+            setProjectsReady(false)
             return
         }
         let cancelled = false
         void (async () => {
             try {
                 const loaded = await listProjects(client)
-                if (!cancelled) setProjects(loaded)
+                if (!cancelled) {
+                    setProjects(loaded)
+                    setProjectsReady(true)
+                }
             } catch (caught) {
                 if (!cancelled && isAuthenticationError(caught)) {
                     await expireSession()
+                } else if (!cancelled && projectsRef.current.length > 0) {
+                    // A failed refresh keeps the last known list usable for
+                    // deep-link decisions; with none known, the target
+                    // waits in storage for the next successful load.
+                    setProjectsReady(true)
                 }
                 // Otherwise the picker falls back to the stored project id.
             }
@@ -312,6 +358,40 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     const projectTimeZone = resolveProjectTimeZone(
         projects.find(project => project.id === projectId)?.timeZone
     )
+
+    // Incoming links: a push tap (the native handler converts the web URL
+    // to the app scheme), a `postdot://` link and any universal link are
+    // validated strictly — an unknown route or a malformed id is ignored
+    // and the default screen opens instead. An actionable target is kept
+    // in secure storage so it survives Connect and an app kill until
+    // sign-in consumes it. Warm-start links arrive through the router's
+    // catch-all route (`[...deepLink]`), which calls `captureDeepLink`;
+    // only the cold-start URL is read here, because the router also
+    // matches it and capturing twice stores the same target once over.
+    const captureDeepLink = useCallback((url: string) => {
+        const route = parsePushDeepLink(url)
+        if (route === null || route.name === 'queue') return
+        const now = Date.now()
+        setPendingTarget({ v: 1, route, expiresAt: now + PENDING_TARGET_TTL_MS })
+        void storePendingTarget(tokenStorage, route, now).catch(() => undefined)
+    }, [])
+
+    useEffect(() => {
+        void peekPendingTargetEntry(tokenStorage)
+            .then(entry => {
+                if (entry !== null) setPendingTarget(entry)
+            })
+            .catch(() => undefined)
+        let cancelled = false
+        void Linking.getInitialURL()
+            .then(url => {
+                if (!cancelled && url !== null) captureDeepLink(url)
+            })
+            .catch(() => undefined)
+        return () => {
+            cancelled = true
+        }
+    }, [captureDeepLink])
 
     const setLocale = useCallback((next: MobileLocale) => {
         setLocaleState(next)
@@ -364,14 +444,64 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         setProjects([])
         setSessionExpired(false)
         setExpiredServerUrl(null)
+        // An explicit sign-out drops any captured deep-link target: it was
+        // addressed to the account leaving this device. (A forced expiry
+        // keeps it, so signing back in still opens the publication.)
+        setPendingTarget(null)
+        setPendingPublication(null)
+        setDeepLinkNoticeState(null)
         await Promise.all([
             tokenStorage.removeItem(keys.connection),
             tokenStorage.removeItem(keys.projectId),
+            clearPendingTarget(tokenStorage),
         ])
         if (current !== null && !SHOWCASE_ENABLED) {
             await signOutRequest(current.serverUrl, current.credentials)
         }
     }, [connection, client, pushBridge])
+
+    const clearPendingPublication = useCallback(() => {
+        setPendingPublication(null)
+    }, [])
+
+    const setDeepLinkNotice = useCallback((key: MessageKey | null) => {
+        setDeepLinkNoticeState(key)
+    }, [])
+
+    // Consumes a captured target once sign-in state is known. An expired
+    // target drops silently; a publication outside the signed-in
+    // account's projects drops with a calm notice on the Queue; a visible
+    // publication switches project if needed and asks the Queue to open
+    // it. Either way the stored copy goes, so it opens exactly once.
+    useEffect(() => {
+        if (connection === null || !projectsReady || pendingTarget === null) return
+        setPendingTarget(null)
+        void clearPendingTarget(tokenStorage).catch(() => undefined)
+        if (Date.now() >= pendingTarget.expiresAt) return
+        const resolution = resolvePendingTarget(
+            pendingTarget.route,
+            new Set(projects.map(project => project.id))
+        )
+        if (resolution.status === 'none') return
+        if (resolution.status === 'unavailable') {
+            setDeepLinkNoticeState('deep_link_unavailable')
+            return
+        }
+        const route = resolution.route
+        if (route.name === 'publication') {
+            if (route.projectId !== projectId) void setProjectId(route.projectId)
+            setPendingPublication({
+                projectId: route.projectId,
+                publicationId: route.publicationId,
+            })
+        } else if (route.name === 'notification-settings') {
+            try {
+                router.push('/settings')
+            } catch {
+                // Navigation is not mounted yet; the default screen is up.
+            }
+        }
+    }, [connection, projects, projectsReady, pendingTarget, projectId, setProjectId])
 
     const value = useMemo<AppState>(
         () => ({
@@ -388,6 +518,11 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             dark,
             sessionExpired,
             expiredServerUrl,
+            pendingPublication,
+            deepLinkNotice,
+            clearPendingPublication,
+            setDeepLinkNotice,
+            captureDeepLink,
             t: (key: MessageKey) => translate(locale, key),
             setLocale,
             setThemePreference,
@@ -401,10 +536,12 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             connect,
             connection,
             dark,
+            deepLinkNotice,
             disconnect,
             expireSession,
             expiredServerUrl,
             locale,
+            pendingPublication,
             projectId,
             projects,
             projectTimeZone,
@@ -415,6 +552,9 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             setThemePreference,
             theme,
             themePreference,
+            clearPendingPublication,
+            setDeepLinkNotice,
+            captureDeepLink,
         ]
     )
 

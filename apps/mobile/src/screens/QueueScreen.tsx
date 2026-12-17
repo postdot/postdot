@@ -15,6 +15,7 @@ import {
     isAuthenticationError,
     isTimeoutError,
     channelImageUrl,
+    listAllPublications,
     listChannels,
     listPublicationsPage,
     type PublicationsPage,
@@ -33,7 +34,7 @@ import {
     type QueueSectionId,
 } from '../lib/queue-feed'
 import { useApp } from '../lib/state'
-import { fontFor } from '../lib/theme'
+import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
 
@@ -126,8 +127,20 @@ function FilterTab({
 }
 
 export function QueueScreen() {
-    const { t, client, projectId, theme, connection, locale, projectTimeZone, expireSession } =
-        useApp()
+    const {
+        t,
+        client,
+        projectId,
+        theme,
+        connection,
+        locale,
+        projectTimeZone,
+        expireSession,
+        pendingPublication,
+        clearPendingPublication,
+        deepLinkNotice,
+        setDeepLinkNotice,
+    } = useApp()
     const router = useRouter()
     const [loadingMore, setLoadingMore] = useState(false)
     const [loadMoreFailed, setLoadMoreFailed] = useState<'error' | 'timeout' | null>(null)
@@ -184,6 +197,61 @@ export function QueueScreen() {
     useEffect(() => {
         if (isAuthenticationError(queue.error)) void expireSession()
     }, [queue.error, expireSession])
+
+    // A deep link (push tap or incoming link) asks for one publication by
+    // id. It usually sits in the loaded page; when it does not, one sweep
+    // of the remaining pages finds it. Either way the request is consumed
+    // once decided, and a miss lands on the calm notice above the list
+    // instead of an error screen.
+    const deepLinkAttempt = useRef<string | null>(null)
+    useEffect(() => {
+        if (pendingPublication === null || client === null || projectId === null) return
+        if (projectId !== pendingPublication.projectId) return
+        if (items === null) return
+        const found = items.find(item => item.id === pendingPublication.publicationId)
+        if (found !== undefined) {
+            setSelected(found)
+            clearPendingPublication()
+            return
+        }
+        const requestKey = `${pendingPublication.projectId}:${pendingPublication.publicationId}`
+        if (deepLinkAttempt.current === requestKey) return
+        deepLinkAttempt.current = requestKey
+        const controller = new AbortController()
+        let decided = false
+        void (async () => {
+            try {
+                const all = await listAllPublications(client, projectId, {
+                    signal: controller.signal,
+                })
+                if (controller.signal.aborted) return
+                const hit = all.find(item => item.id === pendingPublication.publicationId)
+                if (hit !== undefined) setSelected(hit)
+                else setDeepLinkNotice('deep_link_unavailable')
+            } catch (caught) {
+                if (controller.signal.aborted || isQueryCanceled(caught)) return
+                if (isAuthenticationError(caught)) void expireSession()
+                else setDeepLinkNotice('deep_link_unavailable')
+            } finally {
+                if (!controller.signal.aborted) {
+                    decided = true
+                    clearPendingPublication()
+                }
+            }
+        })()
+        return () => {
+            controller.abort()
+            if (!decided) deepLinkAttempt.current = null
+        }
+    }, [
+        pendingPublication,
+        client,
+        projectId,
+        items,
+        clearPendingPublication,
+        setDeepLinkNotice,
+        expireSession,
+    ])
 
     // A page-two read belongs to the screen and the project that asked for it.
     const loadMoreRequest = useRef<AbortController | null>(null)
@@ -447,6 +515,48 @@ export function QueueScreen() {
                         ))}
                     </ScrollView>
                 </View>
+
+                {deepLinkNotice !== null ? (
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 8,
+                            marginHorizontal: 16,
+                            marginTop: 12,
+                            paddingHorizontal: 12,
+                            paddingVertical: 10,
+                            borderRadius: RADIUS_SM,
+                            borderCurve: 'continuous',
+                            backgroundColor: theme.recessed,
+                        }}>
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={{
+                                flex: 1,
+                                color: theme.ink,
+                                fontFamily: fontFor(),
+                                fontSize: 14,
+                                lineHeight: 19,
+                            }}>
+                            {t(deepLinkNotice)}
+                        </Text>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('common_close')}
+                            onPress={() => setDeepLinkNotice(null)}
+                            hitSlop={8}
+                            style={({ pressed }) => ({
+                                minHeight: 36,
+                                justifyContent: 'center',
+                                paddingHorizontal: 8,
+                                borderRadius: RADIUS_SM,
+                                opacity: pressed ? 0.6 : 1,
+                            })}>
+                            <SolarIcon name="close" color={theme.muted} size={16} />
+                        </Pressable>
+                    </View>
+                ) : null}
 
                 {error !== null && items !== null ? (
                     <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
