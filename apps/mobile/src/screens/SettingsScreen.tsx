@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { SolarIcon } from '../components/Icon'
 import { AppearanceOptions, LanguageOptions, ProjectOptions } from '../components/pickers'
+import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { GroupedSection } from '../components/primitives/GroupedSection'
 import { SettingsRow } from '../components/primitives/SettingsRow'
 import { currentProject, serverHostLabel } from '../components/tabs/tabs-logic'
+import { ConfirmSubject } from '../components/ui'
 import { appearanceLabelKey, languageNameFor } from '../lib/pickers'
 import { useApp } from '../lib/state'
 import { fontFor, RADIUS_SM } from '../lib/theme'
@@ -34,28 +36,16 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
     const [languageOpen, setLanguageOpen] = useState(false)
     const [appearanceOpen, setAppearanceOpen] = useState(false)
     const [projectOpen, setProjectOpen] = useState(false)
+    const [signOutOpen, setSignOutOpen] = useState(false)
     const current = currentProject(projects, projectId)
 
-    function confirmSignOut() {
-        function doSignOut() {
-            onClose()
-            void disconnect()
-        }
-        // Alert.alert is a silent no-op on react-native-web.
-        if (Platform.OS === 'web') {
-            if (typeof window !== 'undefined' && window.confirm(t('sign_out_confirm'))) {
-                doSignOut()
-            }
-            return
-        }
-        Alert.alert(t('sign_out'), t('sign_out_confirm'), [
-            { text: t('common_cancel'), style: 'cancel' },
-            {
-                text: t('sign_out'),
-                style: 'destructive',
-                onPress: doSignOut,
-            },
-        ])
+    // The platform dialog renders its buttons in all caps on Android, so
+    // the confirmation is our own sheet, in the same sentence case as
+    // every other confirm in the app.
+    function doSignOut() {
+        setSignOutOpen(false)
+        onClose()
+        void disconnect()
     }
 
     return (
@@ -138,7 +128,11 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 </GroupedSection>
 
                 <GroupedSection title={t('settings_section_session')}>
-                    <SettingsRow label={t('sign_out')} destructive onPress={confirmSignOut} />
+                    <SettingsRow
+                        label={t('sign_out')}
+                        destructive
+                        onPress={() => setSignOutOpen(true)}
+                    />
                 </GroupedSection>
             </ScrollView>
 
@@ -153,6 +147,22 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                 onClose={() => setAppearanceOpen(false)}
                 title={t('theme_label')}>
                 <AppearanceOptions />
+            </BottomSheet>
+            <BottomSheet visible={signOutOpen} onClose={() => setSignOutOpen(false)}>
+                <ConfirmSubject title={t('sign_out')} detail={t('sign_out_confirm')} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <ActionButton
+                        label={t('sign_out')}
+                        variant="destructive"
+                        onPress={doSignOut}
+                        style={{ flex: 1 }}
+                    />
+                    <ActionButton
+                        label={t('common_cancel')}
+                        variant="ghost"
+                        onPress={() => setSignOutOpen(false)}
+                    />
+                </View>
             </BottomSheet>
             <BottomSheet
                 visible={projectOpen}

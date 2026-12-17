@@ -16,6 +16,7 @@ import { ErrorBanner } from '../components/ui'
 import {
     checkServer,
     createMobileClient,
+    isAuthenticationError,
     isTimeoutError,
     listProjects,
     MobileApiError,
@@ -45,6 +46,10 @@ export function ConnectScreen() {
     const [password, setPassword] = useState('')
     const [apiKey, setApiKey] = useState('')
     const [authError, setAuthError] = useState<string | null>(null)
+    // A credential refusal marks the sign-in fields themselves, as Studio
+    // marks both fields (UX-958); a timeout or an unreachable server is not
+    // a refusal and keeps the standalone line. Editing any field clears it.
+    const [refused, setRefused] = useState(false)
     const [cookieNote, setCookieNote] = useState(false)
     const [signingIn, setSigningIn] = useState(false)
     const [credentials, setCredentials] = useState<MobileCredentials | null>(null)
@@ -82,10 +87,16 @@ export function ConnectScreen() {
         setStep('auth')
     }
 
+    function clearRefusal() {
+        setRefused(false)
+        setAuthError(null)
+    }
+
     async function finishSignIn(creds: MobileCredentials, label: string) {
         if (serverUrl === null) return
         setSigningIn(true)
         setAuthError(null)
+        setRefused(false)
         try {
             const client = createMobileClient(serverUrl, creds)
             const loaded = await listProjects(client)
@@ -116,6 +127,7 @@ export function ConnectScreen() {
             // A slow server is not a rejected password: saying "sign in failed"
             // sends the person to retype a password that was never the problem.
             setAuthError(t(isTimeoutError(error) ? 'request_timeout' : 'sign_in_failed'))
+            setRefused(isAuthenticationError(error))
         } finally {
             setSigningIn(false)
         }
@@ -125,6 +137,7 @@ export function ConnectScreen() {
         if (serverUrl === null) return
         setSigningIn(true)
         setAuthError(null)
+        setRefused(false)
         setCookieNote(false)
         try {
             const result = await signInWithEmail(serverUrl, email, password)
@@ -139,6 +152,7 @@ export function ConnectScreen() {
                 setAuthError(t('request_timeout'))
             } else {
                 setAuthError(t('sign_in_failed'))
+                setRefused(isAuthenticationError(error))
             }
             setSigningIn(false)
         }
@@ -286,7 +300,7 @@ export function ConnectScreen() {
                                 accessibilityLabel={t('switch_server')}
                                 onPress={() => {
                                     setStep('server')
-                                    setAuthError(null)
+                                    clearRefusal()
                                 }}
                                 hitSlop={8}
                                 style={({ pressed }) => ({
@@ -333,7 +347,10 @@ export function ConnectScreen() {
                         <SegmentedControl<AuthMethod>
                             label={t('auth_sign_in_title')}
                             value={method}
-                            onChange={setMethod}
+                            onChange={nextMethod => {
+                                setMethod(nextMethod)
+                                clearRefusal()
+                            }}
                             options={[
                                 { value: 'email', label: t('auth_method_email') },
                                 { value: 'apiKey', label: t('auth_method_key') },
@@ -345,7 +362,11 @@ export function ConnectScreen() {
                                 <TextField
                                     label={t('email_label')}
                                     value={email}
-                                    onChangeText={setEmail}
+                                    onChangeText={value => {
+                                        setEmail(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    invalid={refused}
                                     keyboardType="email-address"
                                     autoComplete="email"
                                     ltr
@@ -354,7 +375,11 @@ export function ConnectScreen() {
                                 <TextField
                                     label={t('password_label')}
                                     value={password}
-                                    onChangeText={setPassword}
+                                    onChangeText={value => {
+                                        setPassword(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    error={refused ? (authError ?? undefined) : undefined}
                                     secureTextEntry
                                     autoComplete="password"
                                     ltr
@@ -366,7 +391,11 @@ export function ConnectScreen() {
                                 <TextField
                                     label={t('api_key_label')}
                                     value={apiKey}
-                                    onChangeText={setApiKey}
+                                    onChangeText={value => {
+                                        setApiKey(value)
+                                        if (refused) clearRefusal()
+                                    }}
+                                    error={refused ? (authError ?? undefined) : undefined}
                                     hint={t('api_key_hint')}
                                     secureTextEntry
                                     autoComplete="off"
@@ -387,7 +416,7 @@ export function ConnectScreen() {
                             </View>
                         )}
 
-                        {authError !== null ? (
+                        {authError !== null && !refused ? (
                             <Text
                                 accessibilityLiveRegion="polite"
                                 style={{

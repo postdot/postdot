@@ -164,6 +164,7 @@
       "dependencies": {
         "@legendapp/list": "^3.9.4",
         "@postdot/client": "workspace:*",
+        "@postdot/core": "workspace:*",
         "@react-native-community/datetimepicker": "8.4.4",
         "expo": "~54.0.13",
         "expo-clipboard": "~8.0.8",

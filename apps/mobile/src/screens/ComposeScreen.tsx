@@ -320,13 +320,21 @@ export function ComposeScreen({
         })
     }
 
-    function errorMessageFor(caught: unknown): string {
+    /**
+     * What the composer says after a refused save. A failure while bytes
+     * were uploading names the upload itself (ADR-103 §1), never the
+     * generic create failure; the specific upload refusals keep their own
+     * sentences in both phases. A retry reserves fresh and re-sends, and
+     * the abandoned reservation expires server-side on reconcile.
+     */
+    function errorMessageFor(caught: unknown, uploadingPhase = false): string {
         if (caught instanceof MobileApiError) {
             if (caught.code === 'timeout') return t('request_timeout')
             if (caught.code === 'metadata_unstrippable') return t('media_metadata_unstrippable')
             if (caught.code === 'file_too_large') return t('media_file_too_large')
             if (caught.code === 'file_type_not_allowed') return t('media_file_type_not_allowed')
         }
+        if (uploadingPhase) return t('media_upload_failed')
         return t('compose_create_failed')
     }
 
@@ -447,11 +455,7 @@ export function ComposeScreen({
                 void expireSession()
                 return
             }
-            setError(
-                uploading && !(caught instanceof MobileApiError)
-                    ? t('media_upload_failed')
-                    : errorMessageFor(caught)
-            )
+            setError(errorMessageFor(caught, uploading))
         } finally {
             submitting.current = false
             setBusy(false)
@@ -517,8 +521,8 @@ export function ComposeScreen({
             : uploadStatus.current / uploadStatus.total
 
     const toolbarButtonStyle = {
-        width: 44,
-        height: 44,
+        width: 48,
+        height: 48,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
         borderRadius: RADIUS_SM,
@@ -623,8 +627,8 @@ export function ComposeScreen({
                     onPress={onClose}
                     hitSlop={4}
                     style={({ pressed }) => ({
-                        width: 44,
-                        height: 44,
+                        width: 48,
+                        height: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
                         borderRadius: RADIUS_SM,
@@ -890,7 +894,7 @@ export function ComposeScreen({
                                                     accessibilityRole="button"
                                                     accessibilityLabel={t('media_remove')}
                                                     disabled={busy}
-                                                    hitSlop={8}
+                                                    hitSlop={4}
                                                     onPress={() =>
                                                         setMedia(current =>
                                                             removePickedMediaAt(current, index)
@@ -900,8 +904,8 @@ export function ComposeScreen({
                                                         position: 'absolute',
                                                         top: 5,
                                                         end: 5,
-                                                        width: 36,
-                                                        height: 36,
+                                                        width: 40,
+                                                        height: 40,
                                                         borderRadius: RADIUS_SM,
                                                         backgroundColor: 'rgba(0, 0, 0, 0.55)',
                                                         alignItems: 'center',
@@ -1021,7 +1025,7 @@ export function ComposeScreen({
                                     flexDirection: 'row',
                                     alignItems: 'center',
                                     gap: 7,
-                                    minHeight: 44,
+                                    minHeight: 48,
                                     paddingHorizontal: 12,
                                     borderRadius: RADIUS_SM,
                                     borderCurve: 'continuous',
@@ -1049,8 +1053,8 @@ export function ComposeScreen({
                                 hitSlop={8}
                                 onPress={() => setMode('now')}
                                 style={({ pressed }) => ({
-                                    width: 36,
-                                    height: 36,
+                                    width: 48,
+                                    height: 48,
                                     borderRadius: RADIUS_SM,
                                     alignItems: 'center',
                                     justifyContent: 'center',

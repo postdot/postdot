@@ -53,7 +53,7 @@ export function SegmentedControl<T extends string>({
                         onPress={() => select(option.value)}
                         style={({ pressed }) => ({
                             flex: 1,
-                            minHeight: 44,
+                            minHeight: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
                             paddingHorizontal: 8,

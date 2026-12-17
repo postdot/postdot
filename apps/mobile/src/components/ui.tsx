@@ -178,10 +178,10 @@ export function IconButton({
             accessibilityState={{ disabled }}
             disabled={disabled}
             onPress={onPress}
-            hitSlop={6}
+            hitSlop={4}
             style={({ pressed }: { pressed: boolean }) => ({
-                width: 40,
-                height: 40,
+                width: 48,
+                height: 48,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: RADIUS_SM,
@@ -304,7 +304,7 @@ export function Segmented<T extends string>({
                         onPress={() => onChange(option.value)}
                         style={{
                             flex: 1,
-                            minHeight: 44,
+                            minHeight: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: RADIUS_SM,
