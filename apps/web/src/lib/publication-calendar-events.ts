@@ -2,6 +2,7 @@ import type { CalendarEvent } from '@/components/reui/event-calendar/event-calen
 import type { ChannelOccupancy, PublicationSummary } from '@/lib/api'
 import { toDateKey } from '@/lib/publication-calendar'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
+import { comparePublicationLeadOrder } from '@/lib/publication-order'
 
 type PublicationCalendarView = 'month' | 'week' | 'day' | 'agenda'
 
@@ -34,9 +35,10 @@ function isPublicationCalendarView(value: unknown): value is PublicationCalendar
  */
 export function toPublicationCalendarEvents(
     publications: readonly PublicationSummary[],
-    duePublicationIds: ReadonlySet<string>
+    duePublicationIds: ReadonlySet<string>,
+    channelOrder: ReadonlyMap<string, number> = new Map()
 ): CalendarEvent<PublicationEventData>[] {
-    return publications
+    const events = publications
         .filter((publication): publication is PublicationSummary & { scheduledAt: number } => {
             return publication.scheduledAt !== null
         })
@@ -59,11 +61,11 @@ export function toPublicationCalendarEvents(
             }
         })
         .filter(event => !Number.isNaN(event.start.getTime()))
-        .sort((left, right) => {
-            const startDifference = left.start.getTime() - right.start.getTime()
-            if (startDifference !== 0) return startDifference
-            return left.id.localeCompare(right.id)
-        })
+    // Equal slots follow the project's channel order, then creation order: the lead
+    // channel must not change with random publication ids between loads.
+    return events.sort((left, right) =>
+        comparePublicationLeadOrder(left.data.publication, right.data.publication, channelOrder)
+    )
 }
 
 /**

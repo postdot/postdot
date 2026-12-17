@@ -43,6 +43,7 @@ import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData, useProjectPublicationPagination } from '@/lib/project-resources'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import { shortExcerpt } from '@/lib/publication-identity'
+import { channelOrderOf } from '@/lib/publication-order'
 import {
     defaultPublicationQueueSort,
     filterQueueByTags,
@@ -206,6 +207,7 @@ export function PublicationQueuePage({
         () => new Map(channels.map(channel => [channel.id, channel])),
         [channels]
     )
+    const channelOrder = useMemo(() => channelOrderOf(channels), [channels])
     const channel = channels.find(item => item.id === channelId)
     const hasActiveFilters = !!channelId || tagIds.length > 0 || filter === 'manual'
     // The author's unfinished composer draft is a server draft like any other (PUB-10):
@@ -996,6 +998,7 @@ export function PublicationQueuePage({
                     <QueueAgenda
                         error={actionError}
                         actions={agendaActions}
+                        channelOrder={channelOrder}
                         channelsById={channelsById}
                         composerDraft={composerDraftItem}
                         browserSignedOutPublicationIds={browserSignedOutPublicationIds}

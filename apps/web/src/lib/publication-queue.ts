@@ -1,5 +1,6 @@
 import type { PublicationSummary } from '@/lib/api'
 import { getZonedDateTimeParts } from '@/lib/date-time'
+import { orderPostPublications } from '@/lib/publication-order'
 
 export type QueueFilter =
     | 'all'
@@ -136,8 +137,16 @@ export function filterQueueByTags(
     })
 }
 
-/** Groups only the supplied results, preserving first occurrence and destination order. */
-export function groupQueuePublicationsByPost(publications: readonly PublicationSummary[]) {
+/**
+ * Groups only the supplied results, preserving first occurrence of each post. Within a
+ * post, publications follow the lead order (slot, project channel order, creation), so
+ * the row's lead channel is the same on every load instead of following the order the
+ * list happened to arrive in.
+ */
+export function groupQueuePublicationsByPost(
+    publications: readonly PublicationSummary[],
+    channelOrder: ReadonlyMap<string, number> = new Map()
+) {
     const groups = new Map<string, { postId: string; publications: PublicationSummary[] }>()
     for (const publication of publications) {
         let group = groups.get(publication.postId)
@@ -147,7 +156,10 @@ export function groupQueuePublicationsByPost(publications: readonly PublicationS
         }
         group.publications.push(publication)
     }
-    return [...groups.values()]
+    return [...groups.values()].map(group => ({
+        ...group,
+        publications: orderPostPublications(group.publications, channelOrder),
+    }))
 }
 
 export type AgendaSectionId =
@@ -252,11 +264,12 @@ export function agendaSections(
     due: ReadonlySet<string>,
     timeZone: string,
     now = Date.now(),
-    composerDraft?: AgendaItem['composerDraft']
+    composerDraft?: AgendaItem['composerDraft'],
+    channelOrder: ReadonlyMap<string, number> = new Map()
 ): { readonly id: AgendaSectionId; readonly items: readonly AgendaItem[] }[] {
     const groups =
         view === 'posts'
-            ? groupQueuePublicationsByPost(publications)
+            ? groupQueuePublicationsByPost(publications, channelOrder)
             : publications.map(publication => ({
                   postId: publication.postId,
                   publications: [publication],
