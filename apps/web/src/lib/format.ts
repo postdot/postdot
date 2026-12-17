@@ -125,6 +125,42 @@ function impliesCurrentYear(timestamp: number, timeZone: string) {
     return yearInTimeZone(timestamp, timeZone) === yearInTimeZone(Date.now(), timeZone)
 }
 
+const weekdayNameFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * The weekday a picker offers, in the reader's own words and calendar: a fixed reference week
+ * read in UTC, so no zone shift can move a label to another day.
+ */
+export function formatWeekdayName(weekday: number, locale: string): string {
+    let formatter = weekdayNameFormatters.get(locale)
+    if (formatter === undefined) {
+        formatter = createDateTimeFormatter(locale, { weekday: 'long', timeZone: 'UTC' })
+        weekdayNameFormatters.set(locale, formatter)
+    }
+    // 2024-01-07 is a Sunday, so the reference week starts on weekday 0.
+    const reference = Date.UTC(2024, 0, 7) + weekday * 24 * 60 * 60 * 1000
+    return formatter.format(reference)
+}
+
+const clockHourFormatters = new Map<string, Intl.DateTimeFormat>()
+
+/**
+ * One hour of the day in the reader's own dial: `9 AM` on a 12-hour clock, `09:00` on a 24-hour
+ * one, never a 24-hour field inside a 12-hour locale (ADR-103 §7).
+ */
+export function formatClockHour(hour: number, locale: string): string {
+    let formatter = clockHourFormatters.get(locale)
+    if (formatter === undefined) {
+        formatter = createDateTimeFormatter(locale, {
+            hour: clockHourStyle(locale),
+            minute: '2-digit',
+            timeZone: 'UTC',
+        })
+        clockHourFormatters.set(locale, formatter)
+    }
+    return formatter.format(Date.UTC(2024, 0, 7, hour))
+}
+
 /** The zone the reader's machine is in: the frame every label is read against. */
 export function browserTimeZone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'

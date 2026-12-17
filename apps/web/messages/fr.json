@@ -127,9 +127,9 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{c} planifiée",
-                "countPlural=many": "{c} planifiées",
-                "countPlural=other": "{c} planifiées"
+                "countPlural=one": "{c} programmée",
+                "countPlural=many": "{c} programmées",
+                "countPlural=other": "{c} programmées"
             }
         }
     ],
@@ -5554,6 +5554,18 @@
     "personal_notifications_test_next_hint": "Si rien n’arrive d’ici une minute, vérifiez les valeurs ci-dessus et renvoyez un test.",
     "personal_notifications_test_proven_message": "Message de test envoyé à {where}.",
     "personal_notifications_test_unsaved": "Enregistrez pour conserver cette configuration.",
+    "personal_notifications_digest_label": "Un résumé hebdomadaire",
+    "personal_notifications_digest_title": "Résumé hebdomadaire",
+    "personal_notifications_digest_description": "La semaine de ce projet en bref : ce qui a été publié, ce qui attend, ce qui vient et les trois meilleures publications.",
+    "personal_notifications_digest_day": "Jour",
+    "personal_notifications_digest_hour": "Heure",
+    "personal_notifications_digest_zone": "Fuseau horaire",
+    "personal_notifications_digest_next": "Prochain résumé : {when}",
+    "personal_notifications_digest_saved": "Résumé hebdomadaire enregistré.",
+    "personal_notifications_send_preview": "Envoyer un aperçu",
+    "personal_notifications_preview_sent": "Aperçu envoyé à {where}, pour {project}.",
+    "personal_notifications_preview_hint": "Le résumé hebdomadaire suit la même forme.",
+    "personal_notifications_preview_needs_setup_note": "Enregistrez ce canal avant d’envoyer un aperçu.",
     "personal_notifications_events_empty": "Configurez une option ci-dessous pour choisir les événements qui vous préviennent.",
     "calendar_marks_heading": "Repères",
     "publication_activity_changed_text_message": "Texte modifié",

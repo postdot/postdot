@@ -12,6 +12,7 @@ import {
     createNotificationEmailStore,
     createPersonalNotificationStore,
     createPushDeviceStore,
+    createWeeklyDigestStore,
     createInstallationEmailSettingsStore,
     createBrowserTabStore,
     createProjectBrowserAccessStore,
@@ -405,6 +406,10 @@ async function startServerWithRuntimeLock(
     const pushDeviceStore = createPushDeviceStore(database, {
         cipher: createSecretCipher({ domain: 'postdot.push', ...secretKey }),
     })
+    const weeklyDigestStore = createWeeklyDigestStore(database, {
+        channelIds: ['email', 'ntfy', 'telegram', 'mobile'],
+        emailChannelId: 'email',
+    })
     let webhookRuntime: ReturnType<typeof createWebhookDeliveryRuntime> | undefined
     let rebuildAuth = () => {}
     let assistantRuntime: AssistantRuntime | undefined
@@ -562,6 +567,7 @@ async function startServerWithRuntimeLock(
     ])
     personalSender = createPersonalNotificationSender({
         store: personalNotificationStore,
+        digestStore: weeklyDigestStore,
         adapters: personalChannelAdapters,
         webOrigin: config.web.origin,
         privateDestinations: config.network.privateDestinations,
@@ -570,6 +576,7 @@ async function startServerWithRuntimeLock(
     personalRuntime = createPersonalNotificationRuntime({
         store: personalNotificationStore,
         sender: personalSender,
+        digest: { store: weeklyDigestStore },
         onError: error => {
             problemRecorder.record({
                 source: 'email',
@@ -1176,6 +1183,8 @@ async function startServerWithRuntimeLock(
         emailAlerts: { store: emailStore, available: () => emailSettings.current() !== undefined },
         personalNotifications: {
             store: personalNotificationStore,
+            digest: weeklyDigestStore,
+            refreshDigestSchedule: () => void personalRuntime?.replan(),
             sender: personalSender,
             adapters: personalChannelAdapters,
             emailChannelId: 'email',

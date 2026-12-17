@@ -1553,7 +1553,7 @@ export const api = {
     },
 
     async setPersonalNotificationPreference(input: {
-        eventKind: 'approval_waiting' | 'publication_failed' | 'manual_due'
+        eventKind: 'approval_waiting' | 'publication_failed' | 'manual_due' | 'weekly_digest'
         channel: string
         enabled: boolean
     }) {
@@ -1569,6 +1569,24 @@ export const api = {
             await client.api.user['notification-settings']
                 .channels({ channel })
                 .put({ configuration, ...(secret === undefined ? {} : { secret }) })
+        )
+    },
+
+    async setWeeklyDigestSchedule(input: { weekday: number; hour: number; timeZone: string }) {
+        return unwrap(
+            await client.api.user['notification-settings'].digest.patch({
+                weekday: input.weekday,
+                hour: input.hour,
+                timeZone: input.timeZone,
+            })
+        )
+    },
+
+    async previewWeeklyDigest(channel: string, projectId?: string) {
+        return unwrap(
+            await client.api.user['notification-settings']
+                .channels({ channel })
+                ['digest-preview'].post(projectId === undefined ? {} : { projectId })
         )
     },
 

@@ -1,4 +1,5 @@
 import { DomainInvariantError, type UserNotification } from '@postdot/core'
+import { createWeeklyDigestSchedule, nextWeeklyDigestInstant } from '@postdot/core'
 import {
     mobilePushChannelId,
     type NotificationStore,
@@ -6,6 +7,7 @@ import {
     type PersonalNotificationStore,
     type PushDevice,
     type PushDeviceStore,
+    type WeeklyDigestStore,
 } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -30,6 +32,23 @@ import {
 } from './notification-models'
 import type { AuthenticatedElysia } from './types'
 
+/** The member's digest settings, with the next instant their schedule fires. */
+async function digestSettings(
+    options: PersonalNotificationRoutesOptions,
+    userId: string
+): Promise<{
+    schedule: { weekday: number; hour: number; timeZone: string }
+    chosen: boolean
+    nextRunAt: number
+}> {
+    const settings = await options.digest!.getSettings(userId)
+    return {
+        schedule: settings.schedule,
+        chosen: settings.chosen,
+        nextRunAt: nextWeeklyDigestInstant(Date.now(), settings.schedule),
+    }
+}
+
 const humanOnlyResponse = {
     error: {
         code: 'forbidden',
@@ -45,6 +64,10 @@ const globalNotFoundResponse = {
 
 export interface PersonalNotificationRoutesOptions {
     readonly store: PersonalNotificationStore
+    /** The weekly digest: settings, preview and the next run it reports. */
+    readonly digest?: WeeklyDigestStore
+    /** Replans the digest after the member changes their day, hour or zone. */
+    readonly refreshDigestSchedule?: () => void
     readonly sender?: PersonalNotificationSender
     readonly adapters?: ReadonlyMap<string, PersonalChannelAdapter>
     readonly emailChannelId: string
@@ -74,6 +97,7 @@ const personalEventKindSchema = Type.Union([
     Type.Literal('approval_waiting'),
     Type.Literal('publication_failed'),
     Type.Literal('manual_due'),
+    Type.Literal('weekly_digest'),
 ])
 const personalPreferenceSchema = Type.Object({
     eventKind: personalEventKindSchema,
@@ -94,6 +118,18 @@ const personalChannelSettingsSchema = Type.Object({
         Type.Null(),
     ]),
 })
+const weeklyDigestScheduleSchema = Type.Object({
+    weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+    hour: Type.Integer({ minimum: 0, maximum: 23 }),
+    timeZone: Type.String({ minLength: 1, maxLength: 100 }),
+})
+const weeklyDigestSettingsSchema = Type.Object({
+    schedule: weeklyDigestScheduleSchema,
+    /** The member chose the day and hour; otherwise the documented default applies. */
+    chosen: Type.Boolean(),
+    /** The next instant this schedule fires, in epoch milliseconds. */
+    nextRunAt: Type.Number(),
+})
 const personalSettingsSchema = Type.Object({
     preferences: Type.Array(personalPreferenceSchema),
     channels: Type.Array(personalChannelSettingsSchema),
@@ -103,6 +139,8 @@ const personalSettingsSchema = Type.Object({
         available: Type.Boolean(),
     }),
     language: Type.Union([Type.String(), Type.Null()]),
+    /** Absent when this installation offers no weekly digest. */
+    digest: Type.Optional(weeklyDigestSettingsSchema),
 })
 const personalChannelConfigBody = Type.Object({
     configuration: Type.Record(Type.String(), Type.String()),
@@ -553,6 +591,9 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                         available: personalEmailAvailable(personalNotifications),
                     },
                     language: settings.language,
+                    ...(personalNotifications.digest === undefined
+                        ? {}
+                        : { digest: await digestSettings(personalNotifications, user.id) }),
                 }
             }
         )
@@ -590,6 +631,91 @@ export function registerNotificationRoutes<const Routes extends Record<string, u
                         body.channel,
                         body.enabled
                     )
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
+        .patch(
+            '/api/user/notification-settings/digest',
+            {
+                auth: true,
+                body: weeklyDigestScheduleSchema,
+                response: {
+                    200: weeklyDigestSettingsSchema,
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'setWeeklyDigestSchedule',
+                    summary: 'Choose the weekday and hour of the weekly digest',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, status, user, authMethod, apiKeyProjectIds }) => {
+                if (personalNotifications?.digest === undefined)
+                    return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                try {
+                    const schedule = createWeeklyDigestSchedule(body)
+                    const settings = await personalNotifications.digest.setSchedule(
+                        user.id,
+                        schedule
+                    )
+                    personalNotifications.refreshDigestSchedule?.()
+                    return {
+                        schedule: settings.schedule,
+                        chosen: settings.chosen,
+                        nextRunAt: nextWeeklyDigestInstant(Date.now(), settings.schedule),
+                    }
+                } catch (error) {
+                    personalError(error)
+                }
+            }
+        )
+        .post(
+            '/api/user/notification-settings/channels/:channel/digest-preview',
+            {
+                auth: true,
+                body: Type.Object({ projectId: Type.Optional(Type.String({ maxLength: 200 })) }),
+                params: Type.Object({ channel: personalChannelSchema }),
+                response: {
+                    200: Type.Object({
+                        ok: Type.Literal(true),
+                        projectId: Type.String(),
+                        projectName: Type.String(),
+                    }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'previewWeeklyDigest',
+                    summary: 'Send one weekly digest to a channel now',
+                    tags: ['Notifications'],
+                    security: sessionSecurity,
+                },
+            },
+            async ({ body, params, status, user, authMethod, apiKeyProjectIds }) => {
+                if (
+                    personalNotifications?.sender === undefined ||
+                    personalNotifications.digest === undefined
+                )
+                    return status(404, globalNotFoundResponse)
+                if (personalKeyRefused(authMethod, apiKeyProjectIds))
+                    return status(403, personalRefusedResponse)
+                try {
+                    const preview = await personalNotifications.sender.sendDigestPreview(
+                        user.id,
+                        params.channel,
+                        body.projectId === undefined ? {} : { projectId: body.projectId }
+                    )
+                    return { ok: true as const, ...preview }
                 } catch (error) {
                     personalError(error)
                 }

@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { api } from '@/lib/api'
+import { formatDateTime } from '@/lib/format'
 import { LanguageProvider } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -23,20 +24,30 @@ const channel = (
     lastDeliveryState: null,
 })
 
-const eventKinds = ['approval_waiting', 'publication_failed', 'manual_due'] as const
+const eventKinds = [
+    'approval_waiting',
+    'publication_failed',
+    'manual_due',
+    'weekly_digest',
+] as const
 
-function settings(channels: readonly ChannelSettings[]): Settings {
+function settings(channels: readonly ChannelSettings[], digestEnabled = false): Settings {
     return {
         channels: [...channels],
         preferences: eventKinds.flatMap(eventKind =>
             channels.map(item => ({
                 eventKind,
                 channel: item.channel,
-                enabled: false,
+                enabled: digestEnabled && eventKind === 'weekly_digest',
             }))
         ),
         email: { address: 'avery@example.test', verified: true, available: true },
         language: 'en',
+        digest: {
+            schedule: { weekday: 1, hour: 9, timeZone: 'Europe/Paris' },
+            chosen: true,
+            nextRunAt: Date.UTC(2026, 11, 21, 8),
+        },
     }
 }
 
@@ -55,6 +66,32 @@ function switchLabels(html: string) {
         [...html.matchAll(/role="switch"[^>]*aria-label="([^"]+)"/g)].map(match => match[1]!)
     )
 }
+
+/**
+ * The digest is one event among the others, and it is the only one that needs a time: once it is
+ * on, the day, the hour and the member's own zone appear under the table, with the next run named
+ * in the same shape every other instant in Studio uses (ADR-103 §7).
+ */
+test('the weekly digest is one more event, off until it is turned on', () => {
+    const off = render(
+        settings([channel('email', true), channel('ntfy', true, { topic: 'alerts' })])
+    )
+    expect(off).toContain(m.personal_notifications_digest_label())
+    expect(off).not.toContain(m.personal_notifications_digest_next({ when: 'x' }).split('x')[0]!)
+
+    const on = render(settings([channel('email', true)], true))
+    expect(on).toContain(m.personal_notifications_digest_day())
+    expect(on).toContain(m.personal_notifications_digest_hour())
+    expect(on).toContain(m.personal_notifications_digest_zone())
+    // The next run is named by the one instant formatter, not by a shape of its own.
+    expect(on).toContain(
+        m.personal_notifications_digest_next({
+            when: formatDateTime(Date.UTC(2026, 11, 21, 8), 'Europe/Paris', 'en'),
+        })
+    )
+    expect(on).toContain(m.personal_notifications_digest_title())
+    expect(on).toContain(m.personal_notifications_digest_description())
+})
 
 /**
  * QA2A-14, QA2B-14: a channel that is not set up used to render a disabled grey switch in every

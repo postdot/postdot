@@ -59,9 +59,12 @@ const catalog: Readonly<Record<string, LocaleText>> = {
     ur: catalogUr,
 }
 
+/** Every projected event kind; the weekly digest is scheduled, so it has its own words. */
+export type ProjectedNotificationKind = Exclude<PersonalNotificationEventKind, 'weekly_digest'>
+
 export function personalNotificationText(input: {
     readonly locale: string | null
-    readonly kind: PersonalNotificationEventKind
+    readonly kind: ProjectedNotificationKind
     readonly postTitle: string | null
     readonly channelName: string | null
 }): { readonly title: string; readonly body: string } {

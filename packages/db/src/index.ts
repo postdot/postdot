@@ -454,6 +454,17 @@ export {
     type PersonalNotificationStoreOptions,
 } from './personal-notification-store'
 export {
+    createWeeklyDigestStore,
+    type WeeklyDigestChannelSubscription,
+    type WeeklyDigestEnqueued,
+    type WeeklyDigestPlanInput,
+    type WeeklyDigestReadableProject,
+    type WeeklyDigestSettings,
+    type WeeklyDigestStore,
+    type WeeklyDigestStoreOptions,
+    type WeeklyDigestSubscriber,
+} from './weekly-digest-store'
+export {
     createPushDeviceStore,
     maxPushDevicesPerUser,
     mobilePushChannelId,

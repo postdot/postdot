@@ -33,6 +33,7 @@ export * from './content-exclusions'
 export * from './content-excerpt'
 export * from './published-link'
 export * from './webhook-events'
+export * from './weekly-digest'
 
 export * from './assistant-reference'
 export * from './assistant-local-time'
