@@ -44,6 +44,7 @@ import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { defaultHandleResolver, readApplicationCallbacks } from '@/providers/application-settings'
+import { providerRegistry } from '@/providers/registry'
 
 const MAX_PROJECT_LIST_LENGTH = 60
 
@@ -193,11 +194,13 @@ export function ProviderApplicationSettingsPage() {
             row.application === null
                 ? undefined
                 : applications?.find(application => application.id === row.application?.id)
-        if (saved === undefined) {
-            beginCreate(row.providerId)
+        if (saved !== undefined) {
+            beginEdit(saved)
             return
         }
-        beginEdit(saved)
+        // A platform whose flow issues a token has no application form here.
+        const provider = providerRegistry.get(row.providerId)?.applicationProvider
+        if (provider !== undefined) beginCreate(provider)
     }
 
     function cancelEdit() {
@@ -316,7 +319,9 @@ export function ProviderApplicationSettingsPage() {
             <SettingsPage
                 title={m.provider_apps_title()}
                 action={
-                    <DialogTrigger onClick={beginCreate} render={<Button disabled={pending} />}>
+                    <DialogTrigger
+                        onClick={() => beginCreate()}
+                        render={<Button disabled={pending} />}>
                         <AddIcon aria-hidden="true" />
                         {m.provider_apps_new()}
                     </DialogTrigger>

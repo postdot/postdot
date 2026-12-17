@@ -47,9 +47,9 @@ test('shows one state word per platform and opens the X checklist with its callb
 
     // Nothing is saved yet, so every platform says so in one word.
     const x = row(page, 'X')
-    await expect(x).toContainText(en.provider_setup_state_not_set_up)
+    await expect(x).toContainText(en.provider_setup_state_not_set_up_label)
     const linkedin = row(page, 'LinkedIn')
-    await expect(linkedin).toContainText(en.provider_setup_state_not_set_up)
+    await expect(linkedin).toContainText(en.provider_setup_state_not_set_up_label)
 
     // The public address of this test deployment is loopback, and the checklist
     // says what that costs before anything is configured.
@@ -105,7 +105,7 @@ test('reports a saved application as needing the callback on a loopback address,
     expect(created.status()).toBe(201)
     await page.goto('/dashboard/settings/provider-applications?projectId=none')
     const x = row(page, 'X')
-    await expect(x).toContainText(en.provider_setup_state_needs_callback)
+    await expect(x).toContainText(en.provider_setup_state_callback_needed_label)
     await expect(page.getByRole('link', { name: en.provider_setup_public_url_link })).toBeVisible()
 
     await openLanguageMenu(page)
@@ -114,7 +114,7 @@ test('reports a saved application as needing the callback on a loopback address,
         page.getByRole('heading', { name: fr.provider_setup_title, exact: true })
     ).toBeVisible()
     const xFrench = row(page, 'X')
-    await expect(xFrench).toContainText(fr.provider_setup_state_needs_callback)
+    await expect(xFrench).toContainText(fr.provider_setup_state_callback_needed_label)
     await xFrench.getByRole('button', { name: fr.provider_setup_open, exact: true }).click()
     const region = page.getByRole('region', {
         name: renderCatalogMessage(fr.provider_setup_region, 'fr', { platform: 'X' }),
@@ -178,11 +178,11 @@ test('names every state and shows the LinkedIn review boundary on a public addre
     ).toBeVisible()
 
     const x = row(page, 'X')
-    await expect(x).toContainText(en.provider_setup_state_ready)
+    await expect(x).toContainText(en.provider_setup_state_ready_label)
     // LinkedIn records the platform's approval, so it asks for it until it is on.
     const linkedin = row(page, 'LinkedIn')
-    await expect(linkedin).toContainText(en.provider_setup_state_needs_review)
-    await expect(row(page, 'YouTube')).toContainText(en.provider_setup_state_not_set_up)
+    await expect(linkedin).toContainText(en.provider_setup_state_needs_review_label)
+    await expect(row(page, 'YouTube')).toContainText(en.provider_setup_state_not_set_up_label)
 
     await linkedin.getByRole('button', { name: en.provider_setup_open, exact: true }).click()
     const region = page.getByRole('region', {

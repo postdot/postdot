@@ -23,13 +23,13 @@ function stateWord(state: ProviderSetupRow['state']): {
 } {
     switch (state) {
         case 'needs_callback':
-            return { label: m.provider_setup_state_needs_callback(), tone: 'attention' }
+            return { label: m.provider_setup_state_callback_needed_label(), tone: 'attention' }
         case 'needs_review':
-            return { label: m.provider_setup_state_needs_review(), tone: 'attention' }
+            return { label: m.provider_setup_state_needs_review_label(), tone: 'attention' }
         case 'ready':
-            return { label: m.provider_setup_state_ready(), tone: 'neutral' }
+            return { label: m.provider_setup_state_ready_label(), tone: 'neutral' }
         default:
-            return { label: m.provider_setup_state_not_set_up(), tone: 'neutral' }
+            return { label: m.provider_setup_state_not_set_up_label(), tone: 'neutral' }
     }
 }
 
@@ -74,7 +74,7 @@ function PlatformChecklist({
         <div className="space-y-4 px-4 pt-1 pb-4">
             <div className="space-y-1.5">
                 <h4 className="text-xs font-semibold text-muted-foreground">
-                    {m.provider_setup_step_callback()}
+                    {m.provider_setup_step_callback_heading()}
                 </h4>
                 {row.callbackUrl === null ? (
                     <p className="text-sm text-muted-foreground">
@@ -97,7 +97,7 @@ function PlatformChecklist({
 
             <div className="space-y-1.5">
                 <h4 className="text-xs font-semibold text-muted-foreground">
-                    {m.provider_setup_step_scopes()}
+                    {m.provider_setup_step_scopes_heading()}
                 </h4>
                 <p className="text-xs text-muted-foreground">{m.provider_setup_scopes_note()}</p>
                 <ul className="flex flex-wrap gap-1.5">
@@ -105,9 +105,7 @@ function PlatformChecklist({
                         <li
                             key={scope}
                             className="flex min-w-0 items-center gap-1 rounded-md bg-surface-field py-1 ps-2 pe-1">
-                            <code className="min-w-0 truncate text-xs" title={scope}>
-                                {scope}
-                            </code>
+                            <code className="min-w-0 text-xs break-all">{scope}</code>
                             <CopyButton
                                 aria-label={m.provider_setup_copy_scope({ scope })}
                                 className="shrink-0"
@@ -124,14 +122,14 @@ function PlatformChecklist({
 
             <div className="space-y-1.5">
                 <h4 className="text-xs font-semibold text-muted-foreground">
-                    {m.provider_setup_step_review()}
+                    {m.provider_setup_step_review_heading()}
                 </h4>
                 <p className="text-sm">{reviewNote(row.review)}</p>
             </div>
 
             <div className="space-y-1.5">
                 <h4 className="text-xs font-semibold text-muted-foreground">
-                    {m.provider_setup_step_credentials()}
+                    {m.provider_setup_step_credentials_heading()}
                 </h4>
                 <p className="text-sm text-muted-foreground">
                     {row.credential === 'token'

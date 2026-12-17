@@ -102,12 +102,21 @@ export function registerProviderSetupRoutes<const Routes extends Record<string, 
                 publisher.listConfiguredApplicationProviders(),
                 publisher.publisherStore.countPublisherConnectionsByProvider(),
             ])
-            return buildProviderSetupChecklist({
+            const checklist = buildProviderSetupChecklist({
                 publicUrl: publisher.apiOrigin,
                 applications,
                 deploymentProviders: configuredProviders,
                 connectedChannelCounts,
             })
+            // The response contract carries plain arrays; the checklist keeps them
+            // readonly so no caller mutates a shared declaration.
+            return {
+                ...checklist,
+                providers: checklist.providers.map(provider => ({
+                    ...provider,
+                    scopes: [...provider.scopes],
+                })),
+            }
         }
     )
 }
