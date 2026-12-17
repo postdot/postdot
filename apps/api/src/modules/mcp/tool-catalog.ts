@@ -487,7 +487,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'withdrawWorkspaceChannel', confirm: true, destructive: true },
     { operationId: 'transferWorkspaceChannelManagement', confirm: true },
     { operationId: 'getWorkspaceChannelCadence' },
-    { operationId: 'configureWorkspaceChannelCadence', confirm: true },
+    {
+        operationId: 'configureWorkspaceChannelCadence',
+        confirm: true,
+        guidance:
+            'Changes planning limits for every project using the channel. The optional slots array replaces the weekly posting slots (weekday 0 Sunday to 6 Saturday, minuteOfDay 0 to 1439 in the cadence time zone); omit it to keep the current slots.',
+    },
     { operationId: 'listWorkspaces' },
     { operationId: 'getWorkspace' },
     { operationId: 'createWorkspace', confirm: true },
@@ -652,7 +657,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'configureChannelCadence',
         confirm: true,
-        guidance: 'Changes planning limits for every project using the channel.',
+        guidance:
+            'Changes planning limits for every project using the channel. The optional slots array replaces the weekly posting slots (weekday 0 Sunday to 6 Saturday, minuteOfDay 0 to 1439 in the cadence time zone); omit it to keep the current slots.',
+    },
+    {
+        operationId: 'findFreeChannelSlots',
+        readOnly: true,
+        guidance:
+            'Returns the next free weekly slot instants shared by the given channels. hasSlots false means no requested channel defines slots; exhausted true means fewer than count slots are free within eight weeks. Cadence limits still apply to every returned slot.',
     },
     {
         operationId: 'getChannelAssistantInstruction',

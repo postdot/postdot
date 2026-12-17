@@ -11,12 +11,32 @@ import {
 import { Input } from '@postdot/ui/components/input'
 import { Label } from '@postdot/ui/components/label'
 import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
+import { AddIcon } from '@solar-icons/react/linear/add'
+import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { TimeZoneCombobox } from '@/components/time-zone-combobox'
 import { api, ApiError, formatApiError, type Channel } from '@/lib/api'
+import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
+
+/** Weekday order for the grid: Monday first, Sunday last (storage is 0 = Sunday). */
+const weekdayOrder = [1, 2, 3, 4, 5, 6, 0]
+
+function slotClock(minuteOfDay: number) {
+    const hours = String(Math.floor(minuteOfDay / 60)).padStart(2, '0')
+    const minutes = String(minuteOfDay % 60).padStart(2, '0')
+    return `${hours}:${minutes}`
+}
+
+function clockMinute(value: string): number | null {
+    const match = /^(\d{2}):(\d{2})$/.exec(value)
+    if (match === null) return null
+    const hours = Number(match[1])
+    const minutes = Number(match[2])
+    return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : null
+}
 
 export function ChannelCadenceDialog({
     channel,
@@ -105,12 +125,29 @@ function CadenceForm({
     onReload: () => Promise<unknown>
     onSaved: () => Promise<void>
 }) {
+    const { locale } = useLanguage()
     const [zone, setZone] = useState(data.rules?.timeZone ?? timeZone)
     const [daily, setDaily] = useState(data.rules?.dailyMax?.toString() ?? '')
     const [weekly, setWeekly] = useState(data.rules?.weeklyMax?.toString() ?? '')
     const [spacing, setSpacing] = useState(
         data.rules?.minimumIntervalMs ? String(data.rules.minimumIntervalMs / 60000) : ''
     )
+    const [slotTimes, setSlotTimes] = useState<Readonly<Record<number, readonly string[]>>>(() => {
+        const grouped: Record<number, string[]> = {}
+        for (const slot of data.rules?.slots ?? []) {
+            const times = grouped[slot.weekday] ?? []
+            times.push(slotClock(slot.minuteOfDay))
+            grouped[slot.weekday] = times
+        }
+        return grouped
+    })
+    const weekdayName = (weekday: number) =>
+        new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(
+            // 2026-01-04 is a Sunday, the storage origin (weekday 0).
+            new Date(Date.UTC(2026, 0, 4 + weekday))
+        )
+    const setDayTimes = (weekday: number, times: readonly string[]) =>
+        setSlotTimes(current => ({ ...current, [weekday]: times }))
     const [error, setError] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
     const [stale, setStale] = useState(false)
@@ -155,6 +192,12 @@ function CadenceForm({
                         weeklyMax: weekly === '' ? null : Number(weekly),
                         minimumIntervalMs:
                             spacing === '' ? null : Math.round(Number(spacing) * 60000),
+                        slots: weekdayOrder.flatMap(weekday =>
+                            (slotTimes[weekday] ?? []).flatMap(time => {
+                                const minuteOfDay = clockMinute(time)
+                                return minuteOfDay === null ? [] : [{ weekday, minuteOfDay }]
+                            })
+                        ),
                     })
                     await onSaved()
                 } catch (caught) {
@@ -204,6 +247,71 @@ function CadenceForm({
                         disabled={disabled}
                         onValueChange={setZone}
                     />
+                </div>
+                <div className="space-y-2">
+                    <Label>{m.slots_title()}</Label>
+                    <p className="text-xs text-muted-foreground">{m.slots_description()}</p>
+                    <div className="grid gap-1.5">
+                        {weekdayOrder.map(weekday => {
+                            const day = weekdayName(weekday)
+                            const times = slotTimes[weekday] ?? []
+                            return (
+                                <div
+                                    key={weekday}
+                                    className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                                    <span className="w-28 shrink-0">{day}</span>
+                                    {times.map((time, index) => (
+                                        <span key={index} className="flex items-center gap-0.5">
+                                            <Input
+                                                type="time"
+                                                aria-label={m.slots_time_label({ day })}
+                                                className="w-[7.5rem] tabular-nums"
+                                                value={time}
+                                                disabled={disabled}
+                                                onChange={event =>
+                                                    setDayTimes(
+                                                        weekday,
+                                                        times.map((current, i) =>
+                                                            i === index
+                                                                ? event.target.value
+                                                                : current
+                                                        )
+                                                    )
+                                                }
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-xs"
+                                                aria-label={m.slots_remove_time({ day })}
+                                                disabled={disabled}
+                                                onClick={() =>
+                                                    setDayTimes(
+                                                        weekday,
+                                                        times.filter((_, i) => i !== index)
+                                                    )
+                                                }>
+                                                <CloseIcon
+                                                    aria-hidden="true"
+                                                    className="size-3.5"
+                                                />
+                                            </Button>
+                                        </span>
+                                    ))}
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        aria-label={m.slots_add_time({ day })}
+                                        disabled={disabled}
+                                        onClick={() => setDayTimes(weekday, [...times, '09:00'])}>
+                                        <AddIcon aria-hidden="true" className="size-3.5" />
+                                        {m.slots_add_time_short()}
+                                    </Button>
+                                </div>
+                            )
+                        })}
+                    </div>
                 </div>
                 {error ? (
                     <Alert variant="destructive" role="alert">

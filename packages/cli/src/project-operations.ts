@@ -1,5 +1,6 @@
 import { Option, type Command } from 'commander'
 
+import { textOrNone } from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
 export function registerProjectOperations(program: Command) {
@@ -580,16 +581,18 @@ export function registerProjectOperations(program: Command) {
         const command = useProject(
             commandAt(program, 'projects set-category', 'Set or clear a project primary category.')
         )
-        command.requiredOption('--category-id <value>', 'Category id (use none to clear)', value =>
-            value === 'none' ? null : (text => text)(value)
+        command.requiredOption(
+            '--category-id <value>',
+            'Category id (use none to clear)',
+            textOrNone
         )
-        runOperation<{ categoryId: string | null }>(
+        runOperation<{ categoryId: string }>(
             command,
             'project',
             ({ client, projectId, options }) =>
-                client.api
-                    .projects({ projectId })
-                    .category.patch({ categoryId: options.categoryId })
+                client.api.projects({ projectId }).category.patch({
+                    categoryId: options.categoryId === 'none' ? null : options.categoryId,
+                })
         )
     }
     {

@@ -60,6 +60,12 @@ const cadenceSchema = Type.Object({
     dailyMax: Type.Union([Type.Integer(), Type.Null()]),
     weeklyMax: Type.Union([Type.Integer(), Type.Null()]),
     minimumIntervalMs: Type.Union([Type.Integer(), Type.Null()]),
+    slots: Type.Array(
+        Type.Object({
+            weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+            minuteOfDay: Type.Integer({ minimum: 0, maximum: 1439 }),
+        })
+    ),
 })
 
 export function registerWorkspaceChannelRoutes<const Routes extends Record<string, unknown>>(
@@ -418,6 +424,14 @@ export function registerWorkspaceChannelRoutes<const Routes extends Record<strin
                     dailyMax: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
                     weeklyMax: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
                     minimumIntervalMs: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+                    slots: Type.Optional(
+                        Type.Array(
+                            Type.Object({
+                                weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+                                minuteOfDay: Type.Integer({ minimum: 0, maximum: 1439 }),
+                            })
+                        )
+                    ),
                 }),
                 response: {
                     200: cadenceSchema,

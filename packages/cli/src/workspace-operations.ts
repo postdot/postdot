@@ -1,6 +1,6 @@
 import { Option, type Command } from 'commander'
 
-import { nonnegativeInteger } from './input'
+import { addSlotOptions, nonnegativeInteger, nonnegativeOrNone, type SlotOption } from './input'
 import { commandAt, runOperation, requireConfirmation } from './operation-commands'
 
 export function registerWorkspaceOperations(program: Command) {
@@ -354,25 +354,32 @@ export function registerWorkspaceOperations(program: Command) {
             nonnegativeInteger
         )
         command.option('--time-zone <value>', 'Time zone')
-        command.requiredOption('--daily-max <value>', 'Daily max (use none to clear)', value =>
-            value === 'none' ? null : nonnegativeInteger(value)
+        command.requiredOption(
+            '--daily-max <value>',
+            'Daily max (use none to clear)',
+            nonnegativeOrNone
         )
-        command.requiredOption('--weekly-max <value>', 'Weekly max (use none to clear)', value =>
-            value === 'none' ? null : nonnegativeInteger(value)
+        command.requiredOption(
+            '--weekly-max <value>',
+            'Weekly max (use none to clear)',
+            nonnegativeOrNone
         )
         command.requiredOption(
             '--minimum-interval-ms <value>',
             'Minimum interval ms (use none to clear)',
-            value => (value === 'none' ? null : nonnegativeInteger(value))
+            nonnegativeOrNone
         )
+        addSlotOptions(command)
         runOperation<{
             workspace: string
             channel: string
             expectedRevision: number
             timeZone?: string
-            dailyMax: number | null
-            weeklyMax: number | null
-            minimumIntervalMs: number | null
+            dailyMax: number | 'none'
+            weeklyMax: number | 'none'
+            minimumIntervalMs: number | 'none'
+            slot?: SlotOption[]
+            clearSlots?: boolean
         }>(command, 'instance', ({ client, options }) =>
             client.api
                 .workspaces({ workspaceId: options.workspace })
@@ -380,9 +387,15 @@ export function registerWorkspaceOperations(program: Command) {
                 .cadence.put({
                     expectedRevision: options.expectedRevision,
                     timeZone: options.timeZone,
-                    dailyMax: options.dailyMax,
-                    weeklyMax: options.weeklyMax,
-                    minimumIntervalMs: options.minimumIntervalMs,
+                    dailyMax: options.dailyMax === 'none' ? null : options.dailyMax,
+                    weeklyMax: options.weeklyMax === 'none' ? null : options.weeklyMax,
+                    minimumIntervalMs:
+                        options.minimumIntervalMs === 'none' ? null : options.minimumIntervalMs,
+                    ...(options.clearSlots
+                        ? { slots: [] }
+                        : options.slot !== undefined
+                          ? { slots: options.slot }
+                          : {}),
                 })
         )
     }

@@ -1,6 +1,12 @@
 import { Option, type Command } from 'commander'
 
-import { commaSeparatedIds, nonnegativeInteger, readJsonArray, readJsonObject } from './input'
+import {
+    commaSeparatedIds,
+    nonnegativeInteger,
+    readJsonArray,
+    readJsonObject,
+    textOrNone,
+} from './input'
 import { commandAt, runOperation, useProject, requireConfirmation } from './operation-commands'
 
 export function registerPublicationOperations(program: Command) {
@@ -265,19 +271,22 @@ export function registerPublicationOperations(program: Command) {
         command.requiredOption(
             '--expected-target-revision-id <value>',
             'Expected target revision id (use none to clear)',
-            value => (value === 'none' ? null : (text => text)(value))
+            textOrNone
         )
         runOperation<{
             publication: string
             expectedRevision: number
-            expectedTargetRevisionId: string | null
+            expectedTargetRevisionId: string
         }>(command, 'project', ({ client, projectId, options }) =>
             client.api
                 .projects({ projectId })
                 .publications({ publicationId: options.publication })
                 ['confirm-destination'].post({
                     expectedRevision: options.expectedRevision,
-                    expectedTargetRevisionId: options.expectedTargetRevisionId,
+                    expectedTargetRevisionId:
+                        options.expectedTargetRevisionId === 'none'
+                            ? null
+                            : options.expectedTargetRevisionId,
                 })
         )
     }

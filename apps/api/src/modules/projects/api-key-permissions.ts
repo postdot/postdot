@@ -663,6 +663,9 @@ export function requiredApiKeyCapability(
             if (normalizedMethod === 'GET') return 'project:read'
             return normalizedMethod === 'POST' ? 'channel:manage' : null
         }
+        // The slot lookup is a read shaped as a POST (its inputs are a body).
+        if (detail.length === 1 && detail[0] === 'find-slots' && normalizedMethod === 'POST')
+            return 'project:read'
 
         if (detail.length === 2 && detail[1] === 'website' && normalizedMethod === 'PUT') {
             return 'channel:manage'
