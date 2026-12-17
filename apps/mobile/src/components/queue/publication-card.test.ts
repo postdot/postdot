@@ -17,6 +17,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         channelName: 'Blog',
         channelProfileId: 'bluesky',
         state: 'scheduled',
+        draftRevision: 1,
         scheduledAt: null,
         publishedAt: null,
         deliveryMode: 'automatic',

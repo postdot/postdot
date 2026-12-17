@@ -30,6 +30,7 @@ import {
 } from '../components/ui'
 import {
     cancelPublication,
+    confirmPlannedPublication,
     channelImageUrl,
     getPublicationEditor,
     isAuthenticationError,
@@ -71,6 +72,7 @@ import { fontFor, RADIUS_SM } from '../lib/theme'
 
 const stateKeys: Record<string, MessageKey> = {
     draft: 'state_draft',
+    planned: 'state_planned',
     scheduled: 'state_scheduled',
     ready: 'state_ready',
     publishing: 'state_publishing',
@@ -80,7 +82,7 @@ const stateKeys: Record<string, MessageKey> = {
     cancelled: 'state_cancelled',
 }
 
-type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel'
+type ActionKind = 'publish' | 'undo' | 'retry' | 'reschedule' | 'cancel' | 'confirm'
 
 type CivilParts = CivilDateTime
 
@@ -136,7 +138,7 @@ export function PublicationSheet({
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
     const [overflowOpen, setOverflowOpen] = useState(false)
     const [cadence, setCadence] = useState<{
-        readonly kind: 'retry' | 'reschedule'
+        readonly kind: 'retry' | 'reschedule' | 'confirm'
         readonly conflict: CadenceConflictError
     } | null>(null)
     const [civil, setCivil] = useState<CivilParts>(() =>
@@ -447,6 +449,32 @@ export function PublicationSheet({
         }
     }
 
+    async function doConfirmPlanned(cadenceConfirmation?: string) {
+        if (!beginAction('confirm')) return
+        try {
+            await confirmPlannedPublication(
+                client!,
+                projectId!,
+                item.id,
+                editor?.draft.revision ?? item.draftRevision,
+                cadenceConfirmation
+            )
+            notifySuccess()
+            setCadence(null)
+            setNotice('pub_planned_confirmed')
+            announce('pub_planned_confirmed')
+            await refreshAfterAction()
+        } catch (caught) {
+            if (isCadenceConflict(caught)) {
+                setCadence({ kind: 'confirm', conflict: caught })
+            } else {
+                failWith(caught)
+            }
+        } finally {
+            endAction()
+        }
+    }
+
     async function doCancel() {
         await runAction(
             'cancel',
@@ -494,7 +522,9 @@ export function PublicationSheet({
             ? `${t('pub_published_on')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
             : item.state === 'scheduled' && shownAt !== null
               ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
-              : t(stateKey)
+              : item.state === 'planned' && shownAt !== null
+                ? `${t('state_planned')} · ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
+                : t(stateKey)
     // Undo sits with the outcome it reverses: marking published is one tap, so
     // taking it back is one tap too, even before the list behind the sheet
     // has caught up (a failed list refresh must not strand the change).
@@ -882,6 +912,15 @@ export function PublicationSheet({
                                 style={{ flex: 1, minHeight: 44 }}
                             />
                         )
+                    ) : flags.canConfirmPlanned ? (
+                        <ActionButton
+                            label={t('pub_confirm_schedule')}
+                            icon="check"
+                            loading={busy === 'confirm'}
+                            disabled={busy !== null}
+                            onPress={() => void doConfirmPlanned()}
+                            style={{ flex: 1, minHeight: 44 }}
+                        />
                     ) : flags.canReschedule ? (
                         <ActionButton
                             label={t('pub_reschedule')}
@@ -999,6 +1038,15 @@ export function PublicationSheet({
                         warnings={cadence.conflict.warnings}
                         busy={busy !== null}
                         onConfirm={() => void doReschedule(cadence.conflict.confirmation)}
+                        onCancel={() => setCadence(null)}
+                    />
+                ) : null}
+
+                {cadence?.kind === 'confirm' ? (
+                    <CadenceConfirm
+                        warnings={cadence.conflict.warnings}
+                        busy={busy !== null}
+                        onConfirm={() => void doConfirmPlanned(cadence.conflict.confirmation)}
                         onCancel={() => setCadence(null)}
                     />
                 ) : null}

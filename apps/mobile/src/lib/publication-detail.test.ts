@@ -262,6 +262,23 @@ describe('publicationActionFlags', () => {
         expect(compatible.needsReview).toBe(false)
         expect(compatible.canMarkPublished).toBe(true)
     })
+    it('offers confirm and cancel for planned work, never mark published', () => {
+        const flags = publicationActionFlags(
+            {
+                state: 'planned',
+                deliveryMode: 'manual',
+                scheduledAt: now + 60_000,
+                reviewState: 'compatible',
+            },
+            true,
+            now
+        )
+        expect(flags.canConfirmPlanned).toBe(true)
+        expect(flags.canCancel).toBe(true)
+        expect(flags.canMarkPublished).toBe(false)
+        expect(flags.canReschedule).toBe(false)
+        expect(flags.canUndoPublish).toBe(false)
+    })
     it('offers no lifecycle action for drafts or cancelled work', () => {
         for (const state of ['draft', 'cancelled'] as const) {
             const flags = publicationActionFlags(

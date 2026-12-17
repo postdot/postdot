@@ -91,6 +91,19 @@ export function isTimeoutError(error: unknown): boolean {
 }
 
 /**
+ * The server refused to let the request's author decide it
+ * (`self_approval_forbidden`, 403). The person needs a different approver,
+ * not a retry, so callers say so instead of a generic failure.
+ */
+export function isSelfApprovalForbidden(error: unknown): boolean {
+    return (
+        error instanceof MobileApiError &&
+        error.status === 403 &&
+        error.code === 'self_approval_forbidden'
+    )
+}
+
+/**
  * A 403 saying this API key lacks the capability the route needs
  * (`insufficient_api_key_permissions`). Distinct from a project-role 403:
  * the fix is a key with the missing access, not a role change.
@@ -916,7 +929,31 @@ export async function reschedulePublication(
     )
 }
 
-/** Cancel one scheduled publication. */
+/**
+ * Confirm a planned publication to Scheduled at its planned time, through
+ * the project approval policy: the server applies the policy exactly as a
+ * schedule from Studio would. A cadence conflict surfaces as a
+ * `CadenceConflictError`; the caller confirms and retries with the token.
+ */
+export async function confirmPlannedPublication(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    expectedRevision: number,
+    cadenceConfirmation?: string
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .draft.promote.post({
+            expectedRevision,
+            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+        })
+    )
+}
+
+/** Cancel one scheduled or planned publication. */
 export async function cancelPublication(
     client: PostdotClient,
     projectId: string,

@@ -18,6 +18,7 @@ function publication(overrides: Partial<QueuePublication> = {}): QueuePublicatio
         channelName: 'Blog',
         channelProfileId: 'manual-message',
         state: 'scheduled',
+        draftRevision: 1,
         scheduledAt: null,
         publishedAt: null,
         deliveryMode: 'automatic',
@@ -42,14 +43,15 @@ const groups: QueueGroups = {
         },
         { dayKey: '2026-12-17', items: [publication({ id: 'soon-3' })] },
     ],
+    planned: [publication({ id: 'planned-1', state: 'planned' })],
     drafts: [publication({ id: 'draft-1', state: 'draft' })],
     published: [publication({ id: 'pub-1', state: 'published' })],
 }
 
 describe('queueFilterCounts', () => {
-    it('counts scheduled work across every day group', () => {
+    it('counts scheduled work across every day group, never planned work', () => {
         expect(queueFilterCounts(groups)).toEqual({
-            all: 6,
+            all: 7,
             scheduled: 3,
             drafts: 1,
             attention: 1,
@@ -58,7 +60,9 @@ describe('queueFilterCounts', () => {
     })
 
     it('reports zero for an empty queue', () => {
-        expect(queueFilterCounts({ attention: [], days: [], drafts: [], published: [] })).toEqual({
+        expect(
+            queueFilterCounts({ attention: [], days: [], planned: [], drafts: [], published: [] })
+        ).toEqual({
             all: 0,
             scheduled: 0,
             drafts: 0,
@@ -76,6 +80,7 @@ describe('filterGroups', () => {
             'soon-3',
         ])
         expect(filtered.attention).toHaveLength(0)
+        expect(filtered.planned).toHaveLength(0)
         expect(filtered.drafts).toHaveLength(0)
         expect(filtered.published).toHaveLength(0)
     })
@@ -108,6 +113,8 @@ describe('flattenQueue', () => {
             'publication:soon-2',
             'header:day:2026-12-17',
             'publication:soon-3',
+            'header:planned',
+            'publication:planned-1',
             'header:drafts',
             'publication:draft-1',
             'header:published',
@@ -127,7 +134,7 @@ describe('flattenQueue', () => {
     })
 
     it('emits no rows at all when the filtered view is empty', () => {
-        const empty: QueueGroups = { attention: [], days: [], drafts: [], published: [] }
+        const empty: QueueGroups = { attention: [], days: [], planned: [], drafts: [], published: [] }
         expect(flattenQueue(empty, 'all')).toEqual([])
         expect(
             flattenQueue(groups, 'attention').some(row => row.key.startsWith('header:day'))

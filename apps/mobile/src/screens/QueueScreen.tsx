@@ -40,6 +40,7 @@ import { PublicationSheet } from './PublicationSheet'
 
 const sectionTitles: Record<QueueSectionId, MessageKey> = {
     attention: 'queue_attention',
+    planned: 'state_planned',
     drafts: 'queue_no_date',
     published: 'queue_published',
 }

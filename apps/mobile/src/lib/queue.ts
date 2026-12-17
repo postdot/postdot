@@ -10,6 +10,7 @@ export type QueuePublication = Pick<
     | 'channelName'
     | 'channelProfileId'
     | 'state'
+    | 'draftRevision'
     | 'scheduledAt'
     | 'publishedAt'
     | 'externalUrl'
@@ -33,6 +34,8 @@ export interface QueueGroups {
     readonly attention: readonly QueuePublication[]
     /** Upcoming scheduled work grouped by its day, earliest day first. */
     readonly days: readonly QueueDayGroup[]
+    /** Planned work waiting to be confirmed, never counted as scheduled. */
+    readonly planned: readonly QueuePublication[]
     /** Undated drafts and undated scheduled work, shown last as one group. */
     readonly drafts: readonly QueuePublication[]
     readonly published: readonly QueuePublication[]
@@ -77,12 +80,14 @@ export function groupQueue(
 ): QueueGroups {
     const zone = resolveTimeZone(timeZone)
     const attention: QueuePublication[] = []
+    const planned: QueuePublication[] = []
     const drafts: QueuePublication[] = []
     const published: QueuePublication[] = []
     const byDay = new Map<string, QueuePublication[]>()
     for (const item of items) {
         if (item.state === 'published') published.push(item)
         else if (item.state === 'cancelled') continue
+        else if (item.state === 'planned') planned.push(item)
         else if (needsAttention(item, now)) attention.push(item)
         else if (item.state === 'draft' || item.scheduledAt === null) drafts.push(item)
         else {
@@ -95,6 +100,7 @@ export function groupQueue(
     const bySchedule = (a: QueuePublication, b: QueuePublication) =>
         (a.scheduledAt ?? Number.MAX_SAFE_INTEGER) - (b.scheduledAt ?? Number.MAX_SAFE_INTEGER)
     attention.sort(bySchedule)
+    planned.sort(bySchedule)
     drafts.sort(bySchedule)
     const days = [...byDay.entries()]
         .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
@@ -103,7 +109,7 @@ export function groupQueue(
             return { dayKey, items: dayItems }
         })
     published.sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    return { attention, days, drafts, published }
+    return { attention, days, planned, drafts, published }
 }
 
 export function dayKey(timestamp: number, timeZone?: string): string {

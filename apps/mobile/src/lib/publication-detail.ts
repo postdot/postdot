@@ -180,6 +180,7 @@ export function platformMark(profileId: string): PlatformMark | null {
 export interface PublicationActionFlags {
     readonly canCopyText: boolean
     readonly needsReview: boolean
+    readonly canConfirmPlanned: boolean
     readonly canMarkPublished: boolean
     /** Marking a future-scheduled manual post published now needs a confirmation (PUB-22). */
     readonly needsMarkConfirm: boolean
@@ -208,12 +209,13 @@ export function publicationActionFlags(
     return {
         canCopyText: hasText,
         needsReview,
+        canConfirmPlanned: publication.state === 'planned',
         canMarkPublished,
         needsMarkConfirm:
             canMarkPublished && publication.scheduledAt !== null && publication.scheduledAt > now,
         canUndoPublish: publication.deliveryMode === 'manual' && publication.state === 'published',
         canRetry: publication.deliveryMode === 'automatic' && publication.state === 'failed',
         canReschedule: publication.state === 'scheduled',
-        canCancel: publication.state === 'scheduled',
+        canCancel: publication.state === 'scheduled' || publication.state === 'planned',
     }
 }
