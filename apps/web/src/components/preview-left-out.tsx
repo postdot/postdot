@@ -30,7 +30,9 @@ export function PreviewLeftOut({
         // Every message of a thread is its own post, so the line names the message whose own
         // attachments go past its limit.
         const number =
-            exclusion.threadPosition === null ? null : formatNumber(exclusion.threadPosition + 2, locale)
+            exclusion.threadPosition === null
+                ? null
+                : formatNumber(exclusion.threadPosition + 2, locale)
         if (exclusion.kind === 'media_over_limit') {
             return number === null
                 ? m.preview_left_out_media(

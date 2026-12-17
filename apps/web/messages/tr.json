@@ -3410,7 +3410,7 @@
     "thread_overflow_action": "Bir threade böl",
     "thread_overflow_done": "{count} mesaja bölündü",
     "thread_overflow_done_help": "Her parça bu threadin bir mesajı olur. Yayınlamadan önce düzenle.",
-    "thread_overflow_limit": "Bu thread Postdot'un mesaj sınırında, bölünme sığmıyor.",
+    "thread_overflow_limit": "Bu thread Postdot’un mesaj sınırında, bölünme sığmıyor.",
     "pending_quote_title": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],

@@ -3410,7 +3410,7 @@
     "thread_overflow_action": "Split into a thread",
     "thread_overflow_done": "Split into {count} messages",
     "thread_overflow_done_help": "Each part becomes a message of this thread. Edit them before you publish.",
-    "thread_overflow_limit": "This thread is at Postdot's message limit, so the split does not fit.",
+    "thread_overflow_limit": "This thread is at Postdot’s message limit, so the split does not fit.",
     "pending_quote_title": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
