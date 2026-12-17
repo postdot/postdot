@@ -1,4 +1,5 @@
 import { Button } from '@postdot/ui/components/button'
+import { cn } from '@postdot/ui/lib/utils'
 import { AltArrowDownIcon } from '@solar-icons/react/linear/alt-arrow-down'
 import { useState } from 'react'
 
@@ -97,6 +98,16 @@ function testStepWord(step: ProviderSetupTestStep): {
     }
 }
 
+// The step is a sentence, so it wraps; StatusText is built for one word and
+// would clip it. The colour still marks the step that asks for work.
+const testToneClass: Record<StatusTone, string> = {
+    attention: 'text-state-attention',
+    critical: 'text-state-failed',
+    neutral: 'text-muted-foreground',
+    positive: 'text-state-published',
+    progress: 'text-state-queued',
+}
+
 function testCheckNote(checked: ProviderSetupTest['checked']): string {
     switch (checked) {
         case 'credentials':
@@ -145,9 +156,7 @@ function SetupTest({
             ) : null}
             {result === null || word === null ? null : (
                 <div className="space-y-1">
-                    <p className="text-sm">
-                        <StatusText tone={word.tone}>{word.label}</StatusText>
-                    </p>
+                    <p className={cn('text-sm', testToneClass[word.tone])}>{word.label}</p>
                     <p className="text-xs text-muted-foreground">{testCheckNote(result.checked)}</p>
                     {result.detail === null ? null : (
                         <p className="text-xs break-all text-muted-foreground">
