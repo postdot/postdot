@@ -524,7 +524,7 @@ export function PublicationSheet({
             : item.state === 'scheduled' && shownAt !== null
               ? `${t('pub_scheduled_for')} ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
               : item.state === 'planned' && shownAt !== null
-                ? `${t('state_planned')} · ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
+                ? `${t('state_planned')}, ${formatScheduledDateTime(locale, shownAt, projectTimeZone)}`
                 : t(stateKey)
     // Undo sits with the outcome it reverses: marking published is one tap, so
     // taking it back is one tap too, even before the list behind the sheet

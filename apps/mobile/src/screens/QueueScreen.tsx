@@ -46,7 +46,7 @@ const sectionTitles: Record<QueueSectionId, MessageKey> = {
 }
 
 const filterKeys: Record<Exclude<QueueFilter, 'all'>, MessageKey> = {
-    scheduled: 'state_scheduled',
+    scheduled: 'queue_filter_scheduled',
     drafts: 'queue_filter_drafts',
     attention: 'queue_attention',
 }

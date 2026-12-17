@@ -23,6 +23,7 @@ const dot = '\u00b7'
 const sourceRoots = [
     studioRoot,
     join(repositoryRoot, 'apps', 'api', 'src'),
+    join(repositoryRoot, 'apps', 'mobile', 'src'),
     join(repositoryRoot, 'packages', 'email', 'src'),
 ]
 
@@ -71,7 +72,7 @@ describe('no decorative middle dot', () => {
         expect(offenders).toEqual([])
     })
 
-    it('keeps Studio, the API and the email templates free of it, outside their own tests', () => {
+    it('keeps Studio, mobile, the API and the email templates free of it, outside their own tests', () => {
         const offenders = sourceRoots
             .flatMap(sourceFiles)
             .map(path => ({ path, name: relative(repositoryRoot, path) }))
