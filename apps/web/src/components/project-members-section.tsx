@@ -260,9 +260,10 @@ export function ProjectMembersSection({
         change: { readonly canApprove?: boolean; readonly requiresApproval?: boolean }
     ) {
         if (pendingAction !== null || !canManageAccess || grant.role !== 'editor') return
+        const role: EditableProjectRole = grant.role
 
         await runAction(`approval-user:${grant.userId}`, async () => {
-            const response = await api.updateProjectUserGrant(projectId, grant.userId, grant.role, {
+            const response = await api.updateProjectUserGrant(projectId, grant.userId, role, {
                 canApprove: change.canApprove ?? grant.canApprove,
                 requiresApproval: change.requiresApproval ?? grant.requiresApproval,
             })
