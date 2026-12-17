@@ -75,6 +75,7 @@ function fixture(
                           contentPath: '/media/0',
                           role: null,
                           accessibilityText: null,
+                          threadPosition: null,
                           originalFilename: 'photo.png',
                           contentType: 'image/png',
                           family: 'image',

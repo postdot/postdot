@@ -32,6 +32,7 @@ function createMedia(position = 0): PublisherExecutionMedia {
         contentPath: `/media/${position}`,
         role: null,
         accessibilityText: 'A Postdot release image',
+        threadPosition: null,
         originalFilename: 'release.png',
         contentType: 'image/png',
         family: 'image',

@@ -931,6 +931,7 @@ export function createChannelProfileStore(
                             contentPath: entry.reference.contentPath,
                             role: entry.reference.role,
                             accessibilityText: entry.accessibilityText,
+                            threadPosition: entry.reference.threadPosition,
                             createdAt: timestamp,
                         })
                     if (

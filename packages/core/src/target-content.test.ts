@@ -96,6 +96,7 @@ describe('target content', () => {
                 assetId: 'asset-1',
                 accessibilityText: 'First image',
                 role: null,
+                threadPosition: null,
             },
             {
                 bindingId: 'media',
@@ -104,6 +105,7 @@ describe('target content', () => {
                 assetId: 'asset-2',
                 accessibilityText: null,
                 role: null,
+                threadPosition: null,
             },
         ])
     })

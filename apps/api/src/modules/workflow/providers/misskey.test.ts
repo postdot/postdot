@@ -104,6 +104,7 @@ function createMedia(): PublisherExecutionMedia {
         contentPath: '/media/0',
         role: null,
         accessibilityText: 'A Postdot release notes image',
+        threadPosition: null,
         originalFilename: 'release-notes.png',
         contentType: 'image/png',
         family: 'image',

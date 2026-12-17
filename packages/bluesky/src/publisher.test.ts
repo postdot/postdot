@@ -139,6 +139,43 @@ describe('Bluesky publisher', () => {
         })
     })
 
+    it('attaches a reply’s own image and answers the message it belongs to', async () => {
+        const fixture = createAgent()
+        const publisher = createBlueskyPublisher({ agent: fixture.agent })
+        const bytes = new TextEncoder().encode('reply image')
+
+        // cspell:disable-next-line
+        const cid = 'bafyreiecx6dujwoeqpdzl27w67z4h46hyklk3an4i4cvvmioaqb2qbyo5u'
+        await publisher.publish({
+            text: 'Second',
+            reply: {
+                root: { uri: 'at://did:plc:postdot-test/app.bsky.feed.post/first', cid },
+                parent: { uri: 'at://did:plc:postdot-test/app.bsky.feed.post/first', cid },
+            },
+            media: [
+                {
+                    contentType: 'image/png',
+                    size: bytes.byteLength,
+                    stream: stream(bytes),
+                    accessibilityText: 'A reply image',
+                },
+            ],
+        })
+
+        expect(fixture.uploads).toEqual([bytes])
+        expect(fixture.posts[0]).toMatchObject({
+            text: 'Second',
+            reply: {
+                root: { uri: 'at://did:plc:postdot-test/app.bsky.feed.post/first' },
+                parent: { uri: 'at://did:plc:postdot-test/app.bsky.feed.post/first' },
+            },
+            embed: {
+                $type: 'app.bsky.embed.images',
+                images: [{ alt: 'A reply image' }],
+            },
+        })
+    })
+
     it('reuses a durable blob checkpoint without uploading the image again', async () => {
         const fixture = createAgent()
         const publisher = createBlueskyPublisher({ agent: fixture.agent })

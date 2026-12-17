@@ -86,6 +86,7 @@ interface RevisionMediaRow {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    readonly threadPosition: number | null
 }
 
 interface WorkingDraftRow {
@@ -246,7 +247,8 @@ export async function spawnNextRecurrence(
     const media = await sql
         .statement<RevisionMediaRow, [string, string]>(
             `select asset_id as assetId, representation_id as representationId,
-                    position, content_path as contentPath, role, accessibility_text as accessibilityText
+                    position, content_path as contentPath, role, accessibility_text as accessibilityText,
+                    thread_position as threadPosition
              from publication_revision_media
              where project_id = ?1 and target_revision_id = ?2
              order by position`
@@ -257,8 +259,8 @@ export async function spawnNextRecurrence(
             .statement(
                 `insert into publication_revision_media (
                     id, project_id, target_revision_id, asset_id, representation_id, position,
-                    content_path, role, accessibility_text, created_at
-                 ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                    content_path, role, accessibility_text, thread_position, created_at
+                 ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
             )
             .run(
                 input.createId(),
@@ -270,6 +272,7 @@ export async function spawnNextRecurrence(
                 item.contentPath,
                 item.role,
                 item.accessibilityText,
+                item.threadPosition,
                 input.publishedAt
             )
     }

@@ -16,7 +16,7 @@ import { commaSeparatedIds, nonnegativeInteger, readCsvInput, readJsonObject } f
 type PublicationOptions = Options & { publication: string }
 
 const structuredTextHelp =
-    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Keep intentional lists and labels in single-post text."
+    "Write a thread as its first message plus targetContent.thread, a reply as the first comment\n(publications first-comment set) and a quote from another account as a separate post on\nthat account's channel. Each thread message may carry its own media in its own media list.\nKeep intentional lists and labels in single-post text."
 
 /** Human output names the channels whose text still holds thread markers. */
 function structureNotice(warnings: readonly { channelId: string }[] | undefined): string {

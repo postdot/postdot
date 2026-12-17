@@ -83,6 +83,7 @@ interface TargetRevisionMediaRow {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    readonly threadPosition: number | null
 }
 
 interface TargetRevisionContentRow {
@@ -635,7 +636,8 @@ export function createWorkflowStore(
                position,
                content_path as contentPath,
                role,
-               accessibility_text as accessibilityText
+               accessibility_text as accessibilityText,
+               thread_position as threadPosition
         from publication_revision_media
         where project_id = ?1
           and target_revision_id = ?2
@@ -677,6 +679,7 @@ export function createWorkflowStore(
             contentPath: string,
             role: string | null,
             accessibilityText: string | null,
+            threadPosition: number | null,
             createdAt: number,
         ]
     >(`
@@ -691,8 +694,9 @@ export function createWorkflowStore(
             content_path,
             role,
             accessibility_text,
+            thread_position,
             created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
     `)
 
     const startExternalEffectTransaction = defineTransaction(
@@ -806,6 +810,7 @@ export function createWorkflowStore(
                         media.contentPath,
                         media.role,
                         media.accessibilityText,
+                        media.threadPosition,
                         now
                     )
                 }
@@ -1888,6 +1893,7 @@ function assertTargetRevisionMediaMatchesContent(
             persisted.contentPath !== reference.contentPath ||
             persisted.assetId !== reference.assetId ||
             persisted.role !== reference.role ||
+            persisted.threadPosition !== reference.threadPosition ||
             (reference.accessibilityText !== null &&
                 persisted.accessibilityText !== reference.accessibilityText)
         ) {

@@ -251,6 +251,7 @@ function createMedia(overrides: Partial<PublisherExecutionMedia> = {}): Publishe
         contentPath: '/media/0',
         role: null,
         accessibilityText: 'A sunset over the bay',
+        threadPosition: null,
         originalFilename: 'sunset.jpg',
         contentType: 'image/jpeg',
         family: 'image',
@@ -432,6 +433,7 @@ describe('Threads provider adapter', () => {
                 createMedia({
                     family: 'video',
                     contentType: 'video/mp4',
+                    threadPosition: null,
                     originalFilename: 'clip.mp4',
                     accessibilityText: null,
                     width: null,

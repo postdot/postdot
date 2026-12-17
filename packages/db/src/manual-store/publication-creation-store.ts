@@ -283,6 +283,7 @@ export function createPublicationCreationStore(
             contentPath: string,
             role: string | null,
             accessibilityText: string | null,
+            threadPosition: number | null,
             createdAt: number,
         ]
     >(`
@@ -296,8 +297,9 @@ export function createPublicationCreationStore(
             content_path,
             role,
             accessibility_text,
+            thread_position,
             created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
     `)
     const loadProjectTagStatement = sql.statement<
         { readonly id: string; readonly state: ProjectTag['state'] },
@@ -627,6 +629,7 @@ export function createPublicationCreationStore(
                             targetMedia.reference.contentPath,
                             targetMedia.reference.role,
                             targetMedia.accessibilityText,
+                            targetMedia.reference.threadPosition,
                             timestamp
                         )
                     }

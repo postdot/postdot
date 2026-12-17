@@ -369,6 +369,27 @@ describe('X publisher', () => {
             })
         })
 
+        it('attaches a reply’s own media ids and answers the message it belongs to', async () => {
+            const fixture = createFetcher([
+                jsonResponse({ data: { id: '1445880548472328194', text: 'Second' } }, 201),
+            ])
+            const publisher = createXPublisher({ fetcher: fixture.fetcher })
+
+            const outcome = await publisher.publishTweet({
+                accessToken: 'test-token',
+                text: 'Second',
+                replyToId: '1445880548472328192',
+                mediaIds: ['1146631093949677569', '1146631093949677570'],
+            })
+
+            expect(outcome).toMatchObject({ type: 'published' })
+            expect(JSON.parse(fixture.calls[0]?.init?.body as string)).toEqual({
+                reply: { in_reply_to_tweet_id: '1445880548472328192' },
+                text: 'Second',
+                media: { media_ids: ['1146631093949677569', '1146631093949677570'] },
+            })
+        })
+
         it('classifies 403 forbidden as permanent failure', async () => {
             const fixture = createFetcher([
                 jsonResponse(

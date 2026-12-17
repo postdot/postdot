@@ -51,6 +51,49 @@ for (const [profile, invalidText] of [
     })
 }
 
+for (const [profile, maxItems] of [
+    [xThreadChannelProfile, 4],
+    [blueskyThreadChannelProfile, 4],
+    [mastodonThreadChannelProfile, 4],
+] as const) {
+    it(`gives ${profile.id} continuations the media limits of their own platform`, () => {
+        const compiled = compiler.compile(profile)
+        if (!compiled.ok) throw new Error('Profile did not compile')
+        // Bluesky and Mastodon require a description on every attachment; X does not.
+        const attachments = (count: number) =>
+            Array.from({ length: count }, (_, index) => ({
+                assetId: `asset-${index}`,
+                ...(profile.id === 'x' ? {} : { accessibilityText: `Image ${index}` }),
+            }))
+        const content = {
+            ...(profile.id === 'mastodon' ? { visibility: 'public' } : {}),
+            text: 'First',
+            media: [],
+            thread: [{ text: 'Second', media: attachments(1) }, { text: 'Third' }],
+        }
+        expect(compiled.value.validate(content).ok).toBe(true)
+        // Each message carries its own limit; the first message's list does not count here.
+        expect(
+            compiled.value.validate({
+                ...content,
+                thread: [{ text: 'Second', media: attachments(maxItems) }],
+            }).ok
+        ).toBe(true)
+        expect(
+            compiled.value.validate({
+                ...content,
+                thread: [{ text: 'Second', media: attachments(maxItems + 1) }],
+            }).ok
+        ).toBe(false)
+        expect(
+            compiled.value.validate({
+                ...content,
+                thread: [{ text: 'Second', media: [{ assetId: ' ' }] }],
+            }).ok
+        ).toBe(false)
+    })
+}
+
 it('excludes direct Mastodon threads without losing poll validation', () => {
     const compiled = compiler.compile(mastodonThreadChannelProfile)
     if (!compiled.ok) throw new Error('Profile did not compile')
