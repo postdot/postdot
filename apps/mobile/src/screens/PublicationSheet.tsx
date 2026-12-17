@@ -37,7 +37,7 @@ import {
     isTimeoutError,
     lifecycleErrorKind,
     mediaThumbnailSource,
-    normalizePublishedUrl,
+    publishedUrlDecision,
     publishManualPublication,
     reschedulePublication,
     retryPublication,
@@ -128,6 +128,7 @@ export function PublicationSheet({
     const [copied, setCopied] = useState<'headline' | 'body' | null>(null)
     const [publishedNow, setPublishedNow] = useState(false)
     const [publishedUrl, setPublishedUrl] = useState('')
+    const [urlInvalid, setUrlInvalid] = useState(false)
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
@@ -316,12 +317,20 @@ export function PublicationSheet({
         }
     }
 
+    /**
+     * The shared published-link rule, applied to the typed value as it
+     * stands. A refusal marks the field itself and stops before any
+     * confirm step or request, so the person fixes the address they typed.
+     */
+    function publishedUrlRefused(): boolean {
+        if (publishedUrlDecision(publishedUrl).kind !== 'refuse') return false
+        setUrlInvalid(true)
+        announce('pub_url_invalid')
+        return true
+    }
+
     async function doPublish() {
-        if (publishedUrl.trim().length > 0 && normalizePublishedUrl(publishedUrl) === null) {
-            setActionError('pub_url_invalid')
-            announce('pub_url_invalid')
-            return
-        }
+        if (publishedUrlRefused()) return
         const ok = await runAction(
             'publish',
             () => publishManualPublication(client!, projectId!, item.id, publishedUrl),
@@ -329,6 +338,7 @@ export function PublicationSheet({
         )
         if (ok) {
             setPublishedUrl('')
+            setUrlInvalid(false)
             setPublishConfirmOpen(false)
             setPublishedNow(true)
         }
@@ -434,9 +444,13 @@ export function PublicationSheet({
         platform ??
         t(item.deliveryMode === 'manual' ? 'pub_delivery_manual' : 'pub_delivery_automatic')
     const shownAt = deliveredAt(item)
-    const externalUrl =
+    const storedLink =
         item.externalUrl !== null && item.externalUrl.length > 0
-            ? normalizePublishedUrl(item.externalUrl)
+            ? publishedUrlDecision(item.externalUrl)
+            : null
+    const externalUrl =
+        storedLink !== null && storedLink.kind === 'record'
+            ? (storedLink.externalUrl ?? null)
             : null
 
     async function openExternalUrl(url: string): Promise<void> {
@@ -468,7 +482,38 @@ export function PublicationSheet({
     const undoOffered = notice === 'pub_marked_published' && (publishedNow || flags.canUndoPublish)
 
     return (
-        <BottomSheet visible onClose={handleClose} canDismiss={() => !busyRef.current}>
+        <BottomSheet
+            visible
+            onClose={handleClose}
+            canDismiss={() => !busyRef.current}
+            scrollToEndOnOpen={
+                publishConfirmOpen || cancelConfirmOpen || cadence !== null || rescheduleOpen
+            }
+            onCloseRequest={() => {
+                // Hardware back steps out of the confirm that is open
+                // first; only a back with nothing open closes the sheet.
+                if (cadence !== null) {
+                    setCadence(null)
+                    return true
+                }
+                if (publishConfirmOpen) {
+                    setPublishConfirmOpen(false)
+                    return true
+                }
+                if (cancelConfirmOpen) {
+                    setCancelConfirmOpen(false)
+                    return true
+                }
+                if (rescheduleOpen) {
+                    setRescheduleOpen(false)
+                    return true
+                }
+                if (overflowOpen) {
+                    setOverflowOpen(false)
+                    return true
+                }
+                return false
+            }}>
             <>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                     <ChannelAvatar
@@ -511,10 +556,10 @@ export function PublicationSheet({
                         accessibilityState={{ disabled: busy !== null }}
                         disabled={busy !== null}
                         onPress={handleClose}
-                        hitSlop={6}
+                        hitSlop={4}
                         style={{
-                            minWidth: 44,
-                            minHeight: 44,
+                            minWidth: 48,
+                            minHeight: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
                         }}>
@@ -554,7 +599,7 @@ export function PublicationSheet({
                                 fontFamily: fontFor(),
                                 fontSize: 13,
                             }}>
-                            {`${t('pub_delivery_label')}: ${t('pub_delivery_manual')}`}
+                            {t('pub_delivery_manual')}
                         </Text>
                     ) : null}
                 </View>
@@ -681,10 +726,12 @@ export function PublicationSheet({
                         value={publishedUrl}
                         onChangeText={value => {
                             setPublishedUrl(value)
+                            setUrlInvalid(false)
                             if (actionError === 'pub_url_invalid') {
                                 setActionError(null)
                             }
                         }}
+                        error={urlInvalid ? t('pub_url_invalid') : undefined}
                         editable={busy === null}
                         keyboardType="url"
                         placeholder="https://…"
@@ -765,7 +812,7 @@ export function PublicationSheet({
                                 disabled={busy !== null}
                                 onPress={() => {
                                     if (flags.needsMarkConfirm) {
-                                        setPublishConfirmOpen(true)
+                                        if (!publishedUrlRefused()) setPublishConfirmOpen(true)
                                     } else {
                                         void doPublish()
                                     }
@@ -933,7 +980,7 @@ export function PublicationSheet({
                                         flexDirection: 'row',
                                         alignItems: 'center',
                                         gap: 8,
-                                        minHeight: 44,
+                                        minHeight: 48,
                                         justifyContent: 'center',
                                         opacity: busy !== null && busy !== 'cancel' ? 0.5 : 1,
                                     }}>
@@ -951,12 +998,12 @@ export function PublicationSheet({
                                 </Pressable>
                                 <Pressable
                                     accessibilityRole="button"
-                                    accessibilityLabel={t('common_cancel')}
+                                    accessibilityLabel={t('pub_keep_publication')}
                                     accessibilityState={{ disabled: busy !== null }}
                                     disabled={busy !== null}
                                     onPress={() => setCancelConfirmOpen(false)}
                                     style={{
-                                        minHeight: 44,
+                                        minHeight: 48,
                                         justifyContent: 'center',
                                         opacity: busy !== null ? 0.5 : 1,
                                     }}>
@@ -966,7 +1013,7 @@ export function PublicationSheet({
                                             fontFamily: fontFor(500),
                                             fontSize: 15,
                                         }}>
-                                        {t('common_cancel')}
+                                        {t('pub_keep_publication')}
                                     </Text>
                                 </Pressable>
                             </View>

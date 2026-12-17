@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     AccessibilityInfo,
     findNodeHandle,
-    KeyboardAvoidingView,
+    Keyboard,
     Modal,
     Platform,
     Pressable,
@@ -38,6 +38,8 @@ export function BottomSheet({
     onClose,
     title,
     canDismiss,
+    onCloseRequest,
+    scrollToEndOnOpen,
     children,
 }: {
     readonly visible: boolean
@@ -49,6 +51,20 @@ export function BottomSheet({
      * dismissing it.
      */
     readonly canDismiss?: () => boolean
+    /**
+     * Optional first step for the hardware back button: while it returns
+     * true, back cancels the confirm step open inside the sheet and the
+     * sheet stays, instead of closing the whole sheet past that step.
+     * Drag and backdrop taps still dismiss outright.
+     */
+    readonly onCloseRequest?: () => boolean
+    /**
+     * Scrolls the sheet content to its end when this turns true, for a
+     * confirmation step that opens inside the sheet: with the keyboard up
+     * the lifted sheet is shorter than its content, and the confirm
+     * actions must come into view instead of sitting below the fold.
+     */
+    readonly scrollToEndOnOpen?: boolean
     readonly children: ReactNode
 }) {
     const { t, theme, rtl } = useApp()
@@ -60,6 +76,28 @@ export function BottomSheet({
     const sheetNodeRef = useRef<number | null>(null)
     const entered = useRef(false)
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    // The sheet lifts by the keyboard height itself: a Modal window does
+    // not reliably resize for KeyboardAvoidingView on Android, which left
+    // confirm actions stranded below the keyboard (F7).
+    const [keyboardHeight, setKeyboardHeight] = useState(0)
+    const scrollViewRef = useRef<ScrollView | null>(null)
+
+    useEffect(() => {
+        if (scrollToEndOnOpen === true) {
+            requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }))
+        }
+    }, [scrollToEndOnOpen])
+
+    useEffect(() => {
+        const show = Keyboard.addListener('keyboardDidShow', event => {
+            setKeyboardHeight(event.endCoordinates.height)
+        })
+        const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0))
+        return () => {
+            show.remove()
+            hide.remove()
+        }
+    }, [])
 
     useEffect(() => {
         if (!visible) return
@@ -126,6 +164,14 @@ export function BottomSheet({
         closeTimer.current = setTimeout(onClose, 240)
     }
 
+    function requestClose() {
+        if (onCloseRequest !== undefined && onCloseRequest()) {
+            settleBack()
+            return
+        }
+        dismiss()
+    }
+
     function finishDismiss() {
         if (canDismiss !== undefined && !canDismiss()) {
             settleBack()
@@ -154,7 +200,7 @@ export function BottomSheet({
             transparent
             animationType="none"
             statusBarTranslucent
-            onRequestClose={dismiss}>
+            onRequestClose={requestClose}>
             {/* Android Modal mounts in a separate native window outside
                 the root GestureHandlerRootView, so the drag gesture
                 below needs its own root to receive touches. That window
@@ -162,9 +208,12 @@ export function BottomSheet({
                 travels with it or an Arabic, Persian or Urdu sheet lays
                 out against the rest of the app. */}
             <GestureHandlerRootView style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr' }}>
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={{ flex: 1, justifyContent: 'flex-end' }}>
+                <View
+                    style={{
+                        flex: 1,
+                        justifyContent: 'flex-end',
+                        paddingBottom: keyboardHeight,
+                    }}>
                     <Animated.View
                         style={[
                             {
@@ -245,6 +294,7 @@ export function BottomSheet({
                             </View>
                         </GestureDetector>
                         <ScrollView
+                            ref={scrollViewRef}
                             showsVerticalScrollIndicator={false}
                             keyboardShouldPersistTaps="handled"
                             contentContainerStyle={{
@@ -256,7 +306,7 @@ export function BottomSheet({
                             {children}
                         </ScrollView>
                     </Animated.View>
-                </KeyboardAvoidingView>
+                </View>
             </GestureHandlerRootView>
         </Modal>
     )

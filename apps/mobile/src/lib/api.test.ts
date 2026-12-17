@@ -25,8 +25,8 @@ import {
     listPublicationsPage,
     mediaThumbnailSource,
     MobileApiError,
-    normalizePublishedUrl,
     parseApiError,
+    publishedUrlDecision,
     publicationForIntent,
     publishManualPublication,
     REQUEST_TIMEOUT_MS,
@@ -647,20 +647,31 @@ describe('read cancellation', () => {
     })
 })
 
-describe('normalizePublishedUrl', () => {
-    it('prefixes bare hosts with https and keeps http and https', () => {
-        expect(normalizePublishedUrl('example.com/post/1')).toBe('https://example.com/post/1')
-        expect(normalizePublishedUrl('example.com:8080/post')).toBe('https://example.com:8080/post')
-        expect(normalizePublishedUrl('http://example.com/post')).toBe('http://example.com/post')
-        expect(normalizePublishedUrl('  https://example.com/p/1  ')).toBe('https://example.com/p/1')
+describe('publishedUrlDecision', () => {
+    it('records only complete http and https addresses, trimmed', () => {
+        expect(publishedUrlDecision('http://example.com/post')).toEqual({
+            externalUrl: 'http://example.com/post',
+            kind: 'record',
+        })
+        expect(publishedUrlDecision('  https://example.com/p/1  ')).toEqual({
+            externalUrl: 'https://example.com/p/1',
+            kind: 'record',
+        })
+        expect(publishedUrlDecision('')).toEqual({ externalUrl: undefined, kind: 'record' })
+        expect(publishedUrlDecision('   ')).toEqual({ externalUrl: undefined, kind: 'record' })
+        expect(publishedUrlDecision(undefined)).toEqual({ externalUrl: undefined, kind: 'record' })
     })
-    it('rejects other schemes, spaces, and empty input', () => {
-        expect(normalizePublishedUrl('ftp://example.com/file')).toBeNull()
-        expect(normalizePublishedUrl('javascript:alert(1)')).toBeNull()
-        expect(normalizePublishedUrl('mailto:a@example.com')).toBeNull()
-        expect(normalizePublishedUrl('not a url')).toBeNull()
-        expect(normalizePublishedUrl('')).toBeNull()
-        expect(normalizePublishedUrl('   ')).toBeNull()
+    it('refuses bare hosts and other schemes instead of repairing them', () => {
+        // #471/#490: `not-a-url` and bare hosts such as `example.test/post`
+        // refuse under the shared rule; prepending a scheme would smuggle
+        // them past the server check as a link that opens nothing.
+        expect(publishedUrlDecision('not-a-url')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('example.com/post/1')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('example.com:8080/post')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('ftp://example.com/file')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('javascript:alert(1)')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('mailto:a@example.com')).toEqual({ kind: 'refuse' })
+        expect(publishedUrlDecision('not a url')).toEqual({ kind: 'refuse' })
     })
 })
 
@@ -747,20 +758,18 @@ describe('publication sheet helpers', () => {
         ])
     })
 
-    it('normalizes a bare published host and refuses a non-http link before sending', async () => {
+    it('refuses a bare host or non-http link before sending anything', async () => {
         const { client, calls } = recordingClient()
-        await publishManualPublication(client, 'project-1', 'pub-1', 'example.com/post/1')
-        expect(calls).toEqual([
-            { name: 'publish.post', body: { externalUrl: 'https://example.com/post/1' } },
-        ])
-        const failure = await publishManualPublication(
-            client,
-            'project-1',
-            'pub-1',
-            'ftp://example.com/file'
-        ).catch((caught: unknown) => caught)
-        expect(failure).toMatchObject({ code: 'invalid_published_url' })
-        expect(calls).toHaveLength(1)
+        for (const typed of ['not-a-url', 'example.com/post/1', 'ftp://example.com/file']) {
+            const failure = await publishManualPublication(
+                client,
+                'project-1',
+                'pub-1',
+                typed
+            ).catch((caught: unknown) => caught)
+            expect(failure).toMatchObject({ code: 'invalid_published_url' })
+        }
+        expect(calls).toEqual([])
     })
 
     it('surfaces a cadence conflict from retry for confirmation', async () => {
@@ -942,7 +951,16 @@ describe('upload privacy metadata', () => {
         const original = 'file:///photos/IMG_0001.jpg'
         const files = new Map<string, Uint8Array>([[original, JPEG_WITH_GPS]])
         const deleted: string[] = []
-        const seen = { uri: '', body: null as Uint8Array | null }
+        const seen = {
+            uri: '',
+            url: '',
+            options: null as {
+                headers?: Record<string, string>
+                uploadType?: number
+                httpMethod?: string
+            } | null,
+            body: null as Uint8Array | null,
+        }
         const fileSystem: NativeUploadFileSystem = {
             cacheDirectory: 'file:///cache/',
             getInfoAsync: async uri => ({
@@ -961,8 +979,10 @@ describe('upload privacy metadata', () => {
                 deleted.push(uri)
                 files.delete(uri)
             },
-            uploadAsync: async (_url, uri) => {
+            uploadAsync: async (url, uri, options) => {
                 seen.uri = uri
+                seen.url = url
+                seen.options = options ?? null
                 seen.body = files.get(uri) ?? null
                 return { status: 200, body: '{}' }
             },
@@ -983,6 +1003,23 @@ describe('upload privacy metadata', () => {
             fileSystem
         )
         expect(assetId).toBe('asset-1')
+        // The bytes route is PUT-only on the server, and the legacy native
+        // uploader defaults to POST: omitting httpMethod sent POST to a
+        // route that does not exist, so every media post failed with a
+        // 404 while the reservation sat reserved (QA F1). The URL is built
+        // from the configured server, never from a server-returned one.
+        expect(seen.url).toBe(
+            'https://postdot.example.com/api/projects/project-1/media/uploads/intent-1'
+        )
+        expect(seen.options?.httpMethod).toBe('PUT')
+        expect(seen.options?.uploadType).toBe(1)
+        // The SDK 54 legacy option is `headers`; the pre-54 `httpHeaders`
+        // key was dropped by the bridge, so the native uploader sent no
+        // cookie and every upload was refused (QA F1, masked by the POST).
+        expect(seen.options?.headers).toEqual({
+            authorization: 'Bearer key-1',
+            'content-type': 'image/jpeg',
+        })
         expect(seen.uri.startsWith('file:///cache/postdot-upload-')).toBe(true)
         const sent = seen.body as Uint8Array | null
         expect(sent).not.toBeNull()

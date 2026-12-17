@@ -9,11 +9,13 @@ import {
     civilFromWebInput,
     formatCivilDate,
     formatCivilTime,
+    formatDateTime,
     formatDay,
     formatLocaleNumber,
     formatMonth,
     formatScheduledDateTime,
     localeTag,
+    numberingSystemForLocale,
     parseDateTimeInput,
     pickerDateFromCivil,
     projectZoneSuffix,
@@ -180,5 +182,19 @@ describe('formatLocaleNumber', () => {
         expect(formatLocaleNumber('en', 200)).toBe('200')
         expect(formatLocaleNumber('fa', 200)).toBe('۲۰۰')
         expect(formatLocaleNumber('fa', 16)).toBe('۱۶')
+        // Arabic pins Arabic-Indic digits as Studio does; a bare `ar` tag
+        // resolves to Latin digits on engines whose default numbering for
+        // Arabic is Latin, which split Arabic counts from Persian ones.
+        expect(formatLocaleNumber('ar', 200)).toBe('٢٠٠')
+        expect(formatLocaleNumber('ar', 16)).toBe('١٦')
+        expect(formatLocaleNumber('ur', 16)).toBe('16')
+    })
+
+    it('pins the same numbering system for dates and counts', () => {
+        expect(numberingSystemForLocale('ar')).toBe('arab')
+        expect(numberingSystemForLocale('fa')).toBe('arabext')
+        expect(numberingSystemForLocale('ur')).toBe('latn')
+        expect(numberingSystemForLocale('en')).toBe('latn')
+        expect(formatDateTime('ar', Date.UTC(2026, 11, 7, 12, 30), 'UTC')).toContain('١٢')
     })
 })

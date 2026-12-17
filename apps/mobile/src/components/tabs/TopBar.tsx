@@ -11,7 +11,7 @@ import { ProjectOptions } from '../pickers'
 import { BottomSheet } from '../primitives/BottomSheet'
 import { currentProject } from './tabs-logic'
 
-const HIT = 44
+const HIT = 48
 
 /**
  * The shell header: the mark, then the project in its own words, as one

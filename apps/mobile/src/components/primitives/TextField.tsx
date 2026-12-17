@@ -15,6 +15,7 @@ export function TextField({
     onChangeText,
     hint,
     error,
+    invalid = false,
     placeholder,
     secureTextEntry = false,
     editable = true,
@@ -30,6 +31,12 @@ export function TextField({
     readonly onChangeText: (value: string) => void
     readonly hint?: string
     readonly error?: string
+    /**
+     * Marks the border as refused without adding its own line of text, for
+     * a refusal that words only one of the marked fields (Studio marks both
+     * fields on a refused sign-in and words the password field).
+     */
+    readonly invalid?: boolean
     readonly placeholder?: string
     readonly secureTextEntry?: boolean
     readonly editable?: boolean
@@ -43,7 +50,8 @@ export function TextField({
 }) {
     const { theme } = useApp()
     const [focused, setFocused] = useState(false)
-    const borderColor = error !== undefined ? theme.danger : focused ? theme.accent : theme.border
+    const borderColor =
+        error !== undefined || invalid ? theme.danger : focused ? theme.accent : theme.border
 
     return (
         <View style={{ gap: 8 }}>

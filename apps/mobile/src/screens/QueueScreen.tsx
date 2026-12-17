@@ -89,7 +89,7 @@ function FilterTab({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 5,
-                minHeight: 44,
+                minHeight: 48,
                 paddingHorizontal: 14,
                 opacity: pressed ? 0.7 : 1,
             })}>

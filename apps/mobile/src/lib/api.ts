@@ -7,6 +7,7 @@ import {
     type PublicationEditorState,
     type PublicationSummary,
 } from '@postdot/client'
+import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
 import {
     base64ToBytes,
@@ -103,34 +104,14 @@ export function isInsufficientApiKeyError(error: unknown): boolean {
 }
 
 /**
- * Normalize a person-entered published URL: bare hosts gain an https scheme,
- * only http and https survive, and anything else returns null. An empty
- * value is absent, not invalid, so it also returns null.
+ * What the published URL field records, by the shared rule (#490): only a
+ * complete http or https address records, empty records nothing, and
+ * anything else is refused. The typed value is never repaired into a passing
+ * shape first, so `not-a-url` refuses here exactly as it does in Studio and
+ * at the endpoints behind both.
  */
-export function normalizePublishedUrl(value: string): string | null {
-    const trimmed = value.trim()
-    if (trimmed === '' || /\s/.test(trimmed)) return null
-    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
-    if (!hasScheme) {
-        const schemeLike = /^([a-z][a-z0-9+.-]*):(.*)$/i.exec(trimmed)
-        // `host:port` is a bare host; `javascript:…` or `mailto:…` is a scheme.
-        if (
-            schemeLike !== null &&
-            !schemeLike[1]!.includes('.') &&
-            !/^\d+(\/|$)/.test(schemeLike[2]!)
-        ) {
-            return null
-        }
-    }
-    let url: URL
-    try {
-        url = new URL(hasScheme ? trimmed : `https://${trimmed}`)
-    } catch {
-        return null
-    }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
-    if (url.hostname === '') return null
-    return url.href
+export function publishedUrlDecision(typed: string | null | undefined): PublishedLinkDecision {
+    return publishedLinkDecision(typed)
 }
 
 export type LifecycleErrorKind = 'timeout' | 'forbidden' | 'changed' | 'invalidUrl' | 'failed'
@@ -868,8 +849,8 @@ export async function getPublicationEditor(
 
 /**
  * Record that a manual publication was posted by hand, with its published
- * link when given. The link is normalized first (bare hosts gain https);
- * a value that is not an http or https URL is refused before any request.
+ * link when given. The shared rule decides the typed value as it stands:
+ * a refused value throws before any request is sent.
  */
 export async function publishManualPublication(
     client: PostdotClient,
@@ -877,18 +858,15 @@ export async function publishManualPublication(
     publicationId: string,
     externalUrl?: string
 ): Promise<unknown> {
-    const trimmed = externalUrl?.trim() ?? ''
-    let url: string | undefined
-    if (trimmed.length > 0) {
-        const normalized = normalizePublishedUrl(trimmed)
-        if (normalized === null) throw new MobileApiError(0, 'invalid_published_url', '')
-        url = normalized
-    }
+    const decision = publishedLinkDecision(externalUrl)
+    if (decision.kind === 'refuse') throw new MobileApiError(0, 'invalid_published_url', '')
     return unwrap(
         await client.api
             .projects({ projectId })
             .publications({ publicationId })
-            .publish.post(url !== undefined ? { externalUrl: url } : {})
+            .publish.post(
+                decision.externalUrl !== undefined ? { externalUrl: decision.externalUrl } : {}
+            )
     )
 }
 
@@ -1125,8 +1103,11 @@ interface NativeFileSystem {
         url: string,
         fileUri: string,
         options: {
-            httpHeaders?: Record<string, string>
+            /** SDK 54's legacy option name; `httpHeaders` (pre-54) is silently dropped. */
+            headers?: Record<string, string>
             uploadType?: number
+            /** The legacy uploader defaults to POST; the bytes route is PUT-only. */
+            httpMethod?: 'POST' | 'PUT' | 'PATCH'
         }
     ): Promise<{ status: number; body: string }>
     FileSystemUploadType: { BINARY_CONTENT: number }
@@ -1300,10 +1281,16 @@ export async function uploadPickedMedia(
         if (nativeFileSystem !== null) {
             // The native uploader cannot be aborted; the race only bounds how
             // long the person waits. A late finish leaves an unused
-            // reservation that expires on the server.
+            // reservation that the server expires on its reconcile pass.
+            // httpMethod must be explicit: the legacy uploader defaults to
+            // POST, the bytes route accepts PUT only, and a POST there is a
+            // 404 that leaves the reservation reserved (QA F1). The headers
+            // ride the SDK 54 `headers` option; the pre-54 `httpHeaders`
+            // name is dropped by the bridge, which sent no cookie at all.
             const uploaded = await withUploadTimeout(
                 nativeFileSystem.uploadAsync(uploadUrl, uploadUri, {
-                    httpHeaders: headers,
+                    headers,
+                    httpMethod: 'PUT',
                     uploadType: nativeFileSystem.FileSystemUploadType.BINARY_CONTENT,
                 }),
                 UPLOAD_TIMEOUT_MS

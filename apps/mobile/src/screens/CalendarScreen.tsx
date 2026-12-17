@@ -48,7 +48,7 @@ const EMPTY_ITEMS: readonly QueuePublication[] = []
 
 const DAY_SQUARE = 32
 const MONTH_DAY_SQUARE = 30
-const STEP_BUTTON = 36
+const STEP_BUTTON = 48
 
 function selectionTick() {
     if (process.env.EXPO_OS !== 'web') {
@@ -60,7 +60,8 @@ function selectionTick() {
  * One date stepper: the arrows and `Today` share a single bordered control,
  * so the header carries one date control and one view control instead of a
  * row of loose icon buttons (DESIGN.md, "a lone icon button among text
- * buttons"). Arrows are 36 px, the crisp control corner is 4 px.
+ * buttons"). Every segment is a full 48 dp target, the crisp control
+ * corner is 4 px.
  */
 function DateStepper({
     previousLabel,
@@ -207,7 +208,7 @@ function ViewModeToggle({
                             onChange(option.value)
                         }}
                         style={{
-                            minHeight: 32,
+                            minHeight: 48,
                             justifyContent: 'center',
                             paddingHorizontal: 10,
                             backgroundColor: selected ? theme.selected : 'transparent',

@@ -35,6 +35,24 @@ export function localeTag(locale: MobileLocale): string {
     return tags[locale]
 }
 
+/**
+ * The one numbering system a locale uses everywhere (ADR-103 §7), pinned
+ * exactly as Studio pins it: Arabic in Arabic-Indic digits, Persian in
+ * extended Arabic-Indic, every other locale in Latin digits. A bare `ar`
+ * tag resolves to Latin digits on some engines, which left Arabic counts
+ * Latin while Persian counts were localized; pinning the system makes the
+ * choice once instead of per engine.
+ */
+const pinnedNumberingSystems: Partial<Record<MobileLocale, string>> = {
+    ar: 'arab',
+    fa: 'arabext',
+    ur: 'latn',
+}
+
+export function numberingSystemForLocale(locale: MobileLocale): string {
+    return pinnedNumberingSystems[locale] ?? 'latn'
+}
+
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>()
 
 function cachedFormatter(
@@ -62,6 +80,7 @@ export function formatDateTime(locale: MobileLocale, timestamp: number, timeZone
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone: zone,
+                numberingSystem: numberingSystemForLocale(locale),
             })
     ).format(new Date(timestamp))
 }
@@ -73,7 +92,9 @@ export function formatLocaleNumber(locale: MobileLocale, value: number): string 
     const tag = localeTag(locale)
     let formatter = numberFormatters.get(tag)
     if (formatter === undefined) {
-        formatter = new Intl.NumberFormat(tag)
+        formatter = new Intl.NumberFormat(tag, {
+            numberingSystem: numberingSystemForLocale(locale),
+        })
         numberFormatters.set(tag, formatter)
     }
     return formatter.format(value)
@@ -165,6 +186,7 @@ export function formatTimeOnly(locale: MobileLocale, timestamp: number, timeZone
                 hour: '2-digit',
                 minute: '2-digit',
                 timeZone: zone,
+                numberingSystem: numberingSystemForLocale(locale),
             })
     ).format(new Date(timestamp))
 }
@@ -180,6 +202,7 @@ export function formatDay(locale: MobileLocale, timestamp: number, timeZone?: st
                 day: 'numeric',
                 month: 'long',
                 timeZone: zone,
+                numberingSystem: numberingSystemForLocale(locale),
             })
     ).format(new Date(timestamp))
 }
@@ -192,6 +215,7 @@ export function formatMonth(locale: MobileLocale, year: number, month: number): 
             new Intl.DateTimeFormat(localeTag(locale), {
                 month: 'long',
                 year: 'numeric',
+                numberingSystem: numberingSystemForLocale(locale),
             })
     ).format(new Date(year, month, 1))
 }
@@ -204,7 +228,12 @@ export function weekdayLabels(locale: MobileLocale, timeZone?: string): readonly
     const formatter = cachedFormatter(
         weekdayFormatters,
         cacheKey,
-        () => new Intl.DateTimeFormat(localeTag(locale), { weekday: 'short', timeZone: zone })
+        () =>
+            new Intl.DateTimeFormat(localeTag(locale), {
+                weekday: 'short',
+                timeZone: zone,
+                numberingSystem: numberingSystemForLocale(locale),
+            })
     )
     const mondayNoon = parseDateTimeLocal('2026-12-07T12:00', zone)
     const base = typeof mondayNoon === 'number' ? mondayNoon : Date.UTC(2026, 11, 7, 12)
@@ -339,11 +368,13 @@ function formattedCivil(
         month: 'long',
         year: 'numeric',
         timeZone: zone,
+        numberingSystem: numberingSystemForLocale(locale),
     }).format(new Date(timestamp))
     const time = new Intl.DateTimeFormat(localeTag(locale), {
         hour: '2-digit',
         minute: '2-digit',
         timeZone: zone,
+        numberingSystem: numberingSystemForLocale(locale),
     }).format(new Date(timestamp))
     return {
         dateLabel: base,
