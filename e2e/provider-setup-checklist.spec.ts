@@ -36,6 +36,21 @@ function row(page: Page, name: string) {
         .filter({ has: page.getByRole('heading', { name, exact: true }) })
 }
 
+function escaped(label: string) {
+    return label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const oneStateWord = new RegExp(
+    `^(?:${[
+        en.provider_setup_state_not_set_up_label,
+        en.provider_setup_state_callback_needed_label,
+        en.provider_setup_state_ready_label,
+        en.provider_setup_state_needs_review_label,
+    ]
+        .map(escaped)
+        .join('|')})$`
+)
+
 test('shows one state word per platform and opens the X checklist with its callback and scopes', async ({
     page,
 }, info) => {
@@ -45,11 +60,13 @@ test('shows one state word per platform and opens the X checklist with its callb
         page.getByRole('heading', { name: en.provider_setup_title, exact: true })
     ).toBeVisible()
 
-    // Nothing is saved yet, so every platform says so in one word.
+    // Every platform says where it stands in exactly one of the four words. A
+    // deployment may supply an application from its environment, so the word
+    // is asserted as a set rather than a fixed answer.
     const x = row(page, 'X')
-    await expect(x).toContainText(en.provider_setup_state_not_set_up_label)
+    await expect(x.getByText(oneStateWord)).toHaveCount(1)
     const linkedin = row(page, 'LinkedIn')
-    await expect(linkedin).toContainText(en.provider_setup_state_not_set_up_label)
+    await expect(linkedin.getByText(oneStateWord)).toHaveCount(1)
 
     // The public address of this test deployment is loopback, and the checklist
     // says what that costs before anything is configured.
