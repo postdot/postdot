@@ -460,6 +460,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'The callback URL, scopes, review boundary and state of every platform that needs an application. Read it before creating one, and give the operator the callback it returns verbatim.',
     },
     {
+        operationId: 'testProviderSetup',
+        guidance:
+            'Asks the platform the cheapest question it allows about the saved application and names the step to correct. It publishes nothing and returns no secret.',
+    },
+    {
         operationId: 'createProviderApplicationConfiguration',
         confirm: true,
         guidance:

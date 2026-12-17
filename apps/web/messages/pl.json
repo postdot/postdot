@@ -5650,5 +5650,22 @@
     "provider_setup_step_scopes_heading": "Uprawnienia",
     "provider_setup_step_review_heading": "Weryfikacja",
     "provider_setup_step_credentials_heading": "Dane logowania",
-    "provider_setup_copy_all_scopes_button": "Kopiuj wszystkie uprawnienia"
+    "provider_setup_copy_all_scopes_button": "Kopiuj wszystkie uprawnienia",
+    "provider_setup_step_test_heading": "Test połączenia",
+    "provider_setup_test_button": "Przetestuj tę konfigurację",
+    "provider_setup_test_running_label": "Testowanie…",
+    "provider_setup_test_failed_notice": "Test nie wystartował. Sprawdź dostęp sieciowy tej instalacji i spróbuj ponownie.",
+    "provider_setup_test_checked_configuration_note": "Sprawdzone tutaj, zanim zapytamy platformę.",
+    "provider_setup_test_checked_credentials_note": "Platforma odpowiedziała o zapisanym identyfikatorze klienta i sekrecie.",
+    "provider_setup_test_checked_reachability_note": "Platforma odpowiedziała, więc ta instalacja ma do niej dostęp. Dane logowania sprawdzamy przy łączeniu.",
+    "provider_setup_test_ready_note": "Gotowe: platforma przyjęła zapisaną konfigurację.",
+    "provider_setup_test_not_configured_note": "Nieskonfigurowane: najpierw zapisz identyfikator klienta i sekret.",
+    "provider_setup_test_callback_mismatch_note": "Brak URL-a zwrotnego: ta instalacja nie obsłuży przekierowania z platformy.",
+    "provider_setup_test_unreachable_note": "Nieosiągalna: brak odpowiedzi albo platforma nie działa.",
+    "provider_setup_test_wrong_client_id_note": "Zły identyfikator klienta: platforma odrzuciła parę. Najpierw sprawdź identyfikator.",
+    "provider_setup_test_wrong_secret_note": "Zły sekret: identyfikator jest przyjęty, sekret nie.",
+    "provider_setup_test_missing_scope_note": "Brak zakresu: tokenowi brakuje zakresu wymienionego wyżej.",
+    "provider_setup_test_not_reviewed_note": "Potrzebna weryfikacja: platforma odrzuca wywołanie do czasu sprawdzenia aplikacji.",
+    "provider_setup_test_detail_address_label": "Wykryty adres: {detail}",
+    "provider_setup_test_detail_platform_label": "Odpowiedź platformy: {detail}"
 }

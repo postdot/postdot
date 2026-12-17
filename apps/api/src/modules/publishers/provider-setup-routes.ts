@@ -3,6 +3,11 @@ import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
 import { buildProviderSetupChecklist } from '../../providers/setup/checklist'
+import {
+    testProviderSetup,
+    type ProviderSetupProbeResponse,
+} from '../../providers/setup/connection-test'
+import { providerSetupDeclaration } from '../../providers/setup/declarations'
 import type { PublisherRuntime } from './runtime'
 
 const publicUrlProblemSchema = Type.Union([
@@ -51,6 +56,26 @@ const providerSetupSchema = Type.Object({
     ),
 })
 
+const providerSetupTestSchema = Type.Object({
+    providerId: Type.String({ minLength: 1 }),
+    step: Type.Union([
+        Type.Literal('ready'),
+        Type.Literal('not_configured'),
+        Type.Literal('callback_mismatch'),
+        Type.Literal('unreachable'),
+        Type.Literal('wrong_client_id'),
+        Type.Literal('wrong_secret'),
+        Type.Literal('missing_scope'),
+        Type.Literal('not_reviewed'),
+    ]),
+    checked: Type.Union([
+        Type.Literal('configuration'),
+        Type.Literal('credentials'),
+        Type.Literal('reachability'),
+    ]),
+    detail: Type.Union([Type.String(), Type.Null()]),
+})
+
 const errorSchema = Type.Object({
     error: Type.Object({
         code: Type.String({ minLength: 1 }),
@@ -70,7 +95,7 @@ export function registerProviderSetupRoutes<const Routes extends Record<string, 
     publisher: PublisherRuntime,
     access: AccessStore
 ) {
-    return app.get(
+    const checklistRoutes = app.get(
         '/api/settings/provider-setup',
         {
             auth: true,
@@ -119,4 +144,82 @@ export function registerProviderSetupRoutes<const Routes extends Record<string, 
             }
         }
     )
+
+    return checklistRoutes.post(
+        '/api/settings/provider-setup/:provider/test',
+        {
+            auth: true,
+            params: Type.Object({ provider: Type.String({ minLength: 1 }) }),
+            response: {
+                200: providerSetupTestSchema,
+                401: errorSchema,
+                403: errorSchema,
+                404: errorSchema,
+            },
+            detail: {
+                operationId: 'testProviderSetup',
+                summary: 'Test the saved setup of one platform',
+                description:
+                    'Asks the platform the cheapest question it allows about the saved application: a client-only grant where the platform has one, or reachability where it does not. It names the step to correct and never publishes, connects an account or returns a secret.',
+                tags: ['Settings'],
+            },
+        },
+        async ({ params, status, user }) => {
+            if (!(await access.isInstanceAdmin(user.id))) {
+                return status(403, {
+                    error: {
+                        code: 'forbidden',
+                        message: 'Only installation administrators can test a platform setup',
+                    },
+                })
+            }
+            const declaration = providerSetupDeclaration(params.provider)
+            if (declaration === undefined) {
+                return status(404, {
+                    error: {
+                        code: 'not_found',
+                        message: 'No setup checklist exists for this provider',
+                    },
+                })
+            }
+            const credentials =
+                declaration.credential === 'application'
+                    ? await publisher.resolveApplicationCredentials(declaration.providerId)
+                    : null
+            const result = await testProviderSetup({
+                declaration,
+                credentials,
+                publicUrl: publisher.apiOrigin,
+                fetch: fetchProbe,
+            })
+            return {
+                providerId: result.providerId,
+                step: result.step,
+                checked: result.checked,
+                detail: result.detail,
+            }
+        }
+    )
+}
+
+/**
+ * One outbound request with a deadline. The URL always comes from the provider
+ * declaration, never from the request, and the answer is capped before it is
+ * read so a platform cannot fill a response.
+ */
+async function fetchProbe(request: {
+    readonly method: 'GET' | 'POST'
+    readonly url: string
+    readonly headers: Readonly<Record<string, string>>
+    readonly body: string | null
+}): Promise<ProviderSetupProbeResponse> {
+    const response = await fetch(request.url, {
+        method: request.method,
+        headers: request.headers,
+        ...(request.body === null ? {} : { body: request.body }),
+        redirect: 'follow',
+        signal: AbortSignal.timeout(8_000),
+    })
+    const text = await response.text()
+    return { status: response.status, body: text.slice(0, 4_096) }
 }

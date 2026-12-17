@@ -5466,5 +5466,22 @@
     "provider_setup_step_scopes_heading": "اسکوپ",
     "provider_setup_step_review_heading": "جائزہ",
     "provider_setup_step_credentials_heading": "اسناد",
-    "provider_setup_copy_all_scopes_button": "تمام اسکوپ کاپی کریں"
+    "provider_setup_copy_all_scopes_button": "تمام اسکوپ کاپی کریں",
+    "provider_setup_step_test_heading": "کنکشن جانچ",
+    "provider_setup_test_button": "یہ ترتیب جانچیں",
+    "provider_setup_test_running_label": "جانچ ہو رہی ہے…",
+    "provider_setup_test_failed_notice": "جانچ نہیں چل سکی۔ اس تنصیب کی نیٹ ورک رسائی دیکھیں اور پھر کوشش کریں۔",
+    "provider_setup_test_checked_configuration_note": "پلیٹ فارم سے پوچھنے سے پہلے یہیں جانچا گیا۔",
+    "provider_setup_test_checked_credentials_note": "پلیٹ فارم نے محفوظ کلائنٹ آئی ڈی اور سیکرٹ کے بارے میں جواب دیا۔",
+    "provider_setup_test_checked_reachability_note": "پلیٹ فارم نے جواب دیا، اس لیے یہ تنصیب وہاں پہنچتی ہے۔ اسناد جوڑتے وقت جانچی جاتی ہیں۔",
+    "provider_setup_test_ready_note": "تیار: پلیٹ فارم نے محفوظ ترتیب قبول کی۔",
+    "provider_setup_test_not_configured_note": "ترتیب نہیں: پہلے کلائنٹ آئی ڈی اور سیکرٹ محفوظ کریں۔",
+    "provider_setup_test_callback_mismatch_note": "واپسی URL درکار: یہ تنصیب پلیٹ فارم کا ری ڈائریکٹ نہیں دے سکتی۔",
+    "provider_setup_test_unreachable_note": "ناقابل رسائی: کوئی جواب نہیں آیا، یا پلیٹ فارم بند ہے۔",
+    "provider_setup_test_wrong_client_id_note": "غلط کلائنٹ آئی ڈی: پلیٹ فارم نے جوڑا مسترد کیا۔ پہلے آئی ڈی دیکھیں۔",
+    "provider_setup_test_wrong_secret_note": "غلط سیکرٹ: آئی ڈی قبول ہے، سیکرٹ نہیں۔",
+    "provider_setup_test_missing_scope_note": "اسکوپ کم ہے: ٹوکن میں اوپر دیا کوئی اسکوپ نہیں۔",
+    "provider_setup_test_not_reviewed_note": "جائزہ درکار: پلیٹ فارم ایپ کے جائزے تک کال مسترد کرتا ہے۔",
+    "provider_setup_test_detail_address_label": "ملنے والا پتہ: {detail}",
+    "provider_setup_test_detail_platform_label": "پلیٹ فارم کا جواب: {detail}"
 }

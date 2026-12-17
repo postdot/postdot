@@ -5650,5 +5650,22 @@
     "provider_setup_step_scopes_heading": "Разрешения",
     "provider_setup_step_review_heading": "Проверка",
     "provider_setup_step_credentials_heading": "Учётные данные",
-    "provider_setup_copy_all_scopes_button": "Скопировать все разрешения"
+    "provider_setup_copy_all_scopes_button": "Скопировать все разрешения",
+    "provider_setup_step_test_heading": "Проверка соединения",
+    "provider_setup_test_button": "Проверить настройку",
+    "provider_setup_test_running_label": "Проверяем…",
+    "provider_setup_test_failed_notice": "Проверка не запустилась. Проверьте сетевой доступ этой установки и повторите попытку.",
+    "provider_setup_test_checked_configuration_note": "Проверено здесь, до запроса к платформе.",
+    "provider_setup_test_checked_credentials_note": "Платформа ответила про сохранённые client id и секрет.",
+    "provider_setup_test_checked_reachability_note": "Платформа ответила, значит эта установка до неё достаёт. Учётные данные проверяются при подключении.",
+    "provider_setup_test_ready_note": "Готово: платформа приняла сохранённую настройку.",
+    "provider_setup_test_not_configured_note": "Не настроено: сначала сохраните client id и секрет.",
+    "provider_setup_test_callback_mismatch_note": "Нужен адрес обратного вызова: эта установка не может обслужить перенаправление платформы.",
+    "provider_setup_test_unreachable_note": "Недоступно: ответа нет или платформа не работает.",
+    "provider_setup_test_wrong_client_id_note": "Неверный client id: платформа отклонила пару. Сначала проверьте id.",
+    "provider_setup_test_wrong_secret_note": "Неверный секрет: id принят, секрет нет.",
+    "provider_setup_test_missing_scope_note": "Не хватает scope: токену не хватает scope из списка выше.",
+    "provider_setup_test_not_reviewed_note": "Нужна проверка: платформа отклоняет запрос, пока не проверит приложение.",
+    "provider_setup_test_detail_address_label": "Обнаруженный адрес: {detail}",
+    "provider_setup_test_detail_platform_label": "Ответ платформы: {detail}"
 }

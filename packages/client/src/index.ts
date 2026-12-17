@@ -112,6 +112,11 @@ export type ProviderSetupChecklist = NonNullable<
 export type ProviderSetupRow = ProviderSetupChecklist['providers'][number]
 export type ProviderSetupProvider = ProviderSetupRow['providerId']
 export type ProviderSetupState = ProviderSetupRow['state']
+export type ProviderSetupTest = NonNullable<
+    Awaited<ReturnType<ReturnType<ProviderSetupRoute>['test']['post']>>['data']
+>
+export type ProviderSetupTestStep = ProviderSetupTest['step']
+export type ProviderSetupTestCheck = ProviderSetupTest['checked']
 
 export type UserApiKey = NonNullable<
     Awaited<ReturnType<PostdotClient['api']['api-keys']['get']>>['data']
