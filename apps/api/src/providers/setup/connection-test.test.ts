@@ -153,7 +153,7 @@ describe('provider setup connection test', () => {
             declaration: declaration(),
             credentials,
             publicUrl,
-            fetch: respond(403, '{"title":"Client Forbidden","reason":"client-not-enroled"}'),
+            fetch: respond(403, '{"title":"Client Forbidden","reason":"client-not-enrolled"}'),
         })
         expect(x.step).toBe('not_reviewed')
 
