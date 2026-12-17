@@ -3237,7 +3237,6 @@
     "slots_description": "وہ اوقات جب یہ چینل عام طور پر شائع کرتا ہے۔ کمپوزر اگلی خالی جگہ تجویز کر سکتا ہے۔ اوقات اوپر والے ٹائم زون کا استعمال کرتے ہیں۔",
     "slots_time_label": "{day} کو اشاعت کا وقت",
     "slots_remove_time": "{day} کا اشاعت کا وقت ہٹائیں",
-    "slots_add_time": "{day} کے لیے اشاعت کا وقت شامل کریں",
     "slots_add_time_short": "وقت شامل کریں",
     "composer_next_free_slot_button": "اگلی خالی جگہ",
     "composer_next_slot_at": "منتخب جگہ: {time}",

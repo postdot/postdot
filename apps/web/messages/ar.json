@@ -3485,7 +3485,6 @@
     "slots_description": "الأوقات التي تنشر فيها هذه القناة عادة. يمكن للمحرر اقتراح موعد النشر التالي المتاح. تستخدم الأوقات المنطقة الزمنية أعلاه.",
     "slots_time_label": "وقت النشر يوم {day}",
     "slots_remove_time": "إزالة وقت النشر يوم {day}",
-    "slots_add_time": "إضافة وقت نشر يوم {day}",
     "slots_add_time_short": "إضافة وقت",
     "composer_next_free_slot_button": "موعد النشر التالي المتاح",
     "composer_next_slot_at": "الموعد المختار: {time}",

@@ -3237,7 +3237,6 @@
     "slots_description": "Waktu channel ini biasanya memposting. Composer dapat menawarkan slot bebas berikutnya. Waktu menggunakan zona waktu di atas.",
     "slots_time_label": "Waktu posting pada {day}",
     "slots_remove_time": "Hapus waktu posting pada {day}",
-    "slots_add_time": "Tambahkan waktu posting pada {day}",
     "slots_add_time_short": "Tambah waktu",
     "composer_next_free_slot_button": "Slot bebas berikutnya",
     "composer_next_slot_at": "Slot terpilih: {time}",

@@ -3237,7 +3237,6 @@
     "slots_description": "वे समय जब यह चैनल आमतौर पर पोस्ट करता है। कंपोज़र अगला खाली स्लॉट सुझा सकता है। समय ऊपर वाले समय क्षेत्र का उपयोग करते हैं।",
     "slots_time_label": "{day} को पोस्टिंग का समय",
     "slots_remove_time": "{day} का पोस्टिंग समय हटाएँ",
-    "slots_add_time": "{day} के लिए पोस्टिंग समय जोड़ें",
     "slots_add_time_short": "समय जोड़ें",
     "composer_next_free_slot_button": "अगला खाली स्लॉट",
     "composer_next_slot_at": "चुना गया स्लॉट: {time}",

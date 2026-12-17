@@ -302,7 +302,7 @@ function CadenceForm({
                                         type="button"
                                         variant="ghost"
                                         size="xs"
-                                        aria-label={m.slots_add_time({ day })}
+                                        aria-label={`${m.slots_add_time_short()}: ${day}`}
                                         disabled={disabled}
                                         onClick={() => setDayTimes(weekday, [...times, '09:00'])}>
                                         <AddIcon aria-hidden="true" className="size-3.5" />

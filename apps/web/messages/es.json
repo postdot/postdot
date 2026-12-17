@@ -3299,7 +3299,6 @@
     "slots_description": "Horas en las que este canal suele publicar. El editor puede ofrecer el siguiente espacio libre. Las horas usan la zona horaria indicada arriba.",
     "slots_time_label": "Hora de publicación el {day}",
     "slots_remove_time": "Quitar la hora de publicación del {day}",
-    "slots_add_time": "Añadir una hora de publicación el {day}",
     "slots_add_time_short": "Añadir hora",
     "composer_next_free_slot_button": "Siguiente espacio libre",
     "composer_next_slot_at": "Espacio elegido: {time}",

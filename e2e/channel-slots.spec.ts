@@ -56,7 +56,7 @@ test('sets posting times and schedules the next post into the next free slot', a
     )
     await dialog
         .getByRole('button', {
-            name: renderCatalogMessage(en.slots_add_time, 'en', { day: monday }),
+            name: `${en.slots_add_time_short}: ${monday}`,
             exact: true,
         })
         .click()
@@ -100,7 +100,10 @@ test('sets posting times and schedules the next post into the next free slot', a
         .getByRole('textbox', { name: en.publication_new_source_content, exact: true })
         .fill('Slot launch post')
     await page.locator('[data-publication-schedule-disclosure="true"] summary').click()
-    const nextFreeSlot = page.getByRole('button', { name: en.composer_next_free_slot, exact: true })
+    const nextFreeSlot = page.getByRole('button', {
+        name: en.composer_next_free_slot_button,
+        exact: true,
+    })
     await expect(nextFreeSlot).toBeVisible()
     await nextFreeSlot.click()
     await expect(page.getByText('Chosen slot:', { exact: false })).toBeVisible()

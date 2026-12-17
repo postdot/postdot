@@ -3299,7 +3299,6 @@
     "slots_description": "Orari in cui questo canale pubblica di norma. Il compositore può proporre il prossimo spazio libero. Gli orari usano il fuso orario sopra indicato.",
     "slots_time_label": "Orario di pubblicazione di {day}",
     "slots_remove_time": "Rimuovi l’orario di pubblicazione di {day}",
-    "slots_add_time": "Aggiungi un orario di pubblicazione di {day}",
     "slots_add_time_short": "Aggiungi orario",
     "composer_next_free_slot_button": "Prossimo spazio libero",
     "composer_next_slot_at": "Spazio scelto: {time}",

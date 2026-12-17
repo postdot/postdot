@@ -3237,7 +3237,6 @@
     "slots_description": "زمان‌هایی که این کانال معمولاً در آن‌ها منتشر می‌کند. ویرایشگر می‌تواند خانهٔ آزاد بعدی را پیشنهاد کند. زمان‌ها از منطقهٔ زمانی بالا استفاده می‌کنند.",
     "slots_time_label": "زمان انتشار در {day}",
     "slots_remove_time": "حذف زمان انتشار در {day}",
-    "slots_add_time": "افزودن زمان انتشار در {day}",
     "slots_add_time_short": "افزودن زمان",
     "composer_next_free_slot_button": "خانهٔ آزاد بعدی",
     "composer_next_slot_at": "خانهٔ انتخاب‌شده: {time}",

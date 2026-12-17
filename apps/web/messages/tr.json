@@ -3237,7 +3237,6 @@
     "slots_description": "Bu kanalın genellikle yayın yaptığı saatler. Oluşturucu sonraki boş zaman dilimini önerebilir. Saatler yukarıdaki saat dilimini kullanır.",
     "slots_time_label": "{day} yayın saati",
     "slots_remove_time": "{day} yayın saatini kaldır",
-    "slots_add_time": "{day} için yayın saati ekle",
     "slots_add_time_short": "Saat ekle",
     "composer_next_free_slot_button": "Sonraki boş zaman dilimi",
     "composer_next_slot_at": "Seçilen zaman dilimi: {time}",

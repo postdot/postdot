@@ -3237,7 +3237,6 @@
     "slots_description": "เวลาที่ช่องนี้โพสต์เป็นประจำ ตัวแก้ไขสามารถเสนอช่องเวลาที่ว่างถัดไป เวลาใช้เขตเวลาด้านบน",
     "slots_time_label": "เวลาโพสต์วัน{day}",
     "slots_remove_time": "ลบเวลาโพสต์วัน{day}",
-    "slots_add_time": "เพิ่มเวลาโพสต์วัน{day}",
     "slots_add_time_short": "เพิ่มเวลา",
     "composer_next_free_slot_button": "ช่องเวลาว่างถัดไป",
     "composer_next_slot_at": "ช่องเวลาที่เลือก: {time}",

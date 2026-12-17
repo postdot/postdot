@@ -3361,7 +3361,6 @@
     "slots_description": "Godziny, o których ten kanał zwykle publikuje. Kompozytor może zaproponować następny wolny termin. Godziny korzystają ze strefy powyżej.",
     "slots_time_label": "Godzina publikacji: {day}",
     "slots_remove_time": "Usuń godzinę publikacji ({day})",
-    "slots_add_time": "Dodaj godzinę publikacji ({day})",
     "slots_add_time_short": "Dodaj godzinę",
     "composer_next_free_slot_button": "Następny wolny termin",
     "composer_next_slot_at": "Wybrany termin: {time}",

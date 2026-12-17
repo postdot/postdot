@@ -3238,7 +3238,6 @@
     "slots_description": "Zeiten, zu denen dieser Kanal gewöhnlich veröffentlicht. Der Composer kann Ihnen das nächste freie Zeitfenster vorschlagen. Die Zeiten nutzen die Zeitzone oben.",
     "slots_time_label": "Veröffentlichungszeit am {day}",
     "slots_remove_time": "Veröffentlichungszeit am {day} entfernen",
-    "slots_add_time": "Veröffentlichungszeit am {day} hinzufügen",
     "slots_add_time_short": "Zeit hinzufügen",
     "composer_next_free_slot_button": "Nächstes freies Zeitfenster",
     "composer_next_slot_at": "Gewähltes Zeitfenster: {time}",

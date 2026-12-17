@@ -1689,6 +1689,7 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/tags',
                 '/api/projects/{projectId}/channels/{channelId}/assistant-instruction',
                 '/api/projects/{projectId}/channels/{channelId}/cadence',
+                '/api/projects/{projectId}/channels/find-slots',
                 '/api/projects/{projectId}/channels',
                 '/api/projects/{projectId}/channels/{channelId}',
                 '/api/projects/{projectId}/channels/{channelId}/archive',

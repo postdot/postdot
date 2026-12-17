@@ -3035,7 +3035,6 @@
     "slots_description": "Tijden waarop dit kanaal gewoonlijk publiceert. De composer kan het volgende vrije tijdslot voorstellen. Tijden gebruiken de tijdzone hierboven.",
     "slots_time_label": "Publicatietijd op {day}",
     "slots_remove_time": "Publicatietijd op {day} verwijderen",
-    "slots_add_time": "Publicatietijd op {day} toevoegen",
     "slots_add_time_short": "Tijd toevoegen",
     "composer_next_free_slot_button": "Volgend vrij tijdslot",
     "composer_next_slot_at": "Gekozen tijdslot: {time}",
