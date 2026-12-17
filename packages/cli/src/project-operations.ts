@@ -586,13 +586,10 @@ export function registerProjectOperations(program: Command) {
             'Category id (use none to clear)',
             textOrNone
         )
-        runOperation<{ categoryId: string }>(
-            command,
-            'project',
-            ({ client, projectId, options }) =>
-                client.api.projects({ projectId }).category.patch({
-                    categoryId: options.categoryId === 'none' ? null : options.categoryId,
-                })
+        runOperation<{ categoryId: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).category.patch({
+                categoryId: options.categoryId === 'none' ? null : options.categoryId,
+            })
         )
     }
     {
