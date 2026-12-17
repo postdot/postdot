@@ -3,6 +3,7 @@
 // binding of a channel profile carries an optional grapheme maximum in its
 // text field capability. Profiles arrive as unknown API payloads and are read
 // defensively; a missing constraint means no known limit, never an invented one.
+import { countGraphemes as countCoreGraphemes } from '@postdot/core'
 
 export interface BodyTextConstraint {
     readonly maxGraphemes: number | null
@@ -33,25 +34,13 @@ export function getBodyTextConstraint(profile: unknown): BodyTextConstraint | nu
     }
 }
 
-let cachedSegmenter: Intl.Segmenter | null | undefined
-
+/**
+ * Core owns the counting: it builds its segmenter lazily behind a capability
+ * check, so it is safe on Hermes (no `Intl.Segmenter`), and its fallback
+ * keeps emoji ZWJ sequences together as one character.
+ */
 export function countGraphemes(text: string): number {
-    if (text.length === 0) return 0
-    if (cachedSegmenter === undefined) {
-        const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter
-        cachedSegmenter =
-            typeof Segmenter === 'function'
-                ? new Segmenter(undefined, { granularity: 'grapheme' })
-                : null
-    }
-    if (cachedSegmenter !== null) {
-        let count = 0
-        for (const _segment of cachedSegmenter.segment(text)) {
-            count += 1
-        }
-        return count
-    }
-    return Array.from(text).length
+    return countCoreGraphemes(text)
 }
 
 export interface GraphemeViolation {

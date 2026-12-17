@@ -1,4 +1,4 @@
-import type { TextMeasure } from './text-fold'
+import { segmentGraphemes, type TextMeasure } from './text-fold'
 
 /**
  * Splitting one text into a thread's messages.
@@ -22,8 +22,6 @@ const protectedToken = /https?:\/\/\S+|www\.\S+|[@#][\p{L}\p{N}_]+/gu
 
 /** Beyond this, a text is not a thread but a document, and the destination refuses it. */
 export const DEFAULT_MAX_THREAD_PARTS = 24
-
-const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 /** Scripts that break between characters rather than between words. */
 function isUnspacedScript(grapheme: string): boolean {
@@ -168,7 +166,7 @@ function plainWords(text: string): readonly string[] {
     const words: string[] = []
     for (const word of text.match(/\S+\s*/gu) ?? []) {
         let run = ''
-        for (const { segment } of graphemeSegmenter.segment(word)) {
+        for (const segment of segmentGraphemes(word)) {
             if (!isUnspacedScript(segment)) {
                 run += segment
                 continue

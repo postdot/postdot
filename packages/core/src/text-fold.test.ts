@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process'
+
 import { describe, expect, test } from 'bun:test'
 
 import { countCodeUnits, countGraphemes, foldText, textMeasureFor, type TextMeasure } from './index'
@@ -27,6 +29,58 @@ describe('grapheme and code-unit counting', () => {
         expect(countGraphemes('日本語')).toBe(3)
         expect(countGraphemes('한글')).toBe(2)
         expect(countGraphemes('مرحبا بالعالم')).toBe(13)
+    })
+})
+
+/**
+ * Hermes (React Native) has no `Intl.Segmenter`. A fresh process with the
+ * constructor deleted must still import the whole core barrel the mobile
+ * app loads, and the text functions must keep counting by character there:
+ * the fallback splitter is what runs. This fails on the old code, which
+ * built a segmenter at module scope and threw during import.
+ */
+describe('without Intl.Segmenter (Hermes)', () => {
+    const samples: readonly string[] = [
+        '👨‍👩‍👧‍👦',
+        'Hello 👨‍👩‍👧‍👦',
+        '👍🏽',
+        '🇫🇷🇩🇪',
+        'é',
+        '#️⃣',
+        'a\r\nb',
+        '日本語',
+        'مرحبا بالعالم',
+        '👩‍💻a',
+        '🏳️‍🌈',
+        '각',
+    ]
+
+    test('imports the core barrel and counts sensibly with Segmenter deleted', () => {
+        const expected = samples.map(text => countGraphemes(text))
+        const indexPath = new URL('./index.ts', import.meta.url).pathname
+        const program = `
+            delete Intl.Segmenter
+            const core = await import(${JSON.stringify(indexPath)})
+            const samples = ${JSON.stringify(samples)}
+            const counts = samples.map(text => core.countGraphemes(text))
+            const measure = core.textMeasureFor({ maxGraphemes: 2 })
+            const folded = core.foldText('👨‍👩‍👧‍👦👨‍👩‍👧‍👦👨‍👩‍👧‍👦', measure)
+            const parts = core.splitThreadText('aaaa bbbb cccc dddd eeee ffff', {
+                measure: core.textMeasureFor({ maxGraphemes: 5 }),
+            })
+            console.log(JSON.stringify({ counts, folded: folded.shown, parts }))
+        `
+        const result = spawnSync(process.execPath, ['-e', program], { encoding: 'utf8' })
+        expect(result.status, result.stderr).toBe(0)
+        const output = JSON.parse(result.stdout.trim()) as {
+            readonly counts: readonly number[]
+            readonly folded: string
+            readonly parts: readonly string[] | null
+        }
+        expect(output.counts).toEqual(expected)
+        expect(output.folded).toBe('👨‍👩‍👧‍👦👨‍👩‍👧‍👦')
+        expect(output.parts).not.toBeNull()
+        for (const part of output.parts ?? []) expect(countGraphemes(part)).toBeLessThanOrEqual(5)
     })
 })
 
