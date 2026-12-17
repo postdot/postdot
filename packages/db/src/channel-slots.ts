@@ -15,7 +15,7 @@ export interface FreeSlotResult {
     readonly hasSlots: boolean
     /** Fewer than the requested slots were free within the eight-week search horizon. */
     readonly exhausted: boolean
-    readonly slots: readonly { readonly at: number }[]
+    readonly slots: { at: number }[]
 }
 
 const dayMs = 86400000
@@ -232,10 +232,12 @@ export function createChannelSlotStore(database: DatabaseHandle) {
                         zoneFor(channelId),
                         input.fromMs
                     )
-                    candidates =
-                        candidates === null
-                            ? instants
-                            : new Set([...candidates].filter(at => instants.has(at)))
+                    if (candidates === null) {
+                        candidates = instants
+                    } else {
+                        const prior: Set<number> = candidates
+                        candidates = new Set([...prior].filter(at => instants.has(at)))
+                    }
                     if (candidates.size === 0) break
                 }
                 const horizon = input.fromMs + slotSearchHorizonMs

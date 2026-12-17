@@ -136,7 +136,7 @@ export interface ChannelOccupancyItem {
 }
 
 /** Cadence rules with the channel's weekly slots, as the cadence endpoints answer them. */
-export type ChannelCadenceRules = ChannelCadence & { readonly slots: readonly ChannelSlot[] }
+export type ChannelCadenceRules = ChannelCadence & { readonly slots: ChannelSlot[] }
 
 export type MutationResult =
     | { readonly kind: 'not_found' }
