@@ -164,7 +164,7 @@ export function PublicationBulkEditDialog({
     }, [publications])
 
     const eligible = byPost.filter(post => post.refusal === null)
-    const preRefused = byPost.filter(post => post.refusal !== null)
+    const refusedPreview = byPost.filter(post => post.refusal !== null)
     const presentTagIds = useMemo(
         () =>
             new Set(
@@ -287,13 +287,13 @@ export function PublicationBulkEditDialog({
                             aria-live="polite">
                             {diffLine}
                         </p>
-                        {preRefused.length > 0 ? (
-                            <div data-bulk-edit-prerefused="true">
+                        {refusedPreview.length > 0 ? (
+                            <div data-bulk-edit-refused-preview="true">
                                 <p className="text-sm font-medium">
                                     {m.queue_bulk_edit_cannot_title()}
                                 </p>
                                 <ul className="mt-1 grid gap-1 text-sm text-muted-foreground">
-                                    {preRefused.map(post => (
+                                    {refusedPreview.map(post => (
                                         <li key={post.postId}>
                                             {publicationIdentityLabel(post.lead)} —{' '}
                                             {reasonMessage(post.refusal ?? 'invalid_state')}

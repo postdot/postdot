@@ -857,7 +857,13 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     })
                 }
                 if (result.appliedPostIds.length > 0) options.onWorkScheduled?.()
-                return result
+                return {
+                    appliedPostIds: [...result.appliedPostIds],
+                    refused: result.refused.map(refusal => ({
+                        postId: refusal.postId,
+                        code: refusal.code,
+                    })),
+                }
             }
         )
         .patch(

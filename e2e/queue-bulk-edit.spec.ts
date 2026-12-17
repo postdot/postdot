@@ -143,10 +143,10 @@ test('bulk edit shows its diff, refuses the published post, and keeps the compos
         .click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    await expect(page.locator('[data-bulk-edit-prerefused="true"]')).toContainText(
+    await expect(page.locator('[data-bulk-edit-refused-preview="true"]')).toContainText(
         'Already published'
     )
-    await expect(page.locator('[data-bulk-edit-prerefused="true"]')).toContainText(
+    await expect(page.locator('[data-bulk-edit-refused-preview="true"]')).toContainText(
         'already published'
     )
 

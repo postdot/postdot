@@ -693,7 +693,7 @@
     "queue_bulk_edit_submit": "Apply edit",
     "queue_bulk_edit_done_label": "Done",
     "queue_bulk_edit_no_changes_message": "Choose a change to apply.",
-    "queue_bulk_edit_cannot_title": "Can't take this change",
+    "queue_bulk_edit_cannot_title": "Can’t take this change",
     "queue_bulk_edit_applied_message": "{count} posts updated.",
     "queue_bulk_edit_diff_add_tag_message": "+tag {tag}",
     "queue_bulk_edit_diff_remove_tag_message": "−tag {tag}",

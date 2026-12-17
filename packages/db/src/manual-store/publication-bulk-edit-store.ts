@@ -3,6 +3,7 @@ import {
     requireNonBlank,
     requireTimestamp,
     type Post,
+    type ProjectTag,
     type Publication,
 } from '@postdot/core'
 
@@ -18,7 +19,6 @@ import type {
 import type {
     ListProjectTagsInput,
     ListPublicationTagsInput,
-    ProjectTag,
     ReplacePublicationTagsInput,
 } from '../taxonomy-store'
 import { toActor, toPublication } from './mappers'
@@ -414,7 +414,7 @@ export function createPublicationBulkEditStore(
                         )
                         if (created === null)
                             throw new DomainInvariantError(
-                                'invalid_state',
+                                'invalid_transition',
                                 'Channels could not be added'
                             )
                         createdIds.push(...created.publications.map(p => p.id))

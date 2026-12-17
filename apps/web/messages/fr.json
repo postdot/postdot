@@ -716,7 +716,7 @@
     "queue_bulk_edit_diff_add_tag_message": "+étiquette {tag}",
     "queue_bulk_edit_diff_remove_tag_message": "−étiquette {tag}",
     "queue_bulk_edit_reason_published_message": "déjà publiée",
-    "queue_bulk_edit_reason_approval_message": "approbation requise d'abord",
+    "queue_bulk_edit_reason_approval_message": "approbation requise d’abord",
     "queue_bulk_edit_reason_cadence_message": "dépasserait la limite du canal",
     "queue_bulk_edit_reason_invalid_message": "état non modifiable",
     "queue_bulk_edit_reason_not_found_message": "introuvable",
