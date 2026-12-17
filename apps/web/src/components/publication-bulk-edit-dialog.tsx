@@ -18,6 +18,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { useEffect, useMemo, useState } from 'react'
 
 import type { PublicationSummary } from '@/lib/api'
+import { formatSignedShift } from '@/lib/bulk-shift-format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
@@ -234,12 +235,7 @@ export function PublicationBulkEditDialog({
     if (shift !== undefined)
         summarySentences.push(
             m.queue_bulk_edit_summary_shift_message({
-                shift: new Intl.NumberFormat(locale, {
-                    signDisplay: 'exceptZero',
-                    style: 'unit',
-                    unit: shift.unit === 'days' ? 'day' : 'hour',
-                    unitDisplay: 'long',
-                }).format(shift.amount),
+                shift: formatSignedShift(shift.amount, shift.unit, locale),
             })
         )
     const diffLine =
