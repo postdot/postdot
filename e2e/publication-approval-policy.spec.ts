@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { openLanguageMenu } from './locale'
@@ -204,7 +204,7 @@ test('keeps an author waiting and lets another member approve', async ({ browser
 
 /** A second person with their own session, as a real second member has. */
 async function signUpInNewContext(
-    browser: import('@playwright/test').Browser,
+    browser: Browser,
     email: string
 ): Promise<{ context: BrowserContext; page: Page; userId: string; name: string; email: string }> {
     const context = await browser.newContext()
