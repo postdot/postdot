@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{c} Veröffentlichung neu planen",
-                "countPlural=other": "{c} Veröffentlichungen neu planen"
+                "countPlural=one": "{c} Beitrag neu planen",
+                "countPlural=other": "{c} Beiträge neu planen"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} Kanalveröffentlichung wird gemeinsam verschoben",
+                "countPlural=other": "{c} Kanalveröffentlichungen werden gemeinsam verschoben"
             }
         }
     ],

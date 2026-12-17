@@ -725,10 +725,26 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Перенести {c} публикацию",
-                "countPlural=few": "Перенести {c} публикации",
-                "countPlural=many": "Перенести {c} публикаций",
-                "countPlural=other": "Перенести {c} публикации"
+                "countPlural=one": "Перенести {c} пост",
+                "countPlural=few": "Перенести {c} поста",
+                "countPlural=many": "Перенести {c} постов",
+                "countPlural=other": "Перенести {c} поста"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} публикация канала перемещается вместе с остальными",
+                "countPlural=few": "{c} публикации канала перемещаются вместе",
+                "countPlural=many": "{c} публикаций канала перемещается вместе",
+                "countPlural=other": "{c} публикации канала перемещаются вместе"
             }
         }
     ],

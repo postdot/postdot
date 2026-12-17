@@ -2,6 +2,7 @@
 
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { cn } from '../lib/utils'
 
@@ -34,16 +35,146 @@ const tabsListVariants = cva(
     }
 )
 
+interface TabsListFade {
+    readonly end: boolean
+    readonly rtl: boolean
+    readonly start: boolean
+}
+
 function TabsList({
     className,
+    style,
     variant = 'default',
     ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
+    const listRef = useRef<HTMLDivElement | null>(null)
+    const [fade, setFade] = useState<TabsListFade>({ end: false, rtl: false, start: false })
+    const measure = useCallback(() => {
+        const list = listRef.current
+        if (list === null) return
+        const triggers = list.querySelectorAll('[data-slot="tabs-trigger"]')
+        if (triggers.length === 0) return
+        const box = list.getBoundingClientRect()
+        const first = triggers[0]?.getBoundingClientRect()
+        const last = triggers[triggers.length - 1]?.getBoundingClientRect()
+        if (first === undefined || last === undefined) return
+        const rtl = getComputedStyle(list).direction === 'rtl'
+        // Inline start is the right edge in RTL: overflow there is content the
+        // reader has already scrolled past, at the inline end is more to come.
+        const start = rtl ? first.right > box.right + 1 : first.left < box.left - 1
+        const end = rtl ? last.left < box.left - 1 : last.right > box.right + 1
+        setFade(prev =>
+            prev.start === start && prev.end === end && prev.rtl === rtl
+                ? prev
+                : { end, rtl, start }
+        )
+    }, [])
+    const scrollActiveIntoView = useCallback(() => {
+        const list = listRef.current
+        if (list === null) return
+        const active = list.querySelector('[data-active]')
+        if (active === null) return
+        const box = list.getBoundingClientRect()
+        const activeBox = active.getBoundingClientRect()
+        // The active tab lands fully inside the strip, count included, with the
+        // same 24px breathing room the edge fades use. The scroller's inline-end
+        // padding (below) lets even the last tab sit that far from the edge.
+        const padding = 24
+        let delta = 0
+        if (activeBox.left < box.left) delta = activeBox.left - box.left - padding
+        else if (activeBox.right > box.right) delta = activeBox.right - box.right + padding
+        if (delta !== 0) {
+            try {
+                list.scrollBy({ behavior: 'auto', left: delta })
+            } catch {
+                // A scroller without scrollBy (test DOMs) keeps its position.
+            }
+        }
+        measure()
+    }, [measure])
+    useEffect(() => {
+        if (variant !== 'line') return
+        const list = listRef.current
+        if (list === null) return
+        let cancelled = false
+        scrollActiveIntoView()
+        // Tab widths move when the page font arrives, after the first layout:
+        // re-check the active tab (and the fades) once fonts settle, so a cold
+        // load on a far tab never leaves its count clipped at the edge (S2).
+        void document.fonts?.ready.then(() => {
+            if (!cancelled) scrollActiveIntoView()
+        })
+        const resizeObserver =
+            typeof ResizeObserver === 'undefined'
+                ? null
+                : new ResizeObserver(() => {
+                      scrollActiveIntoView()
+                  })
+        const observeTriggers = () => {
+            if (resizeObserver === null) return
+            resizeObserver.disconnect()
+            resizeObserver.observe(list)
+            list.querySelectorAll('[data-slot="tabs-trigger"]').forEach(trigger => {
+                resizeObserver.observe(trigger)
+            })
+        }
+        observeTriggers()
+        const observer =
+            typeof MutationObserver === 'undefined'
+                ? null
+                : new MutationObserver(() => {
+                      observeTriggers()
+                      scrollActiveIntoView()
+                  })
+        observer?.observe(list, {
+            attributes: true,
+            attributeFilter: ['data-active'],
+            childList: true,
+            subtree: true,
+        })
+        const onScroll = () => {
+            measure()
+        }
+        list.addEventListener('scroll', onScroll, { passive: true })
+        window.addEventListener('resize', onScroll)
+        return () => {
+            cancelled = true
+            observer?.disconnect()
+            resizeObserver?.disconnect()
+            list.removeEventListener('scroll', onScroll)
+            window.removeEventListener('resize', onScroll)
+        }
+    }, [measure, scrollActiveIntoView, variant])
+    // The fade sits on the visual edge that hides more tabs: inline end before
+    // scrolling, both edges once part-way through an RTL strip alike (S2).
+    const fadeLeft = fade.rtl ? fade.end : fade.start
+    const fadeRight = fade.rtl ? fade.start : fade.end
+    const fadeStyle: CSSProperties =
+        variant === 'line' && (fade.start || fade.end)
+            ? {
+                  maskImage: `linear-gradient(to right, ${fadeLeft ? 'transparent 0, black 1.5rem' : 'black 0'}, ${fadeRight ? 'black calc(100% - 1.5rem), transparent 100%' : 'black 100%'})`,
+                  WebkitMaskImage: `linear-gradient(to right, ${fadeLeft ? 'transparent 0, black 1.5rem' : 'black 0'}, ${fadeRight ? 'black calc(100% - 1.5rem), transparent 100%' : 'black 100%'})`,
+              }
+            : {}
+    // A caller style may be a function of the list state; the fade and the
+    // inline-end padding must merge into either form instead of spreading
+    // over it. The padding is logical, so the last tab keeps its distance
+    // from the edge in RTL as well (S2).
+    const listStyle: TabsPrimitive.List.Props['style'] =
+        variant === 'line'
+            ? state => ({
+                  paddingInlineEnd: '1.5rem',
+                  ...fadeStyle,
+                  ...(typeof style === 'function' ? style(state) : style),
+              })
+            : style
     return (
         <TabsPrimitive.List
             data-slot="tabs-list"
             data-variant={variant}
+            ref={listRef}
             className={cn(tabsListVariants({ variant }), className)}
+            style={listStyle}
             {...props}
         />
     )
