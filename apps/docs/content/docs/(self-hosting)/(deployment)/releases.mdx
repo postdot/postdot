@@ -122,7 +122,7 @@ chain.
 
 ### Alerts by email, ntfy and Telegram
 
-**Settings → Personal → Notifications** rules an event and channel grid:
+**Settings → Personal → Notifications** lets you choose which events alert you, and on which channels:
 an approval waiting for you, a publication that failed, and a manual
 publication that comes due. Email uses the installation's SMTP transport and
 your verified address; ntfy takes a server, topic and optional access token;
@@ -211,10 +211,10 @@ needs.
 - The Expo build tooling still carries `tar` 7.5.24, whose advisories are
   fixed only in `tar` 8. `@expo/cli` declares `tar ^7.5.2` and uses it for one
   thing: extracting the Expo project template from the npm registry during
-  `expo prebuild`, which never runs in the image or at runtime, and its calls
-  were checked against `tar` 8 in
-  [#480](https://github.com/postdot/postdot/pull/480). The override moves when
-  `@expo/cli` widens its range, tracked in
+  `expo prebuild`, which never runs in the image or at runtime. `tar` 8
+  changed the extract call `@expo/cli` makes, so the fixed line cannot be
+  forced under it ([#480](https://github.com/postdot/postdot/pull/480)). This
+  moves when `@expo/cli` adopts `tar` 8, tracked in
   [#78](https://github.com/postdot/postdot/issues/78).
 - The Bluesky client still includes Zod 3, affected by
   [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an
