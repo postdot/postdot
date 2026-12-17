@@ -1,4 +1,4 @@
-import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { Button } from '@postdot/ui/components/button'
 import { Tabs, TabsList, TabsTrigger } from '@postdot/ui/components/tabs'
 import { toast } from '@postdot/ui/components/toast'
 import { AddIcon } from '@solar-icons/react/linear/add'
@@ -628,31 +628,35 @@ export function PublicationQueuePage({
                             </Button>
                         ) : null}
                         {needsFirstChannel ? (
-                            <Link
-                                className={buttonVariants()}
-                                data-slot="button"
-                                params={{ projectId: project.id }}
-                                search={{ add: true }}
-                                to="/dashboard/projects/$projectId/channels">
+                            <Button
+                                nativeButton={false}
+                                render={
+                                    <Link
+                                        params={{ projectId: project.id }}
+                                        search={{ add: true }}
+                                        to="/dashboard/projects/$projectId/channels"
+                                    />
+                                }>
                                 <AddIcon aria-hidden="true" />
                                 {m.channel_add()}
-                            </Link>
+                            </Button>
                         ) : (
                             // JRN-04: a desk keeps creation in the sidebar rail; the header
                             // gives the narrow page the same action, where the rail is a
-                            // drawer. The import stays a quiet control either way. A plain
-                            // link styled as a button, like the drawer's entry (S1).
-                            <Link
-                                className={buttonVariants({
-                                    className: channels.length > 0 ? 'md:hidden' : undefined,
-                                })}
-                                data-slot="button"
-                                params={{ projectId: project.id }}
-                                search={{ date: undefined }}
-                                to="/dashboard/projects/$projectId/publications/new">
+                            // drawer. The import stays a quiet control either way.
+                            <Button
+                                className={channels.length > 0 ? 'md:hidden' : undefined}
+                                nativeButton={false}
+                                render={
+                                    <Link
+                                        params={{ projectId: project.id }}
+                                        search={{ date: undefined }}
+                                        to="/dashboard/projects/$projectId/publications/new"
+                                    />
+                                }>
                                 <AddIcon aria-hidden="true" />
                                 {m.overview_new_publication()}
-                            </Link>
+                            </Button>
                         )}
                     </>
                 ) : undefined

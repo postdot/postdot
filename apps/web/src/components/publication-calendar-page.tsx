@@ -1,4 +1,4 @@
-import { Button, buttonVariants } from '@postdot/ui/components/button'
+import { Button } from '@postdot/ui/components/button'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
@@ -234,17 +234,19 @@ export function PublicationCalendarPage({
         <PageFrame
             action={
                 noChannels || !canEditProject ? undefined : (
-                    // A plain link styled as a button, like the drawer's entry: navigation
-                    // keeps link semantics instead of a button role on an anchor (S1).
-                    <Link
-                        className={buttonVariants({ className: 'md:hidden' })}
-                        data-slot="button"
-                        params={{ projectId: project.id }}
-                        search={{ date: todayDate }}
-                        to="/dashboard/projects/$projectId/publications/new">
+                    <Button
+                        className="md:hidden"
+                        nativeButton={false}
+                        render={
+                            <Link
+                                params={{ projectId: project.id }}
+                                search={{ date: todayDate }}
+                                to="/dashboard/projects/$projectId/publications/new"
+                            />
+                        }>
                         <AddIcon aria-hidden="true" />
                         {m.overview_new_publication()}
-                    </Link>
+                    </Button>
                 )
             }
             title={m.overview_title()}>
@@ -298,15 +300,19 @@ export function PublicationCalendarPage({
                         <EmptyState
                             action={
                                 canEditProject ? (
-                                    <Link
-                                        className={buttonVariants({ className: 'max-md:hidden' })}
-                                        data-slot="button"
-                                        params={{ projectId: project.id }}
-                                        search={{ date: todayDate }}
-                                        to="/dashboard/projects/$projectId/publications/new">
+                                    <Button
+                                        className="max-md:hidden"
+                                        nativeButton={false}
+                                        render={
+                                            <Link
+                                                params={{ projectId: project.id }}
+                                                search={{ date: todayDate }}
+                                                to="/dashboard/projects/$projectId/publications/new"
+                                            />
+                                        }>
                                         <AddIcon aria-hidden="true" />
                                         {m.overview_new_publication()}
-                                    </Link>
+                                    </Button>
                                 ) : undefined
                             }
                             className="mt-4"

@@ -1,4 +1,4 @@
-import { buttonVariants } from '@postdot/ui/components/button'
+import { Button } from '@postdot/ui/components/button'
 import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
@@ -193,15 +193,18 @@ export function DeliveryAnalyticsDashboard({
                 <EmptyState
                     action={
                         neverPublished && (projectRole === 'owner' || projectRole === 'editor') ? (
-                            <Link
-                                className={buttonVariants()}
-                                data-slot="button"
-                                params={{ projectId: project.id }}
-                                search={{ date: undefined }}
-                                to="/dashboard/projects/$projectId/publications/new">
+                            <Button
+                                nativeButton={false}
+                                render={
+                                    <Link
+                                        params={{ projectId: project.id }}
+                                        search={{ date: undefined }}
+                                        to="/dashboard/projects/$projectId/publications/new"
+                                    />
+                                }>
                                 <AddIcon aria-hidden="true" />
                                 {m.overview_new_publication()}
-                            </Link>
+                            </Button>
                         ) : undefined
                     }
                     className="mt-2"

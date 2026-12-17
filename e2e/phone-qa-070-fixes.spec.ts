@@ -66,14 +66,14 @@ test('phone header New post opens the composer from Overview and Queue', async (
 
     await page.goto(`/dashboard/projects/${projectId}/overview`)
     const overviewHeader = page.locator('[data-page-header="true"]')
-    await overviewHeader.getByRole('link', { name: 'New post', exact: true }).tap()
+    await overviewHeader.getByRole('button', { name: 'New post', exact: true }).tap()
     await expect(page).toHaveURL(/\/publications\/new(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'New post', exact: true })).toBeVisible()
 
     await page.goBack()
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const queueHeader = page.locator('[data-page-header="true"]')
-    await queueHeader.getByRole('link', { name: 'New post', exact: true }).tap()
+    await queueHeader.getByRole('button', { name: 'New post', exact: true }).tap()
     await expect(page).toHaveURL(/\/publications\/new(?:\?.*)?$/)
     await expect(page.getByRole('heading', { name: 'New post', exact: true })).toBeVisible()
 })
