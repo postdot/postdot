@@ -44,6 +44,30 @@ export function approvalMediaCount(publication: QueuePublication | undefined): n
     return publication.mediaCount > 0 ? publication.mediaCount : publication.mediaAssetIds.length
 }
 
+/** Who asked for this decision, as the server sends it with pending requests. */
+export interface ApprovalRequestOwnership {
+    readonly requestedByCaller?: boolean
+    readonly canDecide?: boolean
+}
+
+/**
+ * Whether this caller may decide a request: never on their own request
+ * (`requestedByCaller`), and never when the server says `canDecide` is
+ * false. A server that sends neither field leaves the decision offered,
+ * and its refusal then explains itself when it happens.
+ */
+export function approvalCanDecide(request: ApprovalRequestOwnership): boolean {
+    return request.canDecide !== false && request.requestedByCaller !== true
+}
+
+/**
+ * Whether the caller asked for this decision themselves, so the card can
+ * say someone else needs to approve it instead of offering Approve.
+ */
+export function approvalRequestedByCaller(request: ApprovalRequestOwnership): boolean {
+    return request.requestedByCaller === true
+}
+
 /** The publication a tap on the card body inspects, when one is known. */
 export function approvalInspectorTarget(
     publication: QueuePublication | undefined

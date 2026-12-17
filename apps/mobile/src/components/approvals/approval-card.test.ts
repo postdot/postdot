@@ -2,10 +2,12 @@ import { describe, expect, it } from 'bun:test'
 
 import type { QueuePublication } from '../../lib/queue'
 import {
+    approvalCanDecide,
     approvalCardText,
     approvalInspectorTarget,
     approvalMediaCount,
     approvalNewTimeSeed,
+    approvalRequestedByCaller,
     approvalThumbnail,
     approvalTimePassed,
     hasApprovalThumbnail,
@@ -85,6 +87,22 @@ describe('approvalInspectorTarget', () => {
 
     it('returns null when there is nothing to inspect', () => {
         expect(approvalInspectorTarget(undefined)).toBeNull()
+    })
+})
+
+describe('approvalCanDecide', () => {
+    it('never offers a decision on the caller’s own request', () => {
+        expect(approvalCanDecide({ requestedByCaller: true, canDecide: false })).toBe(false)
+        expect(approvalCanDecide({ requestedByCaller: true })).toBe(false)
+        expect(approvalRequestedByCaller({ requestedByCaller: true })).toBe(true)
+        expect(approvalRequestedByCaller({ requestedByCaller: false })).toBe(false)
+        expect(approvalRequestedByCaller({})).toBe(false)
+    })
+
+    it('honours a server refusal and leaves a plain request decidable', () => {
+        expect(approvalCanDecide({ canDecide: false })).toBe(false)
+        expect(approvalCanDecide({ canDecide: true, requestedByCaller: false })).toBe(true)
+        expect(approvalCanDecide({})).toBe(true)
     })
 })
 

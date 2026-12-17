@@ -177,6 +177,7 @@ const en = {
     approval_reject_confirm: 'Reject this request?',
     approval_done_approved: 'Approved. The publication is scheduled.',
     approval_done_rejected: 'Request rejected.',
+    approval_waiting_hint: 'Waiting for someone with approval rights.',
     approval_self_forbidden: 'Someone else needs to approve this',
     approval_action_failed: 'The action could not be completed. Try again.',
     approval_missing_capability:
@@ -423,6 +424,7 @@ const fr: Catalog = {
     approval_reject_confirm: 'Refuser cette demande ?',
     approval_done_approved: 'Approuvé. La publication est planifiée.',
     approval_done_rejected: 'Demande refusée.',
+    approval_waiting_hint: 'En attente d’une personne habilitée à approuver.',
     approval_self_forbidden: 'En attente de la décision d’une autre personne.',
     approval_action_failed: 'L’action n’a pas pu être terminée. Réessayez.',
     approval_missing_capability:
@@ -670,6 +672,7 @@ const de: Catalog = {
     approval_reject_confirm: 'Diese Anfrage ablehnen?',
     approval_done_approved: 'Genehmigt. Die Veröffentlichung ist geplant.',
     approval_done_rejected: 'Anfrage abgelehnt.',
+    approval_waiting_hint: 'Wartet auf eine Person mit Genehmigungsrechten.',
     approval_self_forbidden: 'Wartet auf die Entscheidung einer anderen Person.',
     approval_action_failed:
         'Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.',
@@ -921,6 +924,7 @@ const es: Catalog = {
     approval_reject_confirm: '¿Rechazar esta solicitud?',
     approval_done_approved: 'Aprobado. La publicación quedó programada.',
     approval_done_rejected: 'Solicitud rechazada.',
+    approval_waiting_hint: 'Esperando a alguien con permiso de aprobación.',
     approval_self_forbidden: 'Esperando la decisión de otra persona.',
     approval_action_failed: 'No se pudo completar la acción. Inténtalo de nuevo.',
     approval_missing_capability:
@@ -1166,6 +1170,7 @@ const it: Catalog = {
     approval_reject_confirm: 'Rifiutare questa richiesta?',
     approval_done_approved: 'Approvata. La pubblicazione è programmata.',
     approval_done_rejected: 'Richiesta rifiutata.',
+    approval_waiting_hint: 'In attesa di una persona con diritto di approvazione.',
     approval_self_forbidden: 'In attesa della decisione di un’altra persona.',
     approval_action_failed: 'Non è stato possibile completare l’azione. Riprova.',
     approval_missing_capability:
@@ -1411,6 +1416,7 @@ const pt: Catalog = {
     approval_reject_confirm: 'Rejeitar esta solicitação?',
     approval_done_approved: 'Aprovado. A publicação foi agendada.',
     approval_done_rejected: 'Solicitação rejeitada.',
+    approval_waiting_hint: 'Aguardando alguém com permissão de aprovação.',
     approval_self_forbidden: 'Aguardando a decisão de outra pessoa.',
     approval_action_failed: 'Não foi possível concluir a ação. Tente de novo.',
     approval_missing_capability:
@@ -1656,6 +1662,7 @@ const ptPt: Catalog = {
     approval_reject_confirm: 'Rejeitar este pedido?',
     approval_done_approved: 'Aprovado. A publicação está agendada.',
     approval_done_rejected: 'Pedido rejeitado.',
+    approval_waiting_hint: 'A aguardar alguém com permissão de aprovação.',
     approval_self_forbidden: 'A aguardar a decisão de outra pessoa.',
     approval_action_failed: 'Não foi possível atualizar o pedido de aprovação.',
     approval_missing_capability:
@@ -1901,6 +1908,7 @@ const nl: Catalog = {
     approval_reject_confirm: 'Dit verzoek afwijzen?',
     approval_done_approved: 'Goedgekeurd. De publicatie is gepland.',
     approval_done_rejected: 'Verzoek afgewezen.',
+    approval_waiting_hint: 'Wacht op iemand met goedkeuringsrecht.',
     approval_self_forbidden: 'Wacht op de beslissing van iemand anders.',
     approval_action_failed: 'De actie kon niet worden voltooid. Probeer het opnieuw.',
     approval_missing_capability:
@@ -2146,6 +2154,7 @@ const pl: Catalog = {
     approval_reject_confirm: 'Odrzucić tę prośbę?',
     approval_done_approved: 'Zatwierdzone. Publikacja jest zaplanowana.',
     approval_done_rejected: 'Prośba odrzucona.',
+    approval_waiting_hint: 'Oczekiwanie na osobę z prawem zatwierdzania.',
     approval_self_forbidden: 'Oczekiwanie na decyzję innej osoby.',
     approval_action_failed: 'Nie udało się ukończyć akcji. Spróbuj ponownie.',
     approval_missing_capability:
@@ -2392,6 +2401,7 @@ const ja: Catalog = {
     approval_reject_confirm: 'このリクエストを却下しますか？',
     approval_done_approved: '承認しました。投稿は予約されました。',
     approval_done_rejected: 'リクエストを却下しました。',
+    approval_waiting_hint: '承認権限のある人の判断を待っています。',
     approval_self_forbidden: '他の人の判断を待っています。',
     approval_action_failed: '承認リクエストを更新できませんでした。',
     approval_missing_capability:
@@ -2633,6 +2643,7 @@ const zh: Catalog = {
     approval_reject_confirm: '拒绝此请求？',
     approval_done_approved: '已批准。发布内容已排期。',
     approval_done_rejected: '请求已拒绝。',
+    approval_waiting_hint: '正在等待有审批权限的人处理。',
     approval_self_forbidden: '正在等待其他人审批。',
     approval_action_failed: '无法更新审批请求。',
     approval_missing_capability:
@@ -2868,6 +2879,7 @@ const ko: Catalog = {
     approval_reject_confirm: '이 요청을 거부할까요?',
     approval_done_approved: '승인했습니다. 게시물이 예약되었습니다.',
     approval_done_rejected: '요청을 거부했습니다.',
+    approval_waiting_hint: '승인 권한이 있는 사람의 결정을 기다리는 중입니다.',
     approval_self_forbidden: '다른 사람의 결정을 기다리는 중입니다.',
     approval_action_failed: '승인 요청을 업데이트하지 못했습니다.',
     approval_missing_capability:
@@ -3110,6 +3122,7 @@ const id: Catalog = {
     approval_reject_confirm: 'Tolak permintaan ini?',
     approval_done_approved: 'Disetujui. Publikasi telah dijadwalkan.',
     approval_done_rejected: 'Permintaan ditolak.',
+    approval_waiting_hint: 'Menunggu orang dengan hak persetujuan.',
     approval_self_forbidden: 'Menunggu keputusan orang lain.',
     approval_action_failed: 'Permintaan persetujuan gagal diperbarui.',
     approval_missing_capability:
@@ -3353,6 +3366,7 @@ const ru: Catalog = {
     approval_reject_confirm: 'Отклонить этот запрос?',
     approval_done_approved: 'Одобрено. Публикация запланирована.',
     approval_done_rejected: 'Запрос отклонён.',
+    approval_waiting_hint: 'Ожидает человека с правом одобрения.',
     approval_self_forbidden: 'Ожидает решения другого человека.',
     approval_action_failed: 'Не удалось обновить запрос на одобрение.',
     approval_missing_capability:
@@ -3597,6 +3611,7 @@ const tr: Catalog = {
     approval_reject_confirm: 'Bu istek reddedilsin mi?',
     approval_done_approved: 'Onaylandı. Yayın zamanlandı.',
     approval_done_rejected: 'İstek reddedildi.',
+    approval_waiting_hint: 'Onay yetkisi olan birinin kararı bekleniyor.',
     approval_self_forbidden: 'Başka birinin kararı bekleniyor.',
     approval_action_failed: 'Onay isteği güncellenemedi.',
     approval_missing_capability:
@@ -3841,6 +3856,7 @@ const vi: Catalog = {
     approval_reject_confirm: 'Từ chối yêu cầu này?',
     approval_done_approved: 'Đã phê duyệt. Bản đăng đã được lên lịch.',
     approval_done_rejected: 'Đã từ chối yêu cầu.',
+    approval_waiting_hint: 'Đang chờ người có quyền phê duyệt.',
     approval_self_forbidden: 'Đang chờ người khác quyết định.',
     approval_action_failed: 'Không cập nhật được yêu cầu phê duyệt.',
     approval_missing_capability:
@@ -4079,6 +4095,7 @@ const th: Catalog = {
     approval_reject_confirm: 'ปฏิเสธคำขอนี้หรือไม่',
     approval_done_approved: 'อนุมัติแล้ว การเผยแพร่ถูกกำหนดเวลาไว้',
     approval_done_rejected: 'ปฏิเสธคำขอแล้ว',
+    approval_waiting_hint: 'กำลังรอผู้มีสิทธิ์อนุมัติ',
     approval_self_forbidden: 'กำลังรอให้คนอื่นตัดสินใจ',
     approval_action_failed: 'อัปเดตคำขออนุมัติไม่ได้',
     approval_missing_capability: 'คีย์ API ของคุณอนุมัติการเผยแพร่ไม่ได้ สร้างคีย์ที่มีสิทธิ์อนุมัติ แล้วเข้าสู่ระบบอีกครั้ง',
@@ -4311,6 +4328,7 @@ const hi: Catalog = {
     approval_reject_confirm: 'यह अनुरोध अस्वीकार करें?',
     approval_done_approved: 'मंज़ूर हुआ। पब्लिकेशन शेड्यूल हो गया।',
     approval_done_rejected: 'अनुरोध अस्वीकार हुआ।',
+    approval_waiting_hint: 'मंज़ूरी अधिकार वाले किसी व्यक्ति की प्रतीक्षा है।',
     approval_self_forbidden: 'किसी और के निर्णय की प्रतीक्षा है।',
     approval_action_failed: 'मंज़ूरी का अनुरोध अपडेट नहीं हो सका।',
     approval_missing_capability:
@@ -4549,6 +4567,7 @@ const ar: Catalog = {
     approval_reject_confirm: 'هل تريد رفض هذا الطلب؟',
     approval_done_approved: 'تمت الموافقة. الإصدار مجدول.',
     approval_done_rejected: 'تم رفض الطلب.',
+    approval_waiting_hint: 'بانتظار شخص لديه صلاحية الموافقة.',
     approval_self_forbidden: 'بانتظار قرار شخص آخر.',
     approval_action_failed: 'تعذّر تحديث طلب الموافقة.',
     approval_missing_capability:
@@ -4789,6 +4808,7 @@ const fa: Catalog = {
     approval_reject_confirm: 'این درخواست رد شود؟',
     approval_done_approved: 'تأیید شد. انتشار زمان‌بندی شد.',
     approval_done_rejected: 'درخواست رد شد.',
+    approval_waiting_hint: 'در انتظار شخصی با اختیار تایید است.',
     approval_self_forbidden: 'در انتظار تصمیم شخص دیگری است.',
     approval_action_failed: 'درخواست تایید به‌روز نشد.',
     approval_missing_capability:
@@ -5030,6 +5050,7 @@ const ur: Catalog = {
     approval_reject_confirm: 'یہ درخواست مسترد کریں؟',
     approval_done_approved: 'منظور ہو گئی۔ اشاعت شیڈول ہو گئی۔',
     approval_done_rejected: 'درخواست مسترد ہو گئی۔',
+    approval_waiting_hint: 'منظوری کے اختیار والے شخص کا انتظار ہے۔',
     approval_self_forbidden: 'کسی اور کے فیصلے کا انتظار ہے۔',
     approval_action_failed: 'منظوری کی درخواست تازہ نہیں ہو سکی۔',
     approval_missing_capability:

@@ -17,6 +17,17 @@ import {
     type StrippableImageFormat,
 } from './media-metadata'
 
+/**
+ * One pending approval request as the list endpoint sends it: the request
+ * row plus who it belongs to. `requestedByCaller` marks the caller's own
+ * request, which nobody may approve themselves; `canDecide` is the server's
+ * answer to whether this caller may decide it at all.
+ */
+export type PendingApprovalRequest = PublicationApprovalRequest & {
+    readonly requestedByCaller?: boolean
+    readonly canDecide?: boolean
+}
+
 export type MobileCredentials =
     | { readonly kind: 'cookie'; readonly cookie: string }
     | { readonly kind: 'apiKey'; readonly token: string }
@@ -790,7 +801,7 @@ export async function listApprovalRequests(
     client: PostdotClient,
     projectId: string,
     signal?: AbortSignal
-): Promise<readonly PublicationApprovalRequest[]> {
+): Promise<readonly PendingApprovalRequest[]> {
     return withReadSignal(
         signal,
         async () =>
