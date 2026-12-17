@@ -10,6 +10,27 @@
     font-style: normal;
     font-display: swap;
 }
+/* Arabic-script faces, subset to the Arabic ranges with a unicode-range so
+   they download only when Arabic-script text renders. Same files as Studio
+   (packages/ui); Host Grotesk stays first so Latin keeps its face. */
+@font-face {
+    font-family: 'Noto Sans Arabic';
+    src: url('../assets/noto-sans-arabic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
+}
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../assets/vazirmatn.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
+}
 
 @theme {
     --font-sans: 'Host Grotesk', system-ui, sans-serif;
@@ -39,6 +60,21 @@
 }
 body {
     font-family: 'Host Grotesk', system-ui, sans-serif;
+}
+/* Arabic-script locales add their face after Host Grotesk (see Studio). */
+:lang(ar),
+:lang(ur) {
+    --font-sans: 'Host Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+}
+:lang(fa) {
+    --font-sans: 'Host Grotesk', 'Vazirmatn', system-ui, sans-serif;
+}
+:lang(ar) body,
+:lang(ur) body {
+    font-family: 'Host Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+}
+:lang(fa) body {
+    font-family: 'Host Grotesk', 'Vazirmatn', system-ui, sans-serif;
 }
 
 /* Smooth in-page navigation (replaces the removed smooth-scroll library);

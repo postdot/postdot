@@ -17,6 +17,17 @@ includes the 2026-12-13 installation inventory and supplementary upstream texts.
   proof that every listed package occurs in the release executable.
 - `Recursive.LICENSE`: the font's OFL text and upstream copyright, copied from
   `@fontsource-variable/recursive@5.3.0`.
+- `NotoSansArabic.LICENSE`: the font's OFL text and upstream copyright for
+  Noto Sans Arabic Version 2.012, retrieved from
+  <https://github.com/google/fonts/blob/main/ofl/notosansarabic/OFL.txt>. The
+  shipped `noto-sans-arabic.woff2` (Studio and docs assets) is the variable
+  font `NotoSansArabic[wdth,wght].ttf` from the same `ofl/notosansarabic`
+  directory, subset to the Arabic ranges.
+- `Vazirmatn.LICENSE`: the font's OFL text and upstream copyright for
+  Vazirmatn Version 33.003, retrieved from the
+  <https://github.com/rastikerdar/vazirmatn> v33.003 release. The shipped
+  `vazirmatn.woff2` (Studio and docs assets) is that release's variable font,
+  subset to the Arabic ranges.
 - `shadcn.LICENSE`, `Bluesky-symbols.LICENSE`, `Material-symbols.LICENSE`: exact
   copies of the notices beside the adapted toast and preview assets.
 - `MP4Box.LICENSE`: the previously retained MP4Box BSD notice.
@@ -134,6 +145,8 @@ SHA-256 values for the retained standalone texts:
 - `Material-symbols.LICENSE`: `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`
 - `Provider-logos.LICENSE`: `36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673`
 - `Recursive.LICENSE`: `b4160a38a0fb152c167fada709bd6757a5785cfa4670c3106d386d5558626ce3`
+- `NotoSansArabic.LICENSE`: `07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96`
+- `Vazirmatn.LICENSE`: `17e355067c8284f47743a1ee3b1ef7ff684ff0601eda357f9353b10b3016ab31`
 - `shadcn.LICENSE`: `d4564b39cca777f4855f0237d06f9209d19ee781f7e8ffeb96e2f29a1f26ae9e`
 
 - `CC-BY-4.0.LICENSE`: `9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411`

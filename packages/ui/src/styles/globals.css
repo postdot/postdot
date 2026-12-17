@@ -7,6 +7,34 @@
     font-style: normal;
     font-display: swap;
 }
+/*
+ * Arabic-script faces. Host Grotesk has no Arabic glyphs, so ar/fa/ur fell
+ * back to whatever OS font the machine picked. Each face is
+ * subset to the Arabic ranges and declared with a unicode-range, so a browser
+ * downloads it only when Arabic-script text actually renders. Host Grotesk
+ * stays first in the stack (see the :lang overrides below): Latin glyphs keep
+ * Host Grotesk, Arabic glyphs take the script face.
+ * Noto Sans Arabic serves ar and ur (Urdu readers often prefer Nastaliq, but
+ * it is poor for dense UI; revisit if Urdu readers ask). Vazirmatn serves fa.
+ */
+@font-face {
+    font-family: 'Noto Sans Arabic';
+    src: url('../assets/fonts/noto-sans-arabic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
+}
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../assets/fonts/vazirmatn.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range:
+        U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C, U+200D, U+200F;
+}
 
 @source '../';
 
@@ -174,6 +202,20 @@
 :root {
     --font-body: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Arabic-script locales add their face after Host Grotesk: the unicode-range
+   on each @font-face splits per glyph, so Latin text (post titles, brand
+   names) inside an Arabic UI still renders in Host Grotesk. */
+:lang(ar),
+:lang(ur) {
+    --font-body: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+}
+
+:lang(fa) {
+    --font-body: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Host Grotesk', 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
 }
 
 .dark {
