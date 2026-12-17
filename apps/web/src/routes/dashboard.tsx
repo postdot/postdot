@@ -80,7 +80,12 @@ export const Route = createFileRoute('/dashboard')({
         workspaceId: search.workspaceId,
     }),
     loader: async ({ location, deps }) => {
-        const session = await api.getSession()
+        // Session and instance access are independent reads: asking for them one after the other
+        // put two round trips before any dashboard data on a 4G phone.
+        const [session, instanceAccess] = await Promise.all([
+            api.getSession(),
+            api.getInstanceAccess(),
+        ])
         if (session === null) {
             const continuation = createLoginContinuation(
                 location.pathname,
@@ -92,23 +97,16 @@ export const Route = createFileRoute('/dashboard')({
                 search: { continue: continuation },
             })
         }
-
-        // Session and instance access are independent reads: asking for them one after the other
-        // put two round trips before any dashboard data on a 4G phone. The three list reads then
-        // run together, because none of them depends on the access answer.
-        const [instanceAccess, [{ projects }, { categories }, workspaceResponse]] =
-            await Promise.all([
-                api.getInstanceAccess(),
-                Promise.all([
-                    api.listProjects(),
-                    api.listCategories({ includeArchived: true }),
-                    api.listWorkspaces(),
-                ]),
-            ])
-        // The API refuses Studio calls until a required two-factor setup is done.
+        // The API refuses Studio calls until a required two-factor setup is done, so the lists
+        // below still wait for this answer; only the two reads above run together.
         if (instanceAccess.twoFactorSetupRequired) {
             throw redirect({ to: '/two-factor-setup' })
         }
+        const [{ projects }, { categories }, workspaceResponse] = await Promise.all([
+            api.listProjects(),
+            api.listCategories({ includeArchived: true }),
+            api.listWorkspaces(),
+        ])
         const { workspaces, canCreateWorkspace } = workspaceResponse
         const remembered = readDashboardScope(session.user.id)
         const scope = resolveDashboardScope({

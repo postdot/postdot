@@ -163,13 +163,7 @@ export type ProjectRealtimeEventSourceFactory = (
     init: { readonly withCredentials: boolean }
 ) => ProjectRealtimeEventSourceLike
 
-/**
- * How long a reconnect waits for the stream to settle before re-reading what it missed.
- * One pass, not a ladder: each invalidation refetches every active query under the key, so
- * the previous `[0, 80, 240, 800]` ladder sent the same GET four times per dataset (five
- * `/publications` reads and six `/notifications` reads on one Overview load).
- */
-const reconnectSettleDelay = 80
+const reconnectRefreshDelays = [0, 80, 240, 800] as const
 
 export class BrowserProjectRealtimeEventSource implements ProjectRealtimeEventSource {
     private readonly listeners = new Set<(signal: ProjectRealtimeSignal) => void>()
@@ -486,15 +480,14 @@ function UserRealtimeBridge() {
             if (pendingRefresh !== undefined) return pendingRefresh
 
             pendingRefresh = (async () => {
-                // One pass per signal. Every notification event invalidates its own dataset when
-                // it arrives, so repeating the invalidation on a delay ladder only repeated the
-                // same GET; a reconnect still waits for the stream to settle first.
-                if (full) await wait(reconnectSettleDelay)
-                if (stopped) return
-                await queryClient.invalidateQueries({
-                    queryKey: notificationQueryKeys.inboxAll(),
-                    refetchType: full ? 'all' : 'active',
-                })
+                for (const delay of reconnectRefreshDelays) {
+                    if (stopped) return
+                    if (delay > 0) await wait(delay)
+                    await queryClient.invalidateQueries({
+                        queryKey: ['notifications'],
+                        refetchType: full ? 'all' : 'active',
+                    })
+                }
             })().finally(() => {
                 pendingRefresh = undefined
             })
@@ -559,41 +552,44 @@ function ProjectRealtimeBridge({
         const source = createProjectRealtimeClient(projectId)
         let stopped = false
         let wasDisconnected = false
-        // Every read this page performs happens after this moment, so a replayed event older
-        // than it is already reflected in the data on screen. The two-second margin absorbs
-        // clock skew between the server's `occurredAt` and this browser.
-        const readsStartedAt = Date.now()
-        const replayMarginMs = 2_000
         const refresh = createRealtimeRefreshQueue(
             async (key, { full, includePublicationEditors }) => {
-                // Settle once, then invalidate once. The ladder of delays this replaces sent the
-                // same GET four times for every key it touched (see `reconnectSettleDelay`).
-                if (full) await wait(reconnectSettleDelay)
-                if (stopped) return
-                if (key !== 'notifications') {
-                    const invalidations = projectRefreshKeys(projectId, full ? 'project' : key).map(
-                        queryKey =>
+                for (const delay of reconnectRefreshDelays) {
+                    if (stopped) return
+                    if (delay > 0) await wait(delay)
+                    if (key !== 'notifications') {
+                        const invalidations = projectRefreshKeys(
+                            projectId,
+                            full ? 'project' : key
+                        ).map(queryKey =>
                             queryClient.invalidateQueries({ queryKey, refetchType: 'active' })
-                    )
-                    if (includePublicationEditors) {
-                        invalidations.push(
-                            queryClient.invalidateQueries({
-                                queryKey: projectQueryKeys.publicationEditors(projectId),
-                                refetchType: 'active',
-                            })
                         )
+                        if (includePublicationEditors) {
+                            invalidations.push(
+                                queryClient.invalidateQueries({
+                                    queryKey: projectQueryKeys.publicationEditors(projectId),
+                                    refetchType: 'active',
+                                })
+                            )
+                        }
+                        await Promise.all(invalidations)
+                    } else {
+                        // One key per inbox dataset: the panel reads `inbox(projectId)` and
+                        // the sidebar bell reads `inbox(null)`, so both are named here through
+                        // the same helper instead of two hand-written key arrays.
+                        await Promise.all([
+                            queryClient.invalidateQueries({
+                                queryKey: notificationQueryKeys.inbox(projectId),
+                                refetchType: 'active',
+                            }),
+                            queryClient.invalidateQueries({
+                                queryKey: notificationQueryKeys.inbox(null),
+                                refetchType: 'active',
+                            }),
+                        ])
                     }
-                    await Promise.all(invalidations)
-                } else {
-                    await queryClient.invalidateQueries({
-                        queryKey: notificationQueryKeys.inbox(projectId),
-                        refetchType: 'active',
-                    })
                 }
-            },
-            // A startup burst of channel and publication events used to run one full
-            // invalidation per event. Merge the burst into one pass.
-            { settleMs: 120 }
+            }
         )
 
         const draftChanges = new Map<string, DraftChangeSignal>()
@@ -677,10 +673,6 @@ function ProjectRealtimeBridge({
                     void refresh('notifications', true)
                     return
                 }
-                // The stream replays recent journal entries when it opens. An entry that
-                // happened before this page's first read cannot change what that read returned,
-                // so re-reading for it only duplicates the request.
-                if (signal.event.occurredAt < readsStartedAt - replayMarginMs) return
 
                 if (signal.event.type === 'project.media_previews.updated') {
                     for (const listener of mediaPreviewListeners.get(projectId) ?? []) listener()
