@@ -252,4 +252,40 @@ describe('dashboard scope restoration', () => {
             })
         ).toEqual({ workspaceId: null, projectId: null })
     })
+    test('an empty default workspace does not hide the projects of another workspace', () => {
+        // The sign-in landing used to open the empty personal default and show a first-run
+        // guide to someone who already had a project in another workspace.
+        const scope = resolveDashboardScope({
+            projects: [{ id: 'b', workspaceId: 'two' }],
+            workspaces,
+        })
+        expect(scope).toEqual({ workspaceId: 'two', projectId: null })
+        expect(
+            resolveDashboardRootProjectId({
+                isDashboardIndex: true,
+                resolvedProjectId: scope.projectId,
+                workspaceProjectId: 'b',
+                workspaceProjectCount: 1,
+            })
+        ).toBe('b')
+    })
+
+    test('a default workspace that holds a project keeps the landing', () => {
+        expect(
+            resolveDashboardScope({
+                projects: [
+                    { id: 'a', workspaceId: 'one' },
+                    { id: 'b', workspaceId: 'two' },
+                ],
+                workspaces,
+            })
+        ).toEqual({ workspaceId: 'one', projectId: null })
+    })
+
+    test('a brand-new account keeps the default workspace and its first-run guide', () => {
+        expect(resolveDashboardScope({ projects: [], workspaces })).toEqual({
+            workspaceId: 'one',
+            projectId: null,
+        })
+    })
 })

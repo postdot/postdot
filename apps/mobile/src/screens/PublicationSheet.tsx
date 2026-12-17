@@ -45,6 +45,7 @@ import {
     type CadenceConflictError,
     type MobileCredentials,
 } from '../lib/api'
+import { hasDiscardableInput } from '../lib/compose-draft'
 import { getZonedDateTimeParts } from '../lib/date-time'
 import {
     formatScheduledDateTime,
@@ -129,6 +130,7 @@ export function PublicationSheet({
     const [publishedNow, setPublishedNow] = useState(false)
     const [publishedUrl, setPublishedUrl] = useState('')
     const [urlInvalid, setUrlInvalid] = useState(false)
+    const [urlDiscardOpen, setUrlDiscardOpen] = useState(false)
     const [publishConfirmOpen, setPublishConfirmOpen] = useState(false)
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
     const [rescheduleOpen, setRescheduleOpen] = useState(false)
@@ -264,7 +266,24 @@ export function PublicationSheet({
     }
 
     function handleClose(): void {
-        if (!busyRef.current) onClose()
+        if (busyRef.current) return
+        // A typed published link is worth asking about before it is lost:
+        // the close button cancels an open question first, then asks.
+        if (urlDiscardOpen) {
+            setUrlDiscardOpen(false)
+            return
+        }
+        if (hasDiscardableInput(publishedUrl)) {
+            setUrlDiscardOpen(true)
+            return
+        }
+        onClose()
+    }
+
+    function discardUrlAndClose(): void {
+        setUrlDiscardOpen(false)
+        setPublishedUrl('')
+        onClose()
     }
 
     async function runAction(
@@ -485,9 +504,23 @@ export function PublicationSheet({
         <BottomSheet
             visible
             onClose={handleClose}
-            canDismiss={() => !busyRef.current}
+            canDismiss={() => {
+                // Drag and backdrop dismissals pass here before animating
+                // away: a typed link holds the sheet back and asks instead.
+                if (busyRef.current) return false
+                if (urlDiscardOpen) return false
+                if (hasDiscardableInput(publishedUrl)) {
+                    setUrlDiscardOpen(true)
+                    return false
+                }
+                return true
+            }}
             scrollToEndOnOpen={
-                publishConfirmOpen || cancelConfirmOpen || cadence !== null || rescheduleOpen
+                publishConfirmOpen ||
+                cancelConfirmOpen ||
+                cadence !== null ||
+                rescheduleOpen ||
+                urlDiscardOpen
             }
             onCloseRequest={() => {
                 // Hardware back steps out of the confirm that is open
@@ -510,6 +543,14 @@ export function PublicationSheet({
                 }
                 if (overflowOpen) {
                     setOverflowOpen(false)
+                    return true
+                }
+                if (urlDiscardOpen) {
+                    setUrlDiscardOpen(false)
+                    return true
+                }
+                if (hasDiscardableInput(publishedUrl)) {
+                    setUrlDiscardOpen(true)
                     return true
                 }
                 return false
@@ -738,6 +779,27 @@ export function PublicationSheet({
                         autoCapitalize="none"
                         ltr
                     />
+                ) : null}
+
+                {urlDiscardOpen ? (
+                    <View style={{ gap: 8 }}>
+                        <ConfirmSubject
+                            title={t('pub_discard_url_title')}
+                            detail={t('pub_discard_url_detail')}
+                        />
+                        <View style={{ gap: 10 }}>
+                            <ActionButton
+                                label={t('common_keep_editing')}
+                                variant="secondary"
+                                onPress={() => setUrlDiscardOpen(false)}
+                            />
+                            <ActionButton
+                                label={t('common_discard')}
+                                variant="destructive"
+                                onPress={discardUrlAndClose}
+                            />
+                        </View>
+                    </View>
                 ) : null}
 
                 {publishConfirmOpen && flags.needsMarkConfirm ? (

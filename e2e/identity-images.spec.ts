@@ -161,10 +161,9 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await saveImage.click()
     // Save shows only while something is unsaved.
     await expect(saveImage).toHaveCount(0)
-    await expect(page.locator('[data-context-kind="workspace"] img')).toHaveAttribute(
-        'src',
-        updated.imageUrl
-    )
+    await expect(
+        page.locator('[data-workspace-switcher="true"] [data-resource-avatar] img')
+    ).toHaveAttribute('src', updated.imageUrl)
     await workspaceSection
         .getByRole('button', { name: en.identity_change_image, exact: true })
         .click()
@@ -176,7 +175,9 @@ test('uploads a project image and uses a channel website favicon throughout Stud
     await expect(saveImage).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar] img')).toHaveCount(0)
     await expect(workspaceSection.locator('[data-resource-avatar]')).toBeVisible()
-    await expect(page.locator('[data-context-kind="workspace"] img')).toHaveCount(0)
+    await expect(
+        page.locator('[data-workspace-switcher="true"] [data-resource-avatar] img')
+    ).toHaveCount(0)
     await page.goto(`/dashboard/projects/${project.id}/channels`)
     await expect(row).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

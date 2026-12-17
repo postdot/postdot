@@ -37,3 +37,18 @@ export const projectQueryKeys = {
     notificationPreferences: (projectId: string) =>
         ['project', projectId, 'notification-preferences'] as const,
 } as const
+
+/**
+ * One key per notification dataset. The inbox is user-scoped rather than project-scoped
+ * (`/api/notifications` answers for a person), so it lives outside the project key root and
+ * needs its own namespace. Every reader and every invalidation goes through these helpers:
+ * three spellings of the same query (`['notifications']`, `['notifications', projectId]` and
+ * `['project', projectId, 'notifications']`) previously made one dataset fetch several times
+ * per page load, because invalidating one spelling missed the others.
+ */
+export const notificationQueryKeys = {
+    /** The person's inbox, optionally narrowed to one project. */
+    inbox: (projectId: string | null) => ['notifications', projectId ?? 'all'] as const,
+    /** Prefix for every inbox variant; invalidates all of them at once. */
+    inboxAll: () => ['notifications'] as const,
+} as const
