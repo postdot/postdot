@@ -1733,6 +1733,7 @@ export const api = {
             dailyMax: number | null
             weeklyMax: number | null
             minimumIntervalMs: number | null
+            slots?: { weekday: number; minuteOfDay: number }[]
         }
     ) {
         return unwrap(
@@ -2139,6 +2140,13 @@ export const api = {
             await client.api.projects({ projectId }).channels({ channelId }).cadence.get()
         )
     },
+    async findFreeChannelSlots(projectId: string, channelIds: readonly string[]) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels['find-slots'].post({ channelIds: [...channelIds], count: 1 })
+        )
+    },
     async configureChannelCadence(
         projectId: string,
         channelId: string,
@@ -2148,6 +2156,7 @@ export const api = {
             dailyMax: number | null
             weeklyMax: number | null
             minimumIntervalMs: number | null
+            slots?: { weekday: number; minuteOfDay: number }[]
         }
     ) {
         return unwrap(

@@ -1,7 +1,16 @@
 import { Option, type Command } from 'commander'
 
 import { CliError } from './errors'
-import { nonnegativeInteger, positiveInteger, readJsonObject } from './input'
+import {
+    addSlotOptions,
+    commaSeparatedIds,
+    nonnegativeInteger,
+    nonnegativeOrNone,
+    positiveInteger,
+    readJsonObject,
+    textOrNone,
+    type SlotOption,
+} from './input'
 import {
     commandAt,
     runOperation,
@@ -109,24 +118,31 @@ export function registerChannelOperations(program: Command) {
             nonnegativeInteger
         )
         command.option('--time-zone <value>', 'Time zone')
-        command.requiredOption('--daily-max <value>', 'Daily max (use none to clear)', value =>
-            value === 'none' ? null : nonnegativeInteger(value)
+        command.requiredOption(
+            '--daily-max <value>',
+            'Daily max (use none to clear)',
+            nonnegativeOrNone
         )
-        command.requiredOption('--weekly-max <value>', 'Weekly max (use none to clear)', value =>
-            value === 'none' ? null : nonnegativeInteger(value)
+        command.requiredOption(
+            '--weekly-max <value>',
+            'Weekly max (use none to clear)',
+            nonnegativeOrNone
         )
         command.requiredOption(
             '--minimum-interval-ms <value>',
             'Minimum interval ms (use none to clear)',
-            value => (value === 'none' ? null : nonnegativeInteger(value))
+            nonnegativeOrNone
         )
+        addSlotOptions(command)
         runOperation<{
             channel: string
             expectedRevision: number
             timeZone?: string
-            dailyMax: number | null
-            weeklyMax: number | null
-            minimumIntervalMs: number | null
+            dailyMax: number | 'none'
+            weeklyMax: number | 'none'
+            minimumIntervalMs: number | 'none'
+            slot?: SlotOption[]
+            clearSlots?: boolean
         }>(command, 'project', ({ client, projectId, options }) =>
             client.api
                 .projects({ projectId })
@@ -134,10 +150,43 @@ export function registerChannelOperations(program: Command) {
                 .cadence.put({
                     expectedRevision: options.expectedRevision,
                     timeZone: options.timeZone,
-                    dailyMax: options.dailyMax,
-                    weeklyMax: options.weeklyMax,
-                    minimumIntervalMs: options.minimumIntervalMs,
+                    dailyMax: options.dailyMax === 'none' ? null : options.dailyMax,
+                    weeklyMax: options.weeklyMax === 'none' ? null : options.weeklyMax,
+                    minimumIntervalMs:
+                        options.minimumIntervalMs === 'none' ? null : options.minimumIntervalMs,
+                    ...(options.clearSlots
+                        ? { slots: [] }
+                        : options.slot !== undefined
+                          ? { slots: options.slot }
+                          : {}),
                 })
+        )
+    }
+    {
+        const command = useProject(
+            commandAt(
+                program,
+                'channels find-slots',
+                'Find the next free posting slots shared by channels.'
+            )
+        )
+        command.requiredOption(
+            '--channels <value>',
+            'Comma-separated channel ids',
+            commaSeparatedIds
+        )
+        command.option('--from <value>', 'ISO 8601 start time (defaults to now)')
+        command.option('--count <value>', 'How many slots to return', positiveInteger)
+        runOperation<{
+            channels: string[]
+            from?: string
+            count?: number
+        }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).channels['find-slots'].post({
+                channelIds: options.channels,
+                from: options.from,
+                count: options.count,
+            })
         )
     }
     {
@@ -529,7 +578,7 @@ export function registerChannelOperations(program: Command) {
         command.option(
             '--external-account-name <value>',
             'External account name (use none to clear)',
-            value => (value === 'none' ? null : (text => text)(value))
+            textOrNone
         )
         secretOptions(command, 'secret', 'secret')
         runOperation<{
@@ -537,7 +586,7 @@ export function registerChannelOperations(program: Command) {
             endpointUrl: string
             authKind: 'none' | 'bearer' | 'header' | 'path'
             headerName?: string
-            externalAccountName?: string | null
+            externalAccountName?: string
             secretFile?: string
             secretStdin?: boolean
         }>(command, 'project', async ({ client, projectId, options }) =>
@@ -553,7 +602,12 @@ export function registerChannelOperations(program: Command) {
                                   headerName: requireText(options.headerName, '--header-name'),
                               }
                             : { kind: options.authKind },
-                    externalAccountName: options.externalAccountName,
+                    externalAccountName:
+                        options.externalAccountName === undefined
+                            ? undefined
+                            : options.externalAccountName === 'none'
+                              ? null
+                              : options.externalAccountName,
                     secret: await requiredSecret('secret', options.secretFile, options.secretStdin),
                 })
         )

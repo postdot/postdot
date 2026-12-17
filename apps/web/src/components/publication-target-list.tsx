@@ -13,6 +13,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { LayersMinimalisticIcon } from '@solar-icons/react/linear/layers-minimalistic'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
     useEffect,
@@ -26,10 +27,10 @@ import {
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { postSharedScopeId } from '@/components/post-composer/use-post-composition'
-import type { Channel, ChannelListItem, PublisherConnection } from '@/lib/api'
+import { api, type Channel, type ChannelListItem, type PublisherConnection } from '@/lib/api'
 import { channelVariant } from '@/lib/channel-identity'
 import { useChannelIdentityPeers } from '@/lib/channel-identity-context'
-import { projectZoneName } from '@/lib/date-time'
+import { projectZoneName, toDateTimeLocal } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import {
     createPublicationTarget,
@@ -420,6 +421,16 @@ export function PublicationChannelSettings({
     ].filter((id): id is string => id !== null)
     const activeTargetSchedulePast =
         activeTarget !== undefined && isPastSchedule(activeTarget.scheduledAt, timeZone)
+    // "Next free slot" is the first schedule choice when the selected channels
+    // define posting times (0.8 candidate 1). The lookup answers hasSlots so
+    // the choice stays hidden for channels without slots.
+    const freeSlotChannelIds = [...new Set(targets.map(target => target.channelId))].sort()
+    const freeSlotQuery = useQuery({
+        queryKey: ['channel-free-slot', projectId, freeSlotChannelIds.join(',')],
+        queryFn: () => api.findFreeChannelSlots(projectId, freeSlotChannelIds),
+        enabled: freeSlotChannelIds.length > 0,
+    })
+    const freeSlotAt = freeSlotQuery.data?.slots[0]?.at
 
     function updateTarget(id: string, patch: Partial<PublicationTargetDraft>) {
         onChange(currentTargets =>
@@ -474,6 +485,28 @@ export function PublicationChannelSettings({
                                 ? m.composer_manual_schedule_label()
                                 : m.publication_new_default_schedule()
                         }>
+                        {freeSlotQuery.data?.hasSlots === true ? (
+                            freeSlotAt !== undefined ? (
+                                <div className="mb-2 flex flex-wrap items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="xs"
+                                        disabled={disabled}
+                                        onClick={() => {
+                                            onDefaultScheduledAtChange(
+                                                toDateTimeLocal(freeSlotAt, timeZone)
+                                            )
+                                        }}>
+                                        {m.composer_next_free_slot_button()}
+                                    </Button>
+                                </div>
+                            ) : (
+                                <p className="mb-2 text-xs text-muted-foreground">
+                                    {m.composer_no_free_slot_hint()}
+                                </p>
+                            )
+                        ) : null}
                         <DateTimePicker
                             id="publication-default-schedule"
                             ariaDescribedBy={defaultScheduleDescriptionIds.join(' ') || undefined}

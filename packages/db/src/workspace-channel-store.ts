@@ -11,6 +11,12 @@ import {
 } from '@postdot/core'
 
 import { createChannelCadenceStore, validateCadence, type ChannelCadence } from './channel-cadence'
+import {
+    createChannelSlotStore,
+    validateSlots,
+    type ChannelSlot,
+    type FreeSlotResult,
+} from './channel-slots'
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from './client'
 import { createEventJournalStore } from './event-journal-store'
 import { normalizeCreationProfile } from './manual-store/channel-profile-definition'
@@ -128,6 +134,9 @@ export interface ChannelOccupancyItem {
         readonly title: string | null
     } | null
 }
+
+/** Cadence rules with the channel's weekly slots, as the cadence endpoints answer them. */
+export type ChannelCadenceRules = ChannelCadence & { readonly slots: ChannelSlot[] }
 
 export type MutationResult =
     | { readonly kind: 'not_found' }
@@ -785,6 +794,7 @@ export function createWorkspaceChannelStore(
     }
 
     const cadence = createChannelCadenceStore(database)
+    const slots = createChannelSlotStore(database)
     const configureCadence = defineTransaction(
         database,
         async (
@@ -796,6 +806,8 @@ export function createWorkspaceChannelStore(
                 dailyMax: number | null
                 weeklyMax: number | null
                 minimumIntervalMs: number | null
+                /** When present, replaces the channel's weekly slots in the same write. */
+                slots?: readonly ChannelSlot[]
             }
         ) => {
             const row = await channel.get(input.channelId)
@@ -825,6 +837,7 @@ export function createWorkspaceChannelStore(
                 minimumIntervalMs: input.minimumIntervalMs,
             }
             validateCadence(value)
+            const nextSlots = input.slots === undefined ? undefined : validateSlots(input.slots)
             await sql
                 .statement(`insert into channel_cadence (channel_id,revision,time_zone,daily_max,weekly_max,minimum_interval_ms,updated_by_actor_id,updated_at)
             values (?,1,?,?,?,?,?,?) on conflict(channel_id) do update set revision=channel_cadence.revision+1,time_zone=excluded.time_zone,
@@ -849,13 +862,14 @@ export function createWorkspaceChannelStore(
                     'delete from publication_cadence_overrides where publication_id in (select id from publications where channel_id=?)'
                 )
                 .run(row.id)
+            if (nextSlots !== undefined) await slots.replace(row.id, nextSlots)
             await record(
                 ctx,
                 row,
                 'channel.cadence_updated',
                 ctx.contextProjectId ?? defaults?.projectId ?? '',
                 now(),
-                value
+                nextSlots === undefined ? value : { ...value, slots: nextSlots }
             )
             for (const item of await sql
                 .statement<{ projectId: string }, [string]>(
@@ -863,7 +877,8 @@ export function createWorkspaceChannelStore(
                 )
                 .all(row.id))
                 recordDatabaseCommitProject(database, item.projectId)
-            return (await cadence.get(row.id))!
+            const saved = (await cadence.get(row.id))!
+            return { ...saved, slots: await slots.get(row.id) }
         }
     )
 
@@ -934,13 +949,14 @@ export function createWorkspaceChannelStore(
         async getCadence(
             ctx: WorkspaceChannelContext,
             channelId: string
-        ): Promise<{ rules: ChannelCadence | null; canManage: boolean } | null> {
+        ): Promise<{ rules: ChannelCadenceRules | null; canManage: boolean } | null> {
             return database.sql.transaction(async () => {
                 const row = await channel.get(channelId)
                 if (!row || !(await allowedActor(ctx, row)) || !(await readable(ctx, row)))
                     return null
+                const rules = await cadence.get(channelId)
                 return {
-                    rules: await cadence.get(channelId),
+                    rules: rules === null ? null : { ...rules, slots: await slots.get(channelId) },
                     canManage: await manages(ctx, row, 'manage_channels'),
                 }
             }, 'deferred')
@@ -950,6 +966,42 @@ export function createWorkspaceChannelStore(
             input: Parameters<typeof configureCadence>[1]
         ) {
             return configureCadence.immediate(ctx, input)
+        },
+        /**
+         * Next free slot instants shared by the given channels in the
+         * context project. Every channel must be attached to that project
+         * and readable by the caller; otherwise the lookup answers null.
+         */
+        async findFreeSlots(
+            ctx: WorkspaceChannelContext,
+            input: {
+                channelIds: readonly string[]
+                fromMs: number
+                count: number
+            }
+        ): Promise<FreeSlotResult | null> {
+            return database.sql.transaction(async () => {
+                const projectId = ctx.contextProjectId
+                if (!projectId) return null
+                const contextProject = await project.get(projectId)
+                if (!contextProject) return null
+                for (const channelId of new Set(input.channelIds)) {
+                    const row = await channel.get(channelId)
+                    if (
+                        !row ||
+                        !(await allowedActor(ctx, row)) ||
+                        !(await readable(ctx, row)) ||
+                        (await attachment.get(projectId, channelId))?.state !== 'active'
+                    )
+                        return null
+                }
+                return slots.findFree({
+                    projectTimeZone: contextProject.timeZone,
+                    channelIds: input.channelIds,
+                    fromMs: input.fromMs,
+                    count: input.count,
+                })
+            }, 'deferred')
         },
         /**
          * Resolve the request's attribution actor from a live project actor. The result carries no grant:

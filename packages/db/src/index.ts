@@ -627,6 +627,7 @@ export type {
 
 export type {
     ChannelAccessPolicy,
+    ChannelCadenceRules,
     ChannelConnectionState,
     ChannelManagementIntent,
     ChannelOccupancyItem,
@@ -640,6 +641,7 @@ export type {
 } from './workspace-channel-store'
 
 export * from './channel-cadence'
+export * from './channel-slots'
 
 export type { MovePublicationInput } from './manual-store/publication-move-store'
 

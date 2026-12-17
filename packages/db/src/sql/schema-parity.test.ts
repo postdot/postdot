@@ -81,6 +81,7 @@ describe('portable schema parity (ADR-097 §6)', () => {
                     '0064_mobile_push_devices',
                     '0065_queue_and_counts_indexes',
                     '0066_project_member_approval_policy',
+                    '0067_channel_slots',
                 ])
                 expect(await describeSchema(opened.database)).toEqual(await portableSchema(engine))
             } finally {

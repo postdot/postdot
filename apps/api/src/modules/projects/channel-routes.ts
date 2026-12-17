@@ -122,6 +122,10 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
             }),
         })
 
+    const slotSchema = Type.Object({
+        weekday: Type.Integer({ minimum: 0, maximum: 6 }),
+        minuteOfDay: Type.Integer({ minimum: 0, maximum: 1439 }),
+    })
     const cadenceSchema = Type.Object({
         channelId: Type.String(),
         revision: Type.Integer(),
@@ -129,6 +133,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
         dailyMax: Type.Union([Type.Integer(), Type.Null()]),
         weeklyMax: Type.Union([Type.Integer(), Type.Null()]),
         minimumIntervalMs: Type.Union([Type.Integer(), Type.Null()]),
+        slots: Type.Array(slotSchema),
     })
     const autonomyModeSchema = Type.Union([Type.Literal('confirm'), Type.Literal('autonomous')])
     const instructionBodySchema = Type.Object({
@@ -360,6 +365,7 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                     dailyMax: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
                     weeklyMax: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
                     minimumIntervalMs: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
+                    slots: Type.Optional(Type.Array(slotSchema)),
                 }),
                 response: {
                     200: cadenceSchema,
@@ -398,6 +404,73 @@ export function registerChannelRoutes<const Routes extends Record<string, unknow
                       })
                     : null
                 if (result) onWorkScheduled?.()
+                return (
+                    result ??
+                    status(404, { error: { code: 'not_found', message: 'Channel not found' } })
+                )
+            }
+        )
+        .post(
+            '/api/projects/:projectId/channels/find-slots',
+            {
+                auth: true,
+                params: projectParams,
+                body: Type.Object({
+                    channelIds: Type.Array(Type.String({ minLength: 1 }), {
+                        minItems: 1,
+                        maxItems: 50,
+                    }),
+                    from: Type.Optional(Type.String({ minLength: 1 })),
+                    count: Type.Optional(Type.Integer({ minimum: 1, maximum: 20 })),
+                }),
+                response: {
+                    200: Type.Object({
+                        hasSlots: Type.Boolean(),
+                        exhausted: Type.Boolean(),
+                        slots: Type.Array(Type.Object({ at: Type.Integer() })),
+                    }),
+                    400: errorResponse,
+                    401: errorResponse,
+                    403: errorResponse,
+                    404: errorResponse,
+                },
+                detail: {
+                    operationId: 'findFreeChannelSlots',
+                    summary: 'Find the next free posting slots for channels',
+                    description:
+                        'Returns the earliest instants that are a weekly slot on every slot-bearing channel, free of existing publications, and within every channel cadence limit. Slots are read in each channel cadence time zone. hasSlots is false when no requested channel defines slots; exhausted is true when fewer than count slots are free within eight weeks.',
+                    tags: ['Channels'],
+                },
+            },
+            async ({
+                params,
+                body,
+                status,
+                user,
+                authMethod,
+                apiKeyPermissions,
+                apiKeyProjectIds,
+            }) => {
+                const fromMs = body.from === undefined ? Date.now() : Date.parse(body.from)
+                if (!Number.isFinite(fromMs)) {
+                    return status(400, {
+                        error: { code: 'invalid_input', message: 'from must be an ISO 8601 date' },
+                    })
+                }
+                const ctx = await sharingContext({
+                    projectId: params.projectId,
+                    userId: user.id,
+                    authMethod,
+                    apiKeyPermissions,
+                    apiKeyProjectIds,
+                })
+                const result = ctx
+                    ? await manualStore.sharedChannels.findFreeSlots(ctx, {
+                          channelIds: body.channelIds,
+                          fromMs,
+                          count: body.count ?? 1,
+                      })
+                    : null
                 return (
                     result ??
                     status(404, { error: { code: 'not_found', message: 'Channel not found' } })
