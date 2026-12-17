@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Đổi lịch {c} bản đăng",
-                "countPlural=other": "Đổi lịch {c} bản đăng"
+                "countPlural=one": "Đổi lịch {c} bài đăng",
+                "countPlural=other": "Đổi lịch {c} bài đăng"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} bản đăng trên kênh di chuyển cùng nhau",
+                "countPlural=other": "{c} bản đăng trên kênh di chuyển cùng nhau"
             }
         }
     ],

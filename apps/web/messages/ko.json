@@ -694,6 +694,20 @@
             }
         }
     ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "채널 게시물 {c}개가 함께 이동합니다",
+                "countPlural=other": "채널 게시물 {c}개가 함께 이동합니다"
+            }
+        }
+    ],
     "queue_reschedule_deliver_at": "게시 날짜",
     "queue_reschedule_submit": "일정 적용",
     "queue_reschedule_required": "날짜와 시간을 선택하세요.",

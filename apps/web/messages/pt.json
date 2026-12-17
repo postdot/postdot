@@ -707,9 +707,24 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Reagendar {c} publicação",
-                "countPlural=many": "Reagendar {c} publicações",
-                "countPlural=other": "Reagendar {c} publicações"
+                "countPlural=one": "Reagendar {c} post",
+                "countPlural=many": "Reagendar {c} posts",
+                "countPlural=other": "Reagendar {c} posts"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publicação de canal move-se com as outras",
+                "countPlural=many": "{c} publicações de canal movem-se juntas",
+                "countPlural=other": "{c} publicações de canal movem-se juntas"
             }
         }
     ],

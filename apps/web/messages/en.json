@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Reschedule {c} publication",
-                "countPlural=other": "Reschedule {c} publications"
+                "countPlural=one": "Reschedule {c} post",
+                "countPlural=other": "Reschedule {c} posts"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} channel publication moves together",
+                "countPlural=other": "{c} channel publications move together"
             }
         }
     ],

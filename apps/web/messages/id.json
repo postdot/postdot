@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Jadwalkan ulang {c} publikasi",
-                "countPlural=other": "Jadwalkan ulang {c} publikasi"
+                "countPlural=one": "Jadwalkan ulang {c} postingan",
+                "countPlural=other": "Jadwalkan ulang {c} postingan"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publikasi kanal berpindah bersama",
+                "countPlural=other": "{c} publikasi kanal berpindah bersama"
             }
         }
     ],

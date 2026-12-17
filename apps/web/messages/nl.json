@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "{c} publicatie opnieuw plannen",
-                "countPlural=other": "{c} publicaties opnieuw plannen"
+                "countPlural=one": "{c} bericht opnieuw plannen",
+                "countPlural=other": "{c} berichten opnieuw plannen"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} kanaalpublicatie wordt mee verplaatst",
+                "countPlural=other": "{c} kanaalpublicaties worden samen verplaatst"
             }
         }
     ],

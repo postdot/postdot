@@ -707,9 +707,24 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "Replanifier {c} publication",
-                "countPlural=many": "Replanifier {c} publications",
-                "countPlural=other": "Replanifier {c} publications"
+                "countPlural=one": "Replanifier {c} post",
+                "countPlural=many": "Replanifier {c} posts",
+                "countPlural=other": "Replanifier {c} posts"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} publication de canal se déplace avec les autres",
+                "countPlural=many": "{c} publications de canal se déplacent ensemble",
+                "countPlural=other": "{c} publications de canal se déplacent ensemble"
             }
         }
     ],

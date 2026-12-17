@@ -689,8 +689,22 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "重新排期 {c} 篇发布内容",
-                "countPlural=other": "重新排期 {c} 篇发布内容"
+                "countPlural=one": "重新排期 {c} 个帖子",
+                "countPlural=other": "重新排期 {c} 个帖子"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} 篇渠道发布内容会一起移动",
+                "countPlural=other": "{c} 篇渠道发布内容会一起移动"
             }
         }
     ],

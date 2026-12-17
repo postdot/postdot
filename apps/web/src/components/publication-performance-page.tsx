@@ -1,4 +1,4 @@
-import { Button } from '@postdot/ui/components/button'
+import { Button, buttonVariants } from '@postdot/ui/components/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -970,18 +970,15 @@ export function PublicationPerformancePage({
                                             {m.performance_load_more()}
                                         </Button>
                                     ) : canRefresh ? (
-                                        <Button
-                                            nativeButton={false}
-                                            render={
-                                                <Link
-                                                    params={{ projectId: project.id }}
-                                                    search={{ date: undefined }}
-                                                    to="/dashboard/projects/$projectId/publications/new"
-                                                />
-                                            }>
+                                        <Link
+                                            className={buttonVariants()}
+                                            data-slot="button"
+                                            params={{ projectId: project.id }}
+                                            search={{ date: undefined }}
+                                            to="/dashboard/projects/$projectId/publications/new">
                                             <AddIcon aria-hidden="true" />
                                             {m.overview_new_publication()}
-                                        </Button>
+                                        </Link>
                                     ) : undefined
                                 }
                             />

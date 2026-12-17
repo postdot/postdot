@@ -761,12 +761,30 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=zero": "إعادة جدولة {cA} إصدارات",
-                "countPlural=one": "إعادة جدولة {cA} إصدار",
-                "countPlural=two": "إعادة جدولة إصدارين",
-                "countPlural=few": "إعادة جدولة {cA} إصدارات",
-                "countPlural=many": "إعادة جدولة {cA} إصدار",
-                "countPlural=other": "إعادة جدولة {cA} إصدارات"
+                "countPlural=zero": "إعادة جدولة {cA} منشورات",
+                "countPlural=one": "إعادة جدولة {cA} منشور",
+                "countPlural=two": "إعادة جدولة منشورين",
+                "countPlural=few": "إعادة جدولة {cA} منشورات",
+                "countPlural=many": "إعادة جدولة {cA} منشور",
+                "countPlural=other": "إعادة جدولة {cA} منشورات"
+            }
+        }
+    ],
+    "queue_reschedule_together_message": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "{cA} إصدارات قناة تتحرك معًا",
+                "countPlural=one": "{cA} إصدار قناة يتحرك مع الباقي",
+                "countPlural=two": "إصدارا قناتين يتحركان معًا",
+                "countPlural=few": "{cA} إصدارات قناة تتحرك معًا",
+                "countPlural=many": "{cA} إصدار قناة يتحرك مع الباقي",
+                "countPlural=other": "{cA} إصدارات قناة تتحرك معًا"
             }
         }
     ],

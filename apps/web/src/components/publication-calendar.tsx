@@ -70,6 +70,7 @@ import {
     formatCivilCalendarDate,
     formatNumber,
     getCivilCalendarParts,
+    normalizeLocaleDigits,
     usesTwelveHourClock,
     WEEKDAY_LABEL_FORMAT,
 } from '@/lib/format'
@@ -844,7 +845,7 @@ function EventCalendarToolbar({
               }
     const commitYear = (value: string) => {
         setYearDraft(value)
-        const year = Number.parseInt(value, 10)
+        const year = Number.parseInt(normalizeLocaleDigits(value), 10)
         if (Number.isFinite(year) && year >= jumpYearRange.min && year <= jumpYearRange.max) {
             setJumpYear(year)
         }
@@ -927,7 +928,7 @@ function EventCalendarToolbar({
 
     return (
         // C3: the toolbar keeps its place under the application header while the page scrolls.
-        <div className="sticky top-14 z-20 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 bg-surface-background px-1 py-2">
+        <div className="sticky top-14 z-20 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 bg-surface-background px-1 py-2 pointer-coarse:gap-y-4">
             {/* One date control: the arrows belong to Today, not beside it (pattern 8).
                 On coarse pointers the buttons expand only their hit area (Batch B);
                 overflow must not clip it, and inline expansion is off so flush
@@ -1006,7 +1007,7 @@ function EventCalendarToolbar({
                             // typed over it rather than after it.
                             onFocus={event => event.currentTarget.select()}
                             onChange={event => commitYear(event.target.value)}
-                            value={yearDraft ?? String(stepperYear)}
+                            value={yearDraft ?? formatNumber(stepperYear, locale)}
                         />
                         <IconButton
                             label={settings.i18n.labels.jumpNextYear}
@@ -1030,7 +1031,7 @@ function EventCalendarToolbar({
                     </div>
                 </PopoverContent>
             </Popover>
-            <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 page-sm:ms-auto page-sm:w-auto page-sm:justify-end page-sm:gap-3">
+            <div className="flex w-full max-w-full flex-wrap items-center justify-between gap-2 page-sm:ms-auto page-sm:w-auto page-sm:justify-end page-sm:gap-3 pointer-coarse:gap-y-5">
                 {filterControl}
                 {selectionAvailable ? (
                     <Button
@@ -1458,7 +1459,9 @@ function PublicationEventContent({
                     month ? 'flex-col items-stretch' : 'items-center gap-1.5'
                 )}
                 data-calendar-entry-channels={members.length}>
-                <span className={cn('flex min-w-0 items-center', month ? 'gap-1' : 'gap-1.5')}>
+                {/* The marks keep their size (flex-shrink 0): a shrinkable marks row
+                    clips into the title and hides its first letters (P2). */}
+                <span className={cn('flex shrink-0 items-center', month ? 'gap-1' : 'gap-1.5')}>
                     <CalendarStatusGlyph
                         publications={members}
                         status={calendarEntryStatus(members, actions.duePublicationIds)}
@@ -1485,7 +1488,12 @@ function PublicationEventContent({
                 <span
                     // A month title takes the row below its marks: the column's whole width, with
                     // a leading that keeps both rows inside the one lane the month measures.
-                    className={cn('min-w-0 truncate font-medium', month && 'leading-[1.1]')}
+                    // Elsewhere the title takes the space the marks leave and truncates at its
+                    // end (inline-end under dir="auto"), never under the marks (P2).
+                    className={cn(
+                        'min-w-0 truncate font-medium',
+                        month ? 'leading-[1.1]' : 'flex-1'
+                    )}
                     data-calendar-entry-title="true"
                     dir="auto">
                     {occurrence.event.title}
