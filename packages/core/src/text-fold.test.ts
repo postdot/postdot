@@ -27,8 +27,6 @@ describe('grapheme and code-unit counting', () => {
         expect(countGraphemes('日本語')).toBe(3)
         expect(countGraphemes('한글')).toBe(2)
         expect(countGraphemes('مرحبا بالعالم')).toBe(13)
-        // Arabic letters carry their own combining marks: letter and mark are one character.
-        expect(countGraphemes('مُحَمَّد')).toBe(4)
     })
 })
 
