@@ -3487,7 +3487,6 @@
     "slots_remove_time": "إزالة وقت النشر يوم {day}",
     "slots_add_time_short": "إضافة وقت",
     "composer_next_free_slot_button": "موعد النشر التالي المتاح",
-    "composer_next_slot_at": "الموعد المختار: {time}",
     "composer_no_free_slot_hint": "كل مواعيد النشر في الأسابيع الثمانية القادمة مشغولة.",
     "publication_recurrence_title": "التكرار التلقائي (Evergreen)",
     "publication_recurrence_every_label": "التكرار كل",

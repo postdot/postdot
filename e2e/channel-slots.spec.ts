@@ -106,7 +106,6 @@ test('sets posting times and schedules the next post into the next free slot', a
     })
     await expect(nextFreeSlot).toBeVisible()
     await nextFreeSlot.click()
-    await expect(page.getByText('Chosen slot:', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: en.publication_new_schedule_manual }).click()
     await expect
         .poll(async () => {

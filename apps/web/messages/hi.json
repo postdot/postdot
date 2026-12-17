@@ -3239,7 +3239,6 @@
     "slots_remove_time": "{day} का पोस्टिंग समय हटाएँ",
     "slots_add_time_short": "समय जोड़ें",
     "composer_next_free_slot_button": "अगला खाली स्लॉट",
-    "composer_next_slot_at": "चुना गया स्लॉट: {time}",
     "composer_no_free_slot_hint": "अगले आठ सप्ताह के सभी पोस्टिंग स्लॉट भरे हैं।",
     "publication_recurrence_title": "स्वचालित रूप से दोहराएँ (Evergreen)",
     "publication_recurrence_every_label": "हर इस अंतराल पर दोहराएँ",

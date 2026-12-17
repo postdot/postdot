@@ -3239,7 +3239,6 @@
     "slots_remove_time": "Hapus waktu posting pada {day}",
     "slots_add_time_short": "Tambah waktu",
     "composer_next_free_slot_button": "Slot bebas berikutnya",
-    "composer_next_slot_at": "Slot terpilih: {time}",
     "composer_no_free_slot_hint": "Semua slot posting delapan minggu ke depan sudah terisi.",
     "publication_recurrence_title": "Ulangi otomatis (Evergreen)",
     "publication_recurrence_every_label": "Ulangi setiap",

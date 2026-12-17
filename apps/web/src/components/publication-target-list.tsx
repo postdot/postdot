@@ -30,12 +30,7 @@ import { postSharedScopeId } from '@/components/post-composer/use-post-compositi
 import { api, type Channel, type ChannelListItem, type PublisherConnection } from '@/lib/api'
 import { channelVariant } from '@/lib/channel-identity'
 import { useChannelIdentityPeers } from '@/lib/channel-identity-context'
-import {
-    formatCivilSchedule,
-    projectZoneName,
-    projectZoneSuffix,
-    toDateTimeLocal,
-} from '@/lib/date-time'
+import { projectZoneName, toDateTimeLocal } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import {
     createPublicationTarget,
@@ -435,22 +430,7 @@ export function PublicationChannelSettings({
         queryFn: () => api.findFreeChannelSlots(projectId, freeSlotChannelIds),
         enabled: freeSlotChannelIds.length > 0,
     })
-    const [appliedSlot, setAppliedSlot] = useState<{
-        readonly key: string
-        readonly at: number
-    } | null>(null)
     const freeSlotAt = freeSlotQuery.data?.slots[0]?.at
-    const appliedFreeSlotAt =
-        appliedSlot !== null &&
-        appliedSlot.key === freeSlotChannelIds.join(',') &&
-        freeSlotAt === appliedSlot.at
-            ? appliedSlot.at
-            : null
-    const freeSlotLabel =
-        appliedFreeSlotAt === null
-            ? null
-            : formatCivilSchedule(toDateTimeLocal(appliedFreeSlotAt, timeZone), locale) +
-              projectZoneSuffix(timeZone, undefined, appliedFreeSlotAt)
 
     function updateTarget(id: string, patch: Partial<PublicationTargetDraft>) {
         onChange(currentTargets =>
@@ -517,18 +497,9 @@ export function PublicationChannelSettings({
                                             onDefaultScheduledAtChange(
                                                 toDateTimeLocal(freeSlotAt, timeZone)
                                             )
-                                            setAppliedSlot({
-                                                key: freeSlotChannelIds.join(','),
-                                                at: freeSlotAt,
-                                            })
                                         }}>
                                         {m.composer_next_free_slot_button()}
                                     </Button>
-                                    {freeSlotLabel !== null ? (
-                                        <span className="text-xs text-muted-foreground">
-                                            {m.composer_next_slot_at({ time: freeSlotLabel })}
-                                        </span>
-                                    ) : null}
                                 </div>
                             ) : (
                                 <p className="mb-2 text-xs text-muted-foreground">

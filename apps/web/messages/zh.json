@@ -3239,7 +3239,6 @@
     "slots_remove_time": "移除{day}的发布时间",
     "slots_add_time_short": "添加时间",
     "composer_next_free_slot_button": "下一个空闲时段",
-    "composer_next_slot_at": "已选时段：{time}",
     "composer_no_free_slot_hint": "未来八周的发布时间段都已排满。",
     "publication_recurrence_title": "自动重复（常青内容）",
     "publication_recurrence_every_label": "重复间隔",

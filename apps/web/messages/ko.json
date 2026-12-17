@@ -3239,7 +3239,6 @@
     "slots_remove_time": "{day} 게시 시간 제거",
     "slots_add_time_short": "시간 추가",
     "composer_next_free_slot_button": "다음 여유 슬롯",
-    "composer_next_slot_at": "선택한 슬롯: {time}",
     "composer_no_free_slot_hint": "다음 8주간의 모든 게시 슬롯이 찼습니다.",
     "publication_recurrence_title": "자동 반복(에버그린)",
     "publication_recurrence_every_label": "반복 주기",

@@ -3239,7 +3239,6 @@
     "slots_remove_time": "Remove posting time on {day}",
     "slots_add_time_short": "Add time",
     "composer_next_free_slot_button": "Next free slot",
-    "composer_next_slot_at": "Chosen slot: {time}",
     "composer_no_free_slot_hint": "Every posting slot in the next eight weeks is taken.",
     "publication_recurrence_title": "Repeat automatically (Evergreen)",
     "publication_recurrence_every_label": "Repeat every",

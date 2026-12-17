@@ -14,10 +14,12 @@ import { Skeleton, SkeletonRegion } from '@postdot/ui/components/skeleton'
 import { AddIcon } from '@solar-icons/react/linear/add'
 import { CloseIcon } from '@solar-icons/react/linear/close'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { TimeZoneCombobox } from '@/components/time-zone-combobox'
 import { api, ApiError, formatApiError, type Channel } from '@/lib/api'
+import { formatClockTime, parseClockTime } from '@/lib/date-time'
+import { usesTwelveHourClock } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 
@@ -36,6 +38,81 @@ function clockMinute(value: string): number | null {
     const hours = Number(match[1])
     const minutes = Number(match[2])
     return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : null
+}
+
+/**
+ * One posting-time field, shaped like the date-time picker's time field: the
+ * shared clock formatter renders it in the Studio locale's hour cycle (12-hour
+ * only where the locale uses it), typed values parse back through the shared
+ * clock parser, and the committed value stays `HH:mm` for storage. A native
+ * time input would follow the browser locale instead and can clip.
+ */
+function SlotTimeInput({
+    value,
+    ariaLabel,
+    disabled,
+    locale,
+    onCommit,
+}: {
+    readonly value: string
+    readonly ariaLabel: string
+    readonly disabled: boolean
+    readonly locale: string
+    readonly onCommit: (value: string) => void
+}) {
+    const twelveHour = usesTwelveHourClock(locale)
+    const [text, setText] = useState(() => formatClockTime(value, locale))
+    const [focused, setFocused] = useState(false)
+    useEffect(() => {
+        if (!focused) setText(formatClockTime(value, locale))
+    }, [value, locale, focused])
+    const step = (delta: number) => {
+        const current = parseClockTime(text) ?? value
+        const [hour = 0, minute = 0] = current.split(':').map(Number)
+        const wrapped = (((hour * 60 + minute + delta) % 1440) + 1440) % 1440
+        const next = `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`
+        setText(formatClockTime(next, locale))
+        onCommit(next)
+    }
+    return (
+        <Input
+            type="text"
+            inputMode={twelveHour ? 'text' : 'numeric'}
+            autoComplete="off"
+            maxLength={twelveHour ? 9 : 5}
+            aria-label={ariaLabel}
+            className="w-28 shrink-0 tabular-nums"
+            value={text}
+            disabled={disabled}
+            placeholder={formatClockTime('09:00', locale)}
+            onChange={event => setText(event.target.value)}
+            onFocus={event => {
+                setFocused(true)
+                event.currentTarget.select()
+            }}
+            onBlur={() => {
+                setFocused(false)
+                const parsed = parseClockTime(text)
+                if (parsed === null) {
+                    setText(formatClockTime(value, locale))
+                } else {
+                    setText(formatClockTime(parsed, locale))
+                    onCommit(parsed)
+                }
+            }}
+            onKeyDown={event => {
+                if (event.key === 'Enter') {
+                    event.currentTarget.blur()
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault()
+                    step(1)
+                } else if (event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    step(-1)
+                }
+            }}
+        />
+    )
 }
 
 export function ChannelCadenceDialog({
@@ -256,58 +333,60 @@ function CadenceForm({
                             const day = weekdayName(weekday)
                             const times = slotTimes[weekday] ?? []
                             return (
-                                <div
-                                    key={weekday}
-                                    className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                                <div key={weekday} className="flex items-center gap-2 text-sm">
                                     <span className="w-28 shrink-0">{day}</span>
-                                    {times.map((time, index) => (
-                                        <span key={index} className="flex items-center gap-0.5">
-                                            <Input
-                                                type="time"
-                                                aria-label={m.slots_time_label({ day })}
-                                                className="w-[7.5rem] tabular-nums"
-                                                value={time}
-                                                disabled={disabled}
-                                                onChange={event =>
-                                                    setDayTimes(
-                                                        weekday,
-                                                        times.map((current, i) =>
-                                                            i === index
-                                                                ? event.target.value
-                                                                : current
+                                    <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-px">
+                                        {times.map((time, index) => (
+                                            <span
+                                                key={index}
+                                                className="flex shrink-0 items-center gap-0.5">
+                                                <SlotTimeInput
+                                                    value={time}
+                                                    ariaLabel={m.slots_time_label({ day })}
+                                                    disabled={disabled}
+                                                    locale={locale}
+                                                    onCommit={committed =>
+                                                        setDayTimes(
+                                                            weekday,
+                                                            times.map((current, i) =>
+                                                                i === index ? committed : current
+                                                            )
                                                         )
-                                                    )
-                                                }
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-xs"
-                                                aria-label={m.slots_remove_time({ day })}
-                                                disabled={disabled}
-                                                onClick={() =>
-                                                    setDayTimes(
-                                                        weekday,
-                                                        times.filter((_, i) => i !== index)
-                                                    )
-                                                }>
-                                                <CloseIcon
-                                                    aria-hidden="true"
-                                                    className="size-3.5"
+                                                    }
                                                 />
-                                            </Button>
-                                        </span>
-                                    ))}
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        aria-label={`${m.slots_add_time_short()}: ${day}`}
-                                        disabled={disabled}
-                                        onClick={() => setDayTimes(weekday, [...times, '09:00'])}>
-                                        <AddIcon aria-hidden="true" className="size-3.5" />
-                                        {m.slots_add_time_short()}
-                                    </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-xs"
+                                                    aria-label={m.slots_remove_time({ day })}
+                                                    disabled={disabled}
+                                                    onClick={() =>
+                                                        setDayTimes(
+                                                            weekday,
+                                                            times.filter((_, i) => i !== index)
+                                                        )
+                                                    }>
+                                                    <CloseIcon
+                                                        aria-hidden="true"
+                                                        className="size-3.5"
+                                                    />
+                                                </Button>
+                                            </span>
+                                        ))}
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="xs"
+                                            className="shrink-0"
+                                            aria-label={`${m.slots_add_time_short()}: ${day}`}
+                                            disabled={disabled}
+                                            onClick={() =>
+                                                setDayTimes(weekday, [...times, '09:00'])
+                                            }>
+                                            <AddIcon aria-hidden="true" className="size-3.5" />
+                                            {m.slots_add_time_short()}
+                                        </Button>
+                                    </div>
                                 </div>
                             )
                         })}

@@ -3037,7 +3037,6 @@
     "slots_remove_time": "Publicatietijd op {day} verwijderen",
     "slots_add_time_short": "Tijd toevoegen",
     "composer_next_free_slot_button": "Volgend vrij tijdslot",
-    "composer_next_slot_at": "Gekozen tijdslot: {time}",
     "composer_no_free_slot_hint": "Alle tijdslots van de komende acht weken zijn bezet.",
     "publication_recurrence_title": "Automatisch herhalen (evergreen)",
     "publication_recurrence_every_label": "Herhaal elke",

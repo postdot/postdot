@@ -3239,7 +3239,6 @@
     "slots_remove_time": "{day} yayın saatini kaldır",
     "slots_add_time_short": "Saat ekle",
     "composer_next_free_slot_button": "Sonraki boş zaman dilimi",
-    "composer_next_slot_at": "Seçilen zaman dilimi: {time}",
     "composer_no_free_slot_hint": "Önümüzdeki sekiz haftanın tüm yayın zaman dilimleri dolu.",
     "publication_recurrence_title": "Otomatik tekrarla (Evergreen)",
     "publication_recurrence_every_label": "Şu aralıkla tekrarla",

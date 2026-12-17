@@ -3363,7 +3363,6 @@
     "slots_remove_time": "Usuń godzinę publikacji ({day})",
     "slots_add_time_short": "Dodaj godzinę",
     "composer_next_free_slot_button": "Następny wolny termin",
-    "composer_next_slot_at": "Wybrany termin: {time}",
     "composer_no_free_slot_hint": "Wszystkie terminy z kolejnych ośmiu tygodni są zajęte.",
     "publication_recurrence_title": "Powtarzaj automatycznie (evergreen)",
     "publication_recurrence_every_label": "Powtarzaj co",

@@ -3301,7 +3301,6 @@
     "slots_remove_time": "Rimuovi l’orario di pubblicazione di {day}",
     "slots_add_time_short": "Aggiungi orario",
     "composer_next_free_slot_button": "Prossimo spazio libero",
-    "composer_next_slot_at": "Spazio scelto: {time}",
     "composer_no_free_slot_hint": "Tutti gli spazi delle prossime otto settimane sono occupati.",
     "publication_recurrence_title": "Ripeti automaticamente (evergreen)",
     "publication_recurrence_every_label": "Ripeti ogni",
