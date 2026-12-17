@@ -155,7 +155,18 @@ describe('migrations', () => {
         }
         const sqliteOnly = { name: '0003_c.sql', content: '-- postdot:sqlite\nX;' }
         const unmarked = { name: '0004_d.sql', content: 'CREATE TABLE d (id text);' }
-        expect(checkMigrationEngines([common, both]).status).toBe('pass')
+        const concurrent = {
+            name: '0005_e.sql',
+            content: '-- postdot:sqlite\nX;\n-- postdot:postgres-maintenance\nY;',
+        }
+        const maintenanceOnly = {
+            name: '0006_f.sql',
+            content: '-- postdot:common\nX;\n-- postdot:postgres-maintenance\nY;',
+        }
+        expect(checkMigrationEngines([common, both, concurrent]).status).toBe('pass')
+        expect(checkMigrationEngines([maintenanceOnly]).detail).toContain(
+            '0006_f.sql has PostgreSQL SQL only'
+        )
         const result = checkMigrationEngines([sqliteOnly, unmarked])
         expect(result.status).toBe('fail')
         expect(result.detail).toContain('0003_c.sql has SQLite SQL only')

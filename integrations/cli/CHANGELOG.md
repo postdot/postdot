@@ -1,5 +1,23 @@
 # @postdot/cli
 
+## 0.7.0
+
+### Minor Changes
+
+- 76ae062: Add `publications export-csv` to download project publications as a spreadsheet-ready CSV file, with `--status`, `--channel`, `--from`, `--to`, `--limit` and `--output`.
+- b548f65: Add `posts import-csv` to import drafts and scheduled posts in bulk from a CSV file, with `--dry-run` preview and `--confirm` creation.
+- ea41a56: Add evergreen recycling: `publications recurrence set --every-days <n> [--max-runs <n>] --confirm` (or `--disable --confirm`) makes a publication repeat automatically after each publish, and Studio gains a calm "Repeat automatically" setting in the publication editor.
+- 5106b09: Add `publishers connect-lemmy` so a Lemmy installation URL, community name and access token can connect a channel from the CLI.
+- a5a5623: Add a Medium publisher channel. Connect a Medium account with a direct integration token, optionally with a publication ID, from Studio, the HTTP API, MCP, or the new `publishers connect-medium` CLI command, and publish Markdown posts to your profile or that publication.
+- 9b214e1: Add `publishers connect-nostr` so a Nostr identity, given as an `nsec1...` or 64 character hex private key, and one to ten `wss://` relays can connect a channel from the CLI. A relay whose host resolves into a private or loopback network is refused.
+- Add `notifications settings`, `notifications preference`, `notifications channel set|clear|test`, `notifications devices`, `notifications remove-device` and `notifications rotate-push-key` so the event alerts you receive by e-mail, ntfy, Telegram or the mobile app can be set up and checked from the CLI.
+- c1d5481: Add Pinterest publishing: `publishers connect-pinterest` connects a Pinterest board with an access token, and the `pinterest` channel preset is available when creating or upgrading channels.
+- c74541d: Add `publishers connect-pixelfed` so a Pixelfed installation URL and personal access token can connect a channel from the CLI.
+- Add `inbox list` to read project comments from every channel, newest first, with `--channel`, `--status`, `--search`, `--limit` and `--offset`.
+- 314887c: Add a Reddit publisher channel. Connect a subreddit with a direct OAuth access token from Studio, the HTTP API, MCP, or the new `publishers connect-reddit` CLI command, and publish text or link posts to that subreddit.
+- 4917075: Add `publishers connect-threads` so a Threads long-lived access token can connect a channel from the CLI.
+- 2747eb8: Add TikTok publishing: `publishers connect-tiktok` connects a creator account with an access token, and the `tiktok` channel preset is available when creating or upgrading channels.
+
 ## 0.6.0
 
 ### Minor Changes

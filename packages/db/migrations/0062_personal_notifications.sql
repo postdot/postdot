@@ -343,3 +343,28 @@ ALTER TABLE "notification_user_preferences" ADD CONSTRAINT "notification_user_pr
 ALTER TABLE "notifications" DROP CONSTRAINT "notifications_kind_valid";
 
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_kind_valid" CHECK("notifications"."kind" in ('publication_published', 'publication_failed', 'publication_ambiguous', 'webhook_paused', 'approval_waiting', 'manual_due'));
+
+create function user_notification_deliveries_lifecycle_admission_fn() returns trigger language plpgsql as $$
+begin
+    if NEW.state = 'running' AND OLD.state <> 'running' AND EXISTS (
+ SELECT 1 FROM resource_lifecycles WHERE kind = 'project' AND resource_id = NEW.project_id AND state <> 'active'
+) then
+        -- null from a BEFORE trigger drops the row, which is RAISE(IGNORE) on SQLite
+        return null;
+    end if;
+    return new;
+end
+$$;
+create trigger user_notification_deliveries_lifecycle_admission before update of state on "user_notification_deliveries"
+    for each row execute function user_notification_deliveries_lifecycle_admission_fn();
+
+create function user_notification_deliveries_retirement_insert_fn() returns trigger language plpgsql as $$
+begin
+    if EXISTS (SELECT 1 FROM resource_lifecycles WHERE kind = 'project' AND resource_id = NEW.project_id AND state <> 'active') then
+        return null;
+    end if;
+    return new;
+end
+$$;
+create trigger user_notification_deliveries_retirement_insert before insert on "user_notification_deliveries"
+    for each row execute function user_notification_deliveries_retirement_insert_fn();
