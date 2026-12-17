@@ -5479,4 +5479,15 @@
     "personal_notifications_test_unsaved": "Salve para manter esta configuração.",
     "personal_notifications_events_empty": "Configure um canal abaixo para escolher que eventos o alcançam.",
     "calendar_marks_heading": "Marcadores"
+,
+    "publication_activity_changed_text_message": "Texto modificado",
+    "publication_activity_changed_media_message": "Mídia modificada",
+    "publication_activity_changed_options_message": "Opções modificadas",
+    "publication_activity_changed_channels_message": "Canais modificados",
+    "publication_activity_changed_schedule_message": "Horário movido para {date}",
+    "publication_activity_changed_many_message": "{fields} modificados",
+    "publication_activity_changed_text_label": "Texto",
+    "publication_activity_changed_media_label": "Mídia",
+    "publication_activity_changed_options_label": "Opções",
+    "publication_activity_changed_channels_label": "Canais"
 }

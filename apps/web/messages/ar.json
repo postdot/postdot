@@ -5755,4 +5755,15 @@
     "personal_notifications_test_unsaved": "احفظ للاحتفاظ بهذا الإعداد.",
     "personal_notifications_events_empty": "أعدّ قناة أدناه لاختيار الأحداث التي تصلك.",
     "calendar_marks_heading": "العلامات"
+,
+    "publication_activity_changed_text_message": "تم تغيير النص",
+    "publication_activity_changed_media_message": "تم تغيير الوسائط",
+    "publication_activity_changed_options_message": "تم تغيير الخيارات",
+    "publication_activity_changed_channels_message": "تم تغيير القنوات",
+    "publication_activity_changed_schedule_message": "تم نقل الموعد إلى {date}",
+    "publication_activity_changed_many_message": "تم تغيير {fields}",
+    "publication_activity_changed_text_label": "النص",
+    "publication_activity_changed_media_label": "الوسائط",
+    "publication_activity_changed_options_label": "الخيارات",
+    "publication_activity_changed_channels_label": "القنوات"
 }

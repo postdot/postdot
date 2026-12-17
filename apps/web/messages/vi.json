@@ -5387,4 +5387,15 @@
     "personal_notifications_test_unsaved": "Lưu để giữ thiết lập này.",
     "personal_notifications_events_empty": "Thiết lập một kênh bên dưới để chọn sự kiện nào sẽ thông báo cho bạn.",
     "calendar_marks_heading": "Dấu hiệu"
+,
+    "publication_activity_changed_text_message": "Văn bản đã sửa",
+    "publication_activity_changed_media_message": "Phương tiện đã sửa",
+    "publication_activity_changed_options_message": "Tùy chọn đã thay đổi",
+    "publication_activity_changed_channels_message": "Kênh đã thay đổi",
+    "publication_activity_changed_schedule_message": "Lịch chuyển đến {date}",
+    "publication_activity_changed_many_message": "{fields} đã sửa",
+    "publication_activity_changed_text_label": "Văn bản",
+    "publication_activity_changed_media_label": "Phương tiện",
+    "publication_activity_changed_options_label": "Tùy chọn",
+    "publication_activity_changed_channels_label": "Kênh"
 }

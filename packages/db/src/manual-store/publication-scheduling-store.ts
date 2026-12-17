@@ -178,6 +178,7 @@ export function createPublicationSchedulingStore(
                         fromScheduledAt: current.scheduledAt,
                         scheduledAt: next.scheduledAt,
                         deliveryMode: next.deliveryMode,
+                        changedFields: ['schedule'],
                     }),
                     createdAt: timestamp,
                 })

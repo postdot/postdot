@@ -5571,4 +5571,15 @@
     "personal_notifications_test_unsaved": "Zapisz, aby zachować tę konfigurację.",
     "personal_notifications_events_empty": "Skonfiguruj kanał poniżej, aby wybrać, które zdarzenia mają do Ciebie trafiać.",
     "calendar_marks_heading": "Oznaczenia"
+,
+    "publication_activity_changed_text_message": "Tekst zmieniono",
+    "publication_activity_changed_media_message": "Media zmieniono",
+    "publication_activity_changed_options_message": "Opcje zmieniono",
+    "publication_activity_changed_channels_message": "Kanały zmieniono",
+    "publication_activity_changed_schedule_message": "Termin przesunięto na {date}",
+    "publication_activity_changed_many_message": "{fields} zmieniono",
+    "publication_activity_changed_text_label": "Tekst",
+    "publication_activity_changed_media_label": "Media",
+    "publication_activity_changed_options_label": "Opcje",
+    "publication_activity_changed_channels_label": "Kanały"
 }

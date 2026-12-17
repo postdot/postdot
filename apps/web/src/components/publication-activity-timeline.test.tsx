@@ -108,6 +108,104 @@ describe('publication activity history', () => {
         expect(entry.details.join(', ')).toContain('By hand')
     })
 
+    test('a settings save names the schedule it moved, in the project zone shape', () => {
+        const entry = publicationActivityEntry(
+            event({
+                action: 'publication.settings_changed',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({
+                    scheduledAt: 1_800_000_000_000,
+                    deliveryMode: 'manual',
+                    changedFields: ['schedule'],
+                }),
+            }),
+            context
+        )
+        expect(entry.title).toContain('Schedule moved to')
+        expect(entry.title).toContain('Jan 15')
+    })
+
+    test('a settings save names options, and groups schedule with options in one entry', () => {
+        const optionsOnly = publicationActivityEntry(
+            event({
+                action: 'publication.settings_changed',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({ changedFields: ['options'] }),
+            }),
+            context
+        )
+        expect(optionsOnly.title).toBe('Options changed')
+
+        const both = publicationActivityEntry(
+            event({
+                action: 'publication.settings_changed',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({
+                    scheduledAt: 1_800_000_000_000,
+                    changedFields: ['schedule', 'options'],
+                }),
+            }),
+            context
+        )
+        expect(both.title).toContain('Options changed')
+        expect(both.title).toContain('Schedule moved to')
+        expect(both.title).toContain(' and ')
+    })
+
+    test('a rebased text and a grouped text-plus-media update read by their fields', () => {
+        const text = publicationActivityEntry(
+            event({
+                action: 'publication.draft.rebased',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({ changedFields: ['text'] }),
+            }),
+            context
+        )
+        expect(text.title).toBe('Text edited')
+
+        const grouped = publicationActivityEntry(
+            event({
+                action: 'publication.settings_changed',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({ changedFields: ['text', 'media'] }),
+            }),
+            context
+        )
+        expect(grouped.title).toBe('Text and Media edited')
+    })
+
+    test('an update without a changed-fields record keeps the generic line, as before', () => {
+        const legacy = publicationActivityEntry(
+            event({
+                action: 'publication.settings_changed',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({ scheduledAt: 1_800_000_000_000 }),
+            }),
+            context
+        )
+        expect(legacy.title).toBe('Publication updated')
+
+        const unknownOnly = publicationActivityEntry(
+            event({
+                action: 'publication.draft.rebased',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({ changedFields: ['bogus'] }),
+            }),
+            context
+        )
+        expect(unknownOnly.title).toBe('Publication updated')
+
+        const scheduleWithoutTime = publicationActivityEntry(
+            event({
+                action: 'publication.settings_changed',
+                entityId: 'pub-1',
+                metadataJson: JSON.stringify({ changedFields: ['schedule'] }),
+            }),
+            context
+        )
+        expect(scheduleWithoutTime.title).toBe('Publication updated')
+    })
+
     test('a delivery change says the mode it changed to', () => {
         const entry = publicationActivityEntry(
             event({

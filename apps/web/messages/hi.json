@@ -5387,4 +5387,15 @@
     "personal_notifications_test_unsaved": "यह सेटअप रखने के लिए सहेजें।",
     "personal_notifications_events_empty": "नीचे एक चैनल सेट करें और चुनें कि कौन-सी घटनाएँ आपको पहुँचें।",
     "calendar_marks_heading": "चिह्न"
+,
+    "publication_activity_changed_text_message": "टेक्स्ट संपादित",
+    "publication_activity_changed_media_message": "मीडिया संपादित",
+    "publication_activity_changed_options_message": "विकल्प बदले गए",
+    "publication_activity_changed_channels_message": "चैनल बदले गए",
+    "publication_activity_changed_schedule_message": "समय {date} पर स्थानांतरित",
+    "publication_activity_changed_many_message": "{fields} संपादित",
+    "publication_activity_changed_text_label": "टेक्स्ट",
+    "publication_activity_changed_media_label": "मीडिया",
+    "publication_activity_changed_options_label": "विकल्प",
+    "publication_activity_changed_channels_label": "चैनल"
 }

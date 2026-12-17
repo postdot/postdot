@@ -5479,4 +5479,15 @@
     "personal_notifications_test_unsaved": "Enregistrez pour conserver cette configuration.",
     "personal_notifications_events_empty": "Configurez une option ci-dessous pour choisir les événements qui vous préviennent.",
     "calendar_marks_heading": "Repères"
+,
+    "publication_activity_changed_text_message": "Texte modifié",
+    "publication_activity_changed_media_message": "Médias modifiés",
+    "publication_activity_changed_options_message": "Options modifiées",
+    "publication_activity_changed_channels_message": "Canaux modifiés",
+    "publication_activity_changed_schedule_message": "Horaire déplacé au {date}",
+    "publication_activity_changed_many_message": "{fields} modifiés",
+    "publication_activity_changed_text_label": "Texte",
+    "publication_activity_changed_media_label": "Médias",
+    "publication_activity_changed_options_label": "Options",
+    "publication_activity_changed_channels_label": "Canaux"
 }
