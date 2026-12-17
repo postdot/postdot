@@ -100,24 +100,22 @@ function PlatformChecklist({
                     {m.provider_setup_step_scopes_heading()}
                 </h4>
                 <p className="text-xs text-muted-foreground">{m.provider_setup_scopes_note()}</p>
+                {/* The chips stay selectable text; one action copies the list the
+                    platform's console takes, one scope per line. */}
                 <ul className="flex flex-wrap gap-1.5">
                     {row.scopes.map(scope => (
-                        <li
-                            key={scope}
-                            className="flex min-w-0 items-center gap-1 rounded-md bg-surface-field py-1 ps-2 pe-1">
-                            <code className="min-w-0 text-xs break-all">{scope}</code>
-                            <CopyButton
-                                aria-label={m.provider_setup_copy_scope({ scope })}
-                                className="shrink-0"
-                                copiedLabel={m.provider_setup_copied()}
-                                label={m.common_copy()}
-                                size="sm"
-                                text={scope}
-                                variant="ghost"
-                            />
+                        <li key={scope} className="min-w-0 rounded-md bg-surface-field px-2 py-1">
+                            <code className="min-w-0 text-xs break-all select-text">{scope}</code>
                         </li>
                     ))}
                 </ul>
+                <CopyButton
+                    copiedLabel={m.provider_setup_copied()}
+                    label={m.provider_setup_copy_all_scopes_button()}
+                    size="sm"
+                    text={row.scopes.join('\n')}
+                    variant="outline"
+                />
             </div>
 
             <div className="space-y-1.5">

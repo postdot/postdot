@@ -5434,7 +5434,6 @@
     "provider_setup_callback_note": "Register this exact address in the platform’s application settings.",
     "provider_setup_callback_none_note": "No callback to register: you create the token in the platform’s own flow and paste it when connecting a channel.",
     "provider_setup_scopes_note": "Enable each of these in the platform’s application.",
-    "provider_setup_copy_scope": "Copy {scope}",
     "provider_setup_copied": "Copied",
     "provider_setup_review_none_note": "The platform reviews nothing in front of this connection.",
     "provider_setup_review_conditional_note": "Accounts and assets you manage connect now. Businesses you do not manage need the platform’s review first.",
@@ -5451,5 +5450,6 @@
     "provider_setup_step_callback_heading": "Callback",
     "provider_setup_step_scopes_heading": "Scopes",
     "provider_setup_step_review_heading": "Review",
-    "provider_setup_step_credentials_heading": "Credentials"
+    "provider_setup_step_credentials_heading": "Credentials",
+    "provider_setup_copy_all_scopes_button": "Copy all scopes"
 }

@@ -93,12 +93,11 @@ test('shows one state word per platform and opens the X checklist with its callb
     // edit what exists or to set it up for the first time.
     await expect(region.getByRole('button', { name: credentialsButton })).toBeVisible()
 
-    // Each scope has its own copy action.
+    // One action copies every scope, and each chip stays selectable text.
     await expect(
-        region.getByRole('button', {
-            name: renderCatalogMessage(en.provider_setup_copy_scope, 'en', { scope: 'tweet.read' }),
-        })
+        region.getByRole('button', { name: en.provider_setup_copy_all_scopes_button })
     ).toBeVisible()
+    await expect(region.locator('code', { hasText: 'tweet.read' })).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await captureEvidenceScreenshot(page, info, 'platform-setup-x-en.png', { fullPage: true })
 
