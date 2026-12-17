@@ -45,10 +45,16 @@ import {
 import {
     entryIsMovable,
     entryIsRecurring,
-    PublicationMoveToDialog,
     PublicationRecurringMoveDialog,
     type CalendarMoveScope,
-} from '@/components/publication-calendar-move-dialogs'
+} from '@/components/publication-recurring-move-dialog'
+import type { EventCalendarDragState } from '@/components/reui/event-calendar/event-calendar-types'
+
+const PublicationMoveToDialog = lazy(() =>
+    import('@/components/publication-calendar-move-dialogs').then(module => ({
+        default: module.PublicationMoveToDialog,
+    }))
+)
 import {
     EventCalendar,
     type EventCalendarApi,
@@ -959,19 +965,21 @@ export function PublicationCalendar({
                 />
             ) : null}
             {moveToMembers === null ? null : (
-                <PublicationMoveToDialog
-                    open
-                    members={moveToMembers}
-                    timeZone={timeZone}
-                    onOpenChange={open => {
-                        if (!open) setMoveToMembers(null)
-                    }}
-                    onConfirm={(next, previous, scope) => {
-                        const members = moveToMembers
-                        setMoveToMembers(null)
-                        applyMove(members, { ...next }, { ...previous }, scope)
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <PublicationMoveToDialog
+                        open
+                        members={moveToMembers}
+                        timeZone={timeZone}
+                        onOpenChange={open => {
+                            if (!open) setMoveToMembers(null)
+                        }}
+                        onConfirm={(next, previous, scope) => {
+                            const members = moveToMembers
+                            setMoveToMembers(null)
+                            applyMove(members, { ...next }, { ...previous }, scope)
+                        }}
+                    />
+                </Suspense>
             )}
             {previewActivated ? (
                 <Suspense fallback={null}>
@@ -1330,7 +1338,10 @@ function PublicationDragPreview({
     readonly rulesByChannel: ReadonlyMap<string, CalendarCadenceRules>
     readonly timeZone: string
 }) {
-    const drag = useEventCalendarSelector<PublicationCalendarEventData>(state => state.drag)
+    const drag = useEventCalendarSelector<
+        PublicationCalendarEventData,
+        EventCalendarDragState<PublicationCalendarEventData> | null
+    >(state => state.drag)
     const { view } = useEventCalendarView()
     if (drag === null || drag.kind !== 'move') return null
     const members = entryPublications(drag.occurrence.event.data)

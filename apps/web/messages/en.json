@@ -3746,7 +3746,7 @@
     "manual_kit_copied": "Copied",
     "manual_kit_failed": "Copying was unavailable. Download the file or select the text instead.",
     "calendar_moved": "Moved to {time}",
-    "calendar_published_move_warning": "Published posts can't move. Open the post to see what went out.",
+    "calendar_published_move_warning": "Published posts can’t move. Open the post to see what went out.",
     "calendar_drag_preview_time": "New time: {time}",
     "calendar_drag_cadence_daily_message": "Over the limit on {channel}: {count} posts a day, maximum {maximum}.",
     "calendar_drag_cadence_weekly_message": "Over the limit on {channel}: {count} posts a week, maximum {maximum}.",
