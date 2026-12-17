@@ -1,14 +1,20 @@
 // The tables below hold the labels the product prints, spelled as each locale
 // spells them, so their zone words are allowed to be non-English.
-// cspell:ignore heure tijd ديسمبر بتوقيت
+// cspell:ignore centrale heure tijd Parigi Mitteleuropäische أوروبا توقيت ديسمبر بتوقيت
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { format } from 'date-fns'
 import { ar, enUS } from 'date-fns/locale'
 
+import * as m from '@/paraglide/messages.js'
 import { getLocale, overwriteGetLocale } from '@/paraglide/runtime.js'
 
-import { formatProjectDateTime, formatViewerDateTime, parseClockTime } from './date-time'
+import {
+    formatProjectDateTime,
+    formatViewerDateTime,
+    parseClockTime,
+    projectZoneName,
+} from './date-time'
 import {
     addCivilMonths,
     calendarForLocale,
@@ -26,6 +32,7 @@ import {
     isZoneAbbreviation,
     localizeDigits,
     numberingSystemForLocale,
+    zoneLabel,
     zonePlace,
 } from './format'
 import { loadLocale } from './i18n-store.js'
@@ -37,7 +44,7 @@ const arabicIndic = '٠١٢٣٤٥٦٧٨٩'
 const extendedArabicIndic = '۰۱۲۳۴۵۶۷۸۹'
 
 function digitsOf(text: string): string {
-    return [...text].filter(character => /\p{Nd}/u.test(character)).join('')
+    return (text.match(/\p{Nd}/gu) ?? []).join('')
 }
 
 function expectDigitsFrom(text: string, system: string) {
@@ -178,24 +185,37 @@ describe('one date-time shape per locale', () => {
         }
     })
 
-    test('an abbreviation drops the preposition a city keeps', async () => {
-        for (const locale of ['fr', 'es', 'it', 'pt', 'nl', 'de'] as const) await loadLocale(locale)
+    test('a zone is named in the reader’s own words, never an English place name', async () => {
+        for (const locale of [
+            'fr',
+            'it',
+            'de',
+            'ar',
+            'ja',
+            'es',
+            'pt',
+            'nl',
+            'fa',
+            'zh',
+            'ru',
+            'ur',
+        ] as const) {
+            await loadLocale(locale)
+        }
         const instant = Date.UTC(2035, 11, 16, 18, 0)
-        // `UTC` is the abbreviation and `Europe/Paris` the city; the two viewer zones
-        // differ in offset from both, so each label is printed.
-        const shapes = [
-            { city: 'heure de Paris', locale: 'fr', zone: 'heure UTC' },
-            { city: 'hora de Paris', locale: 'es', zone: 'hora UTC' },
-            { city: 'ora di Paris', locale: 'it', zone: 'ora UTC' },
-            { city: 'hora de Paris', locale: 'pt', zone: 'hora UTC' },
-            { city: 'tijd in Paris', locale: 'nl', zone: 'UTC-tijd' },
-            { city: 'Zeit in Paris', locale: 'de', zone: 'Zeit in UTC' },
+        // `Europe/Paris` sits in the middle of a metazone, where Intl carries no
+        // exemplar city: it answers `CET` and `Ora dell'Europa centrale`, never
+        // `Parigi`. Each locale therefore names the zone in its own words, and the
+        // English place part of the IANA name never reaches a non-English sentence.
+        const named = [
+            { label: 'Ora dell’Europa centrale', locale: 'it' },
+            { label: 'heure d’Europe centrale', locale: 'fr' },
+            { label: 'Mitteleuropäische Zeit', locale: 'de' },
+            { label: 'توقيت وسط أوروبا', locale: 'ar' },
+            { label: '中央ヨーロッパ時間', locale: 'ja' },
         ] as const
 
-        for (const { city, locale, zone } of shapes) {
-            expect(
-                formatProjectDateTime(instant, 'UTC', locale, undefined, 'Europe/Paris')
-            ).toEndWith(`, ${zone}`)
+        for (const { label, locale } of named) {
             expect(
                 formatProjectDateTime(
                     instant,
@@ -204,12 +224,75 @@ describe('one date-time shape per locale', () => {
                     undefined,
                     'America/New_York'
                 )
-            ).toEndWith(`, ${city}`)
+            ).toEndWith(label)
+        }
+        // An abbreviation keeps its own shape, without the preposition a place takes.
+        for (const { label, locale } of [
+            { label: 'ora UTC', locale: 'it' },
+            { label: 'heure UTC', locale: 'fr' },
+            { label: 'Zeit in UTC', locale: 'de' },
+            { label: 'بتوقيت UTC', locale: 'ar' },
+            { label: 'UTC時間', locale: 'ja' },
+        ] as const) {
+            expect(
+                formatProjectDateTime(instant, 'UTC', locale, undefined, 'Europe/Paris')
+            ).toEndWith(label)
         }
         // The wording the review rejected.
         expect(
             formatProjectDateTime(instant, 'UTC', 'fr', undefined, 'Europe/Paris')
         ).not.toContain('heure de UTC')
+    })
+
+    test('an IANA city reaches only the sentence that reads it as its own word', () => {
+        const instant = Date.UTC(2035, 11, 16, 18, 0)
+        for (const locale of [
+            'it',
+            'fr',
+            'de',
+            'ar',
+            'fa',
+            'ja',
+            'zh',
+            'ru',
+            'ur',
+            'pl',
+        ] as const) {
+            const label = formatProjectDateTime(
+                instant,
+                'Europe/Paris',
+                locale,
+                undefined,
+                'America/New_York'
+            )
+            expect(label).not.toContain('Paris')
+            // Every non-English locale names the zone in words of its own.
+            expect(zoneLabel('Europe/Paris', locale).kind).toBe('name')
+        }
+        expect(
+            formatProjectDateTime(instant, 'Europe/Paris', 'en', undefined, 'America/New_York')
+        ).toEndWith('Paris time')
+        expect(zoneLabel('Europe/Paris', 'en')).toEqual({ kind: 'place', text: 'Paris' })
+    })
+
+    test('a sentence that names the zone gets its words, never the IANA id', async () => {
+        for (const locale of ['it', 'fr', 'de', 'ar', 'ja', 'en'] as const) await loadLocale(locale)
+        // The composer's manual-publish hint names the zone in running text. An
+        // IANA id there is an English place name in a technical spelling.
+        const named = [
+            { label: 'Ora dell’Europa centrale', locale: 'it' },
+            { label: 'heure d’Europe centrale', locale: 'fr' },
+            { label: 'Mitteleuropäische Zeit', locale: 'de' },
+            { label: 'توقيت وسط أوروبا', locale: 'ar' },
+            { label: '中央ヨーロッパ時間', locale: 'ja' },
+            { label: 'Paris time', locale: 'en' },
+        ] as const
+
+        for (const { label, locale } of named) {
+            const printed = projectZoneName('Europe/Paris', locale)
+            expect(printed).toBe(label)
+            expect(printed).not.toContain('/')
+        }
     })
 
     test('the zone place is an abbreviation or a city, never a guess', () => {
@@ -348,5 +431,27 @@ describe('message numbers follow the current locale', () => {
 
     test('the default locale is the locale the message renders in', () => {
         expect(formatMessageNumber(5)).toBe('٥')
+    })
+
+    test('a count in a sentence reads in the same digits as every other count', async () => {
+        for (const locale of ['ar', 'fa', 'en', 'fr'] as const) await loadLocale(locale)
+        // The checklist sentence the review read as `0 of 5` in Arabic and Persian:
+        // both counts arrive through `formatMessageNumber`, so the sentence carries
+        // the locale's own numerals beside its own words.
+        const numerals = [
+            { digits: /[\u0660-\u0669]/, locale: 'ar', latin: false },
+            { digits: /[\u06f0-\u06f9]/, locale: 'fa', latin: false },
+            { digits: /[0-9]/, locale: 'en', latin: true },
+            { digits: /[0-9]/, locale: 'fr', latin: true },
+        ] as const
+
+        for (const { digits, locale, latin } of numerals) {
+            const printed = m.checklist_progress_done(
+                { done: formatMessageNumber(0, locale), total: formatMessageNumber(5, locale) },
+                { locale }
+            )
+            expect(printed).toMatch(digits)
+            if (!latin) expect(printed).not.toMatch(/[0-9]/)
+        }
     })
 })

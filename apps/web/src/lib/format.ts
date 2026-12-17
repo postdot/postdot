@@ -1,3 +1,5 @@
+// The zone labels below are quoted in the reader's own language.
+// cspell:ignore centrale heure Parigi
 import { TZDate } from '@date-fns/tz'
 
 const numberFormatters = new Map<string, Intl.NumberFormat>()
@@ -131,8 +133,19 @@ export function browserTimeZone(): string {
 /** Which parts of an instant a label prints. */
 export type InstantParts = 'date' | 'date-time' | 'time'
 
-/** Localized words that name a zone after a comma, given its place part and locale. */
-export type ZoneName = (place: string, locale: string) => string
+/**
+ * How one zone is named after a comma, in one locale. The three shapes exist
+ * because the words around them differ: a city takes a preposition
+ * (`, heure de Paris`), an abbreviation drops it (`, heure UTC`), and the
+ * locale's own name for the zone needs neither (`, heure d'Europe centrale`).
+ */
+export type ZoneLabel =
+    | { readonly kind: 'abbreviation'; readonly text: string }
+    | { readonly kind: 'name'; readonly text: string }
+    | { readonly kind: 'place'; readonly text: string }
+
+/** Localized words that name a zone after a comma, given its label and locale. */
+export type ZoneName = (label: ZoneLabel, locale: string) => string
 
 /**
  * The place part of an IANA zone name, which is what a zone label says:
@@ -151,6 +164,62 @@ export function zonePlace(timeZone: string): string {
  */
 export function isZoneAbbreviation(place: string): boolean {
     return /^[A-Z0-9+-]+$/.test(place) && /[A-Z]/.test(place)
+}
+
+const zoneGenericFormatters = new Map<string, Intl.DateTimeFormat>()
+const zoneLabels = new Map<string, ZoneLabel>()
+
+/**
+ * The locale's own generic name for a zone (`Ora dell'Europa centrale`), which
+ * is the only zone name CLDR carries for every locale: it names a metazone by
+ * its area rather than by a city.
+ */
+function zoneGenericName(timeZone: string, locale: string): string {
+    const key = `${locale}:${timeZone}`
+    let formatter = zoneGenericFormatters.get(key)
+    if (formatter === undefined) {
+        formatter = createDateTimeFormatter(locale, { timeZone, timeZoneName: 'longGeneric' })
+        zoneGenericFormatters.set(key, formatter)
+    }
+    return (
+        formatter
+            .formatToParts(new Date(Date.UTC(2024, 0, 15)))
+            .find(part => part.type === 'timeZoneName')?.value ?? ''
+    )
+}
+
+/**
+ * How the reader's language names one zone, after the comma `zoneSuffix` adds
+ * (ADR-103 §7). The place part of an IANA name is an English place name:
+ * `Europe/Paris` is `Paris`, which an Italian reader reads as a foreign word.
+ * Intl carries no exemplar city for a zone inside a metazone — it answers
+ * `CET` and `Ora dell'Europa centrale` for `Europe/Paris`, never `Parigi` —
+ * so every locale but English, which reads the place part correctly, is named
+ * with the locale's own generic zone name. An abbreviation keeps its own
+ * shape, and a zone Intl knows nothing about keeps the place part as a last
+ * resort rather than losing its label.
+ */
+export function zoneLabel(timeZone: string, locale: string): ZoneLabel {
+    const key = `${locale}:${timeZone}`
+    const cached = zoneLabels.get(key)
+    if (cached !== undefined) return cached
+
+    const place = zonePlace(timeZone)
+    const label = readZoneLabel(timeZone, locale, place)
+    zoneLabels.set(key, label)
+    return label
+}
+
+function readZoneLabel(timeZone: string, locale: string, place: string): ZoneLabel {
+    if (isZoneAbbreviation(place)) return { kind: 'abbreviation', text: place }
+    // The place part is already the English word for it. Declared here rather than
+    // imported: this module is read by an e2e spec, where the generated Paraglide
+    // runtime does not exist yet.
+    if (locale.split('-')[0] === 'en') return { kind: 'place', text: place }
+    const generic = zoneGenericName(timeZone, locale)
+    if (generic === '') return { kind: 'place', text: place }
+    if (isZoneAbbreviation(generic)) return { kind: 'abbreviation', text: generic }
+    return { kind: 'name', text: generic }
 }
 
 function zoneOffsetAt(timestamp: number, timeZone: string): string {
@@ -188,7 +257,7 @@ export function zoneSuffix(
     const viewer = viewerTimeZone ?? browserTimeZone()
     if (timeZone === viewer) return ''
     if (zoneOffsetAt(timestamp, timeZone) === zoneOffsetAt(timestamp, viewer)) return ''
-    return listSeparator(locale) + zoneName(zonePlace(timeZone), locale)
+    return listSeparator(locale) + zoneName(zoneLabel(timeZone, locale), locale)
 }
 
 export interface InstantFormat {

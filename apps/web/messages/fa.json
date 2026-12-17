@@ -5364,7 +5364,7 @@
     "composer_title_too_long_message": "{channel} عنوانی تا {limit} نویسه می‌پذیرد. عنوان را کوتاه کنید.",
     "composer_schedule_past": "آن زمان گذشته است. زمان دیرتری انتخاب کنید.",
     "composer_manual_schedule_label": "زمان انتشار دستی",
-    "composer_manual_schedule_hint": "Postdot در این زمان در {timezone} یادآوری می‌کند و خودتان منتشر می‌کنید.",
+    "composer_manual_schedule_hint": "Postdot در این زمان ({timezone}) یادآوری می‌کند و خودتان منتشر می‌کنید.",
     "publication_activity_state_change": "از {from} به {to} تغییر کرد",
     "publication_activity_rescheduled_message": "از {from} به {to} دوباره زمان‌بندی شد",
     "publication_activity_by": "توسط {name}",

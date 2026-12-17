@@ -5366,7 +5366,7 @@
     "composer_title_too_long_message": "{channel} erlaubt einen Titel mit bis zu {limit} Zeichen. Kürzen Sie den Titel.",
     "composer_schedule_past": "Diese Zeit ist vorbei. Wählen Sie eine spätere Zeit.",
     "composer_manual_schedule_label": "Wann Sie selbst veröffentlichen",
-    "composer_manual_schedule_hint": "Postdot erinnert Sie zu dieser Zeit in {timezone}, und Sie veröffentlichen selbst.",
+    "composer_manual_schedule_hint": "Postdot erinnert Sie zu dieser Zeit ({timezone}), und Sie veröffentlichen selbst.",
     "publication_activity_state_change": "Geändert von {from} zu {to}",
     "publication_activity_rescheduled_message": "Verschoben von {from} auf {to}",
     "publication_activity_by": "von {name}",

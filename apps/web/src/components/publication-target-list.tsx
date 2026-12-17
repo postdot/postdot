@@ -29,6 +29,7 @@ import { postSharedScopeId } from '@/components/post-composer/use-post-compositi
 import type { Channel, ChannelListItem, PublisherConnection } from '@/lib/api'
 import { channelVariant } from '@/lib/channel-identity'
 import { useChannelIdentityPeers } from '@/lib/channel-identity-context'
+import { projectZoneName } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import {
     createPublicationTarget,
@@ -491,7 +492,9 @@ export function PublicationChannelSettings({
                             <p
                                 id="publication-default-schedule-hint"
                                 className="text-xs text-muted-foreground">
-                                {m.composer_manual_schedule_hint({ timezone: timeZone })}
+                                {m.composer_manual_schedule_hint({
+                                    timezone: projectZoneName(timeZone, locale),
+                                })}
                             </p>
                         ) : null}
                         {defaultSchedulePast ? (

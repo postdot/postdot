@@ -16,7 +16,14 @@ import {
     parseDateTimeLocal,
     projectZoneSuffix,
 } from '@/lib/date-time'
-import { formatDateTime, usesTwelveHourClock, WEEKDAY_LABEL_FORMAT } from '@/lib/format'
+import {
+    calendarForLocale,
+    formatCivilCalendarDate,
+    formatDateTime,
+    localizeDigits,
+    usesTwelveHourClock,
+    WEEKDAY_LABEL_FORMAT,
+} from '@/lib/format'
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
 
@@ -27,6 +34,36 @@ import type { Locale } from '@/paraglide/runtime.js'
  */
 export function pickerWeekdayLabel(weekday: Date, options?: { locale?: DateFnsLocale }): string {
     return format(weekday, WEEKDAY_LABEL_FORMAT, { locale: options?.locale })
+}
+
+/**
+ * One date label in the picker's grid or in its month and year dropdowns, in the
+ * locale's own calendar and digits. date-fns renders Latin digits in every locale
+ * and knows only the Gregorian calendar, so the Gregorian path writes date-fns'
+ * label in the locale's pinned digits and every other calendar comes from Intl —
+ * the same rule the project calendar follows (#479).
+ */
+export function pickerCalendarLabel(
+    date: Date,
+    pattern: string,
+    civilOptions: Intl.DateTimeFormatOptions,
+    options: {
+        readonly calendarLocale?: DateFnsLocale
+        readonly locale: string
+        readonly timeZone: string
+    }
+): string {
+    const calendarSystem = calendarForLocale(options.locale)
+    if (calendarSystem !== 'gregory') {
+        return formatCivilCalendarDate(
+            date,
+            options.timeZone,
+            options.locale,
+            calendarSystem,
+            civilOptions
+        )
+    }
+    return localizeDigits(format(date, pattern, { locale: options.calendarLocale }), options.locale)
 }
 
 interface CivilDateTime {
@@ -108,6 +145,18 @@ export function DateTimePicker({
 
     const formattedValue = formatDisplayValue(value, parsedValue, displayLocale ?? locale, timeZone)
     const calendarLocale = calendarLocales[locale]
+
+    function pickerDateLabel(
+        date: Date,
+        pattern: string,
+        civilOptions: Intl.DateTimeFormatOptions
+    ) {
+        return pickerCalendarLabel(date, pattern, civilOptions, {
+            calendarLocale,
+            locale,
+            timeZone,
+        })
+    }
 
     function handleOpenChange(nextOpen: boolean) {
         setOpen(nextOpen)
@@ -201,7 +250,14 @@ export function DateTimePicker({
                     // (QA1A-16); the picker's own default is the narrow form, which
                     // shortens Persian weekdays to a letter and a digit, and a reader
                     // takes that row for day numbers instead of weekday names.
-                    formatters={{ formatWeekdayName: pickerWeekdayLabel }}
+                    formatters={{
+                        formatDay: date => pickerDateLabel(date, 'd', { day: 'numeric' }),
+                        formatMonthDropdown: date =>
+                            pickerDateLabel(date, 'MMM', { month: 'short' }),
+                        formatWeekdayName: pickerWeekdayLabel,
+                        formatYearDropdown: date =>
+                            pickerDateLabel(date, 'yyyy', { year: 'numeric' }),
+                    }}
                     // One week start everywhere, like the project calendar (ADR-103 §7).
                     weekStartsOn={1}
                     timeZone={timeZone}

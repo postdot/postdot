@@ -5364,7 +5364,7 @@
     "composer_title_too_long_message": "{channel} में {limit} वर्ण तक का शीर्षक स्वीकार होता है। शीर्षक छोटा करें।",
     "composer_schedule_past": "यह समय बीत चुका है। बाद का समय चुनें।",
     "composer_manual_schedule_label": "हाथ से कब प्रकाशित करें",
-    "composer_manual_schedule_hint": "Postdot इस समय {timezone} में याद दिलाता है और आप खुद प्रकाशित करते हैं।",
+    "composer_manual_schedule_hint": "Postdot इस समय ({timezone}) याद दिलाता है और आप खुद प्रकाशित करते हैं।",
     "publication_activity_state_change": "{from} से {to} में बदला गया",
     "publication_activity_rescheduled_message": "{from} से {to} पर पुनर्निर्धारित",
     "publication_activity_by": "{name} द्वारा",

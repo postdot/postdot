@@ -2,10 +2,11 @@ import { afterAll, describe, expect, test } from 'bun:test'
 
 import { ar, faIR, fr, type Locale } from 'date-fns/locale'
 
-import { pickerWeekdayLabel } from '@/components/date-time-picker'
+import { pickerCalendarLabel, pickerWeekdayLabel } from '@/components/date-time-picker'
 import { createCalendarI18n, monthJumpCursor } from '@/components/publication-calendar'
 import { monthDayHeaderLabel } from '@/components/reui/event-calendar/event-calendar-month-view'
 import { getZonedDateTimeParts } from '@/lib/date-time'
+import { calendarForLocale, localizeDigits } from '@/lib/format'
 
 /** The zone this machine runs in, put back after a test borrows another one. */
 const HOME_ZONE = process.env.TZ
@@ -178,5 +179,60 @@ describe('calendar weekday names', () => {
                 )
             }
         }
+    })
+
+    test('the picker’s day numbers read in the locale’s own digits and calendar', () => {
+        const day = new Date(Date.UTC(2026, 11, 14, 12))
+
+        for (const [localeCode, calendarLocale] of CALENDAR_LOCALES) {
+            // Intl is the reference: the locale's calendar says which day of the month
+            // this is, and the locale's pinned digits say how it is written.
+            const reference = new Intl.DateTimeFormat('en-US', {
+                calendar: calendarForLocale(localeCode),
+                day: 'numeric',
+                numberingSystem: 'latn',
+                timeZone: 'UTC',
+            }).format(day)
+
+            expect(
+                pickerCalendarLabel(
+                    day,
+                    'd',
+                    { day: 'numeric' },
+                    {
+                        calendarLocale,
+                        locale: localeCode,
+                        timeZone: 'UTC',
+                    }
+                )
+            ).toBe(localizeDigits(reference, localeCode))
+        }
+
+        // Persian reads the day and the year of its own solar month, never the
+        // Gregorian ones the grid would otherwise print beside a Persian title.
+        expect(
+            pickerCalendarLabel(
+                day,
+                'yyyy',
+                { year: 'numeric' },
+                {
+                    calendarLocale: faIR,
+                    locale: 'fa',
+                    timeZone: 'UTC',
+                }
+            )
+        ).toMatch(/^[۰-۹]{4}$/)
+        expect(
+            pickerCalendarLabel(
+                day,
+                'd',
+                { day: 'numeric' },
+                {
+                    calendarLocale: faIR,
+                    locale: 'fa',
+                    timeZone: 'UTC',
+                }
+            )
+        ).not.toBe(localizeDigits('14', 'fa'))
     })
 })

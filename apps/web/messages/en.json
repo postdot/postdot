@@ -5364,7 +5364,7 @@
     "composer_title_too_long_message": "{channel} allows a title of up to {limit} characters. Shorten the title.",
     "composer_schedule_past": "That time has passed. Choose a later time.",
     "composer_manual_schedule_label": "When to publish by hand",
-    "composer_manual_schedule_hint": "Postdot reminds you at this time in {timezone}, and you publish it yourself.",
+    "composer_manual_schedule_hint": "Postdot reminds you at this time ({timezone}), and you publish it yourself.",
     "publication_activity_state_change": "Changed from {from} to {to}",
     "publication_activity_rescheduled_message": "Rescheduled from {from} to {to}",
     "publication_activity_by": "by {name}",
