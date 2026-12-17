@@ -9,10 +9,11 @@ import { join, relative } from 'node:path'
  * preview then falls to whatever calligraphic face the machine happens to pick (owner report
  * on the Arabic thread preview).
  *
- * The Arabic-script faces are shipped as unicode-range subfaces and appended per locale to
- * every `--font-*` token in the design system. This guard holds both halves: a surface may
- * only name a token, never a literal family list, and every token must carry the script face
- * of ar, ur and fa.
+ * The Arabic-script faces are faces split by unicode-range: each one declares only the Arabic
+ * ranges, so the browser downloads it only when Arabic-script text renders, and every
+ * `--font-*` token appends it per locale. This guard holds both halves: a surface may only
+ * name a token, never a literal family list, and every token must carry the script face of
+ * ar, ur and fa.
  */
 
 const sourceRoot = join(import.meta.dir, '..')
