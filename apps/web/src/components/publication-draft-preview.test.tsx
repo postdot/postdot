@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { instagramChannelProfile } from '@postdot/instagram'
 import { linkedinChannelProfile } from '@postdot/linkedin'
 import { xChannelProfile } from '@postdot/x'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -198,5 +199,36 @@ describe('preview fidelity', () => {
         expect(visibleText(html)).not.toContain('a'.repeat(211))
         // A fold hides nothing from publishing, so nothing is left out.
         expect(html).not.toContain('data-preview-left-out')
+    })
+})
+
+// The feed counts its images and draws its own card: five images with a four-image feed show
+// four and a count, and a platform without cards keeps the link as plain text.
+describe('preview media and links', () => {
+    test('every preview offers its own narrow frame', () => {
+        for (const contractId of ['x', 'linkedin', 'instagram']) {
+            const html = renderFidelity({ contractId, profile: xChannelProfile, text: 'Hello' })
+            expect(html).toContain('data-preview-mobile-toggle')
+            expect(html).toContain('aria-pressed="false"')
+        }
+    })
+
+    test('X shows a link card for the first link in the text', () => {
+        const html = renderFidelity({
+            contractId: 'x',
+            profile: xChannelProfile,
+            text: 'Read https://example.com/notes/2026 today',
+        })
+        expect(html).toContain('data-link-card')
+        expect(visibleText(html)).toContain('example.com')
+    })
+
+    test('Instagram keeps a link as plain text', () => {
+        const html = renderFidelity({
+            contractId: 'instagram',
+            profile: instagramChannelProfile,
+            text: 'Read https://example.com/notes/2026 today',
+        })
+        expect(html).not.toContain('data-link-card')
     })
 })

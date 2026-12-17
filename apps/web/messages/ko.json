@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{limit}자 제한을 {count}자 초과",
     "preview_left_out_media": "{limit}장 제한을 {count}장 초과",
     "preview_left_out_format": "이 채널이 받지 않는 형식의 항목 {count}개",
-    "preview_text_continues": "게시물이 이어집니다"
+    "preview_text_continues": "게시물이 이어집니다",
+    "preview_mobile_toggle": "좁은 미리보기",
+    "preview_link_card": "링크 미리보기",
+    "preview_gallery_position": "{count}개 중 {position}번째"
 }

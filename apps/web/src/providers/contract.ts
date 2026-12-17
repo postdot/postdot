@@ -116,6 +116,20 @@ export interface ProviderDefinition {
          * the provider package, so the preview cuts text where the platform itself does.
          */
         readonly text?: PreviewTextRule
+        /**
+         * How the feed lays out several images: how many it shows at once, whether the rest
+         * become a count on the last tile, and whether it swipes through them instead.
+         */
+        readonly gallery?: {
+            readonly maxVisible: number
+            readonly countOverlay?: boolean
+            readonly carousel?: boolean
+        }
+        /**
+         * Where the feed draws the card it makes from the first link in the text. A platform
+         * that shows no card keeps the link as plain text.
+         */
+        readonly linkCard?: 'card' | 'none'
     }
     /** Native quotes: how the quoted card names its author, and why quotes may be off. */
     readonly quote?: {

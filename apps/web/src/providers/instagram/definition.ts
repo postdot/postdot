@@ -113,6 +113,8 @@ export const instagramProvider = {
             unit: 'graphemes',
             foldAt: INSTAGRAM_CAPTION_FOLD_GRAPHEMES,
         },
+        gallery: { maxVisible: 10, carousel: true },
+        linkCard: 'none',
         footerClassName: 'gap-4 px-3 pb-1 pt-3 text-muted-foreground [&_svg]:size-6',
     },
     comments: {

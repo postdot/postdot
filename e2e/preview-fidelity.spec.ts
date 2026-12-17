@@ -71,3 +71,73 @@ test('a post that fits its channel shows no left-out line', async ({ page }) => 
     )
     await expect(page.locator('[data-preview-left-out]')).toHaveCount(0)
 })
+
+test('a narrow frame shows the post as a phone draws it', async ({ page }, info) => {
+    test.setTimeout(90_000)
+
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E preview narrow ${randomUUID().slice(0, 8)}`,
+    })
+    expect(
+        (
+            await page.request.post(`/api/projects/${projectId}/channels`, {
+                data: { name: 'Narrow X channel', profile: 'x' },
+            })
+        ).status()
+    ).toBe(201)
+
+    await page.goto(`/dashboard/projects/${projectId}/publications/new`)
+    await page
+        .getByRole('textbox', { name: 'Content', exact: true })
+        .fill('A post shown in a narrow frame.')
+    const toggle = page.getByRole('button', { name: en.preview_mobile_toggle, exact: true })
+    const article = page.locator('[data-publication-draft-preview] article')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(article).not.toHaveCSS('max-width', '360px')
+
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(article).toHaveCSS('width', '360px')
+    await captureEvidenceScreenshot(page, info, 'preview-mobile-toggle-en.png')
+})
+
+test('a Bluesky thread shows every part of it in one preview', async ({ page }, info) => {
+    test.setTimeout(120_000)
+
+    const suffix = randomUUID().slice(0, 8)
+    const { projectId } = await createAuthenticatedProject(page, {
+        name: `E2E thread preview ${suffix}`,
+    })
+    const channelName = `E2E Bluesky thread ${suffix}`
+    const created = await page.request.post(`/api/projects/${projectId}/channels`, {
+        data: { name: channelName, profile: 'bluesky' },
+    })
+    expect(created.status()).toBe(201)
+    const channelId = (await created.json()).channel.id as string
+    const made = await page.request.post(`/api/projects/${projectId}/posts`, {
+        data: {
+            title: 'A thread preview',
+            sourceContent: {
+                body: { text: 'First message of the thread.', format: 'plain_text' },
+                media: [],
+            },
+            publications: [{ channelId, deliveryMode: 'manual' }],
+        },
+    })
+    expect(made.status()).toBe(201)
+    const publicationId = (await made.json()).publications[0].id as string
+
+    await page.goto(`/dashboard/projects/${projectId}/publications/${publicationId}`)
+    const thread = page.locator('[data-thread-editor]')
+    await expect(thread).toBeVisible()
+    await thread.getByRole('button', { name: en.thread_add, exact: true }).click()
+    await thread
+        .getByLabel(en.thread_message.replace('{number}', '2'), { exact: true })
+        .fill('Second message of the thread.')
+
+    const threadPreview = page.locator('[data-thread-preview]')
+    await expect(threadPreview).toContainText('First message of the thread.')
+    await expect(threadPreview).toContainText('Second message of the thread.')
+    await expect(threadPreview.locator('[data-thread-message]')).toHaveCount(1)
+    await captureEvidenceScreenshot(page, info, 'preview-bluesky-thread-en.png')
+})

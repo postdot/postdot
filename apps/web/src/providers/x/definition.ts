@@ -141,5 +141,7 @@ export const xProvider = {
         Footer,
         text: { count: measureXPostText, unit: 'weighted' },
         mediaClassName: 'rounded-2xl border border-[#cfd9de] dark:border-[#2f3336]',
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
 } as const satisfies ProviderDefinition

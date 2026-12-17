@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{limit}文字の上限を{count}文字超過",
     "preview_left_out_media": "{limit}枚の上限を{count}枚超過",
     "preview_left_out_format": "このチャンネルが受け付けない形式の項目が{count}件",
-    "preview_text_continues": "投稿の続きがあります"
+    "preview_text_continues": "投稿の続きがあります",
+    "preview_mobile_toggle": "狭いプレビュー",
+    "preview_link_card": "リンクのプレビュー",
+    "preview_gallery_position": "{count}枚中{position}枚目"
 }

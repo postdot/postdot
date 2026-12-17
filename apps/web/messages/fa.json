@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{count} نویسه فراتر از حد {limit} نویسه",
     "preview_left_out_media": "{count} تصویر فراتر از حد {limit} تصویر",
     "preview_left_out_format": "{count} مورد در قالبی که این کانال نمی‌پذیرد",
-    "preview_text_continues": "ادامهٔ نوشته"
+    "preview_text_continues": "ادامهٔ نوشته",
+    "preview_mobile_toggle": "پیش‌نمایش باریک",
+    "preview_link_card": "پیش‌نمایش پیوند",
+    "preview_gallery_position": "{position} از {count}"
 }

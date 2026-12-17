@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{limit} karakter sınırının {count} karakter üzerinde",
     "preview_left_out_media": "{limit} görsel sınırının {count} görsel üzerinde",
     "preview_left_out_format": "Bu kanalın kabul etmediği biçimde {count} öğe",
-    "preview_text_continues": "Gönderi devam ediyor"
+    "preview_text_continues": "Gönderi devam ediyor",
+    "preview_mobile_toggle": "Dar önizleme",
+    "preview_link_card": "Bağlantı önizlemesi",
+    "preview_gallery_position": "{count} içinden {position}"
 }

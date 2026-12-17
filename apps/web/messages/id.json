@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{count} karakter melewati batas {limit} karakter",
     "preview_left_out_media": "{count} gambar melewati batas {limit} gambar",
     "preview_left_out_format": "{count} item dalam format yang tidak diterima kanal ini",
-    "preview_text_continues": "Postingan berlanjut"
+    "preview_text_continues": "Postingan berlanjut",
+    "preview_mobile_toggle": "Pratinjau sempit",
+    "preview_link_card": "Pratinjau tautan",
+    "preview_gallery_position": "{position} dari {count}"
 }

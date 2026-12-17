@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{count} ký tự vượt giới hạn {limit} ký tự",
     "preview_left_out_media": "{count} ảnh vượt giới hạn {limit} ảnh",
     "preview_left_out_format": "{count} mục ở định dạng mà kênh này không nhận",
-    "preview_text_continues": "Bài đăng còn tiếp"
+    "preview_text_continues": "Bài đăng còn tiếp",
+    "preview_mobile_toggle": "Bản xem trước hẹp",
+    "preview_link_card": "Bản xem trước liên kết",
+    "preview_gallery_position": "{position} trên {count}"
 }
