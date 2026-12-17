@@ -10,6 +10,230 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.7.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.7.0)
+
+- Released: pending
+- Image: `ghcr.io/postdot/postdot:0.7.0`
+- Manifest digest: `pending`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.7.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/pending).
+- [Publication and native acceptance](pending).
+
+### Upgrade from 0.6.0
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets. This release applies seven migrations, 0059 to 0065, on
+start:
+
+- 0059 adds the TikTok publish checkpoints table, so an upload that was
+  interrupted resumes instead of starting over.
+- 0060 adds the project inbox comment table. It keeps one row per readable
+  comment, so the inbox reads an indexed range per page instead of parsing
+  a snapshot for every publication.
+- 0061 adds evergreen recycling: an interval, a run count and a run cap
+  inline on the publication.
+- 0062 adds the personal notification tables and the delivery outbox, and
+  widens the notification kind constraints to the two events that can now
+  alert you.
+- 0063 adds the account language column and the delivery context column, so
+  an alert renders in the language you read.
+- 0064 adds the mobile push device table and the installation signing
+  identity, and gives the personal notification constraints the `mobile`
+  channel.
+- 0065 adds the queue, counts, tag and analytics indexes and drops one
+  redundant index. On PostgreSQL the builds run with `CONCURRENTLY` outside
+  the migration transaction, so writes keep flowing during a rolling
+  release.
+
+Every migration is expand-only: a 0.6.0 binary ignores the new tables and
+columns. There is still no downgrade path on a migrated database beyond
+restoring your pre-upgrade backup with the 0.6.0 image.
+
+No new environment variable is required. `POSTDOT_PUSH_RELAY_URL` is optional
+and read only for mobile push.
+
+Twenty-three operations are added, none are removed, and no existing request
+gains a required field. They cover eight publisher connections (TikTok,
+Threads, Reddit, Medium, Nostr, Pinterest, Pixelfed and Lemmy), bulk CSV
+import and export with a downloadable template, personal notification
+settings and channels, mobile push devices, the project inbox and publication
+recurrence. Personal settings need a user session or a key that carries the
+new `notifications:read` and `notifications:write` capabilities; a
+project-restricted key cannot read or change them. The MCP catalog gains a
+tool for every new operation except the two CSV downloads, which return a
+`text/csv` body and stay on the HTTP API. The CLI gains
+`inbox list`, `notifications settings`, `notifications preference`,
+`notifications channel set|clear|test`, `notifications devices`,
+`notifications remove-device`, `notifications rotate-push-key`,
+`posts import-csv`, `publications export-csv`,
+`publications recurrence set` and the eight `publishers connect-<channel>`
+commands. If you pin the CLI, `npm install -g @postdot/cli@0.7.0` replaces
+`0.6.0`. In n8n, `@postdot/n8n-nodes-postdot` stays at `0.1.1`: this release
+changes no n8n nodes.
+
+### Studio quality and speed
+
+Studio loads much less JavaScript. On a cold load the queue now transfers
+847 KB where it transferred 2.57 MB, the post editor 998 KB where it
+transferred 3.04 MB, and the entry chunk at gzip drops from 515 KB to 158 KB.
+List surfaces read provider identity from a small table instead of the whole
+provider registry, the integrated server gzips compressible Studio assets,
+and the calendar loads one date locale instead of nineteen.
+
+A queue holding a thousand rows now keeps 43 to 46 rows in the page instead
+of a thousand. Selecting the first row takes 37 ms instead of 1,336 ms,
+switching to the All tab 77 ms instead of 5,131 ms, and a search settles in
+under 400 ms. Slow route changes show one delayed pending line rather than an
+empty frame.
+
+The rest of the interface was reworked around one page shape, one dialog, one
+skeleton and one save status. Queue rows lead with their state, the calendar
+opens the month you pick and keeps its content through a refresh, a
+publication page puts its state and next step first, settings keep their
+footer in reach, and the phone-width header is smaller. Copy follows one
+written glossary, touch targets are 44 px under coarse pointers, sign-in
+errors sit beside the field that caused them, and the post page names its
+channel in the URL.
+
+### Eight new publishing channels
+
+TikTok, Threads, Reddit, Medium, Nostr, Pinterest, Pixelfed and Lemmy join
+the publishing channels, for 26 in total. Each one connects from Studio, the
+CLI or MCP with the credentials that service expects, and those credentials
+are stored encrypted at rest. TikTok resumes an interrupted upload from its
+checkpoint, and a Nostr relay whose host resolves into a private or loopback
+network is refused. A guide covers each provider.
+
+### Bulk import and export, one inbox, recurring posts
+
+Drafts and scheduled posts import in bulk from a CSV file, with a dry run
+first and a template to start from. Project publications export as a
+spreadsheet-ready CSV with their tailored text. Every comment on your
+published posts now arrives in one project inbox, with its channel, its
+author, its reply state and a search, instead of one publication at a time.
+A publication can also repeat itself: turn on **Repeat automatically** in the
+editor, or run
+`postdot publications recurrence set --publication <id> --every-days 30 --confirm`.
+Each publish schedules the next occurrence, and an optional run cap ends the
+chain.
+
+### Alerts by email, ntfy and Telegram
+
+**Settings → Personal → Notifications** rules an event and channel grid:
+an approval waiting for you, a publication that failed, and a manual
+publication that comes due. Email uses the installation's SMTP transport and
+your verified address; ntfy takes a server, topic and optional access token;
+Telegram takes a bot token and a chat id. Every channel has a Send test
+button that names the server's reason when it fails. Alerts are opt-in, they
+render in your Studio language at send time, a stored secret stays pinned to
+the server it was saved for, and publishing never waits on them. See
+[Notifications](/docs/notifications).
+
+### Mobile push through a relay you run
+
+The mobile app receives background alerts through Apple Push Notification
+service and Firebase Cloud Messaging. Both only accept sends signed with the
+publisher's keys, which cannot ship to every self-hosted server, so Postdot
+encrypts each alert to the device key and hands only ciphertext to a small
+relay you run. The relay ships in this release as `services/push-relay`, a
+Cloudflare Worker that holds the provider credentials and forwards ciphertext
+to FCM or APNs. Point an installation at it with `POSTDOT_PUSH_RELAY_URL`;
+leave it unset and the app works as before with no push.
+
+Mobile push needs credentials only you can create: a Firebase project with a
+service account for FCM HTTP v1, and an Apple developer key (`.p8`, with its
+key id and team id) for APNs. Until the relay has both, it accepts no
+registration and devices receive nothing. The
+[Mobile push relay](/docs/push-relay) page lists the secrets to set and what
+the relay can and cannot see, and ADR-115 records the decision.
+
+### The mobile app
+
+The companion app moved to Expo Router with native tabs, a native queue feed
+and a gestural publication sheet, a native calendar and approvals queue, a
+thumb-first composer and a native photo and video picker. It opens on your
+last project, carries the Postdot design system, and signs in over https by
+default with a timeout on every request. A 401 clears the stored secret and
+returns you to sign-in, and photos are stripped of metadata on the phone
+before upload. The app stays a prototype you run from a checkout; it is not in
+the server image or any app store.
+
+### More languages, and right-to-left layouts
+
+Studio ships in 21 languages: the eight from 0.6.0, plus Japanese, Chinese,
+Korean, Indonesian, Russian, Turkish, Vietnamese, Thai, Hindi, European
+Portuguese, Arabic, Persian and Urdu. Arabic, Persian and Urdu lay out right
+to left, with mirrored alignment, spacing and icons, and every catalog
+declares the plural forms its language needs. The documentation is localized
+in the same 21 languages, with reference pages falling back to English.
+
+### Self-hosting and operations
+
+Migrations gained sections that run outside the migration transaction, which
+is how the new queue indexes build with `CONCURRENTLY` on PostgreSQL. After a
+PostgreSQL migration and after a transfer import, the migrator now runs
+`ANALYZE` on the tables it touched: a statistics-less database made tag reads
+take 4.2 s and left an analytics read unfinished. Recovery from
+`pg_dump`/`pg_restore` cannot be hooked, so run `ANALYZE` yourself before you
+start the server; the restore drill and the PostgreSQL page say so.
+
+The container build compiles the interface catalog on the build platform, so
+an AMD64 image and an ARM64 image carry the same catalog. CI pulls its Docker
+Hub base images through a public mirror, which keeps a rate limit on one
+registry from failing a build.
+
+### Security
+
+Uploaded images and videos, avatars included, are stripped of metadata before
+the first write, and animated media is covered too. The media metadata parser
+is bounded so a crafted file cannot exhaust the process. Nostr destinations
+refuse a relay that resolves into a private or loopback network. The browser
+sidecar releases its memory over a long panel session, and the container no
+longer leaves the interface catalog cache readable across builds. On the
+phone, requests time out, a forced session expiry clears the stored secret at
+once, and nothing about the device leaves the app beyond what registration
+needs.
+
+### Other changes
+
+- The dependency baseline was refreshed for this release in
+  [#480](https://github.com/postdot/postdot/pull/480). Bun stays 1.4.5 and the
+  image still negotiates hybrid post-quantum key exchange (`X25519MLKEM768`)
+  first, with a classical fallback.
+- This release ships with `@postdot/cli` `0.7.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Known issue
+
+- The Expo build tooling still carries `tar` 7.5.24, whose advisories are
+  fixed only in `tar` 8. `@expo/cli` declares `tar ^7.5.2` and uses it for one
+  thing: extracting the Expo project template from the npm registry during
+  `expo prebuild`, which never runs in the image or at runtime, and its calls
+  were checked against `tar` 8 in
+  [#480](https://github.com/postdot/postdot/pull/480). The override moves when
+  `@expo/cli` widens its range, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- The Bluesky client still includes Zod 3, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an
+  oversized input can exhaust memory. Only an authenticated client or a
+  Bluesky server you connect can send one. The fix waits for the Bluesky
+  libraries to move to Zod 4, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- The mobile app carries three moderate `css-what` advisories through
+  `react-native-svg`. The fix needs `css-what` 8.1.0, a major outside the
+  pinned Expo SDK 54 train, so it moves when that train moves. Triggering one
+  needs crafted CSS selectors fed to the app's parser.
+- The mobile app also carries a moderate `decode-uri-component` advisory
+  through `expo-router`'s query string parser: malformed percent-encoded input
+  decodes exponentially. No release fixes it yet, it needs an app URL you
+  opened, and no self-hosted server or Studio build includes it.
+- The n8n node toolchain in `integrations/` keeps advisory-bearing `semver`
+  and `zod` versions because the fix is a breaking `@n8n/node-cli` major. Those
+  packages build and typecheck the n8n nodes and never ship to an installation.
+
 ## 0.6.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.6.0)

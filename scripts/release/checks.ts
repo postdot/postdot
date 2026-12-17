@@ -210,19 +210,25 @@ export function checkMigrationSequence(migrations: string[]): CheckResult {
 export function checkMigrationEngines(files: { name: string; content: string }[]): CheckResult {
     const id = 'migrations.engines'
     const problems: string[] = []
+    // `-maintenance` sections run outside the migration transaction (see the migrator); they
+    // still belong to one engine, so they pair like their transactional counterparts.
+    const engines = {
+        sqlite: ['sqlite', 'sqlite-maintenance'],
+        postgres: ['postgres', 'postgres-maintenance'],
+    }
     for (const { name, content } of files) {
         const sections = new Set(
-            [...content.matchAll(/^-- postdot:(\w+)\s*$/gm)].map(match => match[1])
+            [...content.matchAll(/^-- postdot:([\w-]+)\s*$/gm)].map(match => match[1])
         )
         if (sections.size === 0) problems.push(`${name} has no "-- postdot:" section`)
         for (const unknown of [...sections].filter(
-            section => !['common', 'sqlite', 'postgres'].includes(section ?? '')
+            section => !['common', ...engines.sqlite, ...engines.postgres].includes(section ?? '')
         ))
             problems.push(`${name} has unknown section "${unknown}"`)
-        if (sections.has('sqlite') !== sections.has('postgres'))
-            problems.push(
-                `${name} has ${sections.has('sqlite') ? 'SQLite' : 'PostgreSQL'} SQL only`
-            )
+        const has = (engine: keyof typeof engines) =>
+            engines[engine].some(section => sections.has(section))
+        if (has('sqlite') !== has('postgres'))
+            problems.push(`${name} has ${has('sqlite') ? 'SQLite' : 'PostgreSQL'} SQL only`)
     }
     return problems.length > 0
         ? fail(id, listSome(problems))

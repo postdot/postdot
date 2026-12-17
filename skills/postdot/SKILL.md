@@ -34,10 +34,12 @@ Administrative actions require
 matching capabilities
 (`project:access_manage`, `workspace:manage`, `api_key:manage` or
 `instance:admin`, with `workspace:manage` and `instance:admin` restricted to
-All-projects keys). Key possession does not authorize extra publications.
+All-projects keys). A person's own notification settings and mobile push devices
+need `notifications:read` or `notifications:write`, and a project-restricted key
+cannot reach them at all. Key possession does not authorize extra publications.
 Interactive provider OAuth flows, account password changes, invitation
-acceptance and notification/realtime session routes require a human session. Do
-not obtain a broader credential to bypass a refused operation.
+acceptance and realtime session routes require a human session. Do not obtain a
+broader credential to bypass a refused operation.
 
 List projects/channels and inspect the selected channel's active profile. Keep
 its version and validate destination-specific fields/media. A profile draft is
