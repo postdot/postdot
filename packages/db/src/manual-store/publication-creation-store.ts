@@ -36,6 +36,7 @@ import {
     parseProfile,
 } from './content-codec'
 import { toActor, toPost, toPublisher } from './mappers'
+import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import { toChannel, toProject } from './project-channel-mappers'
 import type {
     ActorRow,
@@ -89,6 +90,10 @@ export interface PublicationCreationStoreOptions {
     ) => Promise<readonly ResolvedTargetMedia[]>
     readonly insertJob: (input: JobInsert) => Promise<unknown>
     readonly insertAuditEvent: (input: AuditEventInsert) => Promise<unknown>
+    readonly loadApprovalPolicy: (
+        projectId: string,
+        userId: string
+    ) => Promise<ProjectMemberApprovalPolicy>
 }
 
 export function createPublicationCreationStore(
@@ -328,6 +333,20 @@ export function createPublicationCreationStore(
             const actorRow = await options.loadActor(input.projectId, input.subjectId)
             const projectRow = await loadProjectStatement.get(input.projectId)
             if (actorRow === null || projectRow === null) return null
+
+            // A member whose publications need approval writes a draft and asks
+            // somebody else to give it a time; a project owner keeps their own
+            // powers and schedules directly.
+            if (
+                input.publications.some(publication => publication.scheduledAt != null) &&
+                (await options.loadApprovalPolicy(input.projectId, input.subjectId))
+                    .requiresApproval
+            ) {
+                throw new DomainInvariantError(
+                    'approval_required',
+                    'This project needs someone else to approve your publications before they are scheduled'
+                )
+            }
 
             // Promoting a composer composition consumes its autosave draft in this
             // transaction (journeys-01), but only when the creation names the exact

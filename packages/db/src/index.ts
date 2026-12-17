@@ -342,6 +342,8 @@ export type {
     TrashedPost,
     TrashedPostPublication,
     PublicationTargetRevision,
+    PendingPublicationApprovalRequest,
+    ProjectMemberApprovalPolicy,
     SavePublicationDraftInput,
     SavePostSourceInput,
     SavePostCompositionInput,

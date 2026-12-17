@@ -209,6 +209,31 @@ async function createApprovalDraft(
     return publication
 }
 
+/**
+ * A second member of the same project. Every decision below belongs to
+ * somebody other than the author, because Postdot refuses self-approval.
+ */
+async function addApprovalDecider(
+    database: DatabaseHandle,
+    projectId: string,
+    subject = 'user-2'
+): Promise<string> {
+    const subjectId = subject
+    const existing = await database.sql
+        .statement<{ readonly id: string }, [string, string]>(
+            'select "actors"."id" as "id" from "actors" where "actors"."project_id" = ?1 and "actors"."subject_id" = ?2'
+        )
+        .get(projectId, subjectId)
+    if (existing === null) {
+        await database.sql
+            .statement(
+                'insert into "actors" ("id", "project_id", "kind", "subject_id", "display_name") values (?1, ?2, ?3, ?4, ?5)'
+            )
+            .run(`actor-${subjectId}-${projectId}`, projectId, 'human', subjectId, 'Reviewer')
+    }
+    return subjectId
+}
+
 async function activateApprovalProfileLimit(
     store: ReturnType<typeof createManualStore>,
     projectId: string,
@@ -4076,6 +4101,7 @@ describe('manual workflow store', () => {
                     displayName: 'Operator',
                 })
                 const projectId = project.id
+                const decider = await addApprovalDecider(database, projectId)
                 const publication = await createApprovalDraft(database, store, projectId, operation)
                 const oldRequest =
                     operation === 'approval'
@@ -4145,7 +4171,7 @@ describe('manual workflow store', () => {
                     return store.approvePublicationApprovalRequest({
                         projectId,
                         publicationId: publication.id,
-                        subjectId: 'user-1',
+                        subjectId: decider,
                         requestId: oldRequest.id,
                         ...(publishNow ? { publishNow } : {}),
                     })
@@ -4177,6 +4203,7 @@ describe('manual workflow store', () => {
                 displayName: 'Operator',
             })
             const projectId = project.id
+            const decider = await addApprovalDecider(database, projectId)
             const publication = await createApprovalDraft(database, store, projectId, 'compatible')
             const input = { projectId, publicationId: publication.id, subjectId: 'user-1' }
             const oldProfile = (
@@ -4193,7 +4220,11 @@ describe('manual workflow store', () => {
                 []
             )
             await expect(
-                store.approvePublicationApprovalRequest({ ...input, requestId: old.id })
+                store.approvePublicationApprovalRequest({
+                    ...input,
+                    subjectId: decider,
+                    requestId: old.id,
+                })
             ).rejects.toThrow('superseded')
             const fresh = await store.submitPublicationForApproval({
                 ...input,
@@ -4202,7 +4233,11 @@ describe('manual workflow store', () => {
             })
             if (fresh === null) throw new Error('The fresh approval request is missing')
             expect(
-                await store.approvePublicationApprovalRequest({ ...input, requestId: fresh.id })
+                await store.approvePublicationApprovalRequest({
+                    ...input,
+                    subjectId: decider,
+                    requestId: fresh.id,
+                })
             ).toMatchObject({ state: 'scheduled', reviewState: 'compatible' })
             expect(
                 (await store.getPublicationEditorState(projectId, publication.id, 'user-1'))
@@ -4296,7 +4331,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
             })
             expect(approved).toMatchObject({ state: 'scheduled', scheduledAt: proposedScheduledAt })
             expect(approved?.targetRevisionId).toBe(request.targetRevisionId)
@@ -4362,7 +4397,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                 })
             ).rejects.toThrow('choose a new time or explicitly publish now')
             expect(
@@ -4378,7 +4413,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                     publishNow: true,
                     scheduledAt: now,
                 })
@@ -4397,7 +4432,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
                 publishNow: true,
             })
             expect(approvedNow).toMatchObject({ state: 'scheduled', scheduledAt: executionTime })
@@ -4449,7 +4484,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
                 scheduledAt: newScheduledAt,
             })
             expect(approved).toMatchObject({ state: 'scheduled', scheduledAt: newScheduledAt })
@@ -4497,7 +4532,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
             })
             expect(approved?.state).toBe('scheduled')
             now += 1
@@ -4506,7 +4541,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                     publishNow: true,
                 })
             ).rejects.toThrow('Cannot approve an approval request in the approved state')
@@ -4562,7 +4597,7 @@ describe('manual workflow store', () => {
                     projectId: project.project.id,
                     publicationId: publication.id,
                     requestId: request.id,
-                    subjectId: 'user-1',
+                    subjectId: await addApprovalDecider(database, project.project.id),
                 })
             ).rejects.toThrow('Cannot approve an approval request in the superseded state')
             expect(
@@ -4663,7 +4698,7 @@ describe('manual workflow store', () => {
                 projectId: project.project.id,
                 publicationId: publication.id,
                 requestId: request.id,
-                subjectId: 'user-1',
+                subjectId: await addApprovalDecider(database, project.project.id),
                 rejectionReason: 'Needs a factual correction',
             })
             expect(rejected).toMatchObject({
@@ -4696,6 +4731,176 @@ describe('manual workflow store', () => {
         } finally {
             if (triggerInstalled)
                 await dropRejectingTrigger(database, 'fail_approval_request_audit')
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('refuses a decision from the member who submitted the request', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const { project } = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Self Approval Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const publication = await createApprovalDraft(
+                database,
+                store,
+                project.id,
+                'self-approval'
+            )
+            const request = await store.submitPublicationForApproval({
+                projectId: project.id,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                expectedDraftRevision: 1,
+                proposedScheduledAt: now + 60_000,
+            })
+            if (request === null) throw new Error('The approval request was not created')
+
+            await expect(
+                store.approvePublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-1',
+                })
+            ).rejects.toMatchObject({ code: 'self_approval_forbidden' })
+            await expect(
+                store.rejectPublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-1',
+                })
+            ).rejects.toMatchObject({ code: 'self_approval_forbidden' })
+
+            // The request stays in the pool, and the publication keeps waiting.
+            const pending = await store.listPendingPublicationApprovalRequests(project.id, 'user-1')
+            expect(pending).toEqual([
+                expect.objectContaining({
+                    canDecide: false,
+                    requestedByCaller: true,
+                    request: expect.objectContaining({ id: request.id, state: 'pending' }),
+                }),
+            ])
+            expect(
+                (await database.sql
+                    .statement<TestRow>(
+                        'select "publications"."state" as "state", "publications"."scheduled_at" as "scheduledAt" from "publications" where "publications"."id" = ?1'
+                    )
+                    .get(publication.id)) ?? undefined
+            ).toEqual({ state: 'draft', scheduledAt: null })
+
+            const approved = await store.approvePublicationApprovalRequest({
+                projectId: project.id,
+                publicationId: publication.id,
+                requestId: request.id,
+                subjectId: await addApprovalDecider(database, project.id),
+            })
+            expect(approved).toMatchObject({ state: 'scheduled' })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('applies a member’s approval switches to decisions and scheduling', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const { project } = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Approval Policy Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            for (const userId of ['user-1', 'user-2', 'user-3']) {
+                await database.sql
+                    .statement(
+                        'insert into "user" ("id", "name", "email", "email_verified") values (?1, ?2, ?3, ?4)'
+                    )
+                    .run(userId, userId, `${userId}@postdot.test`, 1)
+                await database.sql
+                    .statement(
+                        'insert into "project_user_grants" ("id", "project_id", "user_id", "role", "can_approve", "requires_approval") values (?1, ?2, ?3, ?4, ?5, ?6)'
+                    )
+                    .run(
+                        `grant-${userId}`,
+                        project.id,
+                        userId,
+                        userId === 'user-1' ? 'owner' : 'editor',
+                        userId === 'user-3' ? 0 : 1,
+                        userId === 'user-2' ? 1 : 0
+                    )
+            }
+            await addApprovalDecider(database, project.id)
+            await addApprovalDecider(database, project.id, 'user-3')
+
+            // The member whose publications need approval keeps writing drafts,
+            // and neither a new post nor a saved draft takes a time on its own.
+            await expect(
+                store.createPost({
+                    projectId: project.id,
+                    subjectId: 'user-2',
+                    title: 'Needs approval',
+                    sourceContent: sourceContent('Needs approval'),
+                    publications: [
+                        {
+                            channelId: (await store.createChannel({
+                                projectId: project.id,
+                                subjectId: 'user-1',
+                                name: 'Approval policy channel',
+                                profile: automaticTestProfile,
+                            }))!.id,
+                            deliveryMode: 'manual',
+                            scheduledAt: now + 60_000,
+                        },
+                    ],
+                })
+            ).rejects.toMatchObject({ code: 'approval_required' })
+
+            const publication = await createApprovalDraft(database, store, project.id, 'policy')
+            const request = await store.submitPublicationForApproval({
+                projectId: project.id,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                expectedDraftRevision: 1,
+                proposedScheduledAt: now + 60_000,
+            })
+            if (request === null) throw new Error('The approval request was not created')
+
+            // An editor whose approval rights are off sees the pool but decides nothing…
+            await expect(
+                store.approvePublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-3',
+                })
+            ).rejects.toMatchObject({ code: 'approval_not_allowed' })
+            expect(
+                await store.listPendingPublicationApprovalRequests(project.id, 'user-3')
+            ).toEqual([expect.objectContaining({ canDecide: false, requestedByCaller: false })])
+
+            // …while a member with the switch on keeps today's behaviour.
+            expect(
+                await store.listPendingPublicationApprovalRequests(project.id, 'user-2')
+            ).toEqual([expect.objectContaining({ canDecide: true, requestedByCaller: false })])
+            expect(
+                await store.approvePublicationApprovalRequest({
+                    projectId: project.id,
+                    publicationId: publication.id,
+                    requestId: request.id,
+                    subjectId: 'user-2',
+                })
+            ).toMatchObject({ state: 'scheduled' })
+        } finally {
             await closeTestDatabase(database)
         }
     })

@@ -24,6 +24,7 @@ import {
     requirePositiveRevision,
 } from './content-codec'
 import { toPublication, toPublisher } from './mappers'
+import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import type {
     ActorRow,
     PostSourceRow,
@@ -153,6 +154,10 @@ export interface PublicationPromotionDependencies {
     readonly insertTargetRevisionMedia: (input: TargetRevisionMediaInsert) => Promise<unknown>
     readonly insertJob: (input: JobInsert) => Promise<unknown>
     readonly insertAuditEvent: (input: AuditEventInsert) => Promise<unknown>
+    readonly loadApprovalPolicy: (
+        projectId: string,
+        userId: string
+    ) => Promise<ProjectMemberApprovalPolicy>
 }
 
 export interface PublicationPromotionStoreOptions extends PublicationPromotionDependencies {
@@ -606,6 +611,21 @@ export function createPublicationPromotionStore(
             }
             if (scheduledAt !== null && scheduledAt < timestamp) {
                 throw new DomainInvariantError('invalid_time', 'scheduledAt must not be before now')
+            }
+            // A member whose publications need approval gives a draft its time
+            // through someone else's decision, never by saving a schedule here.
+            // A project owner keeps their own powers.
+            if (
+                scheduledAt !== null &&
+                publicationRow.scheduledAt === null &&
+                input.approvalRequestId === undefined &&
+                (await options.loadApprovalPolicy(input.projectId, input.subjectId))
+                    .requiresApproval
+            ) {
+                throw new DomainInvariantError(
+                    'approval_required',
+                    'This project needs someone else to approve your publications before they are scheduled'
+                )
             }
             const proposedScheduledAt =
                 approvalProposal === undefined

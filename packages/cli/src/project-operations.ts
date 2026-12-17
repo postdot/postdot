@@ -313,22 +313,55 @@ export function registerProjectOperations(program: Command) {
     }
     {
         const command = useProject(
-            commandAt(program, 'projects members update', 'Update a direct project member grant.')
+            commandAt(
+                program,
+                'projects members update',
+                'Update a direct project member grant: its role, or whether the member can approve other requests and whether their publications need approval.'
+            )
         )
         requireConfirmation(command)
         command.requiredOption('--member <value>', 'Member id')
+        command.addOption(new Option('--role <value>', 'Role').choices(['editor', 'viewer']))
         command.addOption(
-            new Option('--role <value>', 'Role').choices(['editor', 'viewer']).makeOptionMandatory()
+            new Option(
+                '--can-approve <true|false>',
+                'Whether the member may decide other members’ approval requests'
+            ).choices(['true', 'false'])
         )
-        runOperation<{ member: string; role: 'editor' | 'viewer' }>(
-            command,
-            'project',
-            ({ client, projectId, options }) =>
-                client.api
-                    .projects({ projectId })
-                    .members({ memberId: options.member })
-                    .patch({ role: options.role })
+        command.addOption(
+            new Option(
+                '--requires-approval <true|false>',
+                'Whether the member’s publications need someone else’s approval before they are scheduled'
+            ).choices(['true', 'false'])
         )
+        runOperation<{
+            member: string
+            role?: 'editor' | 'viewer'
+            canApprove?: string
+            requiresApproval?: string
+        }>(command, 'project', ({ client, projectId, options }) => {
+            if (
+                options.role === undefined &&
+                options.canApprove === undefined &&
+                options.requiresApproval === undefined
+            ) {
+                throw new Error(
+                    'Pass --role, --can-approve or --requires-approval to change a member.'
+                )
+            }
+            return client.api
+                .projects({ projectId })
+                .members({ memberId: options.member })
+                .patch({
+                    ...(options.role === undefined ? {} : { role: options.role }),
+                    ...(options.canApprove === undefined
+                        ? {}
+                        : { canApprove: options.canApprove === 'true' }),
+                    ...(options.requiresApproval === undefined
+                        ? {}
+                        : { requiresApproval: options.requiresApproval === 'true' }),
+                })
+        })
     }
     {
         const command = useProject(

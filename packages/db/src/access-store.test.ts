@@ -198,6 +198,106 @@ describe('instance access store', () => {
         }
     })
 
+    it('keeps the approval policy defaults and counts the members who can approve', async () => {
+        const database = (await openTestDatabase()).database
+
+        try {
+            await database.sql.exec(`
+                insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                values
+                    ('owner', 'Project Owner', 'owner@postdot.local', 0, 1, 1),
+                    ('member', 'Project Member', 'member@postdot.local', 0, 2, 2),
+                    ('reviewer', 'Project Reviewer', 'reviewer@postdot.local', 0, 3, 3)
+                ;
+            `)
+            const access = createAccessStore(database, { now: () => 1_800_000_000_000 })
+            await access.claimFirstAccount({ userId: 'owner' })
+            const workspace = await access.getDefaultWorkspace()
+            if (workspace === null) throw new Error('The default workspace was not created')
+            for (const userId of ['member', 'reviewer']) {
+                await database.sql
+                    .statement(
+                        `insert into instance_memberships
+                         (id, user_id, role, state, created_at, updated_at)
+                         values (?1, ?2, 'member', 'enabled', 2, 2)`
+                    )
+                    .run(`instance-membership:${userId}`, userId)
+                await database.sql
+                    .statement(
+                        `insert into member
+                         (id, organization_id, user_id, role, created_at)
+                         values (?1, ?2, ?3, 'member', 2)`
+                    )
+                    .run(`workspace-member:${userId}`, workspace.organizationId, userId)
+            }
+            const manualStore = createManualStore(database, { now: () => 1_800_000_000_000 })
+            const created = await manualStore.createProject({
+                name: 'Approval policy project',
+                subjectId: 'owner',
+                displayName: 'Project Owner',
+                workspaceId: workspace.id,
+            })
+            await access.ensureProjectOwnerMembership({
+                projectId: created.project.id,
+                userId: 'owner',
+            })
+            for (const userId of ['member', 'reviewer']) {
+                expect(
+                    await access.grantProjectUserAccess({
+                        projectId: created.project.id,
+                        userId,
+                        role: 'editor',
+                    })
+                ).toMatchObject({ role: 'editor', canApprove: true, requiresApproval: false })
+            }
+
+            // Today's behaviour, spelled out on the membership surface.
+            expect(await access.getProjectMembership(created.project.id, 'member')).toMatchObject({
+                role: 'editor',
+                canApprove: true,
+                requiresApproval: false,
+            })
+            expect(await access.countProjectApprovers(created.project.id, 'member')).toBe(2)
+
+            expect(
+                await access.updateProjectMemberApprovalPolicy({
+                    projectId: created.project.id,
+                    userId: 'member',
+                    canApprove: false,
+                    requiresApproval: true,
+                })
+            ).toMatchObject({ canApprove: false, requiresApproval: true })
+            expect(await access.getProjectMembership(created.project.id, 'member')).toMatchObject({
+                canApprove: false,
+                requiresApproval: true,
+            })
+            expect(
+                (await access.listProjectMemberships(created.project.id)).find(
+                    member => member.userId === 'member'
+                )
+            ).toMatchObject({ canApprove: false, requiresApproval: true })
+
+            // Only the reviewer and the owner can still decide a request.
+            expect(await access.countProjectApprovers(created.project.id, 'member')).toBe(2)
+            expect(await access.countProjectApprovers(created.project.id, 'reviewer')).toBe(1)
+
+            // A project owner keeps both powers, so their switches are read-only.
+            expect(
+                await access.updateProjectMemberApprovalPolicy({
+                    projectId: created.project.id,
+                    userId: 'owner',
+                    canApprove: false,
+                })
+            ).toBeNull()
+            expect(await access.getProjectMembership(created.project.id, 'owner')).toMatchObject({
+                canApprove: true,
+                requiresApproval: false,
+            })
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('does not treat workspace membership as project access without a Postdot grant', async () => {
         const database = (await openTestDatabase()).database
 

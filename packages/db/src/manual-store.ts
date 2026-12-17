@@ -26,6 +26,7 @@ import { createChannelProfileStore } from './manual-store/channel-profile-store'
 import { parseProfile } from './manual-store/content-codec'
 import { toAuditEvent, toProfileVersion, toPublication, toPublisher } from './manual-store/mappers'
 import { createPostTrashStore } from './manual-store/post-trash-store'
+import { createProjectMemberApprovalPolicyReader } from './manual-store/project-approval-policy'
 import { createProjectChannelStore } from './manual-store/project-channel-store'
 import { createPublicationAuthoringStore } from './manual-store/publication-authoring-store'
 import { createPublicationCancellationStore } from './manual-store/publication-cancellation-store'
@@ -88,6 +89,8 @@ export type {
     CreatedProject,
     UpdateProjectTimeZoneInput,
 } from './manual-store/project-channel-store'
+export type { ProjectMemberApprovalPolicy } from './manual-store/project-approval-policy'
+export type { PendingPublicationApprovalRequest } from './manual-store/publication-approval-store'
 export type {
     DeletePublicationComposerDraftInput,
     PublicationComposerDraft,
@@ -948,6 +951,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             ),
     })
 
+    const loadApprovalPolicy = createProjectMemberApprovalPolicyReader(database)
     const publicationAuthoringStore = createPublicationAuthoringStore(database, {
         savePostSource: input => publicationCreationStore.savePostSource(input),
         getPost: (projectId, postId, subjectId) =>
@@ -968,6 +972,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             await loadProfileStatement.get(projectId, profileId),
         loadActiveJob: async (projectId, publicationId) =>
             await loadActiveJobStatement.get(projectId, publicationId),
+        loadApprovalPolicy,
         assessWorkingDraftMedia: async (profile, content, projectId, subjectId) =>
             await assessWorkingDraftMedia(
                 profile,
@@ -1179,6 +1184,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
         now,
         createId,
         profileCompiler,
+        loadApprovalPolicy,
         loadActor: async (projectId, subjectId) =>
             await loadActorStatement.get(projectId, subjectId),
         loadChannel: async (projectId, channelId) =>

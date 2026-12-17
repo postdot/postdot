@@ -66,14 +66,20 @@ test('shows an API-prepared publication for human approval before it is schedule
     )
     expect(requestResponse.status()).toBe(201)
 
+    // The key acts for the signed-in person, so this is their own request: the
+    // author sees it waiting and has no decision (ADR-103 §1, one approval pool).
     await page.goto(`/dashboard/projects/${projectId}/queue`)
     const approvalSection = page.getByRole('region', { name: 'Awaiting approval' })
     await expect(approvalSection).toBeVisible()
     await expect(approvalSection.getByRole('link', { name: title, exact: true })).toBeVisible()
     await expect(approvalSection).toContainText('Proposed for')
+    await expect(approvalSection).toContainText('Waiting for someone else to decide.')
     await expect(
         approvalSection.getByRole('button', { name: 'Approve & schedule', exact: true })
-    ).toBeEnabled()
+    ).toHaveCount(0)
+    await expect(approvalSection.getByRole('button', { name: 'Reject', exact: true })).toHaveCount(
+        0
+    )
 
     for (const width of [1280, 820, 390]) {
         await page.setViewportSize({ width, height: 900 })
@@ -90,31 +96,10 @@ test('shows an API-prepared publication for human approval before it is schedule
     await expect(page.getByRole('menu')).toHaveCount(0)
     const translatedSection = page.getByRole('region', { name: fr.approval_requests_title })
     await expect(translatedSection).toBeVisible()
+    await expect(translatedSection).toContainText(fr.approval_requests_waiting_for_someone_else)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    const approve = translatedSection.getByRole('button', {
-        name: fr.approval_requests_approve,
-        exact: true,
-    })
-    // Exercise presentation of a refused legacy request. Actual profile activation
-    // supersedes pending requests, so this UI boundary uses the server error contract.
-    const approvalUrl = `**/api/projects/${projectId}/publications/${publication.id}/approval-request/approve`
-    await page.route(approvalUrl, route =>
-        route.fulfill({
-            status: 400,
-            json: {
-                error: {
-                    code: 'invalid_content',
-                    message:
-                        'Publication target content is incompatible with the active channel profile fixture v2 while it satisfies fixture v1: Content too long',
-                },
-            },
-        })
-    )
-    await approve.click()
-    await expect(translatedSection.getByRole('alert')).toHaveText(
-        fr.approval_requests_active_profile_mismatch
-    )
-    await expect(approve).toBeEnabled()
+
+    // The waiting request keeps the publication in its draft.
     const retainedResponse = await page.request.get(
         `/api/projects/${projectId}/publications/${publication.id}/editor`
     )
@@ -122,23 +107,13 @@ test('shows an API-prepared publication for human approval before it is schedule
     expect(await retainedResponse.json()).toMatchObject({
         editor: { publication: { state: 'draft', scheduledAt: null } },
     })
-    await page.unroute(approvalUrl)
-    await approve.focus()
-    await page.keyboard.press('Enter')
-    await expect(translatedSection).toHaveCount(0)
-
-    const publicationsResponse = await page.request.get(
-        `/api/projects/${projectId}/publications?state=scheduled`
+    const refusedApproval = await page.request.post(
+        `/api/projects/${projectId}/publications/${publication.id}/approval-request/approve`,
+        { data: {} }
     )
-    expect(publicationsResponse.status()).toBe(200)
-    expect(await publicationsResponse.json()).toMatchObject({
-        publications: [
-            {
-                id: publication.id,
-                state: 'scheduled',
-                scheduledAt: proposedScheduledAt,
-            },
-        ],
+    expect(refusedApproval.status()).toBe(403)
+    expect(await refusedApproval.json()).toMatchObject({
+        error: { code: 'self_approval_forbidden' },
     })
 })
 

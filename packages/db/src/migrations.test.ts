@@ -400,6 +400,43 @@ describe('database migrations', () => {
         })
     })
 
+    it('gives an existing project membership the approval policy defaults', async () => {
+        await withDatabase(async database => {
+            const migrations = loadPortableMigrations()
+            const release = migrations.findIndex(
+                migration => migration.name === 'project_member_approval_policy'
+            )
+            expect(release).toBeGreaterThan(0)
+            await runPortableMigrations(database, migrations.slice(0, release))
+            database.$client.run(
+                `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+                 values ('person', 'Person', 'person@postdot.test', 1, 100, 100)`
+            )
+            database.$client.run(
+                `insert into "projects" (id, name, workspace_id) values ('project-1', 'Field notes', null)`
+            )
+            database.$client.run(
+                `insert into "project_user_grants" (id, project_id, user_id, role)
+                 values ('grant-1', 'project-1', 'person', 'editor')`
+            )
+
+            await runPortableMigrations(database, migrations.slice(release))
+
+            // An upgrade keeps what the project could already do: any editor
+            // decides another member's request, and nobody needs approval to
+            // schedule.
+            expect(
+                database.$client
+                    .query(
+                        `select can_approve as "canApprove",
+                                requires_approval as "requiresApproval"
+                         from project_user_grants where id = 'grant-1'`
+                    )
+                    .get()
+            ).toEqual({ canApprove: 1, requiresApproval: 0 })
+        })
+    })
+
     it('collects the tables a migration touches', () => {
         const touched = tablesTouchedByMigrations([
             {
