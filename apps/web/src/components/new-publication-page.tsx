@@ -1141,17 +1141,18 @@ export function NewPublicationPage({
                     </Button>
                 </Alert>
             ) : null}
-            {recovery === null &&
-            !serverDraftReady &&
-            autosaveState !== 'account' &&
-            autosaveState !== 'session' ? (
+            {!serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session' ? (
                 serverDraftLoadFailed ? (
-                    <QueryErrorState
-                        className="mb-6"
-                        title={m.publication_new_draft_read_failed()}
-                        description={m.publication_new_draft_read_retry()}
-                        onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
-                    />
+                    // With a recovery copy the failure already stands above in its own
+                    // notice; without one it stands here. Either way no second error.
+                    recovery === null ? (
+                        <QueryErrorState
+                            className="mb-6"
+                            title={m.publication_new_draft_read_failed()}
+                            description={m.publication_new_draft_read_retry()}
+                            onRetry={() => setServerDraftLoadAttempt(attempt => attempt + 1)}
+                        />
+                    ) : null
                 ) : (
                     // First load only: a skeleton in the composer's shape, never a bare
                     // "Loading" line, and never again once this draft has landed (S19).
@@ -1184,13 +1185,10 @@ export function NewPublicationPage({
             <form
                 ref={formRef}
                 // While the first read is in flight the skeleton above stands in for the
-                // composer; the inert blank form below it would only look clickable.
+                // composer, recovery copy included: an inert blank form below it would
+                // only look like an empty composer that ignores every click.
                 hidden={
-                    !serverDraftReady &&
-                    !serverDraftLoadFailed &&
-                    recovery === null &&
-                    autosaveState !== 'account' &&
-                    autosaveState !== 'session'
+                    !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'
                 }
                 aria-busy={
                     !serverDraftReady && autosaveState !== 'account' && autosaveState !== 'session'

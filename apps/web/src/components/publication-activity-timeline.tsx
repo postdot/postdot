@@ -114,7 +114,13 @@ export function publicationActivityEntry(
                   })
                 : m.publication_activity_updated()
     } else {
-        title = publicationActivityTitle(event)
+        // An update whose record names the changed fields says so in one short title
+        // ("Text and media edited", "Schedule moved to …"); without that record the
+        // generic line stays, exactly as older entries have always read.
+        title =
+            publicationActivityTitle(event) ??
+            changedFieldsTitle(metadata, context) ??
+            m.publication_activity_updated()
     }
 
     if (event.action === 'publication.delivery_mode_changed') {
@@ -280,7 +286,85 @@ function PublicationActivityDetails({
     )
 }
 
-function publicationActivityTitle(event: AuditEvent) {
+const changedFieldOrder = ['text', 'media', 'schedule', 'options', 'channels'] as const
+type ChangedField = (typeof changedFieldOrder)[number]
+
+function readChangedFields(value: unknown): readonly ChangedField[] {
+    if (!Array.isArray(value)) return []
+    const present = new Set(value.filter((item): item is string => typeof item === 'string'))
+    return changedFieldOrder.filter(field => present.has(field))
+}
+
+function changedFieldNoun(field: Exclude<ChangedField, 'schedule'>): string {
+    switch (field) {
+        case 'text':
+            return m.publication_activity_changed_text_label()
+        case 'media':
+            return m.publication_activity_changed_media_label()
+        case 'options':
+            return m.publication_activity_changed_options_label()
+        case 'channels':
+            return m.publication_activity_changed_channels_label()
+    }
+}
+
+function changedFieldSingle(field: Exclude<ChangedField, 'schedule'>): string {
+    switch (field) {
+        case 'text':
+            return m.publication_activity_changed_text_message()
+        case 'media':
+            return m.publication_activity_changed_media_message()
+        case 'options':
+            return m.publication_activity_changed_options_message()
+        case 'channels':
+            return m.publication_activity_changed_channels_message()
+    }
+}
+
+/**
+ * The title for an update record that names its changed fields, grouped in one entry:
+ * a single field keeps its own agreed wording, several fields share one verb, and a
+ * schedule change carries the new time in the shared project-zone shape. A schedule
+ * field without its recorded time names nothing, so the generic line can still win.
+ */
+function changedFieldsTitle(
+    metadata: Readonly<Record<string, unknown>>,
+    context: PublicationActivityContext
+): string | null {
+    const fields = readChangedFields(metadata.changedFields)
+    if (fields.length === 0) return null
+    const nounFields = fields.filter(
+        (field): field is Exclude<ChangedField, 'schedule'> => field !== 'schedule'
+    )
+    const parts: string[] = []
+    if (nounFields.length === 1) parts.push(changedFieldSingle(nounFields[0]!))
+    else if (nounFields.length > 1) {
+        const list = new Intl.ListFormat(context.locale, {
+            style: 'long',
+            type: 'conjunction',
+        })
+        parts.push(
+            m.publication_activity_changed_many_message({
+                fields: list.format(nounFields.map(changedFieldNoun)),
+            })
+        )
+    }
+    if (fields.includes('schedule')) {
+        const at = readFiniteNumber(metadata.scheduledAt)
+        if (at !== null)
+            parts.push(
+                m.publication_activity_changed_schedule_message({
+                    date: formatProjectDateTime(at, context.timeZone, context.locale),
+                })
+            )
+    }
+    if (parts.length === 0) return null
+    if (parts.length === 1) return parts[0]!
+    const list = new Intl.ListFormat(context.locale, { style: 'long', type: 'conjunction' })
+    return list.format(parts)
+}
+
+function publicationActivityTitle(event: AuditEvent): string | null {
     switch (event.action) {
         case 'publication.moved':
             return m.publication_move_event()
@@ -362,7 +446,7 @@ function publicationActivityTitle(event: AuditEvent) {
         case 'publication.execution.cancelled':
             return m.publication_activity_execution_cancelled()
         default:
-            return m.publication_activity_updated()
+            return null
     }
 }
 

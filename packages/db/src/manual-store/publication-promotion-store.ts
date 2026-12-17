@@ -515,7 +515,12 @@ export function createPublicationPromotionStore(
                     action: 'publication.delivery_mode_changed',
                     entityType: 'publication',
                     entityId: input.publicationId,
-                    metadataJson: JSON.stringify({ deliveryMode }),
+                    metadataJson: JSON.stringify({
+                        deliveryMode,
+                        ...(deliveryMode !== publicationRow.deliveryMode
+                            ? { changedFields: ['options'] }
+                            : {}),
+                    }),
                     createdAt: timestamp,
                 })
                 const updated = await options.loadPublication(input.projectId, input.publicationId)
@@ -825,6 +830,13 @@ export function createPublicationPromotionStore(
                 })
             }
 
+            // The history entry names what this save changed (schedule, delivery options);
+            // a field that kept its value is not named, and an unchanged save names none.
+            const changedFields: string[] = []
+            if (settingsOnly) {
+                if (scheduledAt !== publicationRow.scheduledAt) changedFields.push('schedule')
+                if (deliveryMode !== publicationRow.deliveryMode) changedFields.push('options')
+            }
             await options.insertAuditEvent({
                 id: options.createId(),
                 projectId: input.projectId,
@@ -839,6 +851,7 @@ export function createPublicationPromotionStore(
                     sequence,
                     scheduledAt,
                     deliveryMode,
+                    ...(changedFields.length > 0 ? { changedFields } : {}),
                     provider: deliveryMode === 'manual' ? 'manual' : channelRow.publisherKind,
                 }),
                 createdAt: timestamp,

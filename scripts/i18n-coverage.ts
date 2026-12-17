@@ -28,6 +28,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'publication_activity_changed_options_label', // Options is the native French noun too.
             // French uses the same words: "Assistant", "publication(s)".
             'assistant_action_list_publications',
             'assistant_publications_count',
@@ -241,6 +242,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'publication_activity_changed_text_label', // Text is spelled the same in German.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'assistant_reasoning_minimal', // Minimal is also the German adjective.
             'browser_details', // Details is also the German noun.
@@ -363,6 +365,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'publication_activity_changed_media_label', // Media is the loanword Italian uses.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'publication_preview_linkedin_repost', // Repost is the loanword Italian LinkedIn uses.
             'auth_email',
@@ -584,6 +587,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'publication_activity_changed_media_label', // Media is spelled the same in Dutch.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Dutch noun too.
             'access_project_access_via_group',
@@ -715,6 +719,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'publication_activity_changed_media_label', // Media is spelled the same in Polish.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email_placeholder',
             'access_role_admin',
@@ -1008,6 +1013,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'publication_activity_changed_media_label', // Media is spelled the same in Indonesian.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'access_invite_email',
             'access_invite_email_placeholder',

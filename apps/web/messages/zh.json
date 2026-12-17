@@ -5386,5 +5386,15 @@
     "personal_notifications_test_proven_message": "测试消息已发送到 {where}。",
     "personal_notifications_test_unsaved": "保存后即可保留此设置。",
     "personal_notifications_events_empty": "在下方设置一个渠道，以选择哪些事件会通知你。",
-    "calendar_marks_heading": "标记"
+    "calendar_marks_heading": "标记",
+    "publication_activity_changed_text_message": "文本已编辑",
+    "publication_activity_changed_media_message": "媒体已编辑",
+    "publication_activity_changed_options_message": "选项已更改",
+    "publication_activity_changed_channels_message": "渠道已更改",
+    "publication_activity_changed_schedule_message": "日程已移至{date}",
+    "publication_activity_changed_many_message": "{fields}已编辑",
+    "publication_activity_changed_text_label": "文本",
+    "publication_activity_changed_media_label": "媒体",
+    "publication_activity_changed_options_label": "选项",
+    "publication_activity_changed_channels_label": "渠道"
 }

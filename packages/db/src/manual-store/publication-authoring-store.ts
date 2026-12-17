@@ -736,6 +736,9 @@ export function createPublicationAuthoringStore(
                     fromSourceRevision: draftRow.sourceRevision,
                     toSourceRevision: postRow.sourceRevision,
                     targetPreserved: !input.replaceContent,
+                    // Replacing the channel text with the post text is a text change; a
+                    // rebase that keeps the channel's own text changes no field to name.
+                    ...(input.replaceContent ? { changedFields: ['text'] } : {}),
                 }),
                 createdAt: timestamp,
             })

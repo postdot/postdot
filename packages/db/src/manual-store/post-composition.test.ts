@@ -508,3 +508,62 @@ test('composition assesses unavailable target media exactly like an individual d
         expect(individual.validationIssues.length).toBeGreaterThan(0)
     })
 })
+
+test('update audit records name the fields each save changed', async () => {
+    await fixture(async f => {
+        const audit = async (action: string) =>
+            (
+                await f.database.sql
+                    .statement(
+                        'select metadata_json as metadataJson from audit_events where action = ?1 order by sequence'
+                    )
+                    .all(action)
+            ).map(
+                row =>
+                    JSON.parse((row as { metadataJson: string }).metadataJson) as Record<
+                        string,
+                        unknown
+                    >
+            )
+
+        // Scheduling a draft through its settings names the schedule.
+        const before = (await f.editor(f.ids[0]!))!
+        await f.store.promotePublicationDraft({
+            projectId: f.projectId,
+            publicationId: f.ids[0]!,
+            subjectId: 'owner',
+            expectedRevision: before.draft.revision,
+            expectedPublicationUpdatedAt: before.publication.updatedAt,
+            scheduledAt: now + 3_600_000,
+        })
+        const settingsEvents = await audit('publication.settings_changed')
+        expect(settingsEvents).toHaveLength(1)
+        expect(settingsEvents[0]).toMatchObject({ changedFields: ['schedule'] })
+
+        // Rescheduling names the schedule too.
+        await f.store.reschedulePublications({
+            projectId: f.projectId,
+            publicationIds: [f.ids[0]!],
+            subjectId: 'owner',
+            scheduledAt: now + 7_200_000,
+        })
+        const rescheduled = await audit('publication.rescheduled')
+        expect(rescheduled).toHaveLength(1)
+        expect(rescheduled[0]).toMatchObject({ changedFields: ['schedule'] })
+
+        // Replacing a channel text from the post names the text; keeping it names none.
+        await f.store.savePostSource({ ...f.input, sourceContent: source('Rewritten') })
+        const draft = (await f.editor(f.ids[1]!))!
+        await f.store.rebasePublicationDraft({
+            projectId: f.projectId,
+            publicationId: f.ids[1]!,
+            subjectId: 'owner',
+            expectedRevision: draft.draft.revision,
+            expectedSourceRevision: 2,
+            replaceContent: true,
+        })
+        const rebased = await audit('publication.draft.rebased')
+        expect(rebased).toHaveLength(1)
+        expect(rebased[0]).toMatchObject({ changedFields: ['text'] })
+    })
+})

@@ -28,6 +28,7 @@ import {
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { LanguageCombobox } from '@/components/language-combobox'
 import { PageFrame } from '@/components/page-frame'
+import { PageLoadingSkeleton } from '@/components/page-loading-skeleton'
 import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostSourceReview } from '@/components/post-source-review'
@@ -94,7 +95,15 @@ export function ExistingPostPage(props: {
     const { project } = useProjectDashboard()
     const userId = useDashboardUserId()
     const lifecycle = useProjectLifecycle(project.id)
-    if (!lifecycle.data) return null
+    // The lifecycle read is part of loading this page: while it is open the page shows
+    // its skeleton, never a blank screen that silently swallows clicks. A refetch of
+    // an already-loaded lifecycle keeps its data and never brings the skeleton back.
+    if (!lifecycle.data)
+        return (
+            <div className="px-4 py-8 page-sm:px-6 page-lg:px-8 page-lg:py-10">
+                <PageLoadingSkeleton rows={4} />
+            </div>
+        )
     return (
         <ExistingPostEditor key={userId} {...props} archived={lifecycle.data.state !== 'active'} />
     )

@@ -5386,5 +5386,15 @@
     "personal_notifications_test_proven_message": "Test iletisi {where} adresine gönderildi.",
     "personal_notifications_test_unsaved": "Bu kurulumu korumak için kaydedin.",
     "personal_notifications_events_empty": "Hangi olayların size ulaşacağını seçmek için aşağıda bir kanal kurun.",
-    "calendar_marks_heading": "İşaretler"
+    "calendar_marks_heading": "İşaretler",
+    "publication_activity_changed_text_message": "Metin düzenlendi",
+    "publication_activity_changed_media_message": "Medya düzenlendi",
+    "publication_activity_changed_options_message": "Seçenekler değiştirildi",
+    "publication_activity_changed_channels_message": "Kanallar değiştirildi",
+    "publication_activity_changed_schedule_message": "Zamanlama {date} tarihine taşındı",
+    "publication_activity_changed_many_message": "{fields} düzenlendi",
+    "publication_activity_changed_text_label": "Metin",
+    "publication_activity_changed_media_label": "Medya",
+    "publication_activity_changed_options_label": "Seçenekler",
+    "publication_activity_changed_channels_label": "Kanallar"
 }

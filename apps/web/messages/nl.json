@@ -5386,5 +5386,15 @@
     "personal_notifications_test_proven_message": "Testbericht verzonden naar {where}.",
     "personal_notifications_test_unsaved": "Sla op om deze instelling te bewaren.",
     "personal_notifications_events_empty": "Stel hieronder een kanaal in om te kiezen welke gebeurtenissen je bereiken.",
-    "calendar_marks_heading": "Markeringen"
+    "calendar_marks_heading": "Markeringen",
+    "publication_activity_changed_text_message": "Tekst bewerkt",
+    "publication_activity_changed_media_message": "Media bewerkt",
+    "publication_activity_changed_options_message": "Opties gewijzigd",
+    "publication_activity_changed_channels_message": "Kanalen gewijzigd",
+    "publication_activity_changed_schedule_message": "Planning verplaatst naar {date}",
+    "publication_activity_changed_many_message": "{fields} gewijzigd",
+    "publication_activity_changed_text_label": "Tekst",
+    "publication_activity_changed_media_label": "Media",
+    "publication_activity_changed_options_label": "Opties",
+    "publication_activity_changed_channels_label": "Kanalen"
 }

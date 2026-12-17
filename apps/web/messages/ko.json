@@ -5386,5 +5386,15 @@
     "personal_notifications_test_proven_message": "테스트 메시지를 {where}(으)로 보냈습니다.",
     "personal_notifications_test_unsaved": "저장하면 이 설정이 유지됩니다.",
     "personal_notifications_events_empty": "아래에서 채널을 설정하면 어떤 이벤트를 받을지 고를 수 있습니다.",
-    "calendar_marks_heading": "표시"
+    "calendar_marks_heading": "표시",
+    "publication_activity_changed_text_message": "텍스트 편집됨",
+    "publication_activity_changed_media_message": "미디어 편집됨",
+    "publication_activity_changed_options_message": "옵션 변경됨",
+    "publication_activity_changed_channels_message": "채널 변경됨",
+    "publication_activity_changed_schedule_message": "일정이 {date}로 이동",
+    "publication_activity_changed_many_message": "{fields} 편집됨",
+    "publication_activity_changed_text_label": "텍스트",
+    "publication_activity_changed_media_label": "미디어",
+    "publication_activity_changed_options_label": "옵션",
+    "publication_activity_changed_channels_label": "채널"
 }
