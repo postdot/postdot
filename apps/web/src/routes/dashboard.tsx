@@ -93,16 +93,22 @@ export const Route = createFileRoute('/dashboard')({
             })
         }
 
+        // Session and instance access are independent reads: asking for them one after the other
+        // put two round trips before any dashboard data on a 4G phone. The three list reads then
+        // run together, because none of them depends on the access answer.
+        const [instanceAccess, [{ projects }, { categories }, workspaceResponse]] =
+            await Promise.all([
+                api.getInstanceAccess(),
+                Promise.all([
+                    api.listProjects(),
+                    api.listCategories({ includeArchived: true }),
+                    api.listWorkspaces(),
+                ]),
+            ])
         // The API refuses Studio calls until a required two-factor setup is done.
-        const instanceAccess = await api.getInstanceAccess()
         if (instanceAccess.twoFactorSetupRequired) {
             throw redirect({ to: '/two-factor-setup' })
         }
-        const [{ projects }, { categories }, workspaceResponse] = await Promise.all([
-            api.listProjects(),
-            api.listCategories({ includeArchived: true }),
-            api.listWorkspaces(),
-        ])
         const { workspaces, canCreateWorkspace } = workspaceResponse
         const remembered = readDashboardScope(session.user.id)
         const scope = resolveDashboardScope({

@@ -5,31 +5,44 @@ import { api, formatApiError } from '@/lib/api'
 import { projectQueryKeys } from '@/lib/project-realtime'
 import { useActionError } from '@/lib/use-action-error'
 
+/**
+ * How long a project read stays fresh. A screen that suspends and re-mounts its subtree — the
+ * calendar does, on every data change — otherwise re-reads the whole resource set each time, so
+ * one Overview load asked for the publication list five times. Invalidation from the realtime
+ * bridge still marks these stale and refetches them, which is how a change reaches the page.
+ */
+const projectResourceStaleTime = 30_000
+
 export const projectResourceQueries = {
     channels: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.channels(projectId),
             queryFn: () => api.listChannels(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     connections: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.connections(projectId),
             queryFn: () => api.listPublisherConnections(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     membership: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.membership(projectId),
             queryFn: () => api.getProjectMembership(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     due: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.duePublications(projectId),
             queryFn: () => api.listDuePublications(projectId),
+            staleTime: projectResourceStaleTime,
         }),
     publications: (projectId: string) =>
         queryOptions({
             queryKey: projectQueryKeys.publications(projectId),
             queryFn: () => api.listPublications(projectId),
+            staleTime: projectResourceStaleTime,
         }),
 }
 

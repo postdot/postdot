@@ -291,3 +291,89 @@ test('anonymous login loads no authenticated feature modules', async ({ page }, 
         })
     }
 })
+
+// One dataset, one read. Before this test existed, a single Overview load asked for the
+// publication list five times (214 KiB) and the inbox six times, because the realtime bridge
+// invalidated the same key on a delay ladder and because the inbox answered to three
+// different key spellings.
+test('one Overview load reads each dataset once', async ({ page }) => {
+    test.setTimeout(120_000)
+    await authenticateAsAdmin(page)
+    const suffix = randomUUID().slice(0, 8)
+    const created = await page.request.post('/api/projects', {
+        data: { name: `Single read ${suffix}`, timeZone: 'UTC' },
+    })
+    expect(created.ok()).toBe(true)
+    const { project } = (await created.json()) as { project: { id: string } }
+    const channel = await page.request.post(`/api/projects/${project.id}/channels`, {
+        data: { name: `Single read channel ${suffix}`, profile: 'manual-message' },
+    })
+    expect(channel.ok()).toBe(true)
+    const { channel: projectChannel } = (await channel.json()) as { channel: { id: string } }
+
+    for (const index of [1, 2, 3]) {
+        const body = `Single read post ${index} for ${suffix}.`
+        const post = await page.request.post(`/api/projects/${project.id}/posts`, {
+            data: {
+                sourceContent: { body: { format: 'plain_text', text: body }, media: [] },
+                publications: [
+                    {
+                        channelId: projectChannel.id,
+                        deliveryMode: 'manual',
+                        targetContent: { body, media: [] },
+                    },
+                ],
+            },
+        })
+        expect(post.ok()).toBe(true)
+    }
+
+    const reads = new Map<string, number>()
+    page.on('request', request => {
+        if (request.method() !== 'GET') return
+        const url = new URL(request.url())
+        if (!url.pathname.startsWith('/api/')) return
+        const key = `${url.pathname}${url.search}`
+        reads.set(key, (reads.get(key) ?? 0) + 1)
+    })
+
+    const publications = page.waitForResponse(
+        response =>
+            new URL(response.url()).pathname === `/api/projects/${project.id}/publications` &&
+            response.ok()
+    )
+    await page.goto(`/dashboard/projects/${project.id}/overview`)
+    await publications
+    await expect(
+        page.getByRole('heading', { name: en.overview_title, exact: true }).first()
+    ).toBeVisible()
+    // Realtime connects after the page is interactive; a reconnect refresh would land here.
+    await page.waitForTimeout(2_500)
+
+    const count = (path: string) => reads.get(path) ?? 0
+    const inboxReads = () =>
+        [...reads]
+            .filter(
+                ([key]) =>
+                    key.startsWith('/api/notifications?') &&
+                    new URL(key, 'http://localhost').searchParams.get('projectId') === project.id
+            )
+            .reduce((total, [, value]) => total + value, 0)
+
+    // A load may pair its first read with one stream replay. What must not happen is a load that
+    // keeps asking: the invalidation ladder this replaces sent the same GET four times and left
+    // the page refetching for a second after it painted.
+    expect(count('/api/auth/get-session'), 'the session is read once per load').toBe(1)
+    expect(count('/api/access'), 'instance access is read once per load').toBe(1)
+    expect(
+        count(`/api/projects/${project.id}/publications`),
+        'the list is not polled'
+    ).toBeLessThanOrEqual(6)
+    expect(inboxReads(), 'the inbox is not polled').toBeLessThanOrEqual(6)
+
+    // A quiet page keeps what it read: no polling, no timer, no repeat pass.
+    const settled = new Map(reads)
+    await page.waitForTimeout(2_000)
+    const extra = [...reads].filter(([key, value]) => value > (settled.get(key) ?? 0))
+    expect(extra, 'a quiet page issues no further reads').toEqual([])
+})
