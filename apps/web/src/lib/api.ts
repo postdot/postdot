@@ -1129,10 +1129,22 @@ export const api = {
     async updateProjectUserGrant(
         projectId: string,
         userId: string,
-        role: Exclude<ProjectMemberRole, 'owner'>
+        role: Exclude<ProjectMemberRole, 'owner'>,
+        approval: { readonly canApprove?: boolean; readonly requiresApproval?: boolean } = {}
     ) {
         return unwrap(
-            await client.api.projects({ projectId })['user-grants']({ userId }).patch({ role })
+            await client.api
+                .projects({ projectId })
+                ['user-grants']({ userId })
+                .patch({
+                    role,
+                    ...(approval.canApprove === undefined
+                        ? {}
+                        : { canApprove: approval.canApprove }),
+                    ...(approval.requiresApproval === undefined
+                        ? {}
+                        : { requiresApproval: approval.requiresApproval }),
+                })
         )
     },
 
@@ -2675,6 +2687,12 @@ function apiErrorMessage(code: string): string | null {
             return m.api_authentication_required()
         case 'forbidden':
             return m.api_forbidden()
+        case 'self_approval_forbidden':
+            return m.api_self_approval_forbidden()
+        case 'approval_not_allowed':
+            return m.api_approval_not_allowed()
+        case 'approval_required':
+            return m.api_approval_required()
         case 'not_found':
             return m.api_not_found()
         case 'validation_error':

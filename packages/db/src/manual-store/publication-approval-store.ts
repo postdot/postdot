@@ -8,6 +8,7 @@ import type { Publication } from '@postdot/core'
 
 import { defineTransaction, recordDatabaseCommitProject, type DatabaseHandle } from '../client'
 import type { PromotePublicationDraftInput } from '../manual-store'
+import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import type { ActorRow } from './rows'
 
 export interface DecidePublicationApprovalRequestInput {
@@ -38,6 +39,18 @@ export interface ApprovePublicationRequestInput {
 
 export interface PublicationApprovalRequestRow extends PublicationApprovalRequest {}
 
+/**
+ * A pending request as the caller may act on it. Approval requests form one
+ * project-wide pool, but nobody decides their own: the person who submitted a
+ * request sees it without a decision, and a member without approval rights
+ * sees the pool as read-only work in flight.
+ */
+export interface PendingPublicationApprovalRequest {
+    readonly request: PublicationApprovalRequest
+    readonly requestedByCaller: boolean
+    readonly canDecide: boolean
+}
+
 export interface PublicationApprovalStoreOptions {
     readonly now: () => number
     readonly createId: () => string
@@ -45,6 +58,10 @@ export interface PublicationApprovalStoreOptions {
     readonly promotePublicationDraft: (
         input: PromotePublicationDraftInput
     ) => Promise<Publication | null>
+    readonly loadApprovalPolicy: (
+        projectId: string,
+        userId: string
+    ) => Promise<ProjectMemberApprovalPolicy>
     readonly insertAuditEvent: (input: {
         readonly id: string
         readonly projectId: string
@@ -164,6 +181,33 @@ export function createPublicationApprovalStore(
           and state = 'pending'
     `)
 
+    /**
+     * Refuses a decision the caller may not make: the request is their own, or
+     * their membership carries no approval rights. Owners always keep both.
+     */
+    async function refuseUnauthorizedDecision(
+        input: {
+            readonly projectId: string
+            readonly subjectId: string
+        },
+        actor: ActorRow,
+        request: ApprovalRequestDbRow
+    ): Promise<void> {
+        if (request.requestedByActorId === actor.id) {
+            throw new DomainInvariantError(
+                'self_approval_forbidden',
+                'The member who submitted an approval request cannot decide it'
+            )
+        }
+        const policy = await options.loadApprovalPolicy(input.projectId, input.subjectId)
+        if (!policy.canApprove) {
+            throw new DomainInvariantError(
+                'approval_not_allowed',
+                'Your project membership does not include approval rights'
+            )
+        }
+    }
+
     const rejectRequestTransaction = defineTransaction(
         database,
         async (
@@ -183,6 +227,7 @@ export function createPublicationApprovalStore(
                     `Cannot reject a ${request.state} approval request`
                 )
             }
+            await refuseUnauthorizedDecision(input, actor, request)
             const reason = input.rejectionReason?.trim() || null
             if (reason !== null && reason.length > 500) {
                 throw new DomainInvariantError(
@@ -268,20 +313,28 @@ export function createPublicationApprovalStore(
                 return toApprovalRequest(request)
             }, 'immediate')
         },
-        async listPendingPublicationApprovalRequests(projectId: string, subjectId: string) {
+        async listPendingPublicationApprovalRequests(
+            projectId: string,
+            subjectId: string
+        ): Promise<PendingPublicationApprovalRequest[] | null> {
             return database.sql.transaction(async () => {
                 const normalizedProjectId = requireNonBlank(projectId, 'projectId')
-                if (
-                    (await options.loadActor(
-                        normalizedProjectId,
-                        requireNonBlank(subjectId, 'subjectId')
-                    )) === null
-                ) {
-                    return null
-                }
-                return (await listPendingRequestsStatement.all(normalizedProjectId)).map(
-                    toApprovalRequest
+                const normalizedSubjectId = requireNonBlank(subjectId, 'subjectId')
+                const actor = await options.loadActor(normalizedProjectId, normalizedSubjectId)
+                if (actor === null) return null
+                const policy = await options.loadApprovalPolicy(
+                    normalizedProjectId,
+                    normalizedSubjectId
                 )
+                return (await listPendingRequestsStatement.all(normalizedProjectId)).map(row => {
+                    const request = toApprovalRequest(row)
+                    const requestedByCaller = request.requestedByActorId === actor.id
+                    return {
+                        request,
+                        requestedByCaller,
+                        canDecide: policy.canApprove && !requestedByCaller,
+                    }
+                })
             }, 'deferred')
         },
         async approvePublicationApprovalRequest(input: ApprovePublicationRequestInput) {
@@ -299,6 +352,7 @@ export function createPublicationApprovalStore(
                         `Cannot approve an approval request in the ${request.state} state`
                     )
                 }
+                await refuseUnauthorizedDecision(input, actor, request)
                 const timestamp = requireTimestamp(options.now(), 'now')
                 if (input.publishNow === true && input.scheduledAt !== undefined) {
                     throw new DomainInvariantError(

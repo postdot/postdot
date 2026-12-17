@@ -12,6 +12,7 @@ for (const [locale, messages] of [
     ['fr', fr],
 ] as const) {
     test(`configures optional cadence and explicitly confirms a planning exception in ${locale}`, async ({
+        browser,
         page,
     }) => {
         const suffix = randomUUID().slice(0, 8)
@@ -133,41 +134,70 @@ for (const [locale, messages] of [
                 )
             ).status()
         ).toBe(201)
-        await page.goto(`/dashboard/projects/${project.id}/queue`)
-        await page
-            .getByRole('button', { name: messages.approval_requests_approve, exact: true })
-            .click()
-        const confirmation = page.getByRole('dialog')
-        await expect(
-            confirmation.getByRole('heading', { name: messages.cadence_conflict_title })
-        ).toBeVisible()
-        await expect(confirmation).toContainText(channel.name)
-        await expect(confirmation.locator('li')).toHaveCount(2)
-        await confirmation
-            .getByRole('button', { name: messages.cadence_cancel, exact: true })
-            .click()
-        const stillDraft = await page.request.get(
-            `/api/projects/${project.id}/publications/${publicationId}/editor`
-        )
-        expect(
-            ((await stillDraft.json()) as { editor: { publication: { state: string } } }).editor
-                .publication.state
-        ).toBe('draft')
-        await page
-            .getByRole('button', { name: messages.approval_requests_approve, exact: true })
-            .click()
-        await expect(confirmation).toBeVisible()
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-        await confirmation
-            .getByRole('button', { name: messages.cadence_confirm, exact: true })
-            .click()
-        await expect(confirmation).toHaveCount(0)
-        const scheduled = await page.request.get(
-            `/api/projects/${project.id}/publications/${publicationId}/editor`
-        )
-        expect(
-            ((await scheduled.json()) as { editor: { publication: { state: string } } }).editor
-                .publication.state
-        ).toBe('scheduled')
+        // Nobody decides their own request, so a second member with approval
+        // rights confirms the planning exception the cadence rules raise.
+        const approver = await browser.newContext()
+        try {
+            const approverPage = await approver.newPage()
+            await approverPage.emulateMedia({ reducedMotion: 'reduce' })
+            const signedUp = await approver.request.post('/api/auth/sign-up/email', {
+                data: {
+                    name: 'Cadence approver',
+                    email: `cadence-approver-${suffix}@example.test`,
+                    password: 'cadence-browser-password-123',
+                },
+            })
+            expect(signedUp.status()).toBe(200)
+            const { user } = (await signedUp.json()) as { user: { id: string } }
+            expect(
+                (
+                    await page.request.post(`/api/projects/${project.id}/user-grants`, {
+                        data: { userId: user.id, role: 'editor' },
+                    })
+                ).status()
+            ).toBe(201)
+            await approverPage.addInitScript(
+                value => localStorage.setItem('PARAGLIDE_LOCALE', value),
+                locale
+            )
+            await approverPage.goto(`/dashboard/projects/${project.id}/queue`)
+            await approverPage
+                .getByRole('button', { name: messages.approval_requests_approve, exact: true })
+                .click()
+            const confirmation = approverPage.getByRole('dialog')
+            await expect(
+                confirmation.getByRole('heading', { name: messages.cadence_conflict_title })
+            ).toBeVisible()
+            await expect(confirmation).toContainText(channel.name)
+            await expect(confirmation.locator('li')).toHaveCount(2)
+            await confirmation
+                .getByRole('button', { name: messages.cadence_cancel, exact: true })
+                .click()
+            const stillDraft = await page.request.get(
+                `/api/projects/${project.id}/publications/${publicationId}/editor`
+            )
+            expect(
+                ((await stillDraft.json()) as { editor: { publication: { state: string } } }).editor
+                    .publication.state
+            ).toBe('draft')
+            await approverPage
+                .getByRole('button', { name: messages.approval_requests_approve, exact: true })
+                .click()
+            await expect(confirmation).toBeVisible()
+            expect((await new AxeBuilder({ page: approverPage }).analyze()).violations).toEqual([])
+            await confirmation
+                .getByRole('button', { name: messages.cadence_confirm, exact: true })
+                .click()
+            await expect(confirmation).toHaveCount(0)
+            const scheduled = await page.request.get(
+                `/api/projects/${project.id}/publications/${publicationId}/editor`
+            )
+            expect(
+                ((await scheduled.json()) as { editor: { publication: { state: string } } }).editor
+                    .publication.state
+            ).toBe('scheduled')
+        } finally {
+            await approver.close()
+        }
     })
 }

@@ -11,6 +11,12 @@ export const domainInvariantCodes = [
     'invalid_transition',
     'project_mismatch',
     'write_conflict',
+    /** The caller submitted the approval request they tried to decide. */
+    'self_approval_forbidden',
+    /** The caller's project membership does not carry approval rights. */
+    'approval_not_allowed',
+    /** The caller's publications need approval before they can be scheduled. */
+    'approval_required',
 ] as const
 
 export type DomainInvariantCode = (typeof domainInvariantCodes)[number]

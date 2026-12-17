@@ -1,4 +1,3 @@
-import type { PublicationApprovalRequest } from '@postdot/client'
 import { Button } from '@postdot/ui/components/button'
 import {
     Dialog,
@@ -27,6 +26,11 @@ import { projectQueryKeys } from '@/lib/project-realtime'
 import { isActiveChannelProfilePromotionError } from '@/lib/publication-promotion'
 import * as m from '@/paraglide/messages.js'
 
+/** A pending request as the API answered it for this person (ADR-103 §1). */
+type PendingApprovalRequest = Awaited<
+    ReturnType<typeof api.listPublicationApprovalRequests>
+>['requests'][number]
+
 export function PublicationApprovalRequests({
     projectId,
     timeZone,
@@ -42,6 +46,7 @@ export function PublicationApprovalRequests({
     })
     const [now, setNow] = useState(() => Date.now())
     const requests = requestsQuery.data?.requests ?? []
+    const otherApproverCount = requestsQuery.data?.otherApproverCount ?? 0
 
     useEffect(() => {
         if (requests.length === 0) return
@@ -75,6 +80,7 @@ export function PublicationApprovalRequests({
                     <PublicationApprovalRequestRow
                         key={request.id}
                         now={now}
+                        otherApproverCount={otherApproverCount}
                         projectId={projectId}
                         request={request}
                         timeZone={timeZone}
@@ -87,13 +93,15 @@ export function PublicationApprovalRequests({
 
 function PublicationApprovalRequestRow({
     now,
+    otherApproverCount,
     projectId,
     request,
     timeZone,
 }: {
     readonly now: number
+    readonly otherApproverCount: number
     readonly projectId: string
-    readonly request: PublicationApprovalRequest
+    readonly request: PendingApprovalRequest
     readonly timeZone: string
 }) {
     const queryClient = useQueryClient()
@@ -217,32 +225,57 @@ function PublicationApprovalRequestRow({
                         ) : null}
                     </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    {overdue ? (
-                        <>
-                            <Button
-                                disabled={busy}
-                                onClick={openScheduleDialog}
-                                size="sm"
-                                variant="ghost">
-                                {m.approval_requests_change_time()}
+                {request.canDecide ? (
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        {overdue ? (
+                            <>
+                                <Button
+                                    disabled={busy}
+                                    onClick={openScheduleDialog}
+                                    size="sm"
+                                    variant="ghost">
+                                    {m.approval_requests_change_time()}
+                                </Button>
+                                <Button
+                                    disabled={busy}
+                                    onClick={() => void approve({ publishNow: true })}
+                                    size="sm">
+                                    {m.approval_requests_publish_now()}
+                                </Button>
+                            </>
+                        ) : (
+                            <Button disabled={busy} onClick={() => void approve()} size="sm">
+                                {m.approval_requests_approve()}
                             </Button>
-                            <Button
-                                disabled={busy}
-                                onClick={() => void approve({ publishNow: true })}
-                                size="sm">
-                                {m.approval_requests_publish_now()}
-                            </Button>
-                        </>
-                    ) : (
-                        <Button disabled={busy} onClick={() => void approve()} size="sm">
-                            {m.approval_requests_approve()}
+                        )}
+                        <Button
+                            disabled={busy}
+                            onClick={() => void reject()}
+                            size="sm"
+                            variant="ghost">
+                            {m.approval_requests_reject()}
                         </Button>
-                    )}
-                    <Button disabled={busy} onClick={() => void reject()} size="sm" variant="ghost">
-                        {m.approval_requests_reject()}
-                    </Button>
-                </div>
+                    </div>
+                ) : (
+                    <div className="flex max-w-full shrink-0 flex-col items-start gap-1 page-sm:max-w-[22rem] page-sm:items-end">
+                        <p className="text-xs text-muted-foreground">
+                            {request.requestedByCaller
+                                ? m.approval_requests_waiting_message()
+                                : m.approval_requests_waiting_hint()}
+                        </p>
+                        {request.requestedByCaller && otherApproverCount === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                                {m.approval_requests_other_approver_note()}{' '}
+                                <Link
+                                    className="font-medium underline underline-offset-2"
+                                    params={{ projectId }}
+                                    to="/dashboard/projects/$projectId/access">
+                                    {m.approval_requests_open_people()}
+                                </Link>
+                            </p>
+                        ) : null}
+                    </div>
+                )}
                 {error ? (
                     <p className="text-xs text-destructive page-sm:basis-full" role="alert">
                         {error === 'active_profile'

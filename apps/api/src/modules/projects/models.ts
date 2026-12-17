@@ -163,8 +163,22 @@ export const publicationSchema = Type.Unsafe<Publication>(
 export const publicationApprovalRequestSchema = Type.Unsafe<PublicationApprovalRequest>(
     publicationApprovalRequestRowSchema
 )
+/**
+ * A pending request plus what the caller may do with it: approval requests form
+ * one project-wide pool, and the server decides who can act on each one.
+ */
+export const pendingPublicationApprovalRequestSchema = Type.Object({
+    ...publicationApprovalRequestRowSchema.properties,
+    requestedByCaller: Type.Boolean(),
+    canDecide: Type.Boolean(),
+})
 export const publicationApprovalRequestsResponseSchema = Type.Object({
-    requests: Type.Array(publicationApprovalRequestSchema),
+    requests: Type.Array(pendingPublicationApprovalRequestSchema),
+    /**
+     * How many other members could decide a request the caller submitted. Zero
+     * means the request waits for somebody who cannot approve yet.
+     */
+    otherApproverCount: Type.Integer({ minimum: 0 }),
 })
 const auditEventPersistenceSchema = auditEventRowSchema
 export const auditEventSchema = Type.Unsafe<AuditEvent>(
@@ -189,6 +203,8 @@ export const projectMemberSchema = Type.Object({
     image: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     role: Type.Union([Type.Literal('owner'), Type.Literal('editor'), Type.Literal('viewer')]),
     state: Type.Literal('active'),
+    canApprove: Type.Boolean(),
+    requiresApproval: Type.Boolean(),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
 })
@@ -271,6 +287,8 @@ export const projectUserGrantSchema = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     userId: Type.String({ minLength: 1 }),
     role: Type.Union([Type.Literal('owner'), Type.Literal('editor'), Type.Literal('viewer')]),
+    canApprove: Type.Boolean(),
+    requiresApproval: Type.Boolean(),
     createdAt: Type.Integer({ minimum: 0 }),
     updatedAt: Type.Integer({ minimum: 0 }),
 })
@@ -290,6 +308,8 @@ export const projectUserGrantBody = Type.Object({
 
 export const updateProjectUserGrantBody = Type.Object({
     role: Type.Union([Type.Literal('editor'), Type.Literal('viewer')]),
+    canApprove: Type.Optional(Type.Boolean()),
+    requiresApproval: Type.Optional(Type.Boolean()),
 })
 
 export const projectUserGrantParams = Type.Object({
@@ -1023,9 +1043,14 @@ export const createProjectInvitationBody = Type.Object({
     role: Type.Union([Type.Literal('editor'), Type.Literal('viewer')]),
 })
 
-export const updateProjectMemberBody = Type.Object({
-    role: Type.Union([Type.Literal('editor'), Type.Literal('viewer')]),
-})
+export const updateProjectMemberBody = Type.Object(
+    {
+        role: Type.Optional(Type.Union([Type.Literal('editor'), Type.Literal('viewer')])),
+        canApprove: Type.Optional(Type.Boolean()),
+        requiresApproval: Type.Optional(Type.Boolean()),
+    },
+    { minProperties: 1 }
+)
 
 export const createChannelBody = Type.Object({
     name: Type.String({ minLength: 1 }),

@@ -94,6 +94,13 @@ export interface AccessProjectMembership {
     readonly name: string
     readonly role: AccessProjectRole
     readonly state: AccessProjectMembershipState
+    /**
+     * The member's approval policy as it applies to their own work: a direct
+     * grant carries the stored switches, while a membership held through a
+     * team keeps the project defaults.
+     */
+    readonly canApprove: boolean
+    readonly requiresApproval: boolean
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -103,6 +110,10 @@ export interface AccessProjectUserGrant {
     readonly projectId: string
     readonly userId: string
     readonly role: AccessProjectRole
+    /** Whether this member may decide other members' approval requests. */
+    readonly canApprove: boolean
+    /** Whether this member's publications need approval before they are scheduled. */
+    readonly requiresApproval: boolean
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -242,6 +253,8 @@ interface ProjectMembershipRow {
     readonly name: string
     readonly role: AccessProjectRole
     readonly state: 'active'
+    readonly canApprove: number
+    readonly requiresApproval: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -251,6 +264,8 @@ interface ProjectUserGrantRow {
     readonly projectId: string
     readonly userId: string
     readonly role: AccessProjectRole
+    readonly canApprove: number
+    readonly requiresApproval: number
     readonly createdAt: number
     readonly updatedAt: number
 }
@@ -366,6 +381,8 @@ function toProjectMembership(row: ProjectMembershipRow): AccessProjectMembership
         name: row.name,
         role: row.role,
         state: row.state,
+        canApprove: row.canApprove === 1,
+        requiresApproval: row.requiresApproval === 1,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }
@@ -377,6 +394,8 @@ function toProjectUserGrant(row: ProjectUserGrantRow): AccessProjectUserGrant {
         projectId: row.projectId,
         userId: row.userId,
         role: row.role,
+        canApprove: row.canApprove === 1,
+        requiresApproval: row.requiresApproval === 1,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     }
@@ -767,6 +786,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                users.name,
                grants.role,
                'active' as state,
+               grants.can_approve as canApprove,
+               grants.requires_approval as requiresApproval,
                grants.created_at as createdAt,
                grants.updated_at as updatedAt
         from projects
@@ -799,6 +820,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                users.name,
                grants.role,
                'active' as state,
+               1 as canApprove,
+               0 as requiresApproval,
                grants.created_at as createdAt,
                grants.updated_at as updatedAt
         from projects
@@ -895,6 +918,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                project_id as projectId,
                user_id as userId,
                role,
+               can_approve as canApprove,
+               requires_approval as requiresApproval,
                created_at as createdAt,
                updated_at as updatedAt
         from project_user_grants
@@ -922,6 +947,8 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                project_id as projectId,
                user_id as userId,
                role,
+               can_approve as canApprove,
+               requires_approval as requiresApproval,
                created_at as createdAt,
                updated_at as updatedAt
         from project_user_grants
@@ -1100,6 +1127,78 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
                 else excluded.role
             end,
             updated_at = excluded.updated_at
+    `)
+    const updateProjectUserGrantApprovalPolicyStatement = sql.statement<
+        { readonly changes: number },
+        [
+            canApprove: number | null,
+            requiresApproval: number | null,
+            updatedAt: number,
+            projectId: string,
+            userId: string,
+        ]
+    >(`
+        update project_user_grants
+        set can_approve = coalesce(?1, can_approve),
+            requires_approval = coalesce(?2, requires_approval),
+            updated_at = ?3
+        where project_id = ?4
+          and user_id = ?5
+    `)
+    /**
+     * The members whose live membership lets them decide another member's
+     * approval request: a direct owner or editor whose own switch allows it,
+     * plus a team-granted owner or editor who has no direct grant that turns
+     * approval off. One member counted twice is counted once.
+     */
+    const countProjectApproversStatement = sql.statement<
+        { readonly count: number },
+        [projectId: string, excludedUserId: string]
+    >(`
+        select count(*) as count
+        from (
+            select grants.user_id as userId
+            from projects
+            inner join project_user_grants as grants on grants.project_id = projects.id
+            inner join "user" as users
+                on users.id = grants.user_id
+               and (users.banned is null or users.banned = 0)
+            inner join instance_memberships
+                on instance_memberships.user_id = grants.user_id
+               and instance_memberships.state = 'enabled'
+            where projects.id = ?1
+              and grants.role in ('owner', 'editor')
+              and (grants.role = 'owner' or grants.can_approve = 1)
+              and ${projectUserGrantWorkspaceMembership}
+            union
+            select team_members.user_id as userId
+            from projects
+            inner join workspaces on workspaces.id = projects.workspace_id
+            inner join project_team_grants as grants on grants.project_id = projects.id
+            inner join team on team.id = grants.team_id
+                           and team.organization_id = workspaces.organization_id
+            inner join team_member as team_members on team_members.team_id = team.id
+            inner join member as workspace_members
+                on workspace_members.organization_id = workspaces.organization_id
+               and workspace_members.user_id = team_members.user_id
+            inner join "user" as users
+                on users.id = team_members.user_id
+               and (users.banned is null or users.banned = 0)
+            inner join instance_memberships
+                on instance_memberships.user_id = team_members.user_id
+               and instance_memberships.state = 'enabled'
+            where projects.id = ?1
+              and grants.role in ('owner', 'editor')
+              and not exists (
+                  select 1
+                  from project_user_grants as denied
+                  where denied.project_id = projects.id
+                    and denied.user_id = team_members.user_id
+                    and denied.role <> 'owner'
+                    and denied.can_approve = 0
+              )
+        ) as approvers
+        where approvers.userId <> ?2
     `)
     const deleteProjectUserGrantStatement = sql.statement<
         { readonly changes: number },
@@ -1893,6 +1992,48 @@ export function createAccessStore(database: DatabaseHandle, options: AccessStore
             return (
                 await listProjectUserGrantsStatement.all(requireNonBlank(projectId, 'projectId'))
             ).map(toProjectUserGrant)
+        },
+
+        /**
+         * Sets a member's own approval switches. A project owner keeps approval
+         * rights and never needs approval for their own publications, so the
+         * stored switches only govern an editor or a viewer.
+         */
+        async updateProjectMemberApprovalPolicy(input: {
+            readonly projectId: string
+            readonly userId: string
+            readonly canApprove?: boolean
+            readonly requiresApproval?: boolean
+        }): Promise<AccessProjectUserGrant | null> {
+            return database.sql.transaction(async () => {
+                const projectId = requireNonBlank(input.projectId, 'projectId')
+                const userId = requireNonBlank(input.userId, 'userId')
+                const existing = await loadProjectUserGrantStatement.get(projectId, userId)
+                // A project owner keeps their approval powers, so their stored
+                // switches are never edited.
+                if (existing === null || existing.role === 'owner') return null
+                const result = await updateProjectUserGrantApprovalPolicyStatement.run(
+                    input.canApprove === undefined ? null : input.canApprove ? 1 : 0,
+                    input.requiresApproval === undefined ? null : input.requiresApproval ? 1 : 0,
+                    now(),
+                    projectId,
+                    userId
+                )
+                if (result.changes !== 1) return null
+                const grant = await loadProjectUserGrantStatement.get(projectId, userId)
+                return grant === null ? null : toProjectUserGrant(grant)
+            }, 'immediate')
+        },
+
+        /** Counts live members who can decide another member's approval request. */
+        async countProjectApprovers(projectId: string, excludedUserId: string): Promise<number> {
+            return database.sql.transaction(async () => {
+                const row = await countProjectApproversStatement.get(
+                    requireNonBlank(projectId, 'projectId'),
+                    requireNonBlank(excludedUserId, 'excludedUserId')
+                )
+                return row?.count ?? 0
+            }, 'deferred')
         },
 
         async listProjectTeamGrants(projectId: string): Promise<AccessProjectTeamGrant[]> {

@@ -723,16 +723,26 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
-                const requests = await manualStore.listPendingPublicationApprovalRequests(
+                const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
                     user.id
                 )
-                if (requests === null) {
+                if (pending === null) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Project not found' },
                     })
                 }
-                return { requests }
+                return {
+                    requests: pending.map(entry => ({
+                        ...entry.request,
+                        requestedByCaller: entry.requestedByCaller,
+                        canDecide: entry.canDecide,
+                    })),
+                    otherApproverCount: await access.countProjectApprovers(
+                        params.projectId,
+                        user.id
+                    ),
+                }
             }
         )
         .patch(
@@ -1073,16 +1083,19 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
-                const requests = await manualStore.listPendingPublicationApprovalRequests(
+                const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
                     user.id
                 )
-                const request = requests?.find(item => item.publicationId === params.publicationId)
-                if (requests === null || request === undefined) {
+                const entry = pending?.find(
+                    item => item.request.publicationId === params.publicationId
+                )
+                if (pending === null || entry === undefined) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Approval request not found' },
                     })
                 }
+                const request = entry.request
                 await options.quotes?.checkDraft(
                     params.projectId,
                     params.publicationId,
@@ -1146,16 +1159,19 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         },
                     })
                 }
-                const requests = await manualStore.listPendingPublicationApprovalRequests(
+                const pending = await manualStore.listPendingPublicationApprovalRequests(
                     params.projectId,
                     user.id
                 )
-                const request = requests?.find(item => item.publicationId === params.publicationId)
-                if (requests === null || request === undefined) {
+                const entry = pending?.find(
+                    item => item.request.publicationId === params.publicationId
+                )
+                if (pending === null || entry === undefined) {
                     return status(404, {
                         error: { code: 'not_found', message: 'Approval request not found' },
                     })
                 }
+                const request = entry.request
                 const rejected = await manualStore.rejectPublicationApprovalRequest({
                     projectId: params.projectId,
                     publicationId: params.publicationId,

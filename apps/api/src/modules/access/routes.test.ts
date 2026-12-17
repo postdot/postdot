@@ -79,6 +79,42 @@ async function signUp(app: ReturnType<typeof createApp>, email: string) {
     return response.headers.get('set-cookie')?.split(';', 1)[0] ?? ''
 }
 
+/**
+ * A second person with editor access to the project. An approval decision is
+ * never the author's own, so a reviewer is a separate account, not a second
+ * API key of the same person.
+ */
+async function addApprovalReviewer(
+    app: ReturnType<typeof createApp>,
+    projectId: string,
+    ownerCookie: string,
+    email: string
+) {
+    const response = await app.handle(
+        new Request(`${baseURL}/api/auth/sign-up/email`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: baseURL },
+            body: JSON.stringify({
+                email,
+                name: email.split('@')[0],
+                password: 'correct-horse-battery-staple',
+            }),
+        })
+    )
+    expect(response.status).toBe(200)
+    const { user } = (await response.json()) as { user: { id: string } }
+    const cookie = response.headers.get('set-cookie')?.split(';', 1)[0] ?? ''
+    expect(
+        (
+            await jsonRequest(app, `/api/projects/${projectId}/user-grants`, ownerCookie, {
+                method: 'POST',
+                body: JSON.stringify({ userId: user.id, role: 'editor' }),
+            })
+        ).status
+    ).toBe(201)
+    return { cookie, userId: user.id }
+}
+
 async function signIn(app: ReturnType<typeof createApp>, email: string) {
     const response = await app.handle(
         new Request(`${baseURL}/api/auth/sign-in/email`, {
@@ -525,7 +561,7 @@ describe('access HTTP routes', () => {
     })
 
     it('allows a manage-only API key to request approval but not schedule or approve', async () => {
-        const { app, database } = await createFixture()
+        const { app, database } = await createFixture({ allowAdditionalSignups: true })
 
         try {
             const cookie = await signUp(app, 'publication-approval@postdot.local')
@@ -655,12 +691,40 @@ describe('access HTTP routes', () => {
             )
             expect(requestsResponse.status).toBe(200)
             expect(await requestsResponse.json()).toMatchObject({
-                requests: [{ publicationId: publication.id, state: 'pending' }],
+                requests: [
+                    {
+                        publicationId: publication.id,
+                        state: 'pending',
+                        // The key acts for this person, so this is their own request.
+                        requestedByCaller: true,
+                        canDecide: false,
+                    },
+                ],
+                otherApproverCount: 0,
             })
+
+            // The author of the request is the person behind the key, so only a
+            // second member can decide it.
+            const reviewer = await addApprovalReviewer(
+                app,
+                project.id,
+                cookie,
+                'approval-reviewer@postdot.local'
+            )
+            expect(
+                (
+                    await jsonRequest(
+                        app,
+                        `/api/projects/${project.id}/publications/${publication.id}/approval-request/approve`,
+                        cookie,
+                        { method: 'POST', body: JSON.stringify({}) }
+                    )
+                ).status
+            ).toBe(403)
             const approved = await jsonRequest(
                 app,
                 `/api/projects/${project.id}/publications/${publication.id}/approval-request/approve`,
-                cookie,
+                reviewer.cookie,
                 { method: 'POST', body: JSON.stringify({}) }
             )
             expect(approved.status).toBe(200)
@@ -2523,7 +2587,10 @@ describe('access HTTP routes', () => {
                 status: 200,
                 headers: { 'content-type': 'application/json' },
             })
-        const { app, database } = await createFixture({ devtoFetcher })
+        const { app, database } = await createFixture({
+            devtoFetcher,
+            allowAdditionalSignups: true,
+        })
 
         try {
             const adminCookie = await signUp(app, 'workflow-admin@postdot.local')
@@ -2566,9 +2633,16 @@ describe('access HTTP routes', () => {
                 ).json()) as { token: string }
             ).token
 
+            // The approver is a second member: nobody decides their own request.
+            const approver = await addApprovalReviewer(
+                app,
+                p1,
+                adminCookie,
+                'second-approver@postdot.local'
+            )
             const approverKey = (
                 (await (
-                    await jsonRequest(app, '/api/api-keys', adminCookie, {
+                    await jsonRequest(app, '/api/api-keys', approver.cookie, {
                         method: 'POST',
                         body: JSON.stringify({
                             name: 'Approver key',

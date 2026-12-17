@@ -176,10 +176,22 @@ export function registerProjectAccessGrantRoutes<const Routes extends Record<str
                 ) {
                     return status(404, projectGrantInvalidResponse())
                 }
-                const grant = await access.grantProjectUserAccess({
+                const granted = await access.grantProjectUserAccess({
                     projectId: params.projectId,
                     userId: params.userId,
                     role: body.role,
+                })
+                if (granted === null) return status(409, projectGrantInvalidResponse())
+                if (body.canApprove === undefined && body.requiresApproval === undefined) {
+                    return { grant: granted }
+                }
+                const grant = await access.updateProjectMemberApprovalPolicy({
+                    projectId: params.projectId,
+                    userId: params.userId,
+                    ...(body.canApprove === undefined ? {} : { canApprove: body.canApprove }),
+                    ...(body.requiresApproval === undefined
+                        ? {}
+                        : { requiresApproval: body.requiresApproval }),
                 })
                 if (grant === null) return status(409, projectGrantInvalidResponse())
                 return { grant }

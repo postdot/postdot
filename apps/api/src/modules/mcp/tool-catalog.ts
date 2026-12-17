@@ -578,7 +578,12 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Lets project editors remove posts with a published channel from Postdot, or stops them. The post always stays on the platform. Get the owner’s agreement first.',
     },
     { operationId: 'listProjectMembers' },
-    { operationId: 'updateProjectMemberRole', confirm: true },
+    {
+        operationId: 'updateProjectMemberRole',
+        confirm: true,
+        guidance:
+            'Changes one direct project member grant. canApprove lets that member decide other members’ approval requests; requiresApproval makes their publications wait for someone else’s decision before they are scheduled. A project owner keeps both powers, and nobody decides their own request.',
+    },
     { operationId: 'removeProjectMember', destructive: true, confirm: true },
     { operationId: 'listProjectUserGrants' },
     { operationId: 'createProjectUserGrant', confirm: true },
@@ -877,9 +882,15 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     {
         operationId: 'approvePublicationRequest',
         confirm: true,
-        guidance: 'Approves a publication request so it can proceed to scheduling or dispatch.',
+        guidance:
+            'Approves another member’s publication request so it can proceed to scheduling or dispatch. Nobody approves their own request: that is refused with self_approval_forbidden, and a member without approval rights is refused with approval_not_allowed.',
     },
-    { operationId: 'rejectPublicationRequest', destructive: true, confirm: true },
+    {
+        operationId: 'rejectPublicationRequest',
+        destructive: true,
+        confirm: true,
+        guidance: 'Rejects another member’s publication request. Nobody decides their own request.',
+    },
     {
         operationId: 'movePublication',
         confirm: true,
