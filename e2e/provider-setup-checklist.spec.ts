@@ -40,6 +40,12 @@ function escaped(label: string) {
     return label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+const credentialsButton = new RegExp(
+    `^(?:${[en.provider_setup_credentials_add, en.provider_setup_credentials_edit]
+        .map(escaped)
+        .join('|')})$`
+)
+
 const oneStateWord = new RegExp(
     `^(?:${[
         en.provider_setup_state_not_set_up_label,
@@ -83,9 +89,9 @@ test('shows one state word per platform and opens the X checklist with its callb
     await expect(region).toContainText('tweet.write')
     await expect(region).toContainText('offline.access')
     await expect(region).toContainText(en.provider_setup_review_none_note)
-    await expect(
-        region.getByRole('button', { name: en.provider_setup_credentials_add })
-    ).toBeVisible()
+    // A deployment may already supply the application, so the button offers to
+    // edit what exists or to set it up for the first time.
+    await expect(region.getByRole('button', { name: credentialsButton })).toBeVisible()
 
     // Each scope has its own copy action.
     await expect(
