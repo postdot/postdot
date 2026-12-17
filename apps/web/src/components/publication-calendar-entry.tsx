@@ -5,6 +5,7 @@ import {
 } from '@postdot/ui/components/context-menu'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@postdot/ui/components/dropdown-menu'
 import { cn } from '@postdot/ui/lib/utils'
+import { ArrowRightIcon } from '@solar-icons/react/linear/arrow-right'
 import { ArrowRightUpIcon } from '@solar-icons/react/linear/arrow-right-up'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ChecklistMinimalisticIcon } from '@solar-icons/react/linear/checklist-minimalistic'
@@ -157,6 +158,7 @@ export function PublicationEntryMenu({
     children,
     duePublicationIds,
     onMarkPublished,
+    onMoveTo,
     onOpen,
     onPreview,
     onRetry,
@@ -168,6 +170,8 @@ export function PublicationEntryMenu({
     readonly children: ReactNode
     readonly duePublicationIds: ReadonlySet<string>
     readonly onMarkPublished: (publicationId: string) => void
+    /** The keyboard path to a calendar move; absent keeps the menu as it was. */
+    readonly onMoveTo?: (publications: readonly PublicationSummary[]) => void
     readonly onOpen: (publicationId: string) => void
     readonly onPreview: (publicationId: string) => void
     readonly onRetry: (publicationId: string) => void
@@ -187,6 +191,15 @@ export function PublicationEntryMenu({
           )
     const failed = readOnly ? [] : publications.filter(item => item.state === 'failed')
     const several = publications.length > 1
+    // Only work still waiting for its time can move; the rest keeps its time.
+    const movable =
+        onMoveTo !== undefined &&
+        !readOnly &&
+        publications.every(
+            publication =>
+                (publication.state === 'scheduled' || publication.state === 'planned') &&
+                publication.scheduledAt !== null
+        )
     return (
         <ContextMenu>
             {/* A span: the trigger sits inside the entry's button. */}
@@ -228,6 +241,19 @@ export function PublicationEntryMenu({
                             : m.common_retry()}
                     </DropdownMenuItem>
                 ))}
+                {movable ? (
+                    <DropdownMenuItem
+                        onClick={event => {
+                            // The menu portals out of the chip button, but the
+                            // click still bubbles to it in the React tree and
+                            // would open the preview on top of this dialog.
+                            event.stopPropagation()
+                            onMoveTo(publications)
+                        }}>
+                        <ArrowRightIcon aria-hidden="true" />
+                        {m.calendar_move_to_label()}
+                    </DropdownMenuItem>
+                ) : null}
                 {readOnly ? null : (
                     <>
                         <DropdownMenuSeparator />

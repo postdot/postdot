@@ -2100,7 +2100,8 @@ export const api = {
         scheduledAt: number,
         scheduledTimes?: Record<string, number>,
         expectedUserId?: string,
-        expectedPublicationUpdatedAt?: number
+        expectedPublicationUpdatedAt?: number,
+        recurrenceScope?: 'occurrence' | 'following'
     ) {
         return withCadenceConfirmation(async cadenceConfirmation =>
             unwrap(
@@ -2111,6 +2112,7 @@ export const api = {
                     expectedUserId,
                     expectedPublicationUpdatedAt,
                     cadenceConfirmation,
+                    recurrenceScope,
                 })
             )
         )

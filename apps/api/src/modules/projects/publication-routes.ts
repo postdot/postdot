@@ -787,6 +787,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                     publicationIds: body.publicationIds,
                     scheduledAt: body.scheduledAt,
                     cadenceConfirmation: body.cadenceConfirmation,
+                    recurrenceScope: body.recurrenceScope,
                     subjectId: user.id,
                 })
                 if (publications === null) {

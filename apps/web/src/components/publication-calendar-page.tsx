@@ -395,11 +395,12 @@ export function PublicationCalendarPage({
                                         if (readOnly) return
                                         setSelectedPublicationIds(new Set(publicationIds))
                                     }}
-                                    onReschedule={async times => {
+                                    onReschedule={async (times, options) => {
                                         const moved = await onReschedulePublications(
                                             Object.keys(times),
                                             Math.min(...Object.values(times)),
-                                            times
+                                            times,
+                                            options?.recurrenceScope
                                         )
                                         if (moved) await refreshCalendarPublications()
                                         return moved

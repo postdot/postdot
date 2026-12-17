@@ -56,6 +56,8 @@ export function createPublicationSchedulingStore(
 ) {
     const cadence = createChannelCadenceStore(database)
     const sql = database.sql
+    // Scheduled and planned work both carry a time that may move; the state
+    // itself never changes here, so a planned publication stays planned.
     const reschedulePublicationStatement = sql.statement<
         { changes: number },
         [
@@ -75,7 +77,57 @@ export function createPublicationSchedulingStore(
             updated_at = ?4
         where project_id = ?5
           and id = ?6
-          and state = 'scheduled'
+          and state in ('scheduled', 'planned')
+          and updated_at = ?7
+    `)
+    // "This occurrence only": pin the successor's cadence to the time before
+    // the move (migration 0069). Only a recurring publication carries one.
+    const anchorRecurrenceStatement = sql.statement<
+        { changes: number },
+        [
+            scheduledAt: number,
+            scheduledByActorId: string,
+            stateChangedByActorId: string,
+            updatedAt: number,
+            anchorAt: number,
+            projectId: string,
+            publicationId: string,
+            expectedUpdatedAt: number,
+        ]
+    >(`
+        update publications
+        set scheduled_at = ?1,
+            scheduled_by_actor_id = ?2,
+            state_changed_by_actor_id = ?3,
+            updated_at = ?4,
+            recurrence_anchor_at = case when recurrence_active = 1 then ?5 else recurrence_anchor_at end
+        where project_id = ?6
+          and id = ?7
+          and state in ('scheduled', 'planned')
+          and updated_at = ?8
+    `)
+    // "This and following occurrences": the chain follows the new time.
+    const clearRecurrenceAnchorStatement = sql.statement<
+        { changes: number },
+        [
+            scheduledAt: number,
+            scheduledByActorId: string,
+            stateChangedByActorId: string,
+            updatedAt: number,
+            projectId: string,
+            publicationId: string,
+            expectedUpdatedAt: number,
+        ]
+    >(`
+        update publications
+        set scheduled_at = ?1,
+            scheduled_by_actor_id = ?2,
+            state_changed_by_actor_id = ?3,
+            updated_at = ?4,
+            recurrence_anchor_at = null
+        where project_id = ?5
+          and id = ?6
+          and state in ('scheduled', 'planned')
           and updated_at = ?7
     `)
 
@@ -122,28 +174,54 @@ export function createPublicationSchedulingStore(
                 }
             })
 
+            // Planned work publishes nothing and counts against no limit until
+            // it is confirmed, so it is not a cadence candidate either.
             await cadence.check({
                 projectId: input.projectId,
                 actorId: actor.id,
                 now: timestamp,
                 confirmation: input.cadenceConfirmation,
-                candidates: candidates.map(c => ({
-                    id: c.current.id,
-                    channelId: c.current.channelId,
-                    at: c.next.scheduledAt,
-                })),
+                candidates: candidates
+                    .filter(c => c.current.state !== 'planned')
+                    .map(c => ({
+                        id: c.current.id,
+                        channelId: c.current.channelId,
+                        at: c.next.scheduledAt,
+                    })),
             })
             for (const candidate of candidates) {
                 const { current, next } = candidate
-                const result = await reschedulePublicationStatement.run(
-                    next.scheduledAt as number,
-                    next.scheduledByActorId as string,
-                    next.stateChangedByActorId,
-                    next.updatedAt,
-                    input.projectId,
-                    next.id,
-                    current.updatedAt
-                )
+                const result =
+                    input.recurrenceScope === 'occurrence'
+                        ? await anchorRecurrenceStatement.run(
+                              next.scheduledAt as number,
+                              next.scheduledByActorId as string,
+                              next.stateChangedByActorId,
+                              next.updatedAt,
+                              current.scheduledAt as number,
+                              input.projectId,
+                              next.id,
+                              current.updatedAt
+                          )
+                        : input.recurrenceScope === 'following'
+                          ? await clearRecurrenceAnchorStatement.run(
+                                next.scheduledAt as number,
+                                next.scheduledByActorId as string,
+                                next.stateChangedByActorId,
+                                next.updatedAt,
+                                input.projectId,
+                                next.id,
+                                current.updatedAt
+                            )
+                          : await reschedulePublicationStatement.run(
+                                next.scheduledAt as number,
+                                next.scheduledByActorId as string,
+                                next.stateChangedByActorId,
+                                next.updatedAt,
+                                input.projectId,
+                                next.id,
+                                current.updatedAt
+                            )
                 if (result.changes !== 1) {
                     throw new DomainInvariantError(
                         'claim_mismatch',
@@ -179,6 +257,9 @@ export function createPublicationSchedulingStore(
                         scheduledAt: next.scheduledAt,
                         deliveryMode: next.deliveryMode,
                         changedFields: ['schedule'],
+                        ...(input.recurrenceScope === undefined
+                            ? {}
+                            : { recurrenceScope: input.recurrenceScope }),
                     }),
                     createdAt: timestamp,
                 })
