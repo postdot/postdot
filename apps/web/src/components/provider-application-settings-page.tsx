@@ -24,17 +24,27 @@ import {
 } from '@/components/provider-application-form'
 import type { ProviderApplicationFormState } from '@/components/provider-application-form'
 import { ProviderApplicationRow } from '@/components/provider-application-row'
-import { SettingsPage, SettingsSection, SettingsCard } from '@/components/settings-layout'
+import { ProviderSetupRows } from '@/components/provider-setup-checklist'
+import {
+    SettingsCard,
+    SettingsLoadingState,
+    SettingsPage,
+    SettingsSection,
+} from '@/components/settings-layout'
 import {
     api,
     formatApiError,
     type ProviderApplication,
+    type ProviderApplicationProvider,
     type ProviderApplicationUsage,
+    type ProviderSetupChecklist,
+    type ProviderSetupRow,
 } from '@/lib/api'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import * as m from '@/paraglide/messages.js'
 import { defaultHandleResolver, readApplicationCallbacks } from '@/providers/application-settings'
+import { providerRegistry } from '@/providers/registry'
 
 const MAX_PROJECT_LIST_LENGTH = 60
 
@@ -81,6 +91,7 @@ export function ProviderApplicationSettingsPage() {
     const { locale } = useLanguage()
     const queryClient = useQueryClient()
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
+    const [setup, setSetup] = useState<ProviderSetupChecklist | null>(null)
     const [callbacks, setCallbacks] = useState<Readonly<Record<string, string>>>({})
     const [editingId, setEditingId] = useState<string | null>(null)
     const [form, setForm] = useState<ProviderApplicationFormState>(newProviderApplicationForm)
@@ -98,14 +109,15 @@ export function ProviderApplicationSettingsPage() {
     useEffect(() => {
         let cancelled = false
         setApplications(null)
+        setSetup(null)
         setError(null)
 
-        void api
-            .listProviderApplications()
-            .then(response => {
+        void Promise.all([api.listProviderApplications(), api.getProviderSetupChecklist()])
+            .then(([response, checklist]) => {
                 if (!cancelled) {
                     setApplications(response.applications)
                     setCallbacks(readApplicationCallbacks(response))
+                    setSetup(checklist)
                     setFormOpen(false)
                 }
             })
@@ -168,12 +180,27 @@ export function ProviderApplicationSettingsPage() {
         setNotice(null)
     }
 
-    function beginCreate() {
+    function beginCreate(providerId?: ProviderApplicationProvider) {
         setEditingId(null)
-        setForm(newProviderApplicationForm())
+        setForm(newProviderApplicationForm(providerId))
         setError(null)
         setNotice(null)
         setFormOpen(true)
+    }
+
+    /** The checklist hands over to the one credentials form, never its own copy. */
+    function configureFromChecklist(row: ProviderSetupRow) {
+        const saved =
+            row.application === null
+                ? undefined
+                : applications?.find(application => application.id === row.application?.id)
+        if (saved !== undefined) {
+            beginEdit(saved)
+            return
+        }
+        // A platform whose flow issues a token has no application form here.
+        const provider = providerRegistry.get(row.providerId)?.applicationProvider
+        if (provider !== undefined) beginCreate(provider)
     }
 
     function cancelEdit() {
@@ -261,9 +288,13 @@ export function ProviderApplicationSettingsPage() {
 
     async function reloadApplications() {
         void queryClient.invalidateQueries({ queryKey: ['provider-applications'], exact: true })
-        const response = await api.listProviderApplications()
+        const [response, checklist] = await Promise.all([
+            api.listProviderApplications(),
+            api.getProviderSetupChecklist(),
+        ])
         setApplications(response.applications)
         setCallbacks(readApplicationCallbacks(response))
+        setSetup(checklist)
     }
 
     async function runAction(action: () => Promise<void>) {
@@ -288,7 +319,9 @@ export function ProviderApplicationSettingsPage() {
             <SettingsPage
                 title={m.provider_apps_title()}
                 action={
-                    <DialogTrigger onClick={beginCreate} render={<Button disabled={pending} />}>
+                    <DialogTrigger
+                        onClick={() => beginCreate()}
+                        render={<Button disabled={pending} />}>
                         <AddIcon aria-hidden="true" />
                         {m.provider_apps_new()}
                     </DialogTrigger>
@@ -318,6 +351,18 @@ export function ProviderApplicationSettingsPage() {
                         <span>{notice}</span>
                     </div>
                 ) : null}
+
+                <SettingsSection id="platform-setup" title={m.provider_setup_title()}>
+                    {setup !== null ? (
+                        <ProviderSetupRows
+                            checklist={setup}
+                            disabled={pending}
+                            onConfigure={configureFromChecklist}
+                        />
+                    ) : error === null ? (
+                        <SettingsLoadingState label={m.provider_setup_loading()} rows={4} />
+                    ) : null}
+                </SettingsSection>
 
                 <SettingsSection id="platforms" title={m.provider_apps_provider()}>
                     {applications === null && !error ? (

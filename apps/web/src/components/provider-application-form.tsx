@@ -48,9 +48,11 @@ export interface ProviderApplicationFormState {
     readonly memberFeedReadEnabled: boolean
 }
 
-export function newProviderApplicationForm(): ProviderApplicationFormState {
+export function newProviderApplicationForm(
+    providerId: ProviderApplicationProvider = defaultApplicationProvider
+): ProviderApplicationFormState {
     return {
-        providerId: defaultApplicationProvider,
+        providerId,
         name: '',
         clientId: '',
         clientMetadataUrl: '',

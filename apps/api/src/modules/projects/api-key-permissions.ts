@@ -445,6 +445,10 @@ export function requiredApiKeyCapability(
                 return 'instance:admin'
             return null
         }
+        if (segments[2] === 'provider-setup') {
+            if (segments.length === 3 && normalizedMethod === 'GET') return 'instance:admin'
+            return null
+        }
         if (segments[2] === 'provider-applications') {
             if (
                 segments.length === 3 &&

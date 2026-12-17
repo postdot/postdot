@@ -653,6 +653,10 @@ export const api = {
         return unwrap(await client.api.settings['provider-applications'].get())
     },
 
+    async getProviderSetupChecklist() {
+        return unwrap(await client.api.settings['provider-setup'].get())
+    },
+
     async listChannelProfilePresets() {
         return unwrap(await client.api['channel-profile-presets'].get())
     },
@@ -2534,6 +2538,9 @@ export type {
     ProviderApplicationInput,
     ProviderApplicationUpdateInput,
     ProviderApplicationUsage,
+    ProviderSetupChecklist,
+    ProviderSetupRow,
+    ProviderSetupState,
     UserApiKey,
     UserApiKeyCapability,
     InstanceSetupStatus,

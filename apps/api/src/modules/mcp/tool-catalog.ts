@@ -455,6 +455,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'listProviderApplicationConfigurations' },
     {
+        operationId: 'getProviderSetupChecklist',
+        guidance:
+            'The callback URL, scopes, review boundary and state of every platform that needs an application. Read it before creating one, and give the operator the callback it returns verbatim.',
+    },
+    {
         operationId: 'createProviderApplicationConfiguration',
         confirm: true,
         guidance:
