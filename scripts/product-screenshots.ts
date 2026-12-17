@@ -929,7 +929,18 @@ async function capture(page: Page, seeded: Seeded, view: View, theme: Theme): Pr
             // The dark capture starts with the same empty composer.
             await page.setViewportSize(FULL)
             await page.reload()
-            await page.getByRole('button', { name: 'Start over', exact: true }).click()
+            // A restored draft shows a banner whose Start over asks for confirmation (PUB-10),
+            // and the toolbar carries the same label, so the banner's copy is the one to take.
+            const bannerStartOver = page
+                .getByRole('status')
+                .getByRole('button', { name: 'Start over', exact: true })
+            const startOver =
+                (await bannerStartOver.count()) > 0
+                    ? bannerStartOver
+                    : page.getByRole('button', { name: 'Start over', exact: true })
+            await startOver.first().click()
+            const discard = page.getByRole('dialog').getByRole('button', { name: /discard/i })
+            if ((await discard.count()) > 0) await discard.first().click()
             await page.locator('[data-new-publication-restored]').waitFor({ state: 'hidden' })
         }
     }
