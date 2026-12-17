@@ -25,6 +25,7 @@ import { useSidebar } from '@postdot/ui/components/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
 import { AddIcon } from '@solar-icons/react/linear/add'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
@@ -50,6 +51,15 @@ interface ContextSelectorItem {
     readonly quietIcon?: ReactNode
 }
 
+interface WorkspaceSectionProps {
+    readonly currentIcon: ReactNode
+    readonly currentLabel: string
+    readonly items: readonly ContextSelectorItem[]
+    readonly onCreateWorkspace?: () => void
+    readonly onSelectWorkspace: (workspaceId: string) => void
+    readonly selectedId: string | null
+}
+
 interface ContextSelectorProps {
     readonly ariaLabel: string
     readonly className?: string
@@ -63,12 +73,17 @@ interface ContextSelectorProps {
     readonly searchPlaceholder: string
     readonly value: string | null
     /**
-     * `breadcrumb` is the header's scope control: a quiet parent segment and an emphasized
-     * child segment inside one surface, so the two do not read as twins (audit S2).
-     * `panel` is the full-width trigger the phone drawer uses.
+     * `breadcrumb` is the header's project control: one quiet, content-sized trigger.
+     * `panel` is the full-width trigger the phone drawer and settings sidebar use.
      */
     readonly layout?: 'breadcrumb' | 'panel'
     readonly segment?: 'workspace' | 'project'
+    /**
+     * The project picker's workspace section: the current workspace named once, with
+     * "Switch workspace" opening the list. Only passed when there is more than one
+     * workspace, so a single-workspace installation shows no workspace UI here.
+     */
+    readonly workspaceSection?: WorkspaceSectionProps
 }
 
 function ContextSelector({
@@ -85,31 +100,35 @@ function ContextSelector({
     value,
     layout = 'panel',
     segment,
+    workspaceSection,
 }: ContextSelectorProps) {
     const [open, setOpen] = useState(false)
+    const [workspacesExpanded, setWorkspacesExpanded] = useState(false)
     const { isMobile } = useSidebar()
     const selectedItem =
         (value === null
             ? items.find(item => item.kind === 'none')
             : items.find(item => item.id === value)) ?? null
     const breadcrumb = layout === 'breadcrumb'
+    function closePopup() {
+        setOpen(false)
+        setWorkspacesExpanded(false)
+    }
     const trigger = (
         <ComboboxTrigger
             aria-label={ariaLabel}
             aria-description={segment ? (selectedItem?.label ?? placeholder) : undefined}
             data-context-selector="true"
             data-context-kind={segment}
+            title={breadcrumb ? (selectedItem?.label ?? placeholder) : undefined}
             className={cn(
                 segment !== undefined && 'min-w-0',
-                // A scope segment takes its share of the bar and truncates only when the
-                // bar is full (audit S1); the parent stays quiet and the subject is
-                // emphasized, so the two never read as twins (ADR-103 §4, audit S2).
-                breadcrumb &&
-                    segment === 'workspace' &&
-                    'h-8 max-w-[45%] shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-xs text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground [&>svg:last-child]:hidden [&_[data-resource-avatar]]:size-5 [&_[data-resource-avatar]]:text-[9px]',
+                // The header shows only the current project: content-sized and quiet,
+                // muted with no fill at rest and a subtle hover. Long names truncate
+                // at the max width; the full name stays in the title above.
                 breadcrumb &&
                     segment === 'project' &&
-                    'h-8 flex-1 gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-foreground shadow-none hover:bg-surface-control',
+                    'h-8 w-auto max-w-72 shrink gap-1.5 rounded-[3px] bg-transparent px-1.5 text-sm font-medium text-muted-foreground shadow-none hover:bg-surface-control hover:text-foreground',
                 !breadcrumb && 'w-full',
                 className
             )}>
@@ -136,7 +155,10 @@ function ContextSelector({
             autoHighlight
             items={items}
             itemToStringLabel={item => item.label}
-            onOpenChange={setOpen}
+            onOpenChange={next => {
+                setOpen(next)
+                if (!next) setWorkspacesExpanded(false)
+            }}
             onValueChange={item => {
                 if (item === null) {
                     onValueChange(null)
@@ -187,18 +209,86 @@ function ContextSelector({
                         </ComboboxEmpty>
                         {footerAction || (onCreate && createLabel) ? (
                             <div className="mt-1 space-y-0.5 p-1">
-                                {footerAction?.(() => setOpen(false))}
+                                {footerAction?.(closePopup)}
                                 {onCreate && createLabel ? (
                                     <button
                                         className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                                         onClick={() => {
-                                            setOpen(false)
+                                            closePopup()
                                             onCreate()
                                         }}
                                         type="button">
                                         <AddIcon aria-hidden="true" className="size-4 shrink-0" />
                                         {createLabel}
                                     </button>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        {workspaceSection ? (
+                            <div
+                                className="mt-1 border-t border-border p-1"
+                                data-picker-workspace="true">
+                                <div className="flex items-center gap-2 px-2 py-2">
+                                    {workspaceSection.currentIcon}
+                                    <span
+                                        className="min-w-0 flex-1 truncate text-start text-sm text-muted-foreground"
+                                        title={workspaceSection.currentLabel}>
+                                        {workspaceSection.currentLabel}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        aria-expanded={workspacesExpanded}
+                                        onClick={() => setWorkspacesExpanded(value => !value)}
+                                        className="shrink-0 cursor-pointer rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-1 focus-visible:ring-ring">
+                                        {m.nav_switch_workspace()}
+                                    </button>
+                                </div>
+                                {workspacesExpanded ? (
+                                    <div className="space-y-0.5 pb-1">
+                                        {workspaceSection.items.map(item => (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    closePopup()
+                                                    workspaceSection.onSelectWorkspace(item.id)
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground">
+                                                {item.icon}
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate font-medium">
+                                                        {item.label}
+                                                    </span>
+                                                    {item.description ? (
+                                                        <span className="block truncate text-xs text-muted-foreground">
+                                                            {item.description}
+                                                        </span>
+                                                    ) : null}
+                                                </span>
+                                                {item.id === workspaceSection.selectedId ? (
+                                                    <CheckIcon
+                                                        aria-hidden="true"
+                                                        className="size-4 shrink-0"
+                                                    />
+                                                ) : null}
+                                            </button>
+                                        ))}
+                                        {workspaceSection.onCreateWorkspace ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    closePopup()
+                                                    workspaceSection.onCreateWorkspace?.()
+                                                }}
+                                                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground">
+                                                <AddIcon
+                                                    aria-hidden="true"
+                                                    className="size-4 shrink-0"
+                                                />
+                                                {m.nav_create_workspace()}
+                                            </button>
+                                        ) : null}
+                                    </div>
                                 ) : null}
                             </div>
                         ) : null}
@@ -298,6 +388,8 @@ export function DashboardProjectContext({
             : projects.filter(project => project.workspaceId === selectedWorkspaceId)
     const selectedProject =
         workspaceProjects.find(project => project.id === selectedProjectId) ?? null
+    const selectedWorkspace =
+        workspaces.find(workspace => workspace.id === selectedWorkspaceId) ?? null
     const workspaceOptions = workspaces.map<ContextSelectorItem>(workspace => ({
         description: workspaceRoleLabel(workspace.role),
         icon: (
@@ -387,39 +479,11 @@ export function DashboardProjectContext({
     }, [selectedWorkspaceId])
 
     return (
-        <div className="flex min-w-0 flex-1 items-center gap-1.5" data-header-context="true">
-            {/* One scope control: the workspace is the parent and the project is the
-                subject, so the bar reads Workspace / Project instead of two peer chips
-                that truncate beside empty space (audit S1, S2). */}
-            <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-md px-1">
-                {workspaces.length > 0 ? (
-                    <>
-                        <ContextSelector
-                            ariaLabel={m.nav_select_workspace()}
-                            className="hidden md:flex"
-                            createLabel={m.nav_create_workspace()}
-                            emptyLabel={m.nav_no_matching_workspaces()}
-                            items={workspaceOptions}
-                            layout="breadcrumb"
-                            onCreate={
-                                canCreateWorkspace ? () => setCreateWorkspaceOpen(true) : undefined
-                            }
-                            onValueChange={value => {
-                                if (value !== null) onWorkspaceChange(value)
-                            }}
-                            placeholder={m.nav_select_workspace()}
-                            searchPlaceholder={m.nav_search_workspace()}
-                            segment="workspace"
-                            value={selectedWorkspaceId}
-                        />
-                        <span
-                            aria-hidden="true"
-                            className="hidden shrink-0 px-0.5 text-sm text-muted-foreground/60 sm:inline">
-                            /
-                        </span>
-                    </>
-                ) : null}
-
+        <div className="flex min-w-0 items-center gap-1.5" data-header-context="true">
+            {/* The header shows only the current project, sized to its content. The
+                workspace left the bar with #430's breadcrumb: switching lives in the
+                project picker below, the settings sidebar and the phone drawer. */}
+            <div className="flex min-w-0 items-center">
                 <ResourceCreationDialog
                     id="new-workspace"
                     label={m.nav_new_workspace()}
@@ -460,6 +524,27 @@ export function DashboardProjectContext({
                     searchPlaceholder={m.nav_search_project()}
                     segment="project"
                     value={selectedProjectId}
+                    workspaceSection={
+                        workspaces.length > 1
+                            ? {
+                                  currentIcon: selectedWorkspace ? (
+                                      <ResourceAvatar
+                                          imageUrl={selectedWorkspace.imageUrl}
+                                          kind="workspace"
+                                          name={selectedWorkspace.name}
+                                          seed={selectedWorkspace.id}
+                                      />
+                                  ) : null,
+                                  currentLabel: selectedWorkspace?.name ?? m.nav_select_workspace(),
+                                  items: workspaceOptions,
+                                  onCreateWorkspace: canCreateWorkspace
+                                      ? () => setCreateWorkspaceOpen(true)
+                                      : undefined,
+                                  onSelectWorkspace: workspaceId => onWorkspaceChange(workspaceId),
+                                  selectedId: selectedWorkspaceId,
+                              }
+                            : undefined
+                    }
                 />
             </div>
 
@@ -542,11 +627,18 @@ function workspaceRoleLabel(role: WorkspaceListItem['role']) {
 }
 
 /**
- * The workspace switcher at full width, for the phone drawer, where the header keeps only
- * the project it is working in (audit S16). Same workspace list as the header's parent
- * segment, so no capability depends on the viewport.
+ * The workspace switcher at full width, for the phone drawer and the settings
+ * sidebar's settings state. With exactly one workspace there is nothing to switch:
+ * the drawer variant renders nothing, and the settings variant names the current
+ * workspace once beside the only action that matters there, creating a second one.
  */
-export function DashboardWorkspaceSelector({ className }: { readonly className?: string }) {
+export function DashboardWorkspaceSelector({
+    className,
+    variant = 'drawer',
+}: {
+    readonly className?: string
+    readonly variant?: 'drawer' | 'settings'
+}) {
     useLanguage()
     const global = useDashboardGlobal()
     const [createOpen, setCreateOpen] = useState(false)
@@ -567,7 +659,7 @@ export function DashboardWorkspaceSelector({ className }: { readonly className?:
     }))
 
     // Creating a workspace switches straight into it, so the dialog in the drawer
-    // closes with the switch like the header's does (onboarding-20).
+    // closes with the switch like the picker's does (onboarding-20).
     useEffect(() => {
         if (previousSelectedWorkspaceId.current !== global.selectedWorkspaceId) {
             setCreateOpen(false)
@@ -575,8 +667,66 @@ export function DashboardWorkspaceSelector({ className }: { readonly className?:
         previousSelectedWorkspaceId.current = global.selectedWorkspaceId
     }, [global.selectedWorkspaceId])
 
+    const createDialog = (
+        <ResourceCreationDialog
+            id="drawer-new-workspace"
+            label={m.nav_new_workspace()}
+            maxLength={80}
+            onOpenChange={open => {
+                setCreateOpen(open)
+                if (!open) global.onWorkspaceNameChange('')
+            }}
+            onSubmit={global.onCreateWorkspace}
+            onValueChange={global.onWorkspaceNameChange}
+            open={createOpen}
+            pending={global.pending}
+            placeholder={m.nav_workspace_name()}
+            submitLabel={m.nav_add_workspace()}
+            title={m.nav_create_workspace()}
+            value={global.workspaceName}
+        />
+    )
+
+    if (global.workspaces.length <= 1) {
+        if (variant === 'drawer') return null
+        const only = global.workspaces[0]
+        return (
+            <div className={cn('min-w-0 space-y-1.5', className)} data-workspace-switcher="true">
+                <p className="px-2 text-xs font-medium text-muted-foreground">
+                    {m.nav_workspace()}
+                </p>
+                {only ? (
+                    <div className="flex items-center gap-2 px-2 py-1.5" title={only.name}>
+                        <ResourceAvatar
+                            imageUrl={only.imageUrl}
+                            kind="workspace"
+                            name={only.name}
+                            seed={only.id}
+                        />
+                        <span className="min-w-0 flex-1 truncate text-start text-sm text-muted-foreground">
+                            {only.name}
+                        </span>
+                    </div>
+                ) : null}
+                {global.canCreateWorkspace ? (
+                    <button
+                        type="button"
+                        onClick={() => setCreateOpen(true)}
+                        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-start text-sm font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground">
+                        <AddIcon aria-hidden="true" className="size-4 shrink-0" />
+                        {m.nav_create_workspace()}
+                    </button>
+                ) : null}
+                {createDialog}
+            </div>
+        )
+    }
+
     return (
-        <div className={cn('min-w-0 space-y-1.5', className)} data-drawer-workspace="true">
+        <div
+            className={cn('min-w-0 space-y-1.5', className)}
+            data-workspace-switcher="true"
+            data-drawer-workspace={variant === 'drawer' ? 'true' : undefined}>
             <p className="px-2 text-xs font-medium text-muted-foreground">{m.nav_workspace()}</p>
             <ContextSelector
                 ariaLabel={m.nav_select_workspace()}
@@ -592,23 +742,7 @@ export function DashboardWorkspaceSelector({ className }: { readonly className?:
                 segment="workspace"
                 value={global.selectedWorkspaceId}
             />
-            <ResourceCreationDialog
-                id="drawer-new-workspace"
-                label={m.nav_new_workspace()}
-                maxLength={80}
-                onOpenChange={open => {
-                    setCreateOpen(open)
-                    if (!open) global.onWorkspaceNameChange('')
-                }}
-                onSubmit={global.onCreateWorkspace}
-                onValueChange={global.onWorkspaceNameChange}
-                open={createOpen}
-                pending={global.pending}
-                placeholder={m.nav_workspace_name()}
-                submitLabel={m.nav_add_workspace()}
-                title={m.nav_create_workspace()}
-                value={global.workspaceName}
-            />
+            {createDialog}
         </div>
     )
 }

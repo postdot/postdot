@@ -524,9 +524,24 @@ test('workspace creation dialog closes on success and empty names keep submit di
     await page.goto('/dashboard?projectId=none')
 
     // Creating a workspace lands in it with the dialog closed
-    // (onboarding-20).
-    await page.getByRole('combobox', { name: en.nav_select_workspace, exact: true }).click()
-    await page.getByRole('button', { name: en.nav_create_workspace, exact: true }).click()
+    // (onboarding-20). Creation starts from the settings sidebar, where
+    // workspace switching lives now: a lone workspace offers it directly,
+    // several offer it from the switcher's list.
+    await page.getByRole('link', { name: en.nav_settings, exact: true }).click()
+    const workspaceSwitcher = page.locator('[data-workspace-switcher="true"]')
+    await expect(workspaceSwitcher).toBeVisible()
+    const createInSwitcher = workspaceSwitcher.getByRole('button', {
+        name: en.nav_create_workspace,
+        exact: true,
+    })
+    if (await createInSwitcher.isVisible()) {
+        await createInSwitcher.click()
+    } else {
+        await workspaceSwitcher
+            .getByRole('combobox', { name: en.nav_select_workspace, exact: true })
+            .click()
+        await page.getByRole('button', { name: en.nav_create_workspace, exact: true }).click()
+    }
     const workspaceDialog = page.getByRole('dialog', {
         name: en.nav_create_workspace,
         exact: true,
@@ -538,6 +553,7 @@ test('workspace creation dialog closes on success and empty names keep submit di
     await workspaceDialog.getByRole('button', { name: en.nav_add_workspace, exact: true }).click()
     await expect(workspaceDialog).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`workspaceId=[^&]+`))
+    await page.goto('/dashboard?projectId=none')
 
     // An empty project name keeps the submit disabled (QA1B-21); typing a
     // name enables it and submitting closes the dialog.
@@ -626,12 +642,11 @@ test('notifications Escape closes with focus inside; phone drawer X closes and n
     await userPage.keyboard.press('Escape')
     await expect(userPage.getByText(en.notifications_title, { exact: true })).toBeHidden()
 
-    // At phone width in the no-project context the header spells out the
-    // workspace, and the drawer X closes the drawer (onboarding-13).
+    // At phone width in the no-project context the header keeps only the project
+    // scope; the workspace switcher rides in the drawer, naming the workspace
+    // being worked in, and the drawer X closes it (onboarding-13, audit S16).
     await userPage.setViewportSize({ width: 390, height: 844 })
     await userPage.goto(`/dashboard?workspaceId=${workspaceId}&projectId=none`)
-    // A phone header keeps the scope and search; the workspace switcher moved into the
-    // drawer, which still names the workspace the person is working in (audit S16).
     await userPage.locator('[data-slot="sidebar-trigger"]').click()
     const sheet = userPage.getByRole('dialog', { name: en.nav_aria_label, exact: true })
     await expect(sheet).toBeVisible()

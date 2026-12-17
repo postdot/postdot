@@ -16,6 +16,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { BotIcon } from '@solar-icons/react/linear/bot'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
+import { CheckIcon } from '@solar-icons/react/linear/check'
 import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
@@ -111,6 +112,22 @@ export function paletteQueryOnOpen(open: boolean, wasOpen: boolean, current: str
 /** Whether the Get started action matches a palette query, by word prefix. */
 export function getStartedMatches(query: string): boolean {
     const words = foldSearchText(m.checklist_title())
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(word => word.length > 0)
+    const needle = foldSearchText(query)
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(word => word.length > 0)
+    return (
+        needle.length > 0 &&
+        needle.every(word => words.some(candidate => candidate.startsWith(word)))
+    )
+}
+
+/** Whether the switch-workspace command matches a palette query, by word prefix. */
+export function switchWorkspaceMatches(query: string): boolean {
+    const words = foldSearchText(
+        `${m.nav_switch_workspace()} ${m.nav_select_workspace()} ${m.search_workspaces()}`
+    )
         .split(/[^\p{L}\p{N}]+/u)
         .filter(word => word.length > 0)
     const needle = foldSearchText(query)
@@ -267,6 +284,15 @@ export function DashboardSearch({
                   foldSearchText(workspace.name).includes(foldSearchText(needle))
               )
             : []
+    // Typing the "Switch workspace" command lists every workspace to switch between;
+    // typing a workspace name keeps narrowing to that name, as before.
+    const switchMatches = searching && scope === 'all' && switchWorkspaceMatches(needle)
+    const paletteWorkspaces =
+        workspaces.length > 1 && scope === 'all' && !isShortcutsMode
+            ? switchMatches
+                ? workspaces
+                : workspaceResults
+            : []
 
     const matchingShortcuts = allShortcuts.filter(item => {
         if (isShortcutsMode) return true
@@ -346,7 +372,7 @@ export function DashboardSearch({
     const hasAnyContent =
         settingsResults.length > 0 ||
         contentResults.length > 0 ||
-        workspaceResults.length > 0 ||
+        paletteWorkspaces.length > 0 ||
         matchingShortcuts.length > 0 ||
         showConnectAction ||
         showGetStartedAction ||
@@ -486,6 +512,28 @@ export function DashboardSearch({
                                         <Kbd>?</Kbd>
                                     </KbdGroup>
                                 </CommandItem>
+                                {workspaces.length > 1 ? (
+                                    <CommandItem
+                                        value="action:switch_workspace"
+                                        onSelect={() => setQuery(m.nav_switch_workspace())}>
+                                        <UsersGroupTwoRoundedIcon
+                                            aria-hidden="true"
+                                            className="size-5 shrink-0 text-muted-foreground"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-medium">
+                                                {m.nav_switch_workspace()}
+                                            </div>
+                                            <div className="truncate text-xs text-muted-foreground">
+                                                {
+                                                    workspaces.find(
+                                                        workspace => workspace.id === workspaceId
+                                                    )?.name
+                                                }
+                                            </div>
+                                        </div>
+                                    </CommandItem>
+                                ) : null}
                                 <CommandItem
                                     value="action:connect_agent"
                                     onSelect={() => {
@@ -670,9 +718,12 @@ export function DashboardSearch({
                             </CommandGroup>
                         )}
 
-                        {workspaceResults.length > 0 && (
-                            <CommandGroup heading={m.search_workspaces()}>
-                                {workspaceResults.map(workspace => (
+                        {paletteWorkspaces.length > 0 && (
+                            <CommandGroup
+                                heading={
+                                    switchMatches ? m.nav_switch_workspace() : m.search_workspaces()
+                                }>
+                                {paletteWorkspaces.map(workspace => (
                                     <CommandItem
                                         key={`workspace:${workspace.id}`}
                                         value={`workspace:${workspace.id}`}
@@ -691,6 +742,12 @@ export function DashboardSearch({
                                         <span className="min-w-0 flex-1 truncate font-medium">
                                             {workspace.name}
                                         </span>
+                                        {workspace.id === workspaceId ? (
+                                            <CheckIcon
+                                                aria-hidden="true"
+                                                className="size-4 shrink-0 text-muted-foreground"
+                                            />
+                                        ) : null}
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
@@ -788,7 +845,7 @@ export function DashboardSearch({
                                 className={
                                     settingsResults.length === 0 &&
                                     matchingShortcuts.length === 0 &&
-                                    workspaceResults.length === 0
+                                    paletteWorkspaces.length === 0
                                         ? 'absolute inset-0 flex items-center justify-center'
                                         : 'flex justify-center py-10'
                                 }>

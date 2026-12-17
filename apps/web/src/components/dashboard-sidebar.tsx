@@ -181,8 +181,14 @@ export function DashboardSidebar({
                 </div>
                 {/* The workspace switcher is the one header job the phone drawer takes over:
                     its list is a combobox, which keeps working inside the sheet, unlike the
-                    floating panels the header's other actions open. */}
-                {isMobile ? <DashboardWorkspaceSelector className="pt-1" /> : null}
+                    floating panels the header's other actions open. In the settings state
+                    a single workspace still offers creating a second one. */}
+                {isMobile ? (
+                    <DashboardWorkspaceSelector
+                        className="pt-1"
+                        variant={isSettingsShell ? 'settings' : 'drawer'}
+                    />
+                ) : null}
             </SidebarHeader>
             <div className="hidden md:contents">
                 <AssistantModeSwitch />
@@ -284,6 +290,14 @@ export function DashboardSidebar({
                             data-settings-title="true">
                             {m.nav_settings()}
                         </h2>
+                        {/* Workspace switching lives in the settings state, beside the
+                            workspace settings below. A phone reaches it in the drawer
+                            header instead, so this renders only above the phone width. */}
+                        {!isMobile ? (
+                            <div className="px-3 py-1 group-data-[collapsible=icon]:hidden">
+                                <DashboardWorkspaceSelector variant="settings" />
+                            </div>
+                        ) : null}
                         <SidebarGroup className="px-3 py-1 group-data-[collapsible=icon]:px-2">
                             <SidebarGroupLabel className="px-2">
                                 {m.nav_personal_settings()}

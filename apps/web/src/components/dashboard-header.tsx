@@ -72,9 +72,10 @@ interface DashboardHeaderProps {
 }
 
 /**
- * The header carries the scope, search and notifications; language, theme and the account
- * live in the account menu, and the drawer holds the rest on a phone (ADR-103 §4, audit
- * S3 and S16).
+ * The header carries the current project, search and notifications; language, theme and
+ * the account live in the account menu, workspace switching lives in the project picker,
+ * the settings sidebar and the phone drawer, and the drawer holds the rest on a phone
+ * (ADR-103 §4, audit S3 and S16).
  */
 export function DashboardHeader({
     canCreateWorkspace,
