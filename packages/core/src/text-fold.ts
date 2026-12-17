@@ -155,7 +155,7 @@ export function foldText(
  * and folding ordinary text: combining marks and variation selectors extend
  * the previous cluster, an emoji modifier or a keycap joins its base, a ZWJ
  * sequence and a regional-indicator pair stay together, CRLF is one cluster,
- * and Hangul jamo sequences stay joined. Everything else breaks between
+ * and Hangul syllable parts stay joined. Everything else breaks between
  * code points. It never throws.
  */
 const combiningMarkRanges: readonly (readonly [number, number])[] = [
