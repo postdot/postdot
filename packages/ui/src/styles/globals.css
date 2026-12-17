@@ -2,10 +2,15 @@
 @import 'shadcn/tailwind.css';
 @font-face {
     font-family: 'Host Grotesk';
-    src: url('../assets/fonts/host-grotesk.ttf') format('truetype');
+    src: url('../assets/fonts/host-grotesk.woff2') format('woff2');
     font-weight: 300 800;
     font-style: normal;
     font-display: swap;
+    /* Variable woff2 subset to Latin, Latin Extended and the punctuation,
+       currency, arrow and combining glyphs Studio already uses. */
+    unicode-range:
+        U+0000-00FF, U+0100-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20BF, U+2122, U+2190-2199,
+        U+0300-036F;
 }
 /*
  * Arabic-script faces. Host Grotesk has no Arabic glyphs, so ar/fa/ur fell
