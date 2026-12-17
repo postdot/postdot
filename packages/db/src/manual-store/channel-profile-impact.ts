@@ -106,7 +106,8 @@ export function createChannelProfileImpactAssessor(
                position,
                content_path as contentPath,
                role,
-               accessibility_text as accessibilityText
+               accessibility_text as accessibilityText,
+               thread_position as threadPosition
         from publication_revision_media
         where project_id = ?1
           and target_revision_id = ?2

@@ -649,6 +649,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             contentPath: string,
             role: string | null,
             accessibilityText: string | null,
+            threadPosition: number | null,
             createdAt: number,
         ]
     >(`
@@ -662,8 +663,9 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
             content_path,
             role,
             accessibility_text,
+            thread_position,
             created_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
     `)
 
     const updatePublicationAssessmentStatement = sql.statement<
@@ -964,6 +966,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 input.contentPath,
                 input.role,
                 input.accessibilityText,
+                input.threadPosition,
                 input.createdAt
             ),
     })
@@ -1050,6 +1053,7 @@ export function createManualStore(database: DatabaseHandle, options: ManualStore
                 input.contentPath,
                 input.role,
                 input.accessibilityText,
+                input.threadPosition,
                 input.createdAt
             ),
         insertJob: async input =>

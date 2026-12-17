@@ -350,6 +350,7 @@ function mediaFixture(index: number): { readonly media: PublisherExecutionMedia 
             contentPath: `/media/${index}`,
             role: null,
             accessibilityText: 'A Discord image',
+            threadPosition: null,
             originalFilename: `image-${index}.png`,
             contentType: 'image/png',
             family: 'image',

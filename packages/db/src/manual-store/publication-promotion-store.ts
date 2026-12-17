@@ -86,6 +86,8 @@ export interface TargetRevisionMediaInsert {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    /** The continuation message it belongs to; null is the channel's first message. */
+    readonly threadPosition: number | null
     readonly createdAt: number
 }
 
@@ -767,6 +769,7 @@ export function createPublicationPromotionStore(
                         contentPath: mediaReference.reference.contentPath,
                         role: mediaReference.reference.role,
                         accessibilityText: mediaReference.accessibilityText,
+                        threadPosition: mediaReference.reference.threadPosition,
                         createdAt: timestamp,
                     })
                 }

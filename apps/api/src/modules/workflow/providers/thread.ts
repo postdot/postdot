@@ -65,6 +65,11 @@ async function executeThread(
     const texts = [input.target.content.text, ...thread.map(message => message.text)]
     if (typeof texts[0] !== 'string' || !texts[0].trim() || !validText(texts[0]))
         return permanentFailure('The first thread message is invalid')
+    // The first message publishes the publication's own media; every reply publishes its own.
+    const mediaFor = (position: number) =>
+        input.target.media.filter(
+            media => media.threadPosition === (position === 0 ? null : position - 1)
+        )
     for (let position = 0; position < texts.length; position++) {
         const identity = {
             projectId: input.target.projectId,
@@ -104,15 +109,20 @@ async function executeThread(
             const messageContent =
                 position === 0
                     ? content
-                    : (policy.continuationContent?.(content) ?? { text: content.text, media: [] })
+                    : (policy.continuationContent?.(content) ?? { text: content.text })
+            const media = mediaFor(position)
             outcome = await adapter.execute({
                 ...input,
                 threadMessage: root && parent ? { position, root, parent } : undefined,
                 target: {
                     ...input.target,
-                    content: { ...messageContent, text: texts[position] },
-                    media: position === 0 ? input.target.media : [],
-                    mediaReferenceCount: position === 0 ? input.target.mediaReferenceCount : 0,
+                    content: {
+                        ...messageContent,
+                        text: texts[position],
+                        ...(position === 0 ? {} : { media: thread[position - 1]!.media }),
+                    },
+                    media,
+                    mediaReferenceCount: media.length,
                 },
             })
         } catch {

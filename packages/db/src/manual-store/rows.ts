@@ -175,6 +175,8 @@ export interface TargetRevisionMediaRow {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    /** The continuation message it belongs to; null is the channel's first message. */
+    readonly threadPosition: number | null
 }
 
 export interface TargetRevisionRow {

@@ -375,3 +375,75 @@ it('validates every continuation before any message becomes public', async () =>
         await f.close()
     }
 })
+
+it('gives every reply its own media and never re-sends the first message’s', async () => {
+    const f = await fixture()
+    try {
+        const media = (assetId: string, threadPosition: number | null) => ({
+            id: `execution-media-${assetId}`,
+            projectId: f.project.id,
+            executionRevisionId: f.input.target.executionRevisionId,
+            targetRevisionMediaId: `target-media-${assetId}`,
+            assetId,
+            representationId: `representation-${assetId}`,
+            position: threadPosition === null ? 0 : threadPosition + 1,
+            contentPath: threadPosition === null ? '/media/0' : `/thread/${threadPosition}/media/0`,
+            role: null,
+            accessibilityText: null,
+            threadPosition,
+            originalFilename: `${assetId}.png`,
+            contentType: 'image/png',
+            family: 'image' as const,
+            byteSize: 4,
+            sha256: 'a'.repeat(64),
+            width: 1,
+            height: 1,
+            durationMs: null,
+            storeId: 'local',
+            objectKey: `projects/${f.project.id}/media/${assetId}`,
+        })
+        const target = {
+            ...f.input.target,
+            content: {
+                text: 'Root',
+                media: [{ assetId: 'root' }],
+                thread: [
+                    { text: 'Second', media: [{ assetId: 'second' }] },
+                    { text: 'Third' },
+                    { text: 'Fourth', media: [{ assetId: 'fourth' }] },
+                ],
+            },
+            media: [media('root', null), media('second', 0), media('fourth', 2)],
+            mediaReferenceCount: 3,
+        }
+        const seen: { text: string; media: string[]; content: string[] }[] = []
+        const publisher = adapter(async input => {
+            seen.push({
+                text: String(input.target.content.text),
+                media: input.target.media.map(item => item.assetId),
+                content: Array.isArray(input.target.content.media)
+                    ? input.target.content.media.map(item =>
+                          String((item as { assetId: string }).assetId)
+                      )
+                    : [],
+            })
+            return {
+                type: 'published',
+                externalId: input.target.content.text === 'Root' ? '100' : `1${seen.length}`,
+            }
+        })
+
+        expect(await publisher.execute({ ...f.input, target })).toEqual({
+            type: 'published',
+            externalId: '100',
+        })
+        expect(seen).toEqual([
+            { text: 'Root', media: ['root'], content: ['root'] },
+            { text: 'Second', media: ['second'], content: ['second'] },
+            { text: 'Third', media: [], content: [] },
+            { text: 'Fourth', media: ['fourth'], content: ['fourth'] },
+        ])
+    } finally {
+        await f.close()
+    }
+})

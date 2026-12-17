@@ -93,6 +93,8 @@ export interface PublisherExecutionMedia {
     readonly contentPath: string
     readonly role: string | null
     readonly accessibilityText: string | null
+    /** The continuation message it belongs to; null is the channel's first message. */
+    readonly threadPosition: number | null
     readonly originalFilename: string
     readonly contentType: string
     readonly family: 'image' | 'video' | 'audio' | 'document'
@@ -542,6 +544,7 @@ export function createPublisherStore(database: DatabaseHandle, options: Publishe
                execution_media.content_path as contentPath,
                execution_media.role,
                execution_media.accessibility_text as accessibilityText,
+               execution_media.thread_position as threadPosition,
                assets.original_filename as originalFilename,
                representations.detected_content_type as contentType,
                representations.family,

@@ -59,7 +59,8 @@ export function createRetainedTargetAssessor(
             .statement<TargetRevisionMediaRow, [string, string]>(`
             select id, project_id as projectId, target_revision_id as targetRevisionId,
                    asset_id as assetId, representation_id as representationId, position,
-                   content_path as contentPath, role, accessibility_text as accessibilityText
+                   content_path as contentPath, role, accessibility_text as accessibilityText,
+                   thread_position as threadPosition
             from publication_revision_media where project_id = ? and target_revision_id = ? order by position, id
         `)
             .all(projectId, row.targetId)

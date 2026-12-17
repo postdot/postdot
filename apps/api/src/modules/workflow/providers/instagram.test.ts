@@ -258,6 +258,7 @@ async function fixture(options: FixtureOptions = {}): Promise<Fixture> {
             contentPath: executionRow.contentPath,
             role: executionRow.role,
             accessibilityText: executionRow.accessibilityText,
+            threadPosition: null,
             originalFilename: asset.originalFilename,
             contentType: representation.detectedContentType ?? '',
             family: (representation.family ?? 'image') as PublisherExecutionMedia['family'],

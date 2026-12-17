@@ -38,6 +38,7 @@ function createMedia(overrides: Partial<PublisherExecutionMedia> = {}): Publishe
         contentPath: '/media/0',
         role: null,
         accessibilityText: 'A calm lake at dawn',
+        threadPosition: null,
         originalFilename: 'lake.jpg',
         contentType: 'image/jpeg',
         family: 'image',
