@@ -333,7 +333,7 @@ export function PublicationQueuePage({
         { count: filterCounts.all, label: m.queue_all(), value: 'all' },
         { count: filterCounts.attention, label: m.queue_attention(), value: 'attention' },
         { count: filterCounts.scheduled, label: m.queue_scheduled(), value: 'scheduled' },
-        { count: filterCounts.planned, label: m.queue_planned(), value: 'planned' },
+        { count: filterCounts.planned, label: m.queue_planned_tab(), value: 'planned' },
         { count: filterCounts.draft, label: m.queue_drafts(), value: 'draft' },
         { count: filterCounts.published, label: m.queue_published(), value: 'published' },
         ...(filterCounts.cancelled > 0 || filter === 'cancelled'

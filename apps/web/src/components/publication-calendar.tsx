@@ -772,7 +772,7 @@ export function PublicationCalendar({
                                     <button
                                         key={`${placeholder.channelId}:${placeholder.at}`}
                                         type="button"
-                                        aria-label={m.calendar_slot_compose({
+                                        aria-label={m.calendar_slot_compose_label({
                                             time: formatProjectDateTime(
                                                 placeholder.at,
                                                 timeZone,

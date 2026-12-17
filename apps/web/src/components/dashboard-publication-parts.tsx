@@ -539,7 +539,7 @@ export function publicationMoment(
 }
 
 export function publicationStateLabel(state: PublicationState) {
-    if (state === 'planned') return m.publication_state_planned()
+    if (state === 'planned') return m.publication_state_planned_label()
     if (state === 'scheduled') return m.publication_state_queued()
     if (state === 'ready') return m.publication_state_ready()
     if (state === 'publishing') return m.publication_state_publishing()

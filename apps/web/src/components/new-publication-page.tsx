@@ -1374,7 +1374,7 @@ export function NewPublicationPage({
                                             }
                                             disabled={scheduleDisabled}>
                                             <CalendarIcon aria-hidden="true" />
-                                            {m.publication_new_plan()}
+                                            {m.publication_new_plan_button()}
                                         </Button>
                                         <Button
                                             name="publication-action"

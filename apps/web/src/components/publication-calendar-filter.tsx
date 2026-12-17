@@ -25,7 +25,7 @@ export function calendarFilterGroups({
     const labels: Record<string, string> = {
         draft: m.publication_state_draft(),
         scheduled: m.queue_scheduled(),
-        planned: m.queue_planned(),
+        planned: m.queue_planned_tab(),
         published: m.publication_state_published(),
         failed: m.publication_state_failed(),
         attention: m.publication_needs_attention(),

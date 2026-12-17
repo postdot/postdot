@@ -50,7 +50,7 @@ test('plans a post from the composer, finds it in the Planned tab, and confirms 
     await page
         .getByRole('textbox', { name: en.publication_new_source_content, exact: true })
         .fill('Planned launch post')
-    await page.getByRole('button', { name: en.publication_new_plan, exact: true }).click()
+    await page.getByRole('button', { name: en.publication_new_plan_button, exact: true }).click()
     await expect
         .poll(async () => {
             const response = await page.request.get(
@@ -65,7 +65,7 @@ test('plans a post from the composer, finds it in the Planned tab, and confirms 
 
     // The queue keeps Planned as its own tab, under its one state word.
     await page.goto(`/dashboard/projects/${project.id}/queue`)
-    await page.getByRole('tab', { name: new RegExp(en.queue_planned) }).click()
+    await page.getByRole('tab', { name: new RegExp(en.queue_planned_tab) }).click()
     await expect(page.getByText('Planned launch post')).toBeVisible()
     await page.getByText('Planned launch post').click()
 
