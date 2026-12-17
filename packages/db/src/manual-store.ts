@@ -314,6 +314,13 @@ export interface ReschedulePublicationsInput {
     readonly expectedPublicationUpdatedAt?: number
     readonly scheduledTimes?: Readonly<Record<string, Timestamp>>
     readonly cadenceConfirmation?: string
+    /**
+     * For a recurring (evergreen) publication: 'occurrence' keeps the following
+     * occurrences on the cadence anchored at the time before this move;
+     * 'following' clears that anchor, so the chain follows the new time.
+     * Absent leaves the anchor untouched.
+     */
+    readonly recurrenceScope?: 'occurrence' | 'following'
     readonly projectId: string
     readonly publicationIds: readonly string[]
     readonly subjectId: string

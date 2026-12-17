@@ -99,3 +99,20 @@ video on YouTube and the recorded delivery in Postdot survive source deletion.
 Set an installation-wide [media upload budget](/docs/installation#set-a-budget-for-media-uploads)
 to limit originals across projects. Trash counts against this budget until the
 file is permanently removed.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: `https://postdot.example/api/oauth/youtube/callback` — replace the origin with this deployment’s public address.
+- Scopes: `https://www.googleapis.com/auth/youtube.upload`, `https://www.googleapis.com/auth/youtube.readonly`
+- Review: No review stands between the application and a connection.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

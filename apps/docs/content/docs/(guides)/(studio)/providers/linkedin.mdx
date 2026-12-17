@@ -85,3 +85,20 @@ Start with an unscheduled text draft. Only schedule after reviewing the account,
 content and media requirements. See LinkedIn's
 [Share on LinkedIn guide](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin)
 for member publishing; organization access has separate requirements.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: `https://postdot.example/api/oauth/linkedin/callback` — replace the origin with this deployment’s public address.
+- Scopes: `openid`, `profile`, `w_member_social`, `w_organization_social`, `rw_organization_admin`
+- Review: An organization page waits for the platform to review the application. A member profile connects before that review.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

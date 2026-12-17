@@ -68,3 +68,20 @@ scheduling another copy.
 
 Use a [manual channel](/docs/first-publication) when you publish in the TikTok
 app yourself and only want Postdot to record the delivery.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: The platform’s own flow issues the token, so this installation serves no redirect for it.
+- Scopes: `user.info.basic`, `video.publish`, `video.upload`
+- Review: Assets you manage connect now. Assets you do not manage need the platform’s review first.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

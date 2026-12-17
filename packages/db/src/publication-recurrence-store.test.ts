@@ -60,6 +60,7 @@ async function recurrenceRows(database: DatabaseHandle, projectId: string) {
             readonly maxRuns: number | null
             readonly runCount: number
             readonly active: number
+            readonly anchorAt: number | null
             readonly targetRevisionId: string | null
         }>(
             `select id, state, scheduled_at as scheduledAt,
@@ -67,6 +68,7 @@ async function recurrenceRows(database: DatabaseHandle, projectId: string) {
                     recurrence_max_runs as maxRuns,
                     recurrence_run_count as runCount,
                     recurrence_active as active,
+                    recurrence_anchor_at as anchorAt,
                     target_revision_id as targetRevisionId
              from publications
              where project_id = ?1
@@ -183,6 +185,107 @@ describe('publication recurrence', () => {
             expect(rows).toHaveLength(2)
             expect(rows.find(row => row.id === publication.id)?.active).toBe(0)
             expect(rows.find(row => row.id === first)?.scheduledAt).toBe(now + 30 * dayMs)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('keeps following occurrences on the original cadence after an occurrence-only move', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+                maxRuns: null,
+            })
+            // Move this occurrence two days later, choosing occurrence-only:
+            // the anchor pins the chain to the original scheduled time.
+            const movedAt = now + 2 * dayMs
+            const moved = await store.reschedulePublications({
+                projectId,
+                subjectId: 'user-1',
+                publicationIds: [publication.id],
+                scheduledAt: movedAt,
+                recurrenceScope: 'occurrence',
+            })
+            expect(moved![0]!.scheduledAt).toBe(movedAt)
+            const anchored = (await recurrenceRows(database, projectId)).find(
+                row => row.id === publication.id
+            )!
+            expect(anchored.anchorAt).toBe(now)
+
+            // Publishing at the moved time spawns the successor from the anchor,
+            // not from the actual publish time.
+            await database.sql
+                .statement(
+                    `update publications
+                     set state = 'published', published_at = ?1, published_by_actor_id = ?2
+                     where id = ?3`
+                )
+                .run(
+                    movedAt,
+                    (await database.sql
+                        .statement<{ readonly id: string }>(
+                            'select created_by_actor_id as id from publications where id = ?1'
+                        )
+                        .get(publication.id))!.id,
+                    publication.id
+                )
+            let sequence = 0
+            const spawned = await database.sql.transaction(async () =>
+                spawnNextRecurrence(database, {
+                    projectId,
+                    publicationId: publication.id,
+                    publishedAt: movedAt,
+                    createId: () => `spawn-${++sequence}`,
+                })
+            )
+            expect(spawned).not.toBeNull()
+            const rows = await recurrenceRows(database, projectId)
+            const next = rows.find(row => row.id === spawned)!
+            expect(next.scheduledAt).toBe(now + 14 * dayMs)
+            expect(next.anchorAt).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('clears the anchor when a following-occurrences move undoes the anchor', async () => {
+        const { database, store, now, projectId, publication } = await setup()
+        try {
+            await store.setPublicationRecurrence({
+                projectId,
+                publicationId: publication.id,
+                subjectId: 'user-1',
+                enabled: true,
+                intervalDays: 14,
+                maxRuns: null,
+            })
+            await store.reschedulePublications({
+                projectId,
+                subjectId: 'user-1',
+                publicationIds: [publication.id],
+                scheduledAt: now + 2 * dayMs,
+                recurrenceScope: 'occurrence',
+            })
+            expect(
+                (await recurrenceRows(database, projectId)).find(row => row.id === publication.id)
+                    ?.anchorAt
+            ).toBe(now)
+            await store.reschedulePublications({
+                projectId,
+                subjectId: 'user-1',
+                publicationIds: [publication.id],
+                scheduledAt: now + dayMs,
+                recurrenceScope: 'following',
+            })
+            expect(
+                (await recurrenceRows(database, projectId)).find(row => row.id === publication.id)
+                    ?.anchorAt
+            ).toBeNull()
         } finally {
             await closeTestDatabase(database)
         }

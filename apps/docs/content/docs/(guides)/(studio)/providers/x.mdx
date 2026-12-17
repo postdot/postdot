@@ -93,3 +93,20 @@ profile's text/media validation. API entitlement and media access can differ fro
 basic account authorization. Do not assume every failure is an expired token.
 
 X documents [Authorization Code with PKCE](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code).
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: `https://postdot.example/api/oauth/x/callback` — replace the origin with this deployment’s public address.
+- Scopes: `tweet.read`, `tweet.write`, `users.read`, `offline.access`, `media.write`
+- Review: No review stands between the application and a connection.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

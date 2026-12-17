@@ -93,3 +93,20 @@ If a publish attempt fails after Reddit may have accepted the post, Postdot
 marks the outcome uncertain. Check the subreddit on Reddit before you retry,
 so you do not create a duplicate. Saving a connection does not itself create
 or publish a post.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: The platform’s own flow issues the token, so this installation serves no redirect for it.
+- Scopes: `identity`, `submit`
+- Review: No review stands between the application and a connection.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}

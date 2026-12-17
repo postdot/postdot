@@ -62,6 +62,7 @@ interface SourcePublicationRow {
     readonly recurrenceMaxRuns: number | null
     readonly recurrenceRunCount: number
     readonly recurrenceActive: number
+    readonly recurrenceAnchorAt: number | null
 }
 
 interface TargetRevisionRow {
@@ -140,7 +141,8 @@ export async function spawnNextRecurrence(
                     recurrence_interval_days as recurrenceIntervalDays,
                     recurrence_max_runs as recurrenceMaxRuns,
                     recurrence_run_count as recurrenceRunCount,
-                    recurrence_active as recurrenceActive
+                    recurrence_active as recurrenceActive,
+                    recurrence_anchor_at as recurrenceAnchorAt
              from publications
              where project_id = ?1 and id = ?2 and state = 'published'`
         )
@@ -181,7 +183,10 @@ export async function spawnNextRecurrence(
 
     const scheduledByActorId =
         source.publishedByActorId ?? source.scheduledByActorId ?? source.createdByActorId
-    const scheduledAt = input.publishedAt + source.recurrenceIntervalDays * recurrenceDayMs
+    // A move that chose "this occurrence only" anchored the chain at the time
+    // before the move (migration 0069); the successor keeps that cadence.
+    const anchorAt = source.recurrenceAnchorAt ?? input.publishedAt
+    const scheduledAt = anchorAt + source.recurrenceIntervalDays * recurrenceDayMs
     const nextPublicationId = input.createId()
     const nextTargetRevisionId = input.createId()
 

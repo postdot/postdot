@@ -1149,6 +1149,106 @@ describe('Postdot API', () => {
         }
     })
 
+    it('tests a saved setup and names the step that failed', async () => {
+        const originalFetch = globalThis.fetch
+        const { app, database } = await createFixture({ apiOrigin: 'https://postdot.example' })
+
+        try {
+            const cookie = await signUp(app, 'provider-setup-test@postdot.local')
+            const created = await jsonRequest(app, '/api/settings/provider-applications', cookie, {
+                method: 'POST',
+                body: JSON.stringify({
+                    providerId: 'x',
+                    name: 'Postdot X',
+                    clientId: 'test-x-client-id',
+                    clientSecret: 'test-x-client-secret',
+                }),
+            })
+            expect(created.status).toBe(201)
+
+            const asked: string[] = []
+            globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+                asked.push(`${init?.method ?? 'GET'} ${String(input)}`)
+                return new Response(
+                    JSON.stringify({
+                        error: 'invalid_client',
+                        error_description: 'Client authentication failed',
+                    }),
+                    { status: 401 }
+                )
+            }) as typeof fetch
+
+            const rejected = await jsonRequest(app, '/api/settings/provider-setup/x/test', cookie, {
+                method: 'POST',
+            })
+            expect(rejected.status).toBe(200)
+            expect(await rejected.json()).toMatchObject({
+                providerId: 'x',
+                step: 'wrong_client_id',
+                checked: 'credentials',
+            })
+            // One question to the platform, and the secret stays out of the body.
+            expect(asked).toEqual(['POST https://api.x.com/2/oauth2/token'])
+
+            globalThis.fetch = (async () =>
+                new Response(JSON.stringify({ access_token: 'token' }), {
+                    status: 200,
+                })) as unknown as typeof fetch
+            const accepted = await jsonRequest(app, '/api/settings/provider-setup/x/test', cookie, {
+                method: 'POST',
+            })
+            expect(await accepted.json()).toMatchObject({ step: 'ready' })
+
+            const unknown = await jsonRequest(
+                app,
+                '/api/settings/provider-setup/unknown/test',
+                cookie,
+                { method: 'POST' }
+            )
+            expect(unknown.status).toBe(404)
+
+            // An installation on a loopback address cannot be redirected to.
+            globalThis.fetch = originalFetch
+            const loopback = await createFixture()
+            try {
+                const loopbackCookie = await signUp(
+                    loopback.app,
+                    'provider-setup-loopback@postdot.local'
+                )
+                await jsonRequest(
+                    loopback.app,
+                    '/api/settings/provider-applications',
+                    loopbackCookie,
+                    {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            providerId: 'x',
+                            name: 'Postdot X',
+                            clientId: 'test-x-client-id',
+                            clientSecret: 'test-x-client-secret',
+                        }),
+                    }
+                )
+                const mismatch = await jsonRequest(
+                    loopback.app,
+                    '/api/settings/provider-setup/x/test',
+                    loopbackCookie,
+                    { method: 'POST' }
+                )
+                expect(await mismatch.json()).toMatchObject({
+                    step: 'callback_mismatch',
+                    checked: 'configuration',
+                    detail: 'http://localhost:3000',
+                })
+            } finally {
+                await closeTestDatabase(loopback.database)
+            }
+        } finally {
+            globalThis.fetch = originalFetch
+            await closeTestDatabase(database)
+        }
+    })
+
     it('builds the callback from a subdirectory deployment and reports a ready platform', async () => {
         const { app, database } = await createFixture({
             apiOrigin: 'https://postdot.example/postdot/',
@@ -1743,6 +1843,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/management',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
                 '/api/settings/provider-setup',
+                '/api/settings/provider-setup/{provider}/test',
                 '/api/settings/provider-applications',
                 '/api/settings/provider-applications/{applicationId}',
                 '/api/settings/provider-applications/{applicationId}/usage',

@@ -85,14 +85,18 @@ export function useProjectPublicationActions() {
         async (
             publicationIds: readonly string[],
             scheduledAt: number,
-            scheduledTimes?: Record<string, number>
+            scheduledTimes?: Record<string, number>,
+            recurrenceScope?: 'occurrence' | 'following'
         ): Promise<boolean> => {
             return runAction(async () => {
                 await api.reschedulePublications(
                     project.id,
                     publicationIds,
                     scheduledAt,
-                    scheduledTimes
+                    scheduledTimes,
+                    undefined,
+                    undefined,
+                    recurrenceScope
                 )
                 await refreshProject()
             })

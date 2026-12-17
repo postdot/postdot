@@ -1277,6 +1277,9 @@ export const reschedulePublicationsBody = Type.Object({
     expectedUserId: Type.Optional(Type.String({ minLength: 1 })),
     scheduledTimes: Type.Optional(Type.Record(Type.String(), Type.Integer({ minimum: 0 }))),
     cadenceConfirmation: Type.Optional(Type.String({ minLength: 64, maxLength: 64 })),
+    recurrenceScope: Type.Optional(
+        Type.Union([Type.Literal('occurrence'), Type.Literal('following')])
+    ),
     publicationIds: Type.Array(Type.String({ minLength: 1 }), {
         minItems: 1,
         maxItems: 100,

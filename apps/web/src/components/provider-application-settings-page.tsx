@@ -24,7 +24,10 @@ import {
 } from '@/components/provider-application-form'
 import type { ProviderApplicationFormState } from '@/components/provider-application-form'
 import { ProviderApplicationRow } from '@/components/provider-application-row'
-import { ProviderSetupRows } from '@/components/provider-setup-checklist'
+import {
+    ProviderSetupRows,
+    type ProviderSetupTestOutcome,
+} from '@/components/provider-setup-checklist'
 import {
     SettingsCard,
     SettingsLoadingState,
@@ -92,6 +95,8 @@ export function ProviderApplicationSettingsPage() {
     const queryClient = useQueryClient()
     const [applications, setApplications] = useState<ProviderApplication[] | null>(null)
     const [setup, setSetup] = useState<ProviderSetupChecklist | null>(null)
+    const [setupTest, setSetupTest] = useState<ProviderSetupTestOutcome | null>(null)
+    const [testingProvider, setTestingProvider] = useState<string | null>(null)
     const [callbacks, setCallbacks] = useState<Readonly<Record<string, string>>>({})
     const [editingId, setEditingId] = useState<string | null>(null)
     const [form, setForm] = useState<ProviderApplicationFormState>(newProviderApplicationForm)
@@ -286,6 +291,24 @@ export function ProviderApplicationSettingsPage() {
         }
     }
 
+    /**
+     * The test asks the platform one question about what is saved here. It
+     * restores nothing and changes no state, so the checklist keeps its word
+     * until the operator saves something.
+     */
+    async function testFromChecklist(row: ProviderSetupRow) {
+        setTestingProvider(row.providerId)
+        setSetupTest(null)
+        try {
+            const result = await api.testProviderSetup(row.providerId)
+            setSetupTest({ providerId: row.providerId, result, failed: false })
+        } catch {
+            setSetupTest({ providerId: row.providerId, result: null, failed: true })
+        } finally {
+            setTestingProvider(null)
+        }
+    }
+
     async function reloadApplications() {
         void queryClient.invalidateQueries({ queryKey: ['provider-applications'], exact: true })
         const [response, checklist] = await Promise.all([
@@ -358,6 +381,9 @@ export function ProviderApplicationSettingsPage() {
                             checklist={setup}
                             disabled={pending}
                             onConfigure={configureFromChecklist}
+                            onTest={testFromChecklist}
+                            testResult={setupTest}
+                            testingProvider={testingProvider}
                         />
                     ) : error === null ? (
                         <SettingsLoadingState label={m.provider_setup_loading()} rows={4} />

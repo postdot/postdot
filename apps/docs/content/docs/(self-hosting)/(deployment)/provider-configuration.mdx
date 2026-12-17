@@ -34,6 +34,37 @@ These requirements do not mean that every provider needs a public HTTPS
 endpoint. They only become mandatory when the provider's authorization model
 requires a public web client or callback.
 
+## Setup checklist and connection test
+
+Every platform that needs an application of your own has one checklist, in
+**Settings → Installation → Platforms → Setup checklist**. It shows the exact
+callback this installation must register, each scope the provider package
+requests, where the platform's review stands, and one state word: **Not set up**,
+**Needs callback**, **Ready** or **Needs review**. The callback is built from
+`BETTER_AUTH_URL`, so set that variable to the address people actually open,
+including a reverse proxy subpath. An installation that answers on
+`localhost`, or on plain HTTP on a public host, is told so on the checklist:
+platforms refuse those redirects.
+
+The same checklist is available without a browser:
+
+```bash
+postdot providers setup            # every platform, in the order Studio lists
+postdot providers setup linkedin   # one platform
+postdot providers test linkedin    # the cheapest real check the platform allows
+```
+
+`GET /api/settings/provider-setup` and the MCP tool `get_provider_setup_checklist`
+return the same answer for agents and scripts, and
+`POST /api/settings/provider-setup/<provider>/test` backs the test command.
+
+**Test this setup** asks the platform one question about the saved application
+and names the step to correct: unreachable, wrong client id, wrong secret,
+callback mismatch, missing scope, or not reviewed. Where the platform offers a
+client-only grant the test proves the credentials; where it does not, it proves
+that this installation can reach the platform at all, and the answer says which.
+A test never publishes, never connects an account, and never returns a secret.
+
 ## Assistant deployment settings
 
 Manage models, limits and dictation in Studio, the API, MCP or the CLI.

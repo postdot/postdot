@@ -92,3 +92,20 @@ If a publish attempt fails after Pinterest may have accepted the pin, for
 example on a timeout or a server error, Postdot marks the outcome uncertain.
 Check the board for the pin before you retry, so you do not create a
 duplicate. Saving a connection does not itself create or publish a pin.
+
+{/* provider-setup:start */}
+
+## Same steps in Studio
+
+Studio lists this platform under **Settings > Platforms > Setup checklist** with
+the callback to register, each scope to enable and one state word for what is
+left. The scopes below are the ones this package requests at runtime, so the
+guide and Studio cannot disagree.
+
+- Callback: The platform’s own flow issues the token, so this installation serves no redirect for it.
+- Scopes: `boards:read`, `boards:write`, `pins:read`, `pins:write`, `user_accounts:read`
+- Review: No review stands between the application and a connection.
+- Test: **Test this setup** asks the platform the cheapest question it allows,
+  or `postdot providers test <provider>`
+
+{/* provider-setup:end */}
