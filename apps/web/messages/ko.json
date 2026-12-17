@@ -5411,5 +5411,10 @@
     "publication_activity_changed_text_label": "텍스트",
     "publication_activity_changed_media_label": "미디어",
     "publication_activity_changed_options_label": "옵션",
-    "publication_activity_changed_channels_label": "채널"
+    "publication_activity_changed_channels_label": "채널",
+    "preview_left_out_label": "게시되지 않을 내용:",
+    "preview_left_out_text": "{limit}자 제한을 {count}자 초과",
+    "preview_left_out_media": "{limit}장 제한을 {count}장 초과",
+    "preview_left_out_format": "이 채널이 받지 않는 형식의 항목 {count}개",
+    "preview_text_continues": "게시물이 이어집니다"
 }

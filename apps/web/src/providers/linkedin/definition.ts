@@ -1,3 +1,5 @@
+import { LINKEDIN_FEED_FOLD_GRAPHEMES, countLinkedInText } from '@postdot/linkedin/text'
+
 import * as m from '@/paraglide/messages.js'
 
 import type { ProviderDefinition } from '../contract'
@@ -107,6 +109,11 @@ export const linkedinProvider = {
         layout: 'professional',
         accountDriven: true,
         Footer,
+        text: {
+            count: countLinkedInText,
+            unit: 'graphemes',
+            foldAt: LINKEDIN_FEED_FOLD_GRAPHEMES,
+        },
         footerClassName: 'gap-1 px-3 pb-2 pt-2 text-[11px] text-muted-foreground',
     },
 } as const satisfies ProviderDefinition

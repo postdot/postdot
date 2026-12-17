@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 
-import { X_MAX_WEIGHTED_POST_LENGTH, isXPostTextValid, parseXPostText } from './text'
+import { countGraphemes } from '@postdot/core'
+
+import { X_MAX_WEIGHTED_POST_LENGTH, foldXPostText, isXPostTextValid, parseXPostText } from './text'
 
 describe('X post-text validation through twitter-text', () => {
     it('uses the upstream weighted count for ordinary and mixed-script text', () => {
@@ -68,5 +70,29 @@ describe('X post-text validation through twitter-text', () => {
         expect(rejected.valid).toBe(false)
         expect(isXPostTextValid('tab\there and\nnew lines are fine')).toBe(true)
         expect(isXPostTextValid('   ')).toBe(false)
+    })
+})
+
+describe('where X stops showing a long post', () => {
+    it('cuts at 280 weighted characters, not at 280 characters', () => {
+        const folded = foldXPostText('日'.repeat(150))
+        expect(countGraphemes(folded.shown)).toBe(140)
+        expect(folded).toMatchObject({ folded: true, count: 300, limit: 280, unit: 'weighted' })
+    })
+
+    it('keeps a long link at its 23-character weight', () => {
+        const url = `https://example.com/${'a'.repeat(200)}`
+        expect(foldXPostText(`${'a'.repeat(250)} ${url}`).folded).toBe(false)
+        expect(foldXPostText(`${'a'.repeat(300)} ${url}`).shown).toBe('a'.repeat(280))
+    })
+
+    it('never cuts inside an emoji sequence or an Arabic word', () => {
+        const emoji = foldXPostText('👨‍👩‍👧‍👦'.repeat(150))
+        expect(emoji.folded).toBe(true)
+        expect(countGraphemes(emoji.shown)).toBe(140)
+
+        const arabic = foldXPostText('مرحبا '.repeat(50))
+        expect(arabic.folded).toBe(true)
+        expect(arabic.shown.startsWith('مرحبا')).toBe(true)
     })
 })

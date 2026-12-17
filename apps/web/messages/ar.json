@@ -5779,5 +5779,10 @@
     "publication_activity_changed_text_label": "النص",
     "publication_activity_changed_media_label": "الوسائط",
     "publication_activity_changed_options_label": "الخيارات",
-    "publication_activity_changed_channels_label": "القنوات"
+    "publication_activity_changed_channels_label": "القنوات",
+    "preview_left_out_label": "لن يُنشر:",
+    "preview_left_out_text": "{count} حرفًا فوق حد {limit} حرفًا",
+    "preview_left_out_media": "{count} صورة فوق حد {limit} صورة",
+    "preview_left_out_format": "{count} عنصرًا بصيغة لا تقبلها هذه القناة",
+    "preview_text_continues": "للمنشور بقية"
 }

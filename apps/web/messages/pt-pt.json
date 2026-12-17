@@ -5503,5 +5503,10 @@
     "publication_activity_changed_text_label": "Texto",
     "publication_activity_changed_media_label": "Multimédia",
     "publication_activity_changed_options_label": "Opções",
-    "publication_activity_changed_channels_label": "Canais"
+    "publication_activity_changed_channels_label": "Canais",
+    "preview_left_out_label": "Não vai ser publicado:",
+    "preview_left_out_text": "{count} caracteres acima do limite de {limit} caracteres",
+    "preview_left_out_media": "{count} imagens acima do limite de {limit} imagens",
+    "preview_left_out_format": "{count} itens num formato que este canal não aceita",
+    "preview_text_continues": "A publicação continua"
 }

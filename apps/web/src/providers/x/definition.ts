@@ -1,6 +1,7 @@
 import {
     X_MAX_WEIGHTED_POST_LENGTH,
     X_TEXT_COUNTING_ALGORITHM,
+    measureXPostText,
     parseXPostText,
 } from '@postdot/x/text'
 
@@ -138,6 +139,7 @@ export const xProvider = {
         layout: 'social',
         accountDriven: true,
         Footer,
+        text: { count: measureXPostText, unit: 'weighted' },
         mediaClassName: 'rounded-2xl border border-[#cfd9de] dark:border-[#2f3336]',
     },
 } as const satisfies ProviderDefinition

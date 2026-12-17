@@ -12,12 +12,14 @@ import { EmptyState } from '@/components/empty-state'
 import { ChannelAvatar } from '@/components/identity-visuals'
 import { MediaPreview, readyRepresentation } from '@/components/media-asset-card'
 import { CopyableText, MediaCopyTools } from '@/components/preview-copy'
+import { PreviewLeftOut } from '@/components/preview-left-out'
 import { PublicationArticleBody } from '@/components/publication-article-body'
 import type { Channel, ChannelListItem, MediaReference } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
 import { mediaPreviewSizes } from '@/lib/media-image-sources'
 import { formatMessageNumber } from '@/lib/message-number'
 import { getNativePlatform } from '@/lib/native-presentation'
+import { previewFidelity } from '@/lib/preview-fidelity'
 import { getDraftPreviewModel } from '@/lib/publication-preview'
 import type { MediaSelection } from '@/lib/target-media'
 import * as m from '@/paraglide/messages.js'
@@ -34,6 +36,8 @@ interface PublicationDraftPreviewProps {
     readonly poll?: unknown
     readonly target?: Readonly<Record<string, unknown>>
     readonly targetContent?: string
+    /** The channel's own profile: it carries the limits the publish validation compiles. */
+    readonly profile?: unknown
     /**
      * The channel is published by hand: every text block and media item offers its copy
      * action, so the preview is also what the person copies from (ISSUE-208).
@@ -51,6 +55,7 @@ export function PublicationDraftPreview({
     postTitle,
     targetContent,
     target,
+    profile,
     poll: pollValue,
     copyable = false,
 }: PublicationDraftPreviewProps) {
@@ -67,6 +72,28 @@ export function PublicationDraftPreview({
     })
 
     const definition = providerRegistry.forExecution(execution)
+    // Fidelity is read from the channel's own profile and the provider's own counting, so the
+    // cut and the "will not publish" line cannot drift from what publishing does.
+    const fidelity = previewFidelity({
+        definition,
+        profile,
+        content: target,
+        text: preview.body,
+        media,
+    })
+    // Text is cut where the platform's own feed stops showing it; everything publishes, the
+    // feed just hides the rest behind its expansion control.
+    const foldedText = (text: string) => {
+        const fold = fidelity.fold === null ? null : fidelity.fold(text)
+        if (fold === null || !fold.folded) return text
+        return (
+            <>
+                {fold.shown}
+                <span aria-hidden="true">…</span>
+                <span className="sr-only"> {m.preview_text_continues()}</span>
+            </>
+        )
+    }
     const thread =
         target &&
         definition?.fields?.some(field => field.path === '/thread' && field.supports({ execution }))
@@ -262,7 +289,7 @@ export function PublicationDraftPreview({
                             {definition?.preview.captionAuthor ? (
                                 <span className="me-1.5 font-semibold">{authorName}</span>
                             ) : null}
-                            {preview.body}
+                            {foldedText(preview.body)}
                         </p>
                     )}
                 </CopyableText>
@@ -374,7 +401,7 @@ export function PublicationDraftPreview({
                                         })}
                                         text={copyable ? reply.text : undefined}>
                                         <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
-                                            {reply.text}
+                                            {foldedText(reply.text)}
                                         </p>
                                     </CopyableText>
                                     <ThreadActions>{socialActions}</ThreadActions>
@@ -449,6 +476,7 @@ export function PublicationDraftPreview({
                     </>
                 )}
             </article>
+            <PreviewLeftOut exclusions={fidelity.exclusions} />
         </section>
     )
 }

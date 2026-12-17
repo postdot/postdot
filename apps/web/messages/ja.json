@@ -5411,5 +5411,10 @@
     "publication_activity_changed_text_label": "テキスト",
     "publication_activity_changed_media_label": "メディア",
     "publication_activity_changed_options_label": "オプション",
-    "publication_activity_changed_channels_label": "チャンネル"
+    "publication_activity_changed_channels_label": "チャンネル",
+    "preview_left_out_label": "公開されない内容:",
+    "preview_left_out_text": "{limit}文字の上限を{count}文字超過",
+    "preview_left_out_media": "{limit}枚の上限を{count}枚超過",
+    "preview_left_out_format": "このチャンネルが受け付けない形式の項目が{count}件",
+    "preview_text_continues": "投稿の続きがあります"
 }

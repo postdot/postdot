@@ -37,6 +37,7 @@ export function PostChannelPreview({
         <PublicationDraftPreview
             channel={editor.channel}
             execution={profile.execution}
+            profile={profile}
             target={content}
             poll={content.poll}
             media={query.data ?? []}
