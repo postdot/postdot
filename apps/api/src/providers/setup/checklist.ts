@@ -116,7 +116,8 @@ export function buildProviderSetupChecklist(
     const providers = providerSetupDeclarations.map(declaration => {
         const application =
             active.find(candidate => candidate.providerId === declaration.providerId) ?? null
-        const configured = application !== null || deploymentProviders.includes(declaration.providerId)
+        const configured =
+            application !== null || deploymentProviders.includes(declaration.providerId)
         const callbackUrl =
             declaration.callbackPath === null || publicUrl.value === null
                 ? null

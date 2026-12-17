@@ -3,6 +3,7 @@ import { linkedinApplicationPolicy } from './application-policy'
 import { linkedInCommentPolicy } from './comment-policy'
 import { linkedInPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
+import { linkedinSetup } from './setup'
 import { createLinkedInProviderAdapter } from './worker'
 export const linkedinModule = {
     id: 'linkedin',
@@ -11,6 +12,7 @@ export const linkedinModule = {
     profile: quoteProfile,
     quote: quotePolicy,
     application: linkedinApplicationPolicy,
+    setup: linkedinSetup,
 } as const
 export const createLinkedinAdapters = ({ publisher }: ProviderWorkerContext) => [
     createLinkedInProviderAdapter({

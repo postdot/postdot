@@ -1742,6 +1742,7 @@ describe('Postdot API', () => {
                 '/api/workspaces/{workspaceId}/channels/{channelId}/withdraw',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/management',
                 '/api/workspaces/{workspaceId}/channels/{channelId}/cadence',
+                '/api/settings/provider-setup',
                 '/api/settings/provider-applications',
                 '/api/settings/provider-applications/{applicationId}',
                 '/api/settings/provider-applications/{applicationId}/usage',

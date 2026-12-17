@@ -51,7 +51,9 @@ describe('provider setup declarations', () => {
                 // The platform's own flow issues the token: Postdot serves no redirect.
                 expect(declaration.callbackPath).toBeNull()
             } else {
-                expect(declaration.callbackPath).toBe(`/api/oauth/${declaration.providerId}/callback`)
+                expect(declaration.callbackPath).toBe(
+                    `/api/oauth/${declaration.providerId}/callback`
+                )
             }
         }
     })

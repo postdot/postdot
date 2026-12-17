@@ -65,16 +65,15 @@ describe('provider setup checklist states', () => {
 
     test('asks for the callback when the public address is missing or loopback', () => {
         const configured = [application({ providerId: 'instagram' })]
-        expect(
-            row('instagram', { applications: configured, publicUrl: undefined }).state
-        ).toBe('needs_callback')
+        expect(row('instagram', { applications: configured, publicUrl: undefined }).state).toBe(
+            'needs_callback'
+        )
         expect(
             row('instagram', { applications: configured, publicUrl: 'http://localhost:3000' })
                 .callbackUrl
         ).toBe('http://localhost:3000/api/oauth/instagram/callback')
         expect(
-            row('instagram', { applications: configured, publicUrl: 'http://localhost:3000' })
-                .state
+            row('instagram', { applications: configured, publicUrl: 'http://localhost:3000' }).state
         ).toBe('needs_callback')
         expect(
             row('instagram', { applications: configured, publicUrl: 'http://postdot.example' })

@@ -7,6 +7,7 @@ import { xApplicationPolicy } from './application-policy'
 import { xCommentPolicy } from './comment-policy'
 import { xPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
+import { xSetup } from './setup'
 import { createXProviderAdapter } from './worker'
 export const xModule = {
     id: 'x',
@@ -18,6 +19,7 @@ export const xModule = {
     profile: quoteProfile,
     quote: quotePolicy,
     application: xApplicationPolicy,
+    setup: xSetup,
 } as const
 export const createXAdapters = ({ publisher }: ProviderWorkerContext) => {
     const quotePostsEnabled = (providerApplicationId: string | null) =>

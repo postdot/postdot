@@ -26,6 +26,7 @@ import { pinterestModule, createPinterestAdapters } from './pinterest/module'
 import { pixelfedModule, createPixelfedAdapters } from './pixelfed/module'
 import { redditModule, createRedditAdapters } from './reddit/module'
 import type { ProviderRuntimeContext } from './runtime-context'
+import type { ProviderSetupDeclaration } from './setup/types'
 import { slackModule, createSlackAdapters } from './slack/module'
 import { telegramModule, createTelegramAdapters } from './telegram/module'
 import { threadsModule, createThreadsAdapters } from './threads/module'
@@ -81,6 +82,32 @@ export const providerApplicationPolicies = serverProviders.flatMap(provider =>
     'application' in provider ? [provider.application] : []
 )
 export const providerApplicationIds = providerApplicationPolicies.map(policy => policy.id)
+
+/**
+ * The setup checklist reads each platform's declaration from the module that
+ * owns it, so the scopes, the callback and the review line stay next to the
+ * code that runs the connection and no shared module names a provider
+ * ([ADR-091](../../../.autonomos/decisions/ADR-091-static-provider-integration-modules.md)).
+ */
+const providerSetupOrder = [
+    'linkedin',
+    'x',
+    'facebook',
+    'instagram',
+    'youtube',
+    'threads',
+    'tiktok',
+    'pinterest',
+    'reddit',
+] as const
+export const providerSetupDeclarations: readonly ProviderSetupDeclaration[] =
+    providerSetupOrder.flatMap(providerId => {
+        const provider = serverProviders.find(candidate => candidate.id === providerId)
+        return provider !== undefined && 'setup' in provider ? [provider.setup] : []
+    })
+export function providerSetupDeclaration(providerId: string) {
+    return providerSetupDeclarations.find(declaration => declaration.providerId === providerId)
+}
 
 export const providerCommentPolicies = serverProviders.flatMap(provider =>
     'comments' in provider ? [provider.comments] : []
