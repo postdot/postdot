@@ -5416,5 +5416,11 @@
     "preview_left_out_text": "{count} characters past the {limit}-character limit",
     "preview_left_out_media": "{count} images past the {limit}-image limit",
     "preview_left_out_format": "{count} items in a format this channel does not accept",
-    "preview_text_continues": "The post continues"
+    "preview_text_continues": "The post continues",
+    "preview_mobile_toggle": "Narrow preview",
+    "preview_link_card": "Link preview",
+    "preview_gallery_position": "{position} of {count}",
+    "preview_mobile_toggle": "Narrow preview",
+    "preview_link_card": "Link preview",
+    "preview_gallery_position": "{position} of {count}"
 }

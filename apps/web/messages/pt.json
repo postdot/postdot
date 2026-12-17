@@ -5508,5 +5508,8 @@
     "preview_left_out_text": "{count} caracteres acima do limite de {limit} caracteres",
     "preview_left_out_media": "{count} imagens acima do limite de {limit} imagens",
     "preview_left_out_format": "{count} itens em um formato que este canal não aceita",
-    "preview_text_continues": "A publicação continua"
+    "preview_text_continues": "A publicação continua",
+    "preview_mobile_toggle": "Prévia estreita",
+    "preview_link_card": "Prévia do link",
+    "preview_gallery_position": "{position} de {count}"
 }

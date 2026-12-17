@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{limit} حروف کی حد سے {count} حروف زائد",
     "preview_left_out_media": "{limit} تصاویر کی حد سے {count} تصاویر زائد",
     "preview_left_out_format": "{count} اشیاء ایسی شکل میں جو یہ چینل قبول نہیں کرتا",
-    "preview_text_continues": "پوسٹ جاری ہے"
+    "preview_text_continues": "پوسٹ جاری ہے",
+    "preview_mobile_toggle": "تنگ پیش منظر",
+    "preview_link_card": "ربط کا پیش منظر",
+    "preview_gallery_position": "{count} میں سے {position}"
 }

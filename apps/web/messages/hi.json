@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{limit} अक्षरों की सीमा से {count} अक्षर अधिक",
     "preview_left_out_media": "{limit} छवियों की सीमा से {count} छवियाँ अधिक",
     "preview_left_out_format": "इस चैनल की अस्वीकार्य फ़ॉर्मैट में {count} आइटम",
-    "preview_text_continues": "पोस्ट आगे जारी है"
+    "preview_text_continues": "पोस्ट आगे जारी है",
+    "preview_mobile_toggle": "संकीर्ण पूर्वावलोकन",
+    "preview_link_card": "लिंक पूर्वावलोकन",
+    "preview_gallery_position": "{count} में से {position}"
 }

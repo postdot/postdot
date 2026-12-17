@@ -135,6 +135,8 @@ export const blueskyProvider = {
         text: { count: countBlueskyGraphemes, unit: 'graphemes' },
         mosaic: 'spaced',
         mediaClassName: 'rounded-lg',
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
     comments: {
         countUnit: 'graphemes',

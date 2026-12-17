@@ -176,6 +176,8 @@ export const mastodonProvider = {
         text: { count: countMastodonCharacters, unit: 'graphemes' },
         menu: 'none',
         mediaClassName: 'rounded-lg',
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
     comments: {
         countUnit: 'utf16',

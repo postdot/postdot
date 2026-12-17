@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "超出 {limit} 字上限 {count} 字",
     "preview_left_out_media": "超出 {limit} 张上限 {count} 张",
     "preview_left_out_format": "{count} 个项目使用了此频道不接受的格式",
-    "preview_text_continues": "帖子还有后续内容"
+    "preview_text_continues": "帖子还有后续内容",
+    "preview_mobile_toggle": "窄幅预览",
+    "preview_link_card": "链接预览",
+    "preview_gallery_position": "第 {position} 张，共 {count} 张"
 }

@@ -115,5 +115,7 @@ export const linkedinProvider = {
             foldAt: LINKEDIN_FEED_FOLD_GRAPHEMES,
         },
         footerClassName: 'gap-1 px-3 pb-2 pt-2 text-[11px] text-muted-foreground',
+        gallery: { maxVisible: 4, countOverlay: true },
+        linkCard: 'card',
     },
 } as const satisfies ProviderDefinition

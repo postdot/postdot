@@ -5784,5 +5784,8 @@
     "preview_left_out_text": "{count} حرفًا فوق حد {limit} حرفًا",
     "preview_left_out_media": "{count} صورة فوق حد {limit} صورة",
     "preview_left_out_format": "{count} عنصرًا بصيغة لا تقبلها هذه القناة",
-    "preview_text_continues": "للمنشور بقية"
+    "preview_text_continues": "للمنشور بقية",
+    "preview_mobile_toggle": "معاينة ضيقة",
+    "preview_link_card": "معاينة الرابط",
+    "preview_gallery_position": "{position} من {count}"
 }

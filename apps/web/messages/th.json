@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "เกินขีดจำกัด {limit} ตัวอักษรอยู่ {count} ตัวอักษร",
     "preview_left_out_media": "เกินขีดจำกัด {limit} รูปอยู่ {count} รูป",
     "preview_left_out_format": "{count} รายการในรูปแบบที่ช่องนี้ไม่รับ",
-    "preview_text_continues": "โพสต์ยังมีต่อ"
+    "preview_text_continues": "โพสต์ยังมีต่อ",
+    "preview_mobile_toggle": "ตัวอย่างแบบแคบ",
+    "preview_link_card": "ตัวอย่างลิงก์",
+    "preview_gallery_position": "{position} จาก {count}"
 }

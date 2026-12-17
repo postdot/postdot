@@ -29,5 +29,7 @@ export const threadsProvider = {
         layout: 'social',
         accountDriven: true,
         text: { count: countThreadsText, unit: 'graphemes' },
+        gallery: { maxVisible: 4 },
+        linkCard: 'card',
     },
 } as const satisfies ProviderDefinition

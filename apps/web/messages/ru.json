@@ -5600,5 +5600,8 @@
     "preview_left_out_text": "{count} символов сверх лимита в {limit} символов",
     "preview_left_out_media": "{count} изображений сверх лимита в {limit} изображений",
     "preview_left_out_format": "{count} элементов в формате, который этот канал не принимает",
-    "preview_text_continues": "Публикация продолжается"
+    "preview_text_continues": "Публикация продолжается",
+    "preview_mobile_toggle": "Узкий просмотр",
+    "preview_link_card": "Просмотр ссылки",
+    "preview_gallery_position": "{position} из {count}"
 }

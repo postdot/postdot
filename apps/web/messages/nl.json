@@ -5416,5 +5416,8 @@
     "preview_left_out_text": "{count} tekens boven de limiet van {limit} tekens",
     "preview_left_out_media": "{count} afbeeldingen boven de limiet van {limit} afbeeldingen",
     "preview_left_out_format": "{count} items in een formaat dat dit kanaal niet accepteert",
-    "preview_text_continues": "Het bericht gaat verder"
+    "preview_text_continues": "Het bericht gaat verder",
+    "preview_mobile_toggle": "Smalle voorvertoning",
+    "preview_link_card": "Linkvoorbeeld",
+    "preview_gallery_position": "{position} van {count}"
 }
