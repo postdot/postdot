@@ -28,7 +28,7 @@ export function useThreadPreviewMedia(
 }
 
 /** The asset ids each message attaches, in message order, skipping anything malformed. */
-function threadAssetIds(thread: unknown): string[] {
+function threadAssetIds(thread: unknown): string[][] {
     if (!Array.isArray(thread)) return []
     return thread.map(message => {
         if (!message || typeof message !== 'object') return []

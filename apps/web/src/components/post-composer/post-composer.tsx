@@ -318,7 +318,7 @@ export function PostComposer({
     // the message that carries them.
     const previewThreadMedia = useThreadPreviewMedia(
         project.id,
-        activePreviewTarget?.content?.thread
+        activePreviewTarget?.contentDocument?.thread
     )
     const [pendingRemovalId, setPendingRemovalId] = useState<string | null>(null)
     const readView =
