@@ -93,19 +93,18 @@ test('sets posting times and schedules the next post into the next free slot', a
     expect(new Date(expectedAt).getUTCHours()).toBe(9)
 
     // Compose, open the schedule settings, take the next free slot, schedule.
+    // The composer's only channel starts selected.
     await page.goto(`/dashboard/projects/${project.id}/publications/new`)
-    await page.getByRole('button', { name: `Add ${channel.name}`, exact: true }).click()
+    await expect(page.getByRole('button', { name: channel.name, exact: true })).toBeVisible()
     await page
         .getByRole('textbox', { name: en.publication_new_source_content, exact: true })
         .fill('Slot launch post')
-    await page.getByRole('button', { name: /When and how/ }).click()
+    await page.locator('[data-publication-schedule-disclosure="true"] summary').click()
     const nextFreeSlot = page.getByRole('button', { name: en.composer_next_free_slot, exact: true })
     await expect(nextFreeSlot).toBeVisible()
     await nextFreeSlot.click()
     await expect(page.getByText('Chosen slot:', { exact: false })).toBeVisible()
-    await page
-        .getByRole('button', { name: en.publication_new_schedule_manual, exact: true })
-        .click()
+    await page.getByRole('button', { name: en.publication_new_schedule_manual }).click()
     await expect
         .poll(async () => {
             const response = await page.request.get(
