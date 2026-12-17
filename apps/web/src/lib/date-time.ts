@@ -1,3 +1,5 @@
+// The zone labels below are quoted in the reader's own language.
+// cspell:ignore centrale heure
 import { defaultProjectTimeZone, isValidProjectTimeZone } from '@postdot/core'
 
 import * as m from '@/paraglide/messages.js'
@@ -9,9 +11,9 @@ import {
     formatDate,
     formatDateTime,
     formatInstant,
-    isZoneAbbreviation,
     normalizeLocaleDigits,
     usesTwelveHourClock,
+    zoneLabel,
     zoneSuffix,
     type ZoneName,
 } from './format'
@@ -105,13 +107,26 @@ function catalogLocale(locale: string): MessageLocale {
 /**
  * The localized words that name a zone after a comma, in the catalog's locale.
  * A city keeps its preposition and an abbreviation drops it, so the two shapes
- * are two catalog keys: `date_time_zone_label` and its abbreviation twin.
+ * are two catalog keys: `date_time_zone_label` and its abbreviation twin. The
+ * locale's own name for the zone already reads as a sentence of its own, so it
+ * needs no words around it.
  */
-const zoneWords: ZoneName = (place, locale) => {
+const zoneWords: ZoneName = (label, locale) => {
     const messageLocale = catalogLocale(locale)
-    return isZoneAbbreviation(place)
-        ? m.date_time_zone_abbreviation_label({ zone: place }, { locale: messageLocale })
-        : m.date_time_zone_label({ city: place }, { locale: messageLocale })
+    if (label.kind === 'name') return label.text
+    return label.kind === 'abbreviation'
+        ? m.date_time_zone_abbreviation_label({ zone: label.text }, { locale: messageLocale })
+        : m.date_time_zone_label({ city: label.text }, { locale: messageLocale })
+}
+
+/**
+ * The reader's words for one zone, exactly as the comma form names it, for a
+ * sentence that names the zone itself: `Ora dell'Europa centrale`, `heure
+ * d'Europe centrale`, `Paris time`. A sentence that hands a reader an IANA id
+ * (`Europe/Paris`) hands them an English place name in a technical spelling.
+ */
+export function projectZoneName(timeZone: string, locale: string = getLocale()): string {
+    return zoneWords(zoneLabel(timeZone, locale), locale)
 }
 
 export function formatProjectDateTime(

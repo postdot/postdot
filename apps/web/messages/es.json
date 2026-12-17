@@ -5456,7 +5456,7 @@
     "composer_title_too_long_message": "{channel} permite un título de hasta {limit} caracteres. Acorta el título.",
     "composer_schedule_past": "Esa hora ya pasó. Elige una hora posterior.",
     "composer_manual_schedule_label": "Cuándo publicar a mano",
-    "composer_manual_schedule_hint": "Postdot te avisa a esta hora en {timezone} y publicas tú.",
+    "composer_manual_schedule_hint": "Postdot te avisa a esta hora ({timezone}) y publicas tú.",
     "publication_activity_state_change": "Cambió de {from} a {to}",
     "publication_activity_rescheduled_message": "Reprogramada de {from} a {to}",
     "publication_activity_by": "por {name}",

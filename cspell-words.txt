@@ -81,6 +81,7 @@ Mailpit
 Mastodon
 Megh
 metasearch
+metazone
 Mixpost
 moby
 modelcontextprotocol

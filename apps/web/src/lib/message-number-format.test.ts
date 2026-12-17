@@ -16,51 +16,36 @@ import { join, relative } from 'node:path'
  *   displayed digits would still come from the call site instead of the
  *   message.
  *
- * This scan fails when a plain message call hands a numeric parameter
- * anything that is not visibly formatted at the call site, or when a plural
- * message call hands one a visibly formatted value.
+ * The value decides, not the parameter's name: a count arrives as a number
+ * through `.length`, `Math.*`, `Number(...)`, a numeric literal or a name that
+ * reads as one, and a formatted value is whatever passes through a formatter.
+ * A message's parameter list cannot wish a name onto a count.
  */
-const numericParams = new Set([
-    'attempt',
-    'count',
-    'current',
-    'days',
-    'difference',
-    'done',
-    'failed',
-    'index',
-    'limit',
-    'max',
-    'maximum',
-    'min',
-    'maxRuns',
-    'minutes',
-    'number',
-    'percent',
-    'position',
-    'projectCount',
-    'published',
-    'results',
-    'revision',
-    'scheduled',
-    'seconds',
-    'shown',
-    'size',
-    'total',
-    'used',
-    'weekNumber',
-])
+const formatterCall = /\b(format[A-Z]\w*|localizeDigits|toLocaleString)\(|\.format(ToParts)?\(/
 
-// `current` is a channel-version label here, not a count.
-const exceptions = new Set(['profile_adoption_path_changed:current'])
+/** Builds a machine key, not a label: the digits it writes are never shown. */
+const machineKeyCall = /\bformatCivilDateTime\(/
 
-const formatterCalls = [
-    'formatMessageNumber(',
-    'formatNumber(',
-    'formatBytes(',
-    'localizeDigits(',
-    '.format(',
-]
+/** A formatter that writes a number as digits, which a plural selector cannot read back. */
+const digitFormatter = /\b(formatMessageNumber|formatNumber|formatBytes|localizeDigits)\(/
+
+/** Whether a value reaches the message already written in the locale's digits. */
+function isFormatted(value: string): boolean {
+    return formatterCall.test(value) && !machineKeyCall.test(value)
+}
+
+/** Names that read as a count even when the expression alone does not tell. */
+const numericName =
+    /(\w(Count|Total|Length|Percent|Index|Seconds|Minutes|Hours|Days|Size|Bytes|Attempts|Revision|Runs|Number|Amount|Score|Capacity|Remaining|Max|Min|Limit|Used|Shown|Results|Position|WeekNumber|Difference))$/
+
+/** Why a value looks like a number, or null when it does not. */
+function numericValue(value: string): string | null {
+    if (/^\d+$/.test(value)) return 'a numeric literal'
+    if (/\.length\b/.test(value)) return '.length'
+    if (/\b(Number|parseInt|parseFloat)\(|\bMath\./.test(value)) return 'a number'
+    if (/^\w+$/.test(value) && numericName.test(value)) return 'a count by name'
+    return null
+}
 
 const sourceDirectory = join(import.meta.dir, '..')
 
@@ -181,21 +166,20 @@ describe('catalog messages receive numbers in the form their kind needs', () => 
                 if (open === -1 || open >= end) continue
                 for (const slice of topLevelSlices(text, open + 1, end)) {
                     const labelled = slice.match(/^\s*(\w+)\s*:\s*([\s\S]*)$/)
-                    const shorthand = slice.trim().match(/^\w+$/)
-                    const param = labelled?.[1] ?? shorthand?.[0]
-                    if (param === undefined || !numericParams.has(param)) continue
-                    if (exceptions.has(`${key}:${param}`)) continue
                     const value = (labelled?.[2] ?? slice).trim()
-                    const formatted = formatterCalls.some(wrapper => value.includes(wrapper))
-                    if (pluralKeys.has(key) && formatted) {
-                        violations.push(
-                            `${relativePath}:${lineOf(text, callIndex)} ${key} ${param} = ${value} (plural parameters stay numeric; the message formats its display)`
-                        )
-                    } else if (!pluralKeys.has(key) && !formatted) {
-                        violations.push(
-                            `${relativePath}:${lineOf(text, callIndex)} ${key} ${param} = ${value}`
-                        )
+                    if (digitFormatter.test(value)) {
+                        if (pluralKeys.has(key))
+                            violations.push(
+                                `${relativePath}:${lineOf(text, callIndex)} ${key} hands a formatted value to a plural parameter; the message formats its own display`
+                            )
+                        continue
                     }
+                    if (isFormatted(value)) continue
+                    const why = numericValue(value)
+                    if (why === null || pluralKeys.has(key)) continue
+                    violations.push(
+                        `${relativePath}:${lineOf(text, callIndex)} ${key} interpolates ${why} without the locale's digits: ${value.replace(/\s+/g, ' ')}`
+                    )
                 }
             }
         }

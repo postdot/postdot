@@ -5364,7 +5364,7 @@
     "composer_title_too_long_message": "{channel}的标题最多 {limit} 个字符。请缩短标题。",
     "composer_schedule_past": "这个时间已经过去了。请选择更晚的时间。",
     "composer_manual_schedule_label": "手动发布的时间",
-    "composer_manual_schedule_hint": "Postdot 会在{timezone}的该时间提醒你，由你自行发布。",
+    "composer_manual_schedule_hint": "Postdot 会在该时间（{timezone}）提醒你，由你自行发布。",
     "publication_activity_state_change": "从 {from} 变为 {to}",
     "publication_activity_rescheduled_message": "从 {from} 重新安排到 {to}",
     "publication_activity_by": "由 {name}",
