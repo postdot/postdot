@@ -6,7 +6,7 @@ import { publishedLinkDecision } from './published-link'
 // was stored and later drawn as a link that opens nothing. One rule now decides it for every
 // field and for the endpoints behind them.
 
-test('a web address is recorded in one normalised shape', () => {
+test('a web address is recorded in one normalized shape', () => {
     expect(publishedLinkDecision('  https://example.test/published  ')).toEqual({
         externalUrl: 'https://example.test/published',
         kind: 'record',

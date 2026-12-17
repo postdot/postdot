@@ -14,7 +14,7 @@ test('a quote link that is not a web address is refused in the product’s words
     })
 })
 
-test('a checked quote post records its link normalised', () => {
+test('a checked quote post records its link normalized', () => {
     expect(
         reviewedQuoteLink({
             action: 'quote',

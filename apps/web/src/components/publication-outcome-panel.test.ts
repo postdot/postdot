@@ -31,7 +31,7 @@ test('a missing identifier is refused beside its own field', () => {
     })
 })
 
-test('a published answer records the identifier and the link normalised', () => {
+test('a published answer records the identifier and the normalized link', () => {
     expect(
         publicationOutcomeSubmission({ ...answer, externalUrl: ' https://example.test/p ' })
     ).toEqual({
