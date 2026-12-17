@@ -42,6 +42,7 @@ describe('splitting a text into thread messages', () => {
 
     it('keeps French punctuation and accents whole', () => {
         const text =
+            // cspell:disable-next-line
             'Le compositeur prévisualise désormais chaque canal. Il coupe exactement là où la plateforme coupe : « Voir plus » apparaît au bon endroit. La file d’attente arrive ensuite.'
         const parts = splitThreadText(text, { measure: measure(70) })
 
@@ -53,6 +54,7 @@ describe('splitting a text into thread messages', () => {
 
     it('splits Arabic at its own question and sentence marks', () => {
         const text =
+            // cspell:disable-next-line
             'نشرنا المحرر الجديد هذا الأسبوع. هل رأيت المعاينة التي تعرض كل قناة كما تعرضها المنصة؟ الفريق يعمل الآن على الطابور. هذا الإصدار يكمل العمل.'
         const parts = splitThreadText(text, { measure: measure(60) })
 
@@ -75,6 +77,7 @@ describe('splitting a text into thread messages', () => {
 
     it('never cuts inside a URL, mention or hashtag', () => {
         const text =
+            // cspell:disable-next-line
             'Read the release notes at https://postdot.example/releases/0.8.0/thread-composition and reply to @avery with the hashtag #threadian because the address must stay whole.'
         const parts = splitThreadText(text, { measure: measure(70) })
 

@@ -321,9 +321,11 @@ test('splits a text longer than one message into a thread on demand and previews
     const publication = ((await post.json()) as { publications: { id: string }[] }).publications[0]!
     const base = `/api/projects/${projectId}/publications/${publication.id}`
     const draft = async () =>
-        ((await (await page.request.get(`${base}/editor`)).json()) as {
-            editor: { draft: { content: Record<string, unknown> } }
-        }).editor.draft
+        (
+            (await (await page.request.get(`${base}/editor`)).json()) as {
+                editor: { draft: { content: Record<string, unknown> } }
+            }
+        ).editor.draft
 
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto(`/dashboard/projects/${projectId}/publications/${publication.id}`)
