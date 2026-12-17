@@ -607,7 +607,7 @@ export function PublicationSheet({
                             numberOfLines={2}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 17,
                             }}>
                             {channelName}
@@ -615,7 +615,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.muted,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                             }}>
                             {subtitle}
@@ -643,7 +643,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.danger,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 14,
                             }}>
                             {failedReason}
@@ -652,7 +652,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 14,
                             }}>
                             {stateLineText}
@@ -667,7 +667,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.muted,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                             }}>
                             {t('pub_delivery_manual')}
@@ -685,7 +685,7 @@ export function PublicationSheet({
                             numberOfLines={2}
                             style={{
                                 color: theme.accent,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
                             {item.externalUrl}
@@ -696,7 +696,7 @@ export function PublicationSheet({
                         numberOfLines={2}
                         style={{
                             color: theme.muted,
-                            fontFamily: fontFor(),
+                            fontFamily: fontFor(400, locale),
                             fontSize: 14,
                         }}>
                         {item.externalUrl}
@@ -711,7 +711,7 @@ export function PublicationSheet({
                             accessibilityLiveRegion="polite"
                             style={{
                                 color: theme.published,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
                             {t(notice)}
@@ -748,7 +748,7 @@ export function PublicationSheet({
                                     <Text
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 15,
                                         }}>
                                         {text.headline}
@@ -759,7 +759,7 @@ export function PublicationSheet({
                                         selectable
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(),
+                                            fontFamily: fontFor(400, locale),
                                             fontSize: 15,
                                             lineHeight: 21,
                                         }}>
@@ -845,7 +845,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                             }}>
                             {t('pub_future_consequence')}
@@ -860,7 +860,7 @@ export function PublicationSheet({
                     <Text
                         style={{
                             color: theme.ink,
-                            fontFamily: fontFor(),
+                            fontFamily: fontFor(400, locale),
                             fontSize: 14,
                         }}>
                         {t('pub_review_required_note')}
@@ -989,7 +989,7 @@ export function PublicationSheet({
                         <Text
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(500),
+                                fontFamily: fontFor(500, locale),
                                 fontSize: 15,
                             }}>
                             {t('pub_copy_title')}
@@ -1018,7 +1018,7 @@ export function PublicationSheet({
                                 accessibilityLiveRegion="polite"
                                 style={{
                                     color: theme.danger,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 13,
                                 }}>
                                 {t(scheduleError)}
@@ -1069,7 +1069,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.ink,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                 }}>
                                 {t('pub_cancel_confirm')}
@@ -1100,7 +1100,7 @@ export function PublicationSheet({
                                     <Text
                                         style={{
                                             color: theme.danger,
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 15,
                                         }}>
                                         {t('pub_cancel_publication')}
@@ -1120,7 +1120,7 @@ export function PublicationSheet({
                                     <Text
                                         style={{
                                             color: theme.ink,
-                                            fontFamily: fontFor(500),
+                                            fontFamily: fontFor(500, locale),
                                             fontSize: 15,
                                         }}>
                                         {t('pub_keep_publication')}
@@ -1143,7 +1143,7 @@ export function PublicationSheet({
                             <Text
                                 style={{
                                     color: theme.danger,
-                                    fontFamily: fontFor(500),
+                                    fontFamily: fontFor(500, locale),
                                     fontSize: 15,
                                 }}>
                                 {t('pub_cancel_publication')}

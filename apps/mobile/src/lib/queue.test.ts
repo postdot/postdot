@@ -113,7 +113,11 @@ describe('groupQueue', () => {
     it('keeps planned work in its own group, out of the scheduled days', () => {
         const groups = groupQueue(
             [
-                publication({ id: 'later-planned', state: 'planned', scheduledAt: now + 86_400_000 }),
+                publication({
+                    id: 'later-planned',
+                    state: 'planned',
+                    scheduledAt: now + 86_400_000,
+                }),
                 publication({ id: 'soon-planned', state: 'planned', scheduledAt: now + 3_600_000 }),
                 publication({ id: 'scheduled', scheduledAt: now + 3_600_000 }),
             ],

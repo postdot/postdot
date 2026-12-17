@@ -958,9 +958,9 @@ export async function confirmPlannedPublication(
             .projects({ projectId })
             .publications({ publicationId })
             .draft.promote.post({
-            expectedRevision,
-            ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
-        })
+                expectedRevision,
+                ...(cadenceConfirmation !== undefined ? { cadenceConfirmation } : {}),
+            })
     )
 }
 

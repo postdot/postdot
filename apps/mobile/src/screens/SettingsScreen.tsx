@@ -83,7 +83,7 @@ export function SettingsScreen({ onClose }: { readonly onClose: () => void }) {
                     accessibilityRole="header"
                     style={{
                         color: theme.ink,
-                        fontFamily: fontFor(600),
+                        fontFamily: fontFor(600, locale),
                         fontSize: 20,
                     }}>
                     {t('settings_title')}

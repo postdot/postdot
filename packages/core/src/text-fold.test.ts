@@ -1,6 +1,5 @@
-import { spawnSync } from 'node:child_process'
-
 import { describe, expect, test } from 'bun:test'
+import { spawnSync } from 'node:child_process'
 
 import { countCodeUnits, countGraphemes, foldText, textMeasureFor, type TextMeasure } from './index'
 

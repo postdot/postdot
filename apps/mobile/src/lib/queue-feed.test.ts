@@ -134,7 +134,13 @@ describe('flattenQueue', () => {
     })
 
     it('emits no rows at all when the filtered view is empty', () => {
-        const empty: QueueGroups = { attention: [], days: [], planned: [], drafts: [], published: [] }
+        const empty: QueueGroups = {
+            attention: [],
+            days: [],
+            planned: [],
+            drafts: [],
+            published: [],
+        }
         expect(flattenQueue(empty, 'all')).toEqual([])
         expect(
             flattenQueue(groups, 'attention').some(row => row.key.startsWith('header:day'))

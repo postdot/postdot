@@ -97,7 +97,7 @@ function FilterTab({
             <Text
                 style={{
                     color: selected ? theme.ink : theme.muted,
-                    fontFamily: fontFor(selected ? 600 : 500),
+                    fontFamily: fontFor(selected ? 600 : 500, locale),
                     fontSize: 14,
                 }}>
                 {label}
@@ -106,7 +106,7 @@ function FilterTab({
                 <Text
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(500),
+                        fontFamily: fontFor(500, locale),
                         fontSize: 13,
                         fontVariant: ['tabular-nums'],
                     }}>
@@ -352,7 +352,7 @@ export function QueueScreen() {
                         style={{
                             backgroundColor: theme.background,
                             color: theme.muted,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 12,
                             paddingHorizontal: 16,
                             paddingTop: 16,
@@ -399,7 +399,7 @@ export function QueueScreen() {
                         accessibilityRole="header"
                         style={{
                             color: theme.ink,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 17,
                             textAlign: 'center',
                         }}>
@@ -408,7 +408,7 @@ export function QueueScreen() {
                     <Text
                         style={{
                             color: theme.muted,
-                            fontFamily: fontFor(),
+                            fontFamily: fontFor(400, locale),
                             fontSize: 14,
                             textAlign: 'center',
                         }}>
@@ -436,7 +436,7 @@ export function QueueScreen() {
                         accessibilityRole="header"
                         style={{
                             color: theme.ink,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 17,
                             textAlign: 'center',
                         }}>
@@ -445,7 +445,7 @@ export function QueueScreen() {
                     <Text
                         style={{
                             color: theme.muted,
-                            fontFamily: fontFor(),
+                            fontFamily: fontFor(400, locale),
                             fontSize: 14,
                             textAlign: 'center',
                         }}>
@@ -536,7 +536,7 @@ export function QueueScreen() {
                             style={{
                                 flex: 1,
                                 color: theme.ink,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 14,
                                 lineHeight: 19,
                             }}>

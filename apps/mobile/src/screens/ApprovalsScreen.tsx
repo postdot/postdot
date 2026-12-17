@@ -81,7 +81,7 @@ function successTick() {
 }
 
 export function ApprovalsScreen() {
-    const { t, client, projectId, theme, connection, expireSession } = useApp()
+    const { locale, t, client, projectId, theme, connection, expireSession } = useApp()
     const [inspecting, setInspecting] = useState<QueuePublication | null>(null)
 
     const loadRequests = useCallback(
@@ -248,7 +248,7 @@ export function ApprovalsScreen() {
                     accessibilityRole="header"
                     style={{
                         color: theme.ink,
-                        fontFamily: fontFor(600),
+                        fontFamily: fontFor(600, locale),
                         fontSize: 17,
                         textAlign: 'center',
                     }}>
@@ -257,7 +257,7 @@ export function ApprovalsScreen() {
                 <Text
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                         textAlign: 'center',
                     }}>
@@ -604,7 +604,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             numberOfLines={1}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 15,
                             }}>
                             {channelName}
@@ -613,7 +613,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             numberOfLines={1}
                             style={{
                                 color: theme.muted,
-                                fontFamily: fontFor(),
+                                fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                             }}>
                             {proposedText}
@@ -630,7 +630,7 @@ const ApprovalCard = memo(function ApprovalCard({
                             numberOfLines={2}
                             style={{
                                 color: theme.ink,
-                                fontFamily: fontFor(600),
+                                fontFamily: fontFor(600, locale),
                                 fontSize: 16,
                                 lineHeight: 21,
                             }}>
@@ -641,7 +641,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 numberOfLines={3}
                                 style={{
                                     color: theme.muted,
-                                    fontFamily: fontFor(),
+                                    fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                     lineHeight: 19,
                                 }}>
@@ -654,7 +654,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 <Text
                                     style={{
                                         color: theme.muted,
-                                        fontFamily: fontFor(),
+                                        fontFamily: fontFor(400, locale),
                                         fontSize: 13,
                                     }}>
                                     {`${t('media_label')} ${mediaCount}`}
@@ -702,7 +702,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                     <Text
                                         style={{
                                             color: '#ffffff',
-                                            fontFamily: fontFor(600),
+                                            fontFamily: fontFor(600, locale),
                                             fontSize: 12,
                                         }}>
                                         {`+${thumbnail.extraCount}`}
@@ -719,7 +719,7 @@ const ApprovalCard = memo(function ApprovalCard({
                     accessibilityLiveRegion="polite"
                     style={{
                         color: theme.ink,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 14,
                     }}>
                     {message}
@@ -744,7 +744,7 @@ const ApprovalCard = memo(function ApprovalCard({
                 <Text
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 13,
                     }}>
                     {t(
@@ -878,9 +878,7 @@ const ApprovalCard = memo(function ApprovalCard({
                     editable={!busy}
                 />
                 {failed ? <ErrorBanner message={t('approval_action_failed')} /> : null}
-                {selfForbidden ? (
-                    <ErrorBanner message={t('approval_self_forbidden')} />
-                ) : null}
+                {selfForbidden ? <ErrorBanner message={t('approval_self_forbidden')} /> : null}
                 {capabilityBlocked ? (
                     <ErrorBanner message={t('approval_missing_capability')} />
                 ) : null}
@@ -922,7 +920,7 @@ const ApprovalCard = memo(function ApprovalCard({
                     <Text
                         style={{
                             color: theme.danger,
-                            fontFamily: fontFor(600),
+                            fontFamily: fontFor(600, locale),
                             fontSize: 16,
                         }}>
                         {t('approval_requests_reject')}

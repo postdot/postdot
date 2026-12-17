@@ -31,7 +31,7 @@ export function SettingsRow({
     readonly showChevron?: boolean
     readonly testID?: string
 }) {
-    const { theme, rtl } = useApp()
+    const { locale, theme, rtl } = useApp()
     const chevron = showChevron ?? (onPress !== undefined && !selected)
     const labelColor = destructive ? theme.danger : theme.ink
 
@@ -68,7 +68,7 @@ export function SettingsRow({
                 style={{
                     flex: 1,
                     color: labelColor,
-                    fontFamily: fontFor(destructive ? 500 : 400),
+                    fontFamily: fontFor(destructive ? 500 : 400, locale),
                     fontSize: 15,
                 }}>
                 {label}
@@ -79,7 +79,7 @@ export function SettingsRow({
                     style={{
                         flexShrink: 1,
                         color: theme.muted,
-                        fontFamily: fontFor(),
+                        fontFamily: fontFor(400, locale),
                         fontSize: 15,
                     }}>
                     {value}

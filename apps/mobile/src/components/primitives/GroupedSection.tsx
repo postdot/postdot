@@ -16,7 +16,7 @@ export function GroupedSection({
     readonly title?: string
     readonly children: ReactNode
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     const rows = Children.toArray(children)
 
     return (
@@ -26,7 +26,7 @@ export function GroupedSection({
                     accessibilityRole="header"
                     style={{
                         color: theme.muted,
-                        fontFamily: fontFor(500),
+                        fontFamily: fontFor(500, locale),
                         fontSize: 13,
                         paddingHorizontal: 4,
                     }}>

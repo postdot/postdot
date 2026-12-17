@@ -22,7 +22,7 @@ const HIT = 48
  */
 export function TopBar() {
     const router = useRouter()
-    const { t, theme, projects, projectId, setProjectId } = useApp()
+    const { locale, t, theme, projects, projectId, setProjectId } = useApp()
     const insets = useSafeAreaInsets()
     const [switcherOpen, setSwitcherOpen] = useState(false)
     const current = currentProject(projects, projectId)
@@ -38,7 +38,7 @@ export function TopBar() {
                 style={{
                     flexShrink: 1,
                     color: theme.ink,
-                    fontFamily: fontFor(600),
+                    fontFamily: fontFor(600, locale),
                     fontSize: 17,
                 }}>
                 {projectLabel}

@@ -48,7 +48,7 @@ export function TextField({
     readonly testID?: string
     readonly accessibilityLabel?: string
 }) {
-    const { theme } = useApp()
+    const { locale, theme } = useApp()
     const [focused, setFocused] = useState(false)
     const borderColor =
         error !== undefined || invalid ? theme.danger : focused ? theme.accent : theme.border
@@ -58,7 +58,7 @@ export function TextField({
             <Text
                 style={{
                     color: theme.muted,
-                    fontFamily: fontFor(500),
+                    fontFamily: fontFor(500, locale),
                     fontSize: 13,
                 }}>
                 {label}
@@ -87,7 +87,7 @@ export function TextField({
                     borderCurve: 'continuous',
                     paddingHorizontal: 16,
                     minHeight: 52,
-                    fontFamily: fontFor(),
+                    fontFamily: fontFor(400, locale),
                     fontSize: 16,
                     writingDirection: ltr ? 'ltr' : undefined,
                     textAlign: ltr ? 'left' : undefined,
@@ -96,11 +96,12 @@ export function TextField({
             {error !== undefined ? (
                 <Text
                     accessibilityLiveRegion="polite"
-                    style={{ color: theme.danger, fontFamily: fontFor(), fontSize: 13 }}>
+                    style={{ color: theme.danger, fontFamily: fontFor(400, locale), fontSize: 13 }}>
                     {error}
                 </Text>
             ) : hint !== undefined ? (
-                <Text style={{ color: theme.muted, fontFamily: fontFor(), fontSize: 13 }}>
+                <Text
+                    style={{ color: theme.muted, fontFamily: fontFor(400, locale), fontSize: 13 }}>
                     {hint}
                 </Text>
             ) : null}
