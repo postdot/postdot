@@ -88,17 +88,25 @@ test('phone queue tabs keep the active tab in view with an edge fade', async ({ 
     await page.goto(`/dashboard/projects/${projectId}/queue?filter=published`)
     const publishedTab = page.getByRole('tab', { name: /Published/ })
     await expect(publishedTab).toHaveAttribute('aria-selected', 'true')
-    const box = await publishedTab.boundingBox()
-    expect(box).not.toBeNull()
-    expect(box!.x).toBeGreaterThanOrEqual(0)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+    // Fully inside the strip itself, count included — ending flush with the
+    // strip's edge (or clipped by it) does not count as in view.
+    const geometry = await page.evaluate(() => {
+        const tab = document.querySelector('[data-slot="tabs-trigger"][data-active]')
+        const list = document.querySelector('[data-slot="tabs-list"][data-variant="line"]')
+        if (tab === null || list === null) return null
+        const tabRect = tab.getBoundingClientRect()
+        const listRect = list.getBoundingClientRect()
+        return { listRight: listRect.right, tabRight: tabRect.right }
+    })
+    expect(geometry).not.toBeNull()
+    expect(geometry!.tabRight).toBeLessThanOrEqual(geometry!.listRight + 1)
 
     // More tabs sit beyond the edges, so the strip fades the hidden side
     // instead of cutting a label mid-word with no affordance.
     await expect
         .poll(async () =>
             page
-                .locator('[data-slot="tabs-list"]')
+                .locator('[data-slot="tabs-list"][data-variant="line"]')
                 .first()
                 .evaluate(element => getComputedStyle(element).maskImage)
         )
