@@ -49,11 +49,22 @@ export function resolveDashboardScope({
     readonly workspaces: readonly WorkspaceScope[]
 }): DashboardScope {
     const explicitProject = projects.find(project => project.id === projectId)
+    const defaultWorkspace = workspaces.find(workspace => workspace.isDefault)
+    const firstWorkspaceWithProjects = workspaces.find(workspace =>
+        projects.some(project => project.workspaceId === workspace.id)
+    )
     const selectedWorkspace =
         workspaces.find(workspace => workspace.id === workspaceId) ??
         workspaces.find(workspace => workspace.id === explicitProject?.workspaceId) ??
         workspaces.find(workspace => workspace.id === remembered?.workspaceId) ??
-        workspaces.find(workspace => workspace.isDefault) ??
+        // An empty personal default must not hide the person's projects. Sign-in used to land
+        // on that default and show a first-run guide over a workspace with no project in it,
+        // even though the same person had one. Prefer the default only while it holds a
+        // project; otherwise take the first workspace that does. A brand-new account has no
+        // projects anywhere, so it keeps the default workspace and its first-run guide.
+        (projects.some(project => project.workspaceId === defaultWorkspace?.id)
+            ? defaultWorkspace
+            : (firstWorkspaceWithProjects ?? defaultWorkspace)) ??
         workspaces[0]
     const selectedProject =
         projectId === 'none'

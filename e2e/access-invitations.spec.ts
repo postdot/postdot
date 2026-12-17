@@ -208,9 +208,13 @@ test('a workspace invitation joins the selected group and unlocks its project ac
     await page.goto(`/dashboard/settings/workspace?projectId=${owner.projectId}`)
     await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible()
 
-    await expect(page.getByRole('combobox', { name: 'Select workspace', exact: true })).toHaveCount(
-        1
-    )
+    // Workspace switching lives in the settings sidebar, not the header.
+    await expect(page.locator('[data-workspace-switcher="true"]')).toBeVisible()
+    await expect(
+        page
+            .locator('[data-dashboard-header="true"]')
+            .getByRole('combobox', { name: 'Select workspace', exact: true })
+    ).toHaveCount(0)
     await expect(page.getByText('No pending workspace invitations.', { exact: true })).toHaveCount(
         0
     )
@@ -378,7 +382,7 @@ test('a workspace invitation joins the selected group and unlocks its project ac
             memberPage.getByRole('heading', { name: 'Overview', exact: true })
         ).toBeVisible()
 
-        await memberPage.getByRole('combobox', { name: 'Select workspace', exact: true }).click()
+        await memberPage.getByRole('combobox', { name: 'Select project', exact: true }).click()
         await expect(memberPage.locator('a[href*="/settings/workspace/people"]')).toHaveCount(0)
         await memberPage.keyboard.press('Escape')
         await memberPage.goto('/dashboard/settings/workspace')

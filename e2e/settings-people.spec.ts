@@ -249,18 +249,35 @@ test('keeps personal and installation settings open when changing workspace cont
             name: en.nav_select_workspace,
             exact: true,
         })
-        await expect(workspaceSelector).toContainText(first!.name)
-        await workspaceSelector.click()
-        await page.getByRole('option', { name: new RegExp(second!.name) }).click()
+        if (path === '/dashboard/channels') {
+            // Product pages have no settings sidebar: switching goes through the
+            // project picker's workspace section, which names the current workspace.
+            await page.getByRole('combobox', { name: en.nav_select_project, exact: true }).click()
+            await expect(page.locator('[data-picker-workspace="true"]')).toContainText(first!.name)
+            await page.getByRole('button', { name: en.nav_switch_workspace, exact: true }).click()
+            await page.getByRole('button', { name: new RegExp(second!.name) }).click()
+        } else {
+            await expect(workspaceSelector).toContainText(first!.name)
+            await workspaceSelector.click()
+            await page.getByRole('option', { name: new RegExp(second!.name) }).click()
+        }
         await expect(page).toHaveURL(new RegExp(`${path.replaceAll('/', '\\/')}\\?`))
-        await expect(workspaceSelector).toContainText(second!.name)
+        if (path !== '/dashboard/channels') {
+            await expect(workspaceSelector).toContainText(second!.name)
+        }
         expect(new URL(page.url()).searchParams.get('workspaceId')).toBe(second!.id)
         expect(new URL(page.url()).searchParams.get('projectId')).toBe('none')
         await expect(
             page.getByRole('combobox', { name: en.nav_select_project, exact: true })
         ).toContainText(en.nav_all_projects)
         await page.reload()
-        await expect(workspaceSelector).toContainText(second!.name)
+        if (path === '/dashboard/channels') {
+            await expect(
+                page.getByRole('combobox', { name: en.nav_select_project, exact: true })
+            ).toContainText(en.nav_all_projects)
+        } else {
+            await expect(workspaceSelector).toContainText(second!.name)
+        }
         expect(new URL(page.url()).pathname).toBe(path)
         // The settings list opens with its return row; workspace channels is a product page.
         await expect(page.locator('[data-settings-return="true"]')).toHaveCount(
@@ -268,20 +285,35 @@ test('keeps personal and installation settings open when changing workspace cont
         )
         // NAV-03: the same context survives a fresh link with optional context omitted.
         await page.goto(path)
-        await expect(workspaceSelector).toContainText(second!.name)
-        expect(new URL(page.url()).searchParams.get('workspaceId')).toBe(second!.id)
+        if (path !== '/dashboard/channels') {
+            await expect(workspaceSelector).toContainText(second!.name)
+            expect(new URL(page.url()).searchParams.get('workspaceId')).toBe(second!.id)
+        } else {
+            // The bare channels address gains no scope param; the stored workspace
+            // context shows in the links the page builds from it.
+            await expect(
+                page
+                    .getByRole('navigation', {
+                        name: en.nav_workspace_navigation,
+                        exact: true,
+                    })
+                    .getByRole('link', { name: en.nav_channels, exact: true })
+            ).toHaveAttribute('href', new RegExp(`workspaceId=${second!.id}`))
+        }
         await expect(
             page.getByRole('combobox', { name: en.nav_select_project, exact: true })
         ).toContainText(en.nav_all_projects)
     }
     await page.goto(`/dashboard/projects/${first!.projectId}/overview`)
-    await expect(
-        page.getByRole('combobox', { name: en.nav_select_workspace, exact: true })
-    ).toContainText(first!.name)
+    // The header no longer names the workspace; the project picker's workspace
+    // section does, and it follows the project in the page address.
+    await page.getByRole('combobox', { name: en.nav_select_project, exact: true }).click()
+    await expect(page.locator('[data-picker-workspace="true"]')).toContainText(first!.name)
+    await page.keyboard.press('Escape')
     await page.reload()
-    await expect(
-        page.getByRole('combobox', { name: en.nav_select_workspace, exact: true })
-    ).toContainText(first!.name)
+    await page.getByRole('combobox', { name: en.nav_select_project, exact: true }).click()
+    await expect(page.locator('[data-picker-workspace="true"]')).toContainText(first!.name)
+    await page.keyboard.press('Escape')
     await page.goto('/dashboard/preferences/account')
     await expect(
         page.getByRole('combobox', { name: en.nav_select_workspace, exact: true })

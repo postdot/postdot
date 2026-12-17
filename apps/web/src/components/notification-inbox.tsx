@@ -52,6 +52,7 @@ import {
     notificationTime,
     type NotificationGroup,
 } from '@/lib/notification-groups'
+import { notificationQueryKeys } from '@/lib/project-query-keys'
 import { subscribeUserRealtimeStatus } from '@/lib/project-realtime'
 import { publicationIdentityLabel } from '@/lib/publication-identity'
 import { sharedAssistant, sharedAssistantKey } from '@/lib/shared-assistant'
@@ -136,7 +137,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
     // The bell badge must be informed before the popover opens. The user
     // realtime bridge invalidates this active query when a notification lands.
     const inboxQuery = useQuery<NotificationInboxState>({
-        queryKey: ['notifications', projectId ?? 'all'],
+        queryKey: notificationQueryKeys.inbox(projectId),
         queryFn: () => api.listUserNotifications(projectId, { limit: 25 }),
         staleTime: Number.POSITIVE_INFINITY,
         retry: false,
@@ -263,7 +264,7 @@ export function NotificationInbox({ projectId, projects }: NotificationInboxProp
                     ? api.markUserNotificationRead(member.id)
                     : api.archiveUserNotification(member.id))
                 queryClient.setQueryData<NotificationInboxState>(
-                    ['notifications', projectId ?? 'all'],
+                    notificationQueryKeys.inbox(projectId),
                     current => {
                         if (current === undefined) return current
                         const previous = current.notifications.find(item => item.id === member.id)

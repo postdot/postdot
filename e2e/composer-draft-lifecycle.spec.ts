@@ -86,24 +86,25 @@ test('keeps a no-channel draft across a workspace switch and asks before discard
     expect(queueDrafts.status()).toBe(200)
     expect(((await queueDrafts.json()) as { publications: unknown[] }).publications).toHaveLength(0)
 
-    // Switching workspace through the header selector, away and back, restores the text.
-    const workspaceSelector = page.getByRole('combobox', {
-        name: en.nav_select_workspace,
-        exact: true,
-    })
-    const firstWorkspaceName = workspaces[0]!.name
-    await expect(workspaceSelector).toContainText(firstWorkspaceName)
-    await workspaceSelector.click()
-    await page.getByRole('option', { name: /Elsewhere desk/ }).click()
-    await expect(workspaceSelector).toContainText('Elsewhere desk')
-
-    await workspaceSelector.click()
-    await page.getByRole('option', { name: new RegExp(firstWorkspaceName) }).click()
-    await expect(workspaceSelector).toContainText(firstWorkspaceName)
+    // Switching workspace through the project picker's workspace section, away
+    // and back, restores the text.
     const projectSelector = page.getByRole('combobox', {
         name: en.nav_select_project,
         exact: true,
     })
+    const firstWorkspaceName = workspaces[0]!.name
+    await projectSelector.click()
+    await expect(page.locator('[data-picker-workspace="true"]')).toContainText(firstWorkspaceName)
+    await page.getByRole('button', { name: en.nav_switch_workspace, exact: true }).click()
+    await page.getByRole('button', { name: /Elsewhere desk/ }).click()
+
+    await projectSelector.click()
+    await expect(page.locator('[data-picker-workspace="true"]')).toContainText('Elsewhere desk')
+    await page.getByRole('button', { name: en.nav_switch_workspace, exact: true }).click()
+    await page.getByRole('button', { name: new RegExp(firstWorkspaceName) }).click()
+    await projectSelector.click()
+    await expect(page.locator('[data-picker-workspace="true"]')).toContainText(firstWorkspaceName)
+    await page.keyboard.press('Escape')
     await projectSelector.click()
     await page.getByRole('option', { name: /No channel desk/ }).click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/projects/${project.id}/`))

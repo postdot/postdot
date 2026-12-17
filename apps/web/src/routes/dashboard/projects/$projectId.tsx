@@ -8,7 +8,7 @@ import {
     ProjectLifecycleBoundary,
     useProjectLifecycle,
 } from '@/components/resource-lifecycle-section'
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
 import { ChannelIdentityProvider } from '@/lib/channel-identity-context'
 import {
     ProjectDashboardProvider,
@@ -21,9 +21,20 @@ import { PublicationComposerProvider } from '@/lib/publication-composer-context'
 
 export const Route = createFileRoute('/dashboard/projects/$projectId')({
     loader: async ({ location, params }) => {
-        const { projects } = await api.listProjects(true)
-        const project = projects.find(candidate => candidate.id === params.projectId)
-        if (project === undefined) {
+        // The project list and the project's own shell are independent reads. Awaiting them in
+        // sequence put two round trips before the first project paint on a 4G phone; a shell
+        // read for a project the person cannot see resolves to null and takes the redirect.
+        const [projectList, shell] = await Promise.all([
+            api.listProjects(true),
+            loadProjectShell(params.projectId).catch(error => {
+                if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+                    return null
+                }
+                throw error
+            }),
+        ])
+        const project = projectList.projects.find(candidate => candidate.id === params.projectId)
+        if (project === undefined || shell === null) {
             throw redirect({
                 to: '/dashboard',
                 search: { projectId: 'none' },
@@ -39,7 +50,7 @@ export const Route = createFileRoute('/dashboard/projects/$projectId')({
             })
         }
 
-        return { project, ...(await loadProjectShell(project.id)) }
+        return { project, ...shell }
     },
     component: ProjectDashboardRoute,
 })

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { projectRefreshKeys, projectEventRefreshScope } from './project-query-invalidation'
-import { projectQueryKeys } from './project-query-keys'
+import { notificationQueryKeys, projectQueryKeys } from './project-query-keys'
 import { createRealtimeRefreshQueue } from './realtime-refresh'
 export { projectQueryKeys } from './project-query-keys'
 
@@ -574,13 +574,16 @@ function ProjectRealtimeBridge({
                         }
                         await Promise.all(invalidations)
                     } else {
+                        // One key per inbox dataset: the panel reads `inbox(projectId)` and
+                        // the sidebar bell reads `inbox(null)`, so both are named here through
+                        // the same helper instead of two hand-written key arrays.
                         await Promise.all([
                             queryClient.invalidateQueries({
-                                queryKey: projectQueryKeys.notifications(projectId),
+                                queryKey: notificationQueryKeys.inbox(projectId),
                                 refetchType: 'active',
                             }),
                             queryClient.invalidateQueries({
-                                queryKey: ['notifications', projectId],
+                                queryKey: notificationQueryKeys.inbox(null),
                                 refetchType: 'active',
                             }),
                         ])
