@@ -1,3 +1,4 @@
+// cspell:ignore Sigllo — the concatenation of the inserted "Sig" and the "llo" tail of "Hello"
 import { describe, expect, it } from 'bun:test'
 
 import { insertSignatureAtSelection, insertTextAtSelection } from './text-insertion'
