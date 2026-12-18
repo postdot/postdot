@@ -63,13 +63,41 @@ const copy: SiteCopy = {
         intro: '다음 글을 직접 작성하거나 에이전트에게 맡겨 보세요. 내용을 검토하고 각 게시 대상에 맞게 조정하며 배포되는 내용을 관리합니다.',
         primaryCta: 'Postdot 자체 호스팅하기',
         secondaryCta: '문서 살펴보기',
-        releaseSuffix: '. Linux AMD64 및 ARM64용 Docker 이미지입니다.',
+        releaseSuffix: 'Linux AMD64 및 ARM64용 Docker 이미지입니다.',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} 릴리스 노트${released ? `, ${released} 출시` : ''}`,
+        channelsAria: '지원되는 채널',
+        channelsMore: '+16개 더',
     },
-    destinations: {
-        ariaLabel: '소셜 네트워크 연동',
-        caption: '네트워크를 연결하세요.',
-        groupLabel: '지원되는 연결 채널',
-        marqueeLabel: '네트워크 연동. 포커스를 두거나 마우스를 올리면 스크롤이 멈춥니다.',
+    steps: {
+        heading: 'Postdot 시작하기.',
+        items: [
+            {
+                title: '설치',
+                summary: 'Docker 이미지 하나. 게시물과 미디어는 백업하는 볼륨에 남습니다.',
+            },
+            {
+                title: '채널 연결',
+                summary: '26개 기본 제공 네트워크에 수동 및 사용자 지정 HTTP 채널 추가.',
+            },
+            {
+                title: '작성 및 예약',
+                summary:
+                    '채널별로 텍스트, 미디어, 시간을 조정한 다음 캘린더와 대기열을 확인하세요.',
+            },
+            {
+                title: '에이전트가 초안 작성',
+                summary: '에이전트에 범위가 지정된 키를 주어 검토할 초안을 준비하게 하세요.',
+            },
+        ],
+    },
+    agent: {
+        heading: '에이전트를 데려오세요.',
+        description:
+            'Postdot 주소를 에이전트에 추가하고 로그인한 다음 게시 전에 모든 초안을 검토하세요.',
+        linkLabel: '에이전트 연결',
+        logosAria: '연결할 수 있는 에이전트',
+        more: '외',
     },
     product: {
         ariaLabel: 'Postdot Studio의 세 가지 화면 살펴보기',

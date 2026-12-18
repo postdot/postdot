@@ -69,12 +69,20 @@ export interface SiteCopy {
         primaryCta: string
         secondaryCta: string
         releaseSuffix: string
+        releasePillAria: (version: string, released: string | null) => string
+        channelsAria: string
+        channelsMore: string
     }
-    destinations: {
-        ariaLabel: string
-        caption: string
-        groupLabel: string
-        marqueeLabel: string
+    steps: {
+        heading: string
+        items: { title: string; summary: string }[]
+    }
+    agent: {
+        heading: string
+        description: string
+        linkLabel: string
+        logosAria: string
+        more: string
     }
     product: {
         ariaLabel: string

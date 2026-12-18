@@ -63,13 +63,41 @@ const copy: SiteCopy = {
         intro: 'Write your next post, or let an agent prepare it. Review the content, adapt each destination and manage what goes live.',
         primaryCta: 'Self-host Postdot',
         secondaryCta: 'Explore the docs',
-        releaseSuffix: '. A Docker image for Linux AMD64 and ARM64.',
+        releaseSuffix: 'A Docker image for Linux AMD64 and ARM64.',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} release notes${released ? `, released ${released}` : ''}`,
+        channelsAria: 'Supported channels',
+        channelsMore: '+16 more',
     },
-    destinations: {
-        ariaLabel: 'Social network integrations',
-        caption: 'Connect your networks.',
-        groupLabel: 'Supported connected channels',
-        marqueeLabel: 'Network integrations. Focus or hover to stop scrolling.',
+    steps: {
+        heading: 'Start with Postdot.',
+        items: [
+            {
+                title: 'Install',
+                summary: 'Run one Docker image. Your posts and media stay in a volume you back up.',
+            },
+            {
+                title: 'Connect channels',
+                summary: 'Twenty-six built-in networks, plus manual and custom HTTP channels.',
+            },
+            {
+                title: 'Write and schedule',
+                summary:
+                    'Adapt text, media and time for each channel, then follow the calendar and queue.',
+            },
+            {
+                title: 'Let agents draft',
+                summary: 'Give your agent a scoped key to prepare drafts for your review.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'Bring your agent.',
+        description:
+            'Add your Postdot address to your agent, sign in, and review every draft before it publishes.',
+        linkLabel: 'Connect your agent',
+        logosAria: 'Agents you can connect',
+        more: 'and others',
     },
     product: {
         ariaLabel: 'Explore three views of Postdot Studio',

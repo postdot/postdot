@@ -64,12 +64,38 @@ const copy: SiteCopy = {
         primaryCta: '自托管 Postdot',
         secondaryCta: '浏览文档',
         releaseSuffix: '。单个 Docker 镜像，支持 Linux AMD64 和 ARM64。',
+        releasePillAria: (version, released) =>
+            `Postdot ${version} 发行说明${released ? `，发布于 ${released}` : ''}`,
+        channelsAria: '支持的渠道',
+        channelsMore: '另外16个',
     },
-    destinations: {
-        ariaLabel: '社交网络集成',
-        caption: '连接你的网络。',
-        groupLabel: '已支持的已连接渠道',
-        marqueeLabel: '网络集成。聚焦或悬停可暂停滚动。',
+    steps: {
+        heading: '开始使用 Postdot。',
+        items: [
+            {
+                title: '安装',
+                summary: '一个 Docker 镜像。您的帖子和媒体保留在您备份的卷中。',
+            },
+            {
+                title: '连接渠道',
+                summary: '二十六个内置网络，外加手动和自定义 HTTP 渠道。',
+            },
+            {
+                title: '撰写和排期',
+                summary: '为每个渠道调整文本、媒体和时间，然后关注日历和队列。',
+            },
+            {
+                title: '让代理起草',
+                summary: '给您的代理一个范围受限的密钥，为您准备待审核的草稿。',
+            },
+        ],
+    },
+    agent: {
+        heading: '带上您的代理。',
+        description: '将您的 Postdot 地址添加到代理，登录，并在发布前审核每份草稿。',
+        linkLabel: '连接您的代理',
+        logosAria: '您可以连接的代理',
+        more: '等',
     },
     product: {
         ariaLabel: '查看 Postdot Studio 的三个视图',

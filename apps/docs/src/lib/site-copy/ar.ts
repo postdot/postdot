@@ -63,13 +63,39 @@ const copy: SiteCopy = {
         intro: 'اكتب منشورك التالي، أو دع وكيلًا يجهّزه. راجع المحتوى وكيّف كل وجهة وأدر ما سيُنشر.',
         primaryCta: 'استضافة Postdot بنفسك',
         secondaryCta: 'استكشف التوثيق',
-        releaseSuffix: '. صورة Docker لـ Linux AMD64 وARM64.',
+        releaseSuffix: 'صورة Docker لـ Linux AMD64 وARM64.',
+        releasePillAria: (version, released) =>
+            `ملاحظات إصدار Postdot ${version}${released ? `، الصادر في ${released}` : ''}`,
+        channelsAria: 'القنوات المدعومة',
+        channelsMore: '+١٦ أخرى',
     },
-    destinations: {
-        ariaLabel: 'تكاملات الشبكات الاجتماعية',
-        caption: 'اربط شبكاتك.',
-        groupLabel: 'القنوات المتصلة المدعومة',
-        marqueeLabel: 'تكاملات الشبكات. ركّز المؤشر أو مرّره لإيقاف التمرير.',
+    steps: {
+        heading: 'ابدأ مع Postdot.',
+        items: [
+            {
+                title: 'ثبّت',
+                summary: 'صورة Docker واحدة. منشوراتك ووسائطك تبقى في وحدة تخزين تحفظها أنت.',
+            },
+            {
+                title: 'اربط القنوات',
+                summary: 'ست وعشرون شبكة مدمجة، إضافة إلى القنوات اليدوية وقنوات HTTP المخصصة.',
+            },
+            {
+                title: 'اكتب وجدول',
+                summary: 'كيّف النص والوسائط والوقت لكل قناة، ثم تابع التقويم والطابور.',
+            },
+            {
+                title: 'دع الوكلاء يصيغون',
+                summary: 'امنح وكيلك مفتاحًا محدودًا يجهّز مسودات تراجعها أنت.',
+            },
+        ],
+    },
+    agent: {
+        heading: 'أحضر وكيلك.',
+        description: 'أضف عنوان Postdot إلى وكيلك، وسجّل الدخول، وراجع كل مسودة قبل نشرها.',
+        linkLabel: 'اربط وكيلك',
+        logosAria: 'الوكلاء الذين يمكنك ربطهم',
+        more: 'وغيرهم',
     },
     product: {
         ariaLabel: 'استكشف ثلاث شاشات من Postdot Studio',
