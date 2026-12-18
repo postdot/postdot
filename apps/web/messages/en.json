@@ -5725,5 +5725,14 @@
     "signatures_save_error": "The signature could not be saved.",
     "signatures_full": "The project already has the maximum number of signatures.",
     "signatures_changed": "The signature changed elsewhere. Read it again.",
-    "signatures_insert": "Insert signature"
+    "signatures_insert": "Insert signature",
+    "assistant_action_list_notifications": "Read notifications",
+    "assistant_action_mark_notifications_read": "Mark notifications read",
+    "assistant_action_list_approval_requests": "Read approval requests",
+    "assistant_action_submit_for_approval": "Ask for approval",
+    "assistant_action_approve_publication_request": "Approve a publication",
+    "assistant_action_reject_publication_request": "Reject a publication",
+    "assistant_action_list_review_links": "Read review links",
+    "assistant_action_create_review_link": "Share for review",
+    "assistant_action_revoke_review_link": "Turn off a review link"
 }

@@ -5720,5 +5720,14 @@
     "signatures_save_error": "署名を保存できませんでした。",
     "signatures_full": "プロジェクトはすでに署名の最大数に達しています。",
     "signatures_changed": "署名が別の場所で変更されました。読み込み直してください。",
-    "signatures_insert": "署名を挿入"
+    "signatures_insert": "署名を挿入",
+    "assistant_action_list_notifications": "通知を読む",
+    "assistant_action_mark_notifications_read": "通知を既読にする",
+    "assistant_action_list_approval_requests": "承認リクエストを読む",
+    "assistant_action_submit_for_approval": "承認を依頼",
+    "assistant_action_approve_publication_request": "投稿を承認",
+    "assistant_action_reject_publication_request": "投稿を却下",
+    "assistant_action_list_review_links": "確認用リンクを読む",
+    "assistant_action_create_review_link": "確認用に共有",
+    "assistant_action_revoke_review_link": "確認用リンクを無効にする"
 }

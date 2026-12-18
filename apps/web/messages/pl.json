@@ -5923,5 +5923,14 @@
     "signatures_save_error": "Nie udało się zapisać podpisu.",
     "signatures_full": "Projekt ma już maksymalną liczbę podpisów.",
     "signatures_changed": "Podpis zmienił się gdzie indziej. Odczytaj go ponownie.",
-    "signatures_insert": "Wstaw podpis"
+    "signatures_insert": "Wstaw podpis",
+    "assistant_action_list_notifications": "Czytaj powiadomienia",
+    "assistant_action_mark_notifications_read": "Oznacz powiadomienia jako przeczytane",
+    "assistant_action_list_approval_requests": "Czytaj prośby o zatwierdzenie",
+    "assistant_action_submit_for_approval": "Poproś o zatwierdzenie",
+    "assistant_action_approve_publication_request": "Zatwierdź publikację",
+    "assistant_action_reject_publication_request": "Odrzuć publikację",
+    "assistant_action_list_review_links": "Czytaj linki do przeglądu",
+    "assistant_action_create_review_link": "Udostępnij do przeglądu",
+    "assistant_action_revoke_review_link": "Wyłącz link do przeglądu"
 }
