@@ -70,7 +70,7 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                                 ...clients.map(client => [client.id, client.name] as const),
                             ])}
                             value={clientFilter}
-                            onValueChange={setClientFilter}>
+                            onValueChange={value => setClientFilter(value ?? '__all__')}>
                             <SelectTrigger aria-label={m.clients_filter_label()} className="w-48">
                                 <SelectValue />
                             </SelectTrigger>

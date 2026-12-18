@@ -47,7 +47,8 @@ export function ProjectClientSection() {
 
     const canEdit = ['owner', 'editor'].includes(projectRole) && access.canWrite()
 
-    async function change(value: string) {
+    async function change(value: string | null) {
+        if (value === null) return
         const clientId = value === '__none__' ? null : value
         if (clientId === project.clientId || pending) return
         setPending(true)
