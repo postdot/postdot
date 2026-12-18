@@ -2,6 +2,7 @@ import {
     createNetworkControlledFetcher,
     CustomHttpPolicyError,
     CustomHttpResolutionError,
+    type CustomHttpFetcher,
     type CustomHttpRequester,
     type ResolveHostname,
 } from '@postdot/custom-http'
@@ -60,7 +61,7 @@ export interface ClientMetadataResolver {
 
 export interface ClientMetadataResolverOptions {
     /** Full fetch override, used by tests; the default is the network-controlled fetcher. */
-    readonly fetch?: typeof fetch
+    readonly fetch?: CustomHttpFetcher
     /** Host name resolution and transport, forwarded to the network-controlled fetcher. */
     readonly resolveHostname?: ResolveHostname
     readonly requester?: CustomHttpRequester
@@ -254,7 +255,7 @@ export function createClientMetadataResolver(
     // a host name that resolves inward nor a rebinding answer between the check
     // and the connect can turn this server-side fetch into SSRF. Tests override
     // `fetch` to exercise document validation without a network.
-    const fetcher: typeof fetch =
+    const fetcher: CustomHttpFetcher =
         options.fetch ??
         createNetworkControlledFetcher({
             maxResponseBytes: maxBytes,
