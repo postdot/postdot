@@ -103,8 +103,40 @@ export interface PublicationEditorState {
         readonly profileId: string
     }
     readonly profile: unknown
-    readonly draft: { readonly content: Readonly<Record<string, unknown>> }
+    readonly draft: {
+        readonly content: Readonly<Record<string, unknown>>
+        readonly revision: number
+        readonly sourceRevision: number
+    }
     readonly selectedTarget: { readonly content: Readonly<Record<string, unknown>> } | null
+}
+
+/** The shared source of one post, as the composition endpoints print it. */
+export interface SourcePost {
+    readonly id: string
+    readonly projectId: string
+    readonly title: string | null
+    readonly sourceRevision: number
+    readonly sourceContent: {
+        readonly headline?: string
+        readonly body?: { readonly text: string; readonly format: 'plain_text' | 'markdown' }
+        readonly media: readonly {
+            readonly assetId: string
+            readonly accessibilityText?: string
+        }[]
+    }
+}
+
+export interface SavePostCompositionBody {
+    readonly expectedSourceRevision: number
+    readonly sourceContent?: SourcePost['sourceContent']
+    readonly publications: readonly {
+        readonly publicationId: string
+        readonly expectedRevision: number
+        readonly targetContent?: Readonly<Record<string, unknown>>
+        readonly deliveryMode?: 'manual' | 'automatic'
+        readonly scheduledAt?: number | null
+    }[]
 }
 
 export interface PublicationApprovalRequest {
@@ -581,6 +613,19 @@ interface ProjectRoute {
     }
     readonly posts: {
         post(body: CreatePostBody): Promise<TreatyResult<unknown>>
+        (args: { readonly postId: string }): {
+            get(
+                args?: { readonly query?: { readonly includePublications?: boolean } } & ReadOptions
+            ): Promise<
+                TreatyResult<{
+                    readonly post: SourcePost
+                    readonly publications?: readonly PublicationSummary[]
+                }>
+            >
+            readonly composition: {
+                put(body: SavePostCompositionBody): Promise<TreatyResult<unknown>>
+            }
+        }
     }
     readonly media: {
         get(

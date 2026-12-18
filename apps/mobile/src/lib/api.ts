@@ -9,6 +9,8 @@ import {
     type PublicationApprovalRequest,
     type PublicationEditorState,
     type PublicationSummary,
+    type SavePostCompositionBody,
+    type SourcePost,
     type ProjectAnalytics,
     type ProjectInboxComment,
     type ProjectInboxPage,
@@ -1119,6 +1121,38 @@ export function mediaContentSource(
         uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
         headers: { ...authHeaders(credentials) },
     }
+}
+
+/** The shared source of one post with its publications, for the composer edit load. */
+export async function getSourcePost(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    signal?: AbortSignal
+): Promise<{ readonly post: SourcePost; readonly publications: readonly PublicationSummary[] }> {
+    return withReadSignal(signal, async () => {
+        const data = unwrap(
+            await client.api
+                .projects({ projectId })
+                .posts({ postId })
+                .get({ query: { includePublications: true }, ...readOptions(signal) })
+        )
+        return { post: data.post, publications: data.publications ?? [] }
+    })
+}
+
+/**
+ * Save an existing post's composition in one transaction: the shared
+ * source plus each listed draft against its revision. A revision
+ * conflict refuses with 409 and writes nothing.
+ */
+export async function savePostComposition(
+    client: PostdotClient,
+    projectId: string,
+    postId: string,
+    body: SavePostCompositionBody
+): Promise<unknown> {
+    return unwrap(await client.api.projects({ projectId }).posts({ postId }).composition.put(body))
 }
 
 /** The publication editor state behind the publication sheet: the channel
