@@ -811,6 +811,9 @@ function beginGesture<TData>(config: BeginGestureConfig<TData>) {
 
     const onPointerUp = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return
+        // The carry clone is removed by cleanup, so its drop-point rect is
+        // captured first: the consumer flies the settle ghost from here.
+        const carryRect = carryEl?.getBoundingClientRect() ?? null
         cleanup()
         if (!active) return
         lastGestureEndedAt = performance.now()
@@ -847,6 +850,13 @@ function beginGesture<TData>(config: BeginGestureConfig<TData>) {
             resourceId: drag.proposedResourceId,
             source: kind === 'move' ? 'drag' : (kind as 'resize-start' | 'resize-end'),
         })
+        if (accepted && kind === 'move' && carryRect !== null) {
+            settings.onMoveSettled?.({
+                occurrence,
+                start: drag.proposedStart,
+                fromRect: carryRect,
+            })
+        }
         // the polite live region is the only feedback a screen-reader user gets
         // that the drop landed, and on what; a vetoed commit stays silent
         if (accepted && announcer) {

@@ -427,6 +427,7 @@ function EventCalendarEvent<TData = unknown>({
         type: 'button' as const,
         'data-slot': 'event-calendar-event',
         'data-event-id': event.id,
+        'data-event-key': occurrence.key,
         'data-view': view,
         'data-all-day': occurrence.allDay || undefined,
         'data-recurring': occurrence.isRecurring || undefined,

@@ -120,6 +120,16 @@ interface EventCalendarCallbacks<TData = unknown> {
             reason: 'readOnly' | 'disabled' | 'interactions-off'
         }
     ) => void
+    /**
+     * A move drop committed. Carries the rect the drag carry clone held at
+     * release, so the consumer can fly a settle ghost from the drop point
+     * into the entry's new slot instead of letting it teleport.
+     */
+    onMoveSettled?: (info: {
+        occurrence: EventCalendarOccurrence<TData>
+        start: Date
+        fromRect: DOMRect
+    }) => void
     onSlotClick?: (slot: EventCalendarSlotInfo, e: React.MouseEvent) => void
     onSelectSlot?: (slot: EventCalendarSlotDraft) => void
     canSelectSlot?: (slot: EventCalendarSlotDraft) => boolean
@@ -1704,6 +1714,7 @@ const OPTION_KEYS: Array<keyof UseEventCalendarStateOptions> = [
     'onEventUpdate',
     'canDropEvent',
     'onDragBlocked',
+    'onMoveSettled',
     'onSlotClick',
     'onSelectSlot',
     'canSelectSlot',
