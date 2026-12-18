@@ -17,6 +17,7 @@ import {
     DISCORD_MAX_CONTENT_LENGTH,
     DISCORD_MAX_DESCRIPTION_LENGTH,
 } from './contract'
+import { discordPollError } from './poll'
 
 const DISCORD_CHANNEL_ID_PATTERN = /^\d{17,20}$/
 
@@ -339,6 +340,18 @@ export function createDiscordPublisher(options: DiscordPublisherOptions = {}): D
                     `Discord messages support up to ${DISCORD_MAX_ATTACHMENTS} attachments`
                 )
             }
+            if (input.poll !== undefined) {
+                const pollError = discordPollError(input.poll)
+                if (pollError !== null) {
+                    return permanentFailure('invalid_input', pollError)
+                }
+                if (input.attachments.length > 0) {
+                    return permanentFailure(
+                        'invalid_input',
+                        'A Discord poll cannot be published with attachments'
+                    )
+                }
+            }
             for (const attachment of input.attachments) {
                 if (
                     attachment.contentType !== 'image/jpeg' &&
@@ -382,6 +395,21 @@ export function createDiscordPublisher(options: DiscordPublisherOptions = {}): D
                         body: JSON.stringify({
                             content: input.content,
                             allowed_mentions: { parse: [] },
+                            ...(input.poll === undefined
+                                ? {}
+                                : {
+                                      poll: {
+                                          question: { text: input.poll.question },
+                                          answers: input.poll.answers.map(answer => ({
+                                              poll_media: { text: answer },
+                                          })),
+                                          duration: input.poll.durationHours,
+                                          ...((input.poll.allowMultiselect ?? false)
+                                              ? { allow_multiselect: true }
+                                              : {}),
+                                          layout_type: 1,
+                                      },
+                                  }),
                         }),
                     },
                     input.accessToken,

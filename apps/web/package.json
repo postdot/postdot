@@ -35,6 +35,7 @@
         "@postdot/browser-errors": "workspace:*",
         "@postdot/client": "workspace:*",
         "@postdot/core": "workspace:*",
+        "@postdot/discord": "workspace:*",
         "@postdot/instagram": "workspace:*",
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",

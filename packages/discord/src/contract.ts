@@ -86,6 +86,7 @@ export interface CreateDiscordMessageInput {
     readonly channelId: string
     readonly content: string
     readonly attachments: readonly DiscordMessageAttachmentInput[]
+    readonly poll?: import('./poll').DiscordPollInput
 }
 
 export interface DiscordPublisher {

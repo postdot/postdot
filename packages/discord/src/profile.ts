@@ -9,6 +9,7 @@ import {
     DISCORD_MAX_DESCRIPTION_LENGTH,
     DISCORD_PROVIDER,
 } from './contract'
+import { DISCORD_POLL_LIMITS } from './poll'
 
 export const discordImageChannelProfile: ChannelProfileDefinition = {
     id: DISCORD_PROVIDER,
@@ -40,6 +41,36 @@ export const discordImageChannelProfile: ChannelProfileDefinition = {
                     required: ['assetId', 'accessibilityText'],
                     additionalProperties: false,
                 },
+            },
+            poll: {
+                type: 'object',
+                title: 'Poll',
+                description: 'A native Discord poll attached to the message.',
+                properties: {
+                    question: {
+                        type: 'string',
+                        minLength: 1,
+                        maxLength: DISCORD_POLL_LIMITS.maxQuestionLength,
+                    },
+                    answers: {
+                        type: 'array',
+                        minItems: DISCORD_POLL_LIMITS.minAnswers,
+                        maxItems: DISCORD_POLL_LIMITS.maxAnswers,
+                        items: {
+                            type: 'string',
+                            minLength: 1,
+                            maxLength: DISCORD_POLL_LIMITS.maxAnswerLength,
+                        },
+                    },
+                    durationHours: {
+                        type: 'number',
+                        minimum: DISCORD_POLL_LIMITS.minDurationHours,
+                        maximum: DISCORD_POLL_LIMITS.maxDurationHours,
+                    },
+                    allowMultiselect: { type: 'boolean' },
+                },
+                required: ['question', 'answers', 'durationHours'],
+                additionalProperties: false,
             },
         },
         required: ['text', 'media'],
