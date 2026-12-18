@@ -1,9 +1,11 @@
 export {
     AnimatePresence,
+    MotionConfig,
     animate,
     useDragControls,
     useMotionValue,
     useMotionValueEvent,
+    useReducedMotion,
     useTransform,
 } from 'motion/react'
 export type { MotionValue, PanInfo, Transition } from 'motion/react'
