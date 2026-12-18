@@ -16,7 +16,10 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createApp } from '../../app'
 import { createAssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
-import { createClientMetadataResolver } from './client-metadata-document'
+import {
+    createClientMetadataResolver,
+    type ClientMetadataResolver,
+} from './client-metadata-document'
 import { sha256Hex } from './crypto'
 
 const baseURL = 'http://localhost:3000'
@@ -49,7 +52,7 @@ function documentResolver() {
     })
 }
 
-async function createFixture() {
+async function createFixture(metadataResolver: ClientMetadataResolver = documentResolver()) {
     const database = (await openTestDatabase()).database
     const publisher = createPublisherRuntime(database, {
         apiOrigin: baseURL,
@@ -84,15 +87,15 @@ async function createFixture() {
             origin: baseURL,
             conversations: false,
         },
-        oauthClientMetadata: documentResolver(),
+        oauthClientMetadata: metadataResolver,
     })
     return { app, database }
 }
 
 type FixtureApp = ReturnType<typeof createApp>
 
-async function setup() {
-    const fixture = await createFixture()
+async function setup(metadataResolver?: ClientMetadataResolver) {
+    const fixture = await createFixture(metadataResolver)
     const signUp = await fixture.app.handle(
         new Request(`${baseURL}/api/auth/sign-up/email`, {
             method: 'POST',
@@ -291,6 +294,134 @@ describe('OAuth agent sign-in', () => {
             expect(tokenResponse.status).toBe(200)
             const tokens = (await tokenResponse.json()) as { access_token: string }
             expect(await listToolsWithToken(fixture.app, tokens.access_token)).not.toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('re-reads a republished document and refuses one that stops answering', async () => {
+        // A document is the client's own publication, so the name and redirect URIs
+        // on the consent screen and in the token request have to be the ones it
+        // publishes now, and a document that goes away has to end the connection.
+        const published: { body: Record<string, unknown> | null } = {
+            body: {
+                client_id: clientDocumentUrl,
+                client_name: 'Claude',
+                redirect_uris: [redirectUri],
+                token_endpoint_auth_method: 'none',
+                grant_types: ['authorization_code', 'refresh_token'],
+                response_types: ['code'],
+            },
+        }
+        const resolver = createClientMetadataResolver({
+            cacheTtlMs: 0,
+            fetch: (async () => {
+                if (published.body === null) throw new Error('document withdrawn')
+                return new Response(JSON.stringify(published.body), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                })
+            }) as unknown as typeof fetch,
+        })
+        const fixture = await setup(resolver)
+        try {
+            const first = await authorize(fixture.app, clientDocumentUrl)
+            expect(first.status).toBe(302)
+            const firstRequest =
+                new URL(first.headers.get('location') ?? '').searchParams.get('request_id') ?? ''
+            const firstDetail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${firstRequest}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(first)}` },
+                })
+            )
+            const firstBody = (await firstDetail.json()) as {
+                clientName: string
+                clientHost: string | null
+            }
+            expect(firstBody.clientName).toBe('Claude')
+            expect(firstBody.clientHost).toBe('client.example.com')
+
+            const secondRedirect = 'http://localhost:9999/other'
+            published.body = {
+                ...published.body,
+                client_name: 'Claude Code',
+                redirect_uris: [secondRedirect],
+            }
+
+            // The redirect URI it dropped is no longer accepted, and the one it
+            // publishes now is, without registering anything again.
+            const stale = await authorize(fixture.app, clientDocumentUrl)
+            expect(stale.status).toBe(400)
+            const fresh = await authorize(fixture.app, clientDocumentUrl, {
+                redirect: secondRedirect,
+            })
+            expect(fresh.status).toBe(302)
+            const freshRequest =
+                new URL(fresh.headers.get('location') ?? '').searchParams.get('request_id') ?? ''
+            const freshDetail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${freshRequest}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(fresh)}` },
+                })
+            )
+            expect(((await freshDetail.json()) as { clientName: string }).clientName).toBe(
+                'Claude Code'
+            )
+
+            // With the document gone, the row the client left behind is not a
+            // fallback: an unreadable document is an unknown client.
+            published.body = null
+            const withdrawn = await authorize(fixture.app, clientDocumentUrl, {
+                redirect: secondRedirect,
+            })
+            expect(withdrawn.status).toBe(400)
+            expect(((await withdrawn.json()) as { error: string }).error).toBe('invalid_client')
+            const withdrawnDetail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${freshRequest}`, {
+                    headers: { cookie: `${fixture.cookie}; ${bindingCookieOf(fresh)}` },
+                })
+            )
+            expect(withdrawnDetail.status).toBe(404)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('lists a client that identified itself with a document and lets an operator remove it', async () => {
+        const fixture = await setup()
+        try {
+            const signedIn = await authorize(fixture.app, clientDocumentUrl)
+            expect(signedIn.status).toBe(302)
+
+            const listed = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            expect(listed.status).toBe(200)
+            const clients = (
+                (await listed.json()) as {
+                    clients: { clientId: string; kind: string; name: string }[]
+                }
+            ).clients
+            const documentClient = clients.find(client => client.clientId === clientDocumentUrl)
+            expect(documentClient?.kind).toBe('metadata_document')
+            expect(documentClient?.name).toBe('Claude')
+
+            const removed = await fixture.app.handle(
+                new Request(
+                    `${baseURL}/api/oauth/clients/${encodeURIComponent(clientDocumentUrl)}`,
+                    { method: 'DELETE', headers: { cookie: fixture.cookie } }
+                )
+            )
+            expect(removed.status).toBe(200)
+            const afterRemoval = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            const remaining = ((await afterRemoval.json()) as { clients: { clientId: string }[] })
+                .clients
+            expect(remaining.map(client => client.clientId)).not.toContain(clientDocumentUrl)
         } finally {
             await closeTestDatabase(fixture.database)
         }

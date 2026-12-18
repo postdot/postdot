@@ -604,6 +604,7 @@ function createDomainApp({
     channelSets,
     signatures,
     sharedAssistantWake,
+    oauthClientMetadata,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
     assistantState?: () => Promise<AssistantDiagnosticsState>
@@ -965,6 +966,9 @@ function createDomainApp({
                 ...(accountOrigins?.[0] === undefined
                     ? {}
                     : { reviewLinkOrigin: accountOrigins[0] }),
+                // Consent reads the client through the same resolver the authorize
+                // route uses, so a metadata document is re-read there too.
+                oauthClientMetadata,
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
                 channelSets,

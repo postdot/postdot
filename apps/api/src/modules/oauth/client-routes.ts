@@ -3,16 +3,16 @@ import { registeredClientIdPrefix } from '@postdot/db'
 import { Type } from 'typebox'
 
 import type { AuthenticatedElysia } from '../../plugins/auth'
-import { isAllowedRedirectUri } from './client-metadata-document'
+import { isAllowedRedirectUri, isClientMetadataDocumentId } from './client-metadata-document'
 import { randomToken, sha256Hex } from './crypto'
 
 /**
- * OAuth clients an operator registers by hand, for the clients that cannot
- * register themselves: an identity provider that needs its exact redirect URI on
- * file (Gemini Enterprise, an enterprise SSO), or a client that only accepts a
- * client ID and secret typed into it.
+ * The clients this installation has seen: the ones an operator registered by hand,
+ * the ones that registered themselves, and the ones identified by a metadata
+ * document. Listing them all is what lets an administrator see, and remove, a
+ * client that named itself. Installation administrators only.
  *
- * Installation administrators only. The secret is returned once, at creation.
+ * A client secret is returned once, at creation.
  */
 
 const errorResponse = Type.Object({
@@ -22,8 +22,16 @@ const errorResponse = Type.Object({
     }),
 })
 
+const clientKindSchema = Type.Union([
+    Type.Literal('registered'),
+    Type.Literal('metadata_document'),
+    Type.Literal('dynamic'),
+])
+
 const clientView = Type.Object({
     clientId: Type.String({ minLength: 1 }),
+    /** Where the client came from: an operator, its own document, or registration. */
+    kind: clientKindSchema,
     name: Type.String({ minLength: 1 }),
     redirectUris: Type.Array(Type.String()),
     tokenEndpointAuthMethod: Type.String({ minLength: 1 }),
@@ -84,6 +92,11 @@ export function registerOAuthClientRoutes<const Routes extends Record<string, un
     const { store, access } = options
     const now = options.now ?? Date.now
 
+    const kindOf = (clientId: string): 'registered' | 'metadata_document' | 'dynamic' => {
+        if (clientId.startsWith(registeredClientIdPrefix)) return 'registered'
+        return isClientMetadataDocumentId(clientId) ? 'metadata_document' : 'dynamic'
+    }
+
     const view = (client: {
         readonly clientId: string
         readonly name: string
@@ -92,6 +105,7 @@ export function registerOAuthClientRoutes<const Routes extends Record<string, un
         readonly createdAt: number
     }) => ({
         clientId: client.clientId,
+        kind: kindOf(client.clientId),
         name: client.name,
         redirectUris: [...client.redirectUris],
         tokenEndpointAuthMethod: client.tokenEndpointAuthMethod,
@@ -110,15 +124,15 @@ export function registerOAuthClientRoutes<const Routes extends Record<string, un
                 },
                 detail: {
                     operationId: 'listRegisteredOAuthClients',
-                    summary: 'List the OAuth clients registered for this installation',
+                    summary: 'List the OAuth clients this installation has seen',
                     description:
-                        'Clients an operator registered by hand, for the clients that cannot register themselves. Dynamically registered clients and clients identified by a metadata document are not listed here.',
+                        'Every client that has connected, newest first: clients an operator registered by hand, clients that registered themselves, and clients identified by a metadata document. The kind says which. A metadata document client shows the name its own document declares.',
                     tags: ['Access'],
                 },
             },
             async ({ user, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                const clients = await store.listRegisteredClients()
+                const clients = await store.listClients()
                 return { clients: clients.map(view) }
             }
         )
@@ -194,17 +208,14 @@ export function registerOAuthClientRoutes<const Routes extends Record<string, un
                 },
                 detail: {
                     operationId: 'deleteRegisteredOAuthClient',
-                    summary: 'Remove a registered OAuth client',
+                    summary: 'Remove an OAuth client',
                     description:
-                        'Revokes every grant and token issued to the client, then deletes it. Any client still configured with its client ID stops connecting.',
+                        'Revokes every grant and token issued to the client, then deletes it. Any client still configured with its client ID stops connecting, except a client identified by a metadata document: it publishes its own document, so it reappears the next time it connects.',
                     tags: ['Access'],
                 },
             },
             async ({ user, params, status }) => {
                 if (!(await access.isInstanceAdmin(user.id))) return status(403, denied)
-                if (!params.clientId.startsWith(registeredClientIdPrefix)) {
-                    return status(404, notFound)
-                }
                 const client = await store.getClient(params.clientId)
                 if (client === null) return status(404, notFound)
                 await store.deleteClient(params.clientId, now())
