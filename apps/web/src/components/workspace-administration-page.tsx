@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/empty-state'
 import { IdentityImageSection } from '@/components/identity-image-section'
 import { ResourceLifecycleSection } from '@/components/resource-lifecycle-section'
 import { SettingsPage } from '@/components/settings-layout'
+import { WorkspaceClientsSection } from '@/components/workspace-clients-section'
 import { WorkspaceGroupsSection } from '@/components/workspace-groups-section'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
@@ -46,6 +47,10 @@ export function WorkspaceAdministrationPage({
                                     key={`image-${workspace.id}`}
                                     target={{ kind: 'workspace', id: workspace.id }}
                                     resource={workspace}
+                                />
+                                <WorkspaceClientsSection
+                                    key={`clients-${workspace.id}`}
+                                    workspaceId={workspace.id}
                                 />
                                 <ResourceLifecycleSection
                                     key={workspace.id}

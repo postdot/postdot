@@ -1,6 +1,9 @@
 import {
     Combobox,
+    ComboboxCollection,
     ComboboxEmpty,
+    ComboboxGroup,
+    ComboboxGroupLabel,
     ComboboxInput,
     ComboboxItem,
     ComboboxItemIndicator,
@@ -29,13 +32,14 @@ import { CheckIcon } from '@solar-icons/react/linear/check'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { Widget2Icon } from '@solar-icons/react/linear/widget-2'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { ProjectCreationDialog } from '@/components/project-creation-dialog'
 import { ResourceCreationDialog } from '@/components/resource-creation-dialog'
-import type { Project, ProjectCategory, WorkspaceListItem } from '@/lib/api'
+import { api, type Project, type ProjectCategory, type WorkspaceListItem } from '@/lib/api'
 import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { detectDefaultProjectTimeZone } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
@@ -49,6 +53,13 @@ interface ContextSelectorItem {
     readonly label: string
     /** The plain mark the header's breadcrumb shows instead of the list's coloured one. */
     readonly quietIcon?: ReactNode
+    /** Group heading the item belongs to; typing it filters to the group's items. */
+    readonly groupLabel?: string
+}
+
+interface ContextSelectorGroup {
+    readonly label: string
+    readonly items: readonly ContextSelectorItem[]
 }
 
 interface WorkspaceSectionProps {
@@ -79,6 +90,12 @@ interface ContextSelectorProps {
     readonly layout?: 'breadcrumb' | 'panel'
     readonly segment?: 'workspace' | 'project'
     /**
+     * Grouped presentation (the project picker's client groups). When set, the
+     * list renders one quiet heading per group and typing a heading's text
+     * filters to that group's items.
+     */
+    readonly groups?: readonly ContextSelectorGroup[]
+    /**
      * The project picker's workspace section: the current workspace named once, with
      * "Switch workspace" opening the list. Only passed when there is more than one
      * workspace, so a single-workspace installation shows no workspace UI here.
@@ -92,6 +109,7 @@ function ContextSelector({
     createLabel,
     emptyLabel,
     footerAction,
+    groups,
     items,
     onCreate,
     onValueChange,
@@ -105,10 +123,11 @@ function ContextSelector({
     const [open, setOpen] = useState(false)
     const [workspacesExpanded, setWorkspacesExpanded] = useState(false)
     const { isMobile } = useSidebar()
+    const flatItems = groups === undefined ? items : groups.flatMap(group => group.items)
     const selectedItem =
         (value === null
-            ? items.find(item => item.kind === 'none')
-            : items.find(item => item.id === value)) ?? null
+            ? flatItems.find(item => item.kind === 'none')
+            : flatItems.find(item => item.id === value)) ?? null
     const breadcrumb = layout === 'breadcrumb'
     function closePopup() {
         setOpen(false)
@@ -152,8 +171,21 @@ function ContextSelector({
     return (
         <Combobox
             autoHighlight
-            items={items}
-            itemToStringLabel={item => item.label}
+            filter={
+                groups === undefined
+                    ? undefined
+                    : (item, query) => {
+                          const option = item as ContextSelectorItem
+                          const needle = query.trim().toLocaleLowerCase()
+                          return (
+                              needle === '' ||
+                              option.label.toLocaleLowerCase().includes(needle) ||
+                              (option.groupLabel?.toLocaleLowerCase().includes(needle) ?? false)
+                          )
+                      }
+            }
+            items={groups ?? items}
+            itemToStringLabel={item => (item as ContextSelectorItem).label}
             onOpenChange={next => {
                 setOpen(next)
                 if (!next) setWorkspacesExpanded(false)
@@ -191,15 +223,49 @@ function ContextSelector({
                             <Kbd className="absolute top-1/2 end-4 -translate-y-1/2">Esc</Kbd>
                         </div>
                         <ComboboxList className="pt-0">
-                            {(item, index) => {
-                                const option = item as ContextSelectorItem
-                                return (
-                                    <ComboboxItem key={option.id} index={index} value={option}>
-                                        <ContextOptionContent option={option} />
-                                        <ComboboxItemIndicator />
-                                    </ComboboxItem>
-                                )
-                            }}
+                            {groups === undefined
+                                ? (item: unknown, index: number) => {
+                                      const option = item as ContextSelectorItem
+                                      return (
+                                          <ComboboxItem
+                                              key={option.id}
+                                              index={index}
+                                              value={option}>
+                                              <ContextOptionContent option={option} />
+                                              <ComboboxItemIndicator />
+                                          </ComboboxItem>
+                                      )
+                                  }
+                                : (group: unknown, groupIndex: number) => {
+                                      const resolved = group as ContextSelectorGroup
+                                      return (
+                                          <ComboboxGroup
+                                              key={resolved.label || groupIndex}
+                                              items={resolved.items}>
+                                              {resolved.label !== '' ? (
+                                                  <ComboboxGroupLabel>
+                                                      {resolved.label}
+                                                  </ComboboxGroupLabel>
+                                              ) : null}
+                                              <ComboboxCollection>
+                                                  {(item: unknown, index: number) => {
+                                                      const option = item as ContextSelectorItem
+                                                      return (
+                                                          <ComboboxItem
+                                                              key={option.id}
+                                                              index={index}
+                                                              value={option}>
+                                                              <ContextOptionContent
+                                                                  option={option}
+                                                              />
+                                                              <ComboboxItemIndicator />
+                                                          </ComboboxItem>
+                                                      )
+                                                  }}
+                                              </ComboboxCollection>
+                                          </ComboboxGroup>
+                                      )
+                                  }}
                         </ComboboxList>
                         <ComboboxEmpty>
                             <div className="px-3 py-6 text-center">{emptyLabel}</div>
@@ -408,7 +474,18 @@ export function DashboardProjectContext({
             />
         ),
     }))
+    const clientsQuery = useQuery({
+        queryKey: ['workspace-clients', selectedWorkspaceId],
+        enabled: selectedWorkspaceId !== null,
+        queryFn: () => api.listWorkspaceClients(selectedWorkspaceId ?? ''),
+    })
+    const workspaceClients = clientsQuery.data?.clients ?? []
+    const clientNameById = new Map(workspaceClients.map(client => [client.id, client.name]))
     const projectOptions = workspaceProjects.map<ContextSelectorItem>(project => ({
+        groupLabel:
+            project.clientId === null
+                ? m.nav_no_client()
+                : (clientNameById.get(project.clientId) ?? m.nav_no_client()),
         description: categories.find(category => category.id === project.primaryCategoryId)?.name,
         icon: (
             <ResourceAvatar
@@ -437,6 +514,31 @@ export function DashboardProjectContext({
         kind: 'none',
         label: workspaceScope,
     }
+    // With clients in the workspace, the picker groups projects under their
+    // client (and the unassigned ones under "No client"); without any client
+    // it stays the flat list it has always been.
+    const optionsByClientId = new Map<string | null, ContextSelectorItem[]>()
+    for (const [index, project] of workspaceProjects.entries()) {
+        const option = projectOptions[index]
+        if (option === undefined) continue
+        const bucket = optionsByClientId.get(project.clientId) ?? []
+        bucket.push(option)
+        optionsByClientId.set(project.clientId, bucket)
+    }
+    const projectGroups: ContextSelectorGroup[] | undefined =
+        workspaceClients.length === 0
+            ? undefined
+            : [
+                  { label: '', items: [workspaceScopeOption] },
+                  ...workspaceClients.flatMap(client => {
+                      const owned = optionsByClientId.get(client.id) ?? []
+                      return owned.length === 0 ? [] : [{ label: client.name, items: owned }]
+                  }),
+                  {
+                      label: m.nav_no_client(),
+                      items: optionsByClientId.get(null) ?? [],
+                  },
+              ].filter(group => group.items.length > 0)
 
     function handleProjectChange(projectId: string | null) {
         setCreateProjectOpen(false)
@@ -511,6 +613,7 @@ export function DashboardProjectContext({
                             </Link>
                         )
                     }
+                    groups={projectGroups}
                     items={[workspaceScopeOption, ...projectOptions]}
                     layout="breadcrumb"
                     onCreate={() => setCreateProjectOpen(true)}

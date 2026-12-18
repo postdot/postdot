@@ -44,6 +44,29 @@ export function ResourceAvatar({
     )
 }
 
+/** A workspace client's mark: its initials on its chosen hue, or the derived one. */
+export function ClientAvatar({
+    color,
+    name,
+    seed,
+    size = 'sm',
+}: {
+    readonly color?: number | null
+    readonly name: string
+    readonly seed: string
+    readonly size?: 'sm' | 'lg'
+}) {
+    return (
+        <MonogramAvatar
+            data-client-avatar="true"
+            className={cn(size === 'lg' ? 'size-10 text-sm' : 'size-6 text-[10px]', 'rounded-full')}
+            colorHue={color}
+            name={name}
+            seed={`client:${seed}`}
+        />
+    )
+}
+
 /**
  * Identity that helps tell objects apart: an uploaded image when there is one,
  * otherwise the object's initials on a colour derived from its identity.
@@ -52,6 +75,7 @@ type MonogramTone = 'identity' | 'quiet'
 
 export function MonogramAvatar({
     className,
+    colorHue,
     imageUrl,
     name,
     seed = name,
@@ -59,12 +83,14 @@ export function MonogramAvatar({
     ...props
 }: {
     readonly className?: string
+    /** An explicit palette hue; null or omitted derives it from the seed. */
+    readonly colorHue?: number | null
     readonly imageUrl?: string | null
     readonly name: string
     readonly seed?: string
     readonly tone?: MonogramTone
 } & Omit<HTMLAttributes<HTMLSpanElement>, 'children'>) {
-    const hue = identityHue(seed)
+    const hue = colorHue ?? identityHue(seed)
     const initials = imageUrl ? undefined : identityInitials(name)
     const quiet = tone === 'quiet' && !imageUrl
     return (
