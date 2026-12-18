@@ -561,6 +561,15 @@ export function requiredApiKeyCapability(
                 (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
             )
                 return 'workspace:manage'
+            // Client-group share links (calendar and report) are a workspace
+            // manager's call like the client group itself; listing them reads
+            // like listing the clients.
+            if (segments[5] === 'share-links') {
+                if (segments.length === 6 && normalizedMethod === 'GET') return 'project:read'
+                if (segments.length === 6 && normalizedMethod === 'POST') return 'workspace:manage'
+                if (segments.length === 7 && normalizedMethod === 'DELETE')
+                    return 'workspace:manage'
+            }
             return null
         }
         if (segments[3] === 'invitations') {
@@ -651,6 +660,16 @@ export function requiredApiKeyCapability(
 
     if (resource === 'client') {
         return detail.length === 0 && normalizedMethod === 'PATCH' ? 'project:manage' : null
+    }
+
+    if (resource === 'share-links') {
+        // A project calendar share link shows planned and scheduled posts to
+        // an outside viewer, so creating and revoking one sits inside the same
+        // editing ceiling as a publication review link, not the approve one.
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'publication:manage'
+        if (detail.length === 1 && normalizedMethod === 'DELETE') return 'publication:manage'
+        return null
     }
 
     if (resource === 'image') {
