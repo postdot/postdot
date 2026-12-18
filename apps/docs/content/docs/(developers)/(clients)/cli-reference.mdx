@@ -593,7 +593,10 @@ postdot publications cancel --project "$PROJECT_ID" --publications "$PUBLICATION
 `promote` requires the inspected draft revision and creates the execution target.
 `schedule` changes queued publications; it does not substitute for draft promotion.
 `cancel` and `schedule` accept comma-separated publication IDs under the existing
-server batch limit. `publications save --input draft.json` forwards the draft PATCH
+server batch limit. `schedule --planned` gives a publication a planned time instead
+of scheduling it, and `--recurrence-scope occurrence|following` chooses whether
+moving a recurring publication moves only that occurrence or the following ones
+with it. `publications save --input draft.json` forwards the draft PATCH
 contract, including `expectedRevision`, optional `sourceContent`, and optional
 `targetContent`. A stale revision is refused rather than overwritten.
 
