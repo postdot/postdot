@@ -711,8 +711,8 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "و {c} مورد دیگر",
-                "countPlural=other": "و {c} مورد دیگر"
+                "countPlural=one": "و {cE} مورد دیگر",
+                "countPlural=other": "و {cE} مورد دیگر"
             }
         }
     ],

@@ -25,7 +25,7 @@ function publication(
         updatedAt: Date.UTC(2026, 11, 16, 12, 46),
         lastEditedAt: Date.UTC(2026, 11, 16, 12, 46),
         tagIds: [...(options.tagIds ?? [])],
-    } as PublicationSummary
+    } as unknown as PublicationSummary
 }
 
 const tags = [
