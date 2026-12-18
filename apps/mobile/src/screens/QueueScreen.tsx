@@ -23,6 +23,7 @@ import {
 import { parseDateTimeLocal } from '../lib/date-time'
 import { formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
+import { agreedArabicLabel } from '../lib/plural'
 import { isQueryCanceled, queryCache, queryKeys } from '../lib/query-cache'
 import { dayKey, groupQueue, mergePage, tomorrowDayKey, type QueuePublication } from '../lib/queue'
 import {
@@ -58,6 +59,25 @@ const filterOrder: readonly QueueFilter[] = ['all', 'scheduled', 'planned', 'dra
 function filterLabel(value: QueueFilter, t: (key: MessageKey) => string): string {
     return value === 'all' ? t('queue_filter_all') : t(filterKeys[value])
 }
+
+/** Arabic scheduled/failed forms by CLDR category (Studio #514). */
+const arabicScheduledForms = {
+    zero: 'مجدولة',
+    one: 'مجدولة',
+    two: 'مجدولتان',
+    few: 'مجدولات',
+    many: 'مجدولة',
+    other: 'مجدولة',
+} as const
+
+const arabicFailedForms = {
+    zero: 'فاشلة',
+    one: 'فاشلة',
+    two: 'فاشلتان',
+    few: 'فاشلات',
+    many: 'فاشلة',
+    other: 'فاشلة',
+} as const
 
 /**
  * One overview figure: a muted label and its count, opening the matching
@@ -578,7 +598,14 @@ export function QueueScreen() {
                         }}>
                         {overview.scheduled > 0 ? (
                             <OverviewFigure
-                                label={t('overview_status_scheduled')}
+                                label={
+                                    locale === 'ar'
+                                        ? agreedArabicLabel(
+                                              overview.scheduled,
+                                              arabicScheduledForms
+                                          )
+                                        : t('overview_status_scheduled')
+                                }
                                 count={overview.scheduled}
                                 onPress={() => setFilter('scheduled')}
                             />
@@ -592,7 +619,11 @@ export function QueueScreen() {
                         ) : null}
                         {overview.failed > 0 ? (
                             <OverviewFigure
-                                label={t('overview_status_failed')}
+                                label={
+                                    locale === 'ar'
+                                        ? agreedArabicLabel(overview.failed, arabicFailedForms)
+                                        : t('overview_status_failed')
+                                }
                                 count={overview.failed}
                                 danger
                                 onPress={() => setFilter('attention')}

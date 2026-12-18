@@ -175,13 +175,13 @@ export function JsTabsLayout() {
             <Tabs.Screen
                 name="inbox"
                 options={{
-                    title: t('inbox_title'),
+                    title: t('nav_inbox'),
                     tabBarBadge: inboxCount > 0 ? inboxCount : undefined,
                     tabBarAccessibilityLabel:
-                        inboxCount > 0 ? `${t('inbox_title')}: ${inboxCount}` : t('inbox_title'),
+                        inboxCount > 0 ? `${t('inbox_title')}: ${inboxCount}` : t('nav_inbox'),
                 }}
             />
-            <Tabs.Screen name="performance" options={{ title: t('performance_title') }} />
+            <Tabs.Screen name="performance" options={{ title: t('nav_performance') }} />
             <Tabs.Screen
                 name="approvals"
                 options={{
