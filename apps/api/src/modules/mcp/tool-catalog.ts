@@ -857,6 +857,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Bulk import: pass csv content with a text header and optional channels, scheduled_at and title headers. Run with dryRun:true first (no confirmation needed) and show the person the per-row preview. Pass confirm:true only after they agree to create the valid rows. Rows without a channel use defaultChannelIds. At most 100 rows. A failed row does not stop the other rows.',
     },
     {
+        operationId: 'downloadPostImportTemplateCsv',
+        guidance:
+            'Returns the canonical import template as CSV text, not JSON: the text, channels, scheduled_at and title headers plus one draft example row naming the first active channel. Hand the text to the person as a file they edit before importProjectPostsCsv.',
+    },
+    {
         operationId: 'createPost',
         confirm: schedulesDelivery,
         guidance: `Without automatic delivery or a time it only creates drafts. Pass confirm:true to schedule. Set planned:true with scheduledAt to create a Planned publication that never publishes until confirmed. ${structuredText}`,
@@ -953,6 +958,11 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
             'Starts a new post with unscheduled drafts from an existing one; use it to reuse a cancelled or published post.',
     },
     { operationId: 'listPublicationSummaries' },
+    {
+        operationId: 'exportProjectPublicationsCsv',
+        guidance:
+            'Returns the publications as CSV text, not JSON: one row per publication with id, channel, status, scheduled_at, published_at, title, body, tags and platform_url. Rows are due-time ordered, limit defaults to 1000 and accepts at most 5000. Hand the text to the person as a file; never paraphrase it.',
+    },
     { operationId: 'listPublicationApprovalRequests' },
     { operationId: 'listPublicationReviewLinks' },
     {
@@ -1112,6 +1122,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'getProjectAnalytics' },
     { operationId: 'getChannelBestTime' },
     ...providerAnalyticsDetailTools,
+
+    // Audit
+    {
+        operationId: 'listProjectAuditEvents',
+        guidance:
+            'Read-only history of who changed what in the project, newest first. limit defaults to 100 and accepts at most 100 events, so ask for a smaller page when only the latest change matters.',
+    },
 
     // Webhooks
     { operationId: 'getWebhook' },
