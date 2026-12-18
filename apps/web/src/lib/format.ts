@@ -5,6 +5,7 @@ import { TZDate } from '@date-fns/tz'
 const numberFormatters = new Map<string, Intl.NumberFormat>()
 const instantFormatters = new Map<string, Intl.DateTimeFormat>()
 const yearFormatters = new Map<string, Intl.DateTimeFormat>()
+const yearNumberFormatters = new Map<string, Intl.NumberFormat>()
 const zoneOffsetFormatters = new Map<string, Intl.DateTimeFormat>()
 
 const pinnedNumberingSystems: Record<string, string> = {
@@ -371,6 +372,23 @@ export function formatDate(timestamp: number, timeZone: string, locale: string) 
 /** The clock time of an instant, in the shape `formatDateTime` uses for its clock part. */
 export function formatTime(timestamp: number, timeZone: string, locale: string) {
     return formatInstant(timestamp, { locale, timeZone, parts: 'time' })
+}
+
+/**
+ * A bare year, in the locale's own digits and never grouped: a year is a name
+ * for a period, not a count, so `2,026` and `2 026` are both wrong (ADR-103 §7).
+ * Every surface that prints a year on its own — the month picker's field, an
+ * export header, a release line — goes through here, so one locale cannot group
+ * the year in one place and print it plainly in another.
+ */
+export function formatYear(year: number, locale: string) {
+    const key = `${locale}:year`
+    let formatter = yearNumberFormatters.get(key)
+    if (formatter === undefined) {
+        formatter = createNumberFormatter(locale, { useGrouping: false })
+        yearNumberFormatters.set(key, formatter)
+    }
+    return formatter.format(year)
 }
 
 /**

@@ -15,6 +15,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { CalendarIcon } from '@solar-icons/react/linear/calendar'
 import { CalendarAddIcon } from '@solar-icons/react/linear/calendar-add'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
     lazy,
@@ -50,11 +51,15 @@ import {
     isContentRefusal,
     useComposerChannelProfiles,
 } from '@/lib/composer-content-limits'
+import {
+    composerChannelIds,
+    composerScheduleFor,
+    composerSlotQueryKey,
+} from '@/lib/composer-schedule'
 import { useDashboardGlobal, useProjectDashboard } from '@/lib/dashboard-context'
 import { useLanguage } from '@/lib/i18n'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import {
-    calendarDateTimeLocal,
     createPublicationTarget,
     isPastSchedule,
     movePastScheduledSlots,
@@ -567,6 +572,15 @@ export function NewPublicationPage({
         }
     }
 
+    // The queue slot the "Next free slot" choice offers, read here as well so a
+    // fresh composer can propose it as its default (QA 0.8.0 N7). The key is the
+    // field's own, so one read feeds both and neither pays for a second request.
+    const composerSlotChannels = composerChannelIds(publicationTargets)
+    const freeSlotQuery = useQuery({
+        queryKey: composerSlotQueryKey(project.id, composerSlotChannels),
+        queryFn: () => api.findFreeChannelSlots(project.id, composerSlotChannels),
+        enabled: composerSlotChannels.length > 0,
+    })
     // Start over returns to the provider's own initial composition (its delivery mode
     // and schedule slot included), never to hand-picked constants (QA2-publishing-01).
     function blankComposerContentFallback(): PublicationComposerDraftContent {
@@ -940,14 +954,23 @@ export function NewPublicationPage({
     useEffect(() => {
         if (
             calendarDate === undefined ||
+            // The queue-slot read settles the default: proposing a quarter hour
+            // first and a free slot a moment later would move the field under the
+            // person's hands (QA 0.8.0 N7). A composer with no channel has no read
+            // to wait for.
+            (composerSlotChannels.length > 0 && freeSlotQuery.isPending) ||
             appliedCalendarSlot.current === `${calendarDate}:${calendarTime ?? ''}` ||
             publicationTargets.length === 0
         ) {
             return
         }
 
-        const scheduledAt = calendarDateTimeLocal(calendarDate, calendarTime)
-        if (scheduledAt === undefined) return
+        const scheduledAt = composerScheduleFor({
+            calendarDate,
+            calendarTime,
+            freeSlotAt: freeSlotQuery.data?.slots[0]?.at,
+            timeZone: project.timeZone,
+        })
 
         appliedCalendarSlot.current = `${calendarDate}:${calendarTime ?? ''}`
         handleDefaultScheduledAtChange(scheduledAt)
@@ -955,7 +978,11 @@ export function NewPublicationPage({
         calendarDate,
         calendarTime,
         customizedTargetIds,
+        composerSlotChannels.length,
+        freeSlotQuery.data,
+        freeSlotQuery.isPending,
         onPublicationTargetsChange,
+        project.timeZone,
         publicationTargets.length,
     ])
 

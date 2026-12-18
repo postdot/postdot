@@ -26,8 +26,10 @@ import {
     formatDate,
     formatDateTime,
     formatInstant,
+    formatMonthTitle,
     formatNumber,
     formatTime,
+    formatYear,
     getCivilCalendarParts,
     isZoneAbbreviation,
     localizeDigits,
@@ -104,6 +106,39 @@ describe('one numeral system per locale', () => {
         expect(digitsOf(localizeDigits(format(day, 'd', { locale: ar }), 'ar'))).toBe('١٤')
         expect(localizeDigits(format(day, 'yyyy', { locale: enUS }), 'en')).toBe('2035')
         expect(localizeDigits('08:30', 'fa')).toBe('۰۸:۳۰')
+    })
+})
+
+describe('a year is a period, never a count', () => {
+    test('no locale groups a year', () => {
+        // A count of 2026 groups as 2,026 / 2 026 / ٢٬٠٢٦; a year never does,
+        // and the month picker, the title and any export read the same year.
+        for (const locale of ['en', 'fr', 'de', 'ar', 'fa', 'ur', 'ja', 'hi']) {
+            expect(formatYear(2026, locale)).not.toMatch(/[,\u00a0\u202f\u066c\u060c.]/)
+        }
+        expect(formatYear(2026, 'en')).toBe('2026')
+        expect(formatYear(2026, 'fr')).toBe('2026')
+        expect(formatYear(2026, 'de')).toBe('2026')
+    })
+
+    test('a year keeps the locale digits', () => {
+        expect(formatYear(2026, 'ar')).toBe('٢٠٢٦')
+        expect(formatYear(1405, 'fa')).toBe('۱۴۰۵')
+        expect(formatYear(2026, 'ur')).toBe('2026')
+    })
+
+    test('a month title names its year plainly, in either calendar', () => {
+        const month = new Date(Date.UTC(2026, 2, 1, 12))
+        // The title and the picker field must agree: both print the year with no
+        // thousands mark, in the locale digits of whichever calendar it reads.
+        for (const locale of ['en', 'fr', 'ar', 'fa']) {
+            const title = formatMonthTitle(month, 'UTC', locale)
+            expect(title).not.toMatch(/[,\u00a0\u202f\u066c]/)
+            expect(title).toContain(digitsOf(formatMonthTitle(month, 'UTC', locale)).slice(-4))
+        }
+        expect(formatMonthTitle(month, 'UTC', 'en')).toBe('March 2026')
+        expect(formatYear(1404, 'fa')).toBe('۱۴۰۴')
+        expect(formatMonthTitle(month, 'UTC', 'fa')).toContain(formatYear(1404, 'fa'))
     })
 })
 
