@@ -65,7 +65,9 @@ export function ConsentClientIdentity({
                 {m.oauth_consent_title({ client: clientName })}
             </h1>
             {clientHost === null && !selfDeclared ? null : (
-                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <div
+                    className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+                    data-testid="oauth-consent-name-source">
                     {clientHost === null ? null : (
                         <span className="font-mono text-foreground">{clientHost}</span>
                     )}
