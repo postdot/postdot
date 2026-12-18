@@ -752,6 +752,15 @@ export function requiredApiKeyCapability(
                   : null
         if (detail[1] === 'best-time' && detail.length === 2 && normalizedMethod === 'GET')
             return 'project:read'
+        // Composer reads through the channel's own connection are reads: they send
+        // no credential to the caller and change nothing on the provider.
+        if (
+            detail[1] === 'composer' &&
+            detail.length === 3 &&
+            ['emoji', 'mentions'].includes(detail[2] ?? '') &&
+            normalizedMethod === 'GET'
+        )
+            return 'project:read'
         if (detail[1] === 'sharing' && detail.length === 2) {
             return normalizedMethod === 'GET' ? 'project:read' : null
         }

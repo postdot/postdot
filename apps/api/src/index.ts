@@ -112,6 +112,7 @@ import { createPersonalNotificationSender } from './modules/notifications/person
 import { createNotificationProjectionRuntime } from './modules/notifications/runtime'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
+import { COMPOSER_MAX_RESPONSE_BYTES } from './modules/projects/channel-composer-routes'
 import { createPublicationFirstCommentService } from './modules/projects/publication-first-comment-service'
 import { createPublicationRepliesService } from './modules/projects/publication-replies-service'
 import {
@@ -878,6 +879,12 @@ async function startServerWithRuntimeLock(
     const mastodonFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
     })
+    // Composer reads (custom emoji lists, mention search) run through the same
+    // outbound policy; emoji lists can exceed the shared 64 KiB response cap.
+    const composerFetcher = createNetworkControlledFetcher({
+        privateDestinations: config.network.privateDestinations,
+        maxResponseBytes: COMPOSER_MAX_RESPONSE_BYTES,
+    })
     const misskeyFetcher = createNetworkControlledFetcher({
         privateDestinations: config.network.privateDestinations,
         // `/api/i` returns pinned notes too and exceeds the 64 KiB default.
@@ -1056,6 +1063,7 @@ async function startServerWithRuntimeLock(
         hashnodeFetcher: mastodonFetcher,
         wordpressFetcher: mastodonFetcher,
         misskeyFetcher,
+        composerFetcher,
         pixelfedFetcher,
         redditFetcher,
         mediumFetcher,

@@ -2356,6 +2356,36 @@ const fixtures = [
             events: ['test-one', 'test-two'],
         },
     ],
+    [
+        [
+            'channels',
+            'composer-emoji',
+            '--project',
+            'test-projectId',
+            '--channel',
+            'test-channelId',
+        ],
+        'GET /api/projects/test-projectId/channels/test-channelId/composer/emoji',
+        {},
+        null,
+    ],
+    [
+        [
+            'channels',
+            'composer-mentions',
+            '--project',
+            'test-projectId',
+            '--channel',
+            'test-channelId',
+            '--query',
+            'al',
+            '--limit',
+            '5',
+        ],
+        'GET /api/projects/test-projectId/channels/test-channelId/composer/mentions',
+        { q: 'al', limit: '5' },
+        null,
+    ],
 ] as const
 
 const directory = mkdtempSync(join(tmpdir(), 'postdot-cli-parity-'))

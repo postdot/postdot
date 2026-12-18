@@ -28,6 +28,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'fr',
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'signatures_title', // Signature is the native French noun too.
             'publication_activity_changed_options_label', // Options is the native French noun too.
             'nav_client_label', // Client is the native French noun too.
@@ -163,6 +164,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'es',
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'clients_color_label', // Color is the Spanish noun too.
             'media_accessibility_badge',
@@ -249,6 +251,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'channel_sets_name_label', // Name is spelled the same in German.
             'signatures_text_label', // Text is spelled the same in German.
             'review_links_link', // Link is the native word in this language too.
@@ -375,6 +378,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is the loanword Italian uses.
             'queue_bulk_edit_diff_add_tag_message', // Tag is the loanword Italian uses.
@@ -497,6 +501,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Portuguese noun too.
@@ -601,6 +606,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Dutch.
             'queue_bulk_edit_tags_label', // Tags is spelled the same in Dutch.
@@ -738,6 +744,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Polish.
             'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Polish.
@@ -1035,6 +1042,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'id',
         // Brand names, acronyms, URLs and units spelled the same in Indonesian.
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_changed_media_label', // Media is spelled the same in Indonesian.
             'queue_bulk_edit_button', // Edit is spelled the same in Indonesian.
             'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Indonesian.
@@ -1223,6 +1231,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'tr',
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in tr.
             'access_invite_email_placeholder',
@@ -1302,6 +1311,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'vi',
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             // Platform names, placeholders and units that are identical in vi.
             'access_invite_email',
@@ -1533,6 +1543,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'pt-pt',
         new Set([
+            'publication_emoji_standard_tab', // Emoji is the native word in this locale too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the European Portuguese noun too.
             // Platform names, placeholders and units, plus Portuguese words that coincide with

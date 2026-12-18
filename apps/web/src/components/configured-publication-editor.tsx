@@ -11,6 +11,7 @@ import { Plugin } from '@tiptap/pm/state'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 
+import type { ComposerMentionSuggestion } from '@/lib/channel-composer'
 import {
     editorExtensions,
     markdownCodec,
@@ -19,10 +20,19 @@ import {
     requiresSourceMode,
     type EditorProfile,
 } from '@/lib/editor-experiment/configuration'
+import {
+    cycleMentionIndex,
+    detectMentionQuery,
+    formatMentionInsertion,
+    mentionKeyAction,
+} from '@/lib/mention-autocomplete'
+import type { ChannelCustomEmojiSet } from '@/lib/use-channel-composer-emoji'
+import { useMentionSuggestions } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'
 import { providerEditorDialect } from '@/providers/editor-dialects'
 
 import { ArticleImageControl } from './article-image-control'
+import { MentionSuggestionList } from './mention-suggestion-list'
 import { PublicationEmojiPickerSkeleton } from './publication-emoji-picker-skeleton'
 import { PublicationTextEditor } from './publication-text-editor'
 
@@ -43,6 +53,8 @@ export function ConfiguredPublicationEditor({
     compact = false,
     onToolbarMount,
     signatures,
+    customEmojiSets,
+    mentionTarget = null,
 }: {
     readonly profile: EditorProfile
     readonly value: string
@@ -57,6 +69,10 @@ export function ConfiguredPublicationEditor({
     readonly onToolbarMount?: (node: HTMLDivElement | null) => void
     /** Reusable text blocks offered in the toolbar, inserted at the caret. */
     readonly signatures?: readonly string[]
+    /** Custom emoji of the selected fediverse channels, one picker tab per server. */
+    readonly customEmojiSets?: readonly ChannelCustomEmojiSet[]
+    /** The channel whose connection suggests mention accounts, when it supports them. */
+    readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
 }) {
     const codec = useMemo(
         () => (profile === 'plain' ? undefined : markdownCodec(profile)),
@@ -78,6 +94,14 @@ export function ConfiguredPublicationEditor({
     const linkErrorId = useId()
     const linkSelection = useRef({ from: 1, to: 1 })
     const [source, setSource] = useState(() => requiresSourceMode(profile, initial))
+    const mentionListboxId = useId()
+    const editorWrapper = useRef<HTMLDivElement>(null)
+    const [dismissedMentionQuery, setDismissedMentionQuery] = useState<string | null>(null)
+    const [activeMentionIndex, setActiveMentionIndex] = useState(0)
+    const [mentionPopup, setMentionPopup] = useState<{ left: number; top: number } | null>(null)
+    // The editor owns focus, so its key handler reads the current mention state
+    // through this ref instead of closing over a render.
+    const mentionKeyHandler = useRef<((event: KeyboardEvent) => boolean) | null>(null)
     const blocked = useMemo(
         () => requiresSourceMode(profile, output, codec),
         [profile, output, codec]
@@ -129,6 +153,7 @@ export function ConfiguredPublicationEditor({
                 class: `${compact ? 'min-h-32' : 'min-h-64'} whitespace-pre-wrap p-4 outline-none rounded-md [&_p]:min-h-6 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:ps-6 [&_ol]:ps-6 [&_h2]:text-xl [&_h3]:text-lg [&_blockquote]:ps-4 [&_blockquote]:text-muted-foreground [&_pre]:bg-surface-inset [&_pre]:p-3 [&_a]:text-primary [&_a]:underline [&_mark]:bg-primary/20 [&_mark]:text-inherit`,
             },
             transformPastedText: text => text,
+            handleKeyDown: (_view, event) => mentionKeyHandler.current?.(event) ?? false,
         },
         onUpdate: ({ editor: updated }) => {
             const text = codec ? codec.serialize(updated.getJSON()) : plainText(updated.getJSON())
@@ -172,6 +197,86 @@ export function ConfiguredPublicationEditor({
     useEffect(() => {
         editor?.setEditable(!disabled, false)
     }, [editor, disabled])
+    // The `@query` at the caret, as absolute document positions, when the active
+    // channel's connection can suggest accounts.
+    const mentionRange = useEditorState({
+        editor,
+        selector: ({ editor: current }) => {
+            if (current === null || mentionTarget === null || disabled) return null
+            const { from, to } = current.state.selection
+            if (from !== to) return null
+            const before = current.state.doc.textBetween(Math.max(0, from - 100), from, '\n', '￼')
+            const detected = detectMentionQuery(before)
+            if (detected === null) return null
+            return {
+                start: from - before.length + detected.start,
+                end: from,
+                query: detected.query,
+            }
+        },
+    })
+    const mentionOpen =
+        mentionRange !== null && mentionRange.query !== dismissedMentionQuery && !source
+    const {
+        suggestions: mentionSuggestions,
+        pending: mentionPending,
+        settled: mentionSettled,
+    } = useMentionSuggestions(
+        mentionTarget?.projectId ?? '',
+        mentionTarget?.channelId ?? null,
+        mentionOpen && mentionRange !== null ? mentionRange.query : ''
+    )
+    useEffect(() => {
+        setActiveMentionIndex(0)
+    }, [mentionRange?.query])
+    // Anchor the list under the caret while it is open.
+    useEffect(() => {
+        if (!mentionOpen || editor === null || mentionRange === null || !editorWrapper.current) {
+            setMentionPopup(null)
+            return
+        }
+        const coords = editor.view.coordsAtPos(mentionRange.end)
+        const rect = editorWrapper.current.getBoundingClientRect()
+        setMentionPopup({
+            left: Math.max(0, coords.left - rect.left),
+            top: coords.bottom - rect.top,
+        })
+    }, [mentionOpen, mentionRange, editor, mentionSuggestions.length])
+    function pickMention(suggestion: ComposerMentionSuggestion) {
+        if (editor === null || mentionRange === null) return
+        editor
+            .chain()
+            .focus()
+            .insertContentAt(
+                { from: mentionRange.start, to: mentionRange.end },
+                formatMentionInsertion(suggestion.handle)
+            )
+            .run()
+        setDismissedMentionQuery(null)
+    }
+    mentionKeyHandler.current = event => {
+        if (!mentionOpen || mentionRange === null) return false
+        const action = mentionKeyAction(event.key, true, mentionSuggestions.length)
+        if (action === null) return false
+        if (action === 'dismiss') {
+            setDismissedMentionQuery(mentionRange.query)
+            return true
+        }
+        event.preventDefault()
+        if (action === 'next')
+            setActiveMentionIndex(index =>
+                cycleMentionIndex(index, mentionSuggestions.length, 'next')
+            )
+        else if (action === 'previous')
+            setActiveMentionIndex(index =>
+                cycleMentionIndex(index, mentionSuggestions.length, 'previous')
+            )
+        else if (action === 'select') {
+            const suggestion = mentionSuggestions[activeMentionIndex]
+            if (suggestion !== undefined) pickMention(suggestion)
+        }
+        return true
+    }
     if (!editor) return null
     function prepareLink() {
         if (!editor) return
@@ -419,6 +524,7 @@ export function ConfiguredPublicationEditor({
                                                     .run()
                                                 setEmojiOpen(false)
                                             }}
+                                            customSets={customEmojiSets}
                                         />
                                     ) : null}
                                 </Suspense>
@@ -498,8 +604,25 @@ export function ConfiguredPublicationEditor({
                         </Button>
                     ) : null}
                 </div>
-                <div hidden={source} className="relative">
+                <div hidden={source} className="relative" ref={editorWrapper}>
                     <EditorContent editor={editor} />
+                    {mentionOpen &&
+                    mentionRange !== null &&
+                    mentionPopup !== null &&
+                    (mentionSuggestions.length > 0 || mentionPending || mentionSettled) ? (
+                        <div
+                            className="absolute z-50"
+                            style={{ left: mentionPopup.left, top: mentionPopup.top }}>
+                            <MentionSuggestionList
+                                id={mentionListboxId}
+                                suggestions={mentionSuggestions}
+                                activeIndex={activeMentionIndex}
+                                settled={mentionSettled}
+                                onActiveIndexChange={setActiveMentionIndex}
+                                onSelect={pickMention}
+                            />
+                        </div>
+                    ) : null}
                     {value === '' ? (
                         <span
                             aria-hidden="true"
@@ -513,6 +636,8 @@ export function ConfiguredPublicationEditor({
                         id={id}
                         maxLength={maxLength}
                         signatures={signatures}
+                        customEmojiSets={customEmojiSets}
+                        mentionTarget={mentionTarget}
                         aria-label={m.editor_lab_raw()}
                         aria-describedby={describedBy}
                         aria-invalid={invalid || undefined}

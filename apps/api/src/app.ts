@@ -10,6 +10,7 @@ import { ChannelProfileCompiler } from '@postdot/core'
 import {
     createCustomHttpTransport,
     type CustomHttpEgressOptions,
+    type CustomHttpFetcher,
     type PrivateDestinationRule,
 } from '@postdot/custom-http'
 import {
@@ -352,6 +353,8 @@ export interface PostdotAppOptions {
     readonly ghostFetcher?: GhostFetcher
     readonly hashnodeFetcher?: HashnodeFetcher
     readonly misskeyFetcher?: MisskeyFetcher
+    /** Outbound reads the composer makes through a channel's own connection. */
+    readonly composerFetcher?: CustomHttpFetcher
     readonly redditFetcher?: RedditFetcher
     readonly mediumFetcher?: MediumFetcher
     readonly slackFetcher?: SlackFetcher
@@ -585,6 +588,7 @@ function createDomainApp({
     ghostFetcher,
     hashnodeFetcher,
     misskeyFetcher,
+    composerFetcher,
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
@@ -1001,6 +1005,7 @@ function createDomainApp({
                 ghostFetcher,
                 hashnodeFetcher,
                 misskeyFetcher,
+                composerFetcher,
                 redditFetcher,
                 mediumFetcher,
                 slackFetcher,
@@ -1235,6 +1240,7 @@ export function createApp({
     ghostFetcher,
     hashnodeFetcher,
     misskeyFetcher,
+    composerFetcher,
     slackFetcher,
     matrixFetcher,
     discourseFetcher,
@@ -1590,6 +1596,7 @@ export function createApp({
         ghostFetcher,
         hashnodeFetcher,
         misskeyFetcher,
+        composerFetcher,
         redditFetcher,
         mediumFetcher,
         slackFetcher,

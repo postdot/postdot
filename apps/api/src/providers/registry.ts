@@ -126,6 +126,16 @@ export function replyPolicy(id: string) {
     return providerReplyPolicies.find(policy => policy.id === id)
 }
 
+/**
+ * The composer reads a channel's server offers through its own connection: the
+ * custom emoji list and the mention account search. Each provider module owns
+ * what its server can read, so shared routes stay neutral ([ADR-091](../../../.autonomos/decisions/ADR-091-static-provider-integration-modules.md)).
+ */
+export function composerReads(providerId: string) {
+    const provider = serverProviders.find(candidate => candidate.id === providerId)
+    return provider !== undefined && 'composer' in provider ? provider.composer : undefined
+}
+
 export const publisherConnectionPolicies = Object.fromEntries(
     serverProviders.map(provider => [provider.id, provider.connection])
 )

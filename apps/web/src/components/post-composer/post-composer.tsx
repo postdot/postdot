@@ -48,6 +48,7 @@ import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
 import { getNativeEditorProfile } from '@/lib/native-presentation'
+import { isMentionChannel, useChannelComposerEmoji } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
@@ -231,6 +232,23 @@ export function PostComposer({
         channelIds.delete('')
         return activeChannels.filter(channel => channelIds.has(channel.id))
     }, [activeChannels, publicationTargets])
+    // Custom emoji and mention suggestions come from the selected channels' own
+    // connections; the active channel's server answers first when it supports them.
+    const customEmojiSets = useChannelComposerEmoji(project.id, selectedChannels)
+    const mentionChannel = useMemo(() => {
+        const ordered =
+            activePreviewChannel !== undefined && isMentionChannel(activePreviewChannel)
+                ? [activePreviewChannel, ...selectedChannels]
+                : selectedChannels
+        return ordered.find(isMentionChannel) ?? null
+    }, [activePreviewChannel, selectedChannels])
+    const mentionTarget = useMemo(
+        () =>
+            mentionChannel === null
+                ? null
+                : { projectId: project.id, channelId: mentionChannel.id },
+        [mentionChannel, project.id]
+    )
     const channelProfiles = useComposerChannelProfiles(project.id, selectedChannels)
     const activeProfile =
         activePreviewChannel === undefined
@@ -569,6 +587,10 @@ export function PostComposer({
                                                                             : undefined
                                                                     }
                                                                     signatures={signatures}
+                                                                    customEmojiSets={
+                                                                        customEmojiSets
+                                                                    }
+                                                                    mentionTarget={mentionTarget}
                                                                     id={
                                                                         visible
                                                                             ? 'new-post-content'
@@ -621,6 +643,8 @@ export function PostComposer({
                                             onToolbarMount={setMediaToolbar}
                                             id="new-post-content"
                                             signatures={signatures}
+                                            customEmojiSets={customEmojiSets}
+                                            mentionTarget={mentionTarget}
                                             defaultSignature={defaultSignature}
                                             aria-label={
                                                 activeContentTarget === undefined

@@ -4,11 +4,31 @@ import { Textarea } from '@postdot/ui/components/textarea'
 import { cn } from '@postdot/ui/lib/utils'
 import { PenIcon } from '@solar-icons/react/linear/pen'
 import { SmileCircleIcon } from '@solar-icons/react/linear/smile-circle'
-import { lazy, Suspense, useRef, useState, type ComponentProps } from 'react'
+import {
+    lazy,
+    Suspense,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type ComponentProps,
+} from 'react'
 
+import type { ComposerMentionSuggestion } from '@/lib/channel-composer'
+import {
+    cycleMentionIndex,
+    detectMentionQuery,
+    formatMentionInsertion,
+    mentionKeyAction,
+    replaceMentionRange,
+} from '@/lib/mention-autocomplete'
 import { insertSignatureAtSelection, insertTextAtSelection } from '@/lib/text-insertion'
+import type { ChannelCustomEmojiSet } from '@/lib/use-channel-composer-emoji'
+import { useMentionSuggestions } from '@/lib/use-channel-composer-emoji'
 import * as m from '@/paraglide/messages.js'
 
+import { MentionSuggestionList } from './mention-suggestion-list'
 import { PublicationEmojiPickerSkeleton } from './publication-emoji-picker-skeleton'
 
 const loadEmojiPicker = () => import('./publication-emoji-picker')
@@ -23,6 +43,10 @@ type Props = Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'>
     readonly signatures?: readonly string[]
     /** The default signature prefill, so picking another one replaces it. */
     readonly defaultSignature?: string
+    /** Custom emoji of the selected fediverse channels, one picker tab per server. */
+    readonly customEmojiSets?: readonly ChannelCustomEmojiSet[]
+    /** The channel whose connection suggests mention accounts, when it supports them. */
+    readonly mentionTarget?: { readonly projectId: string; readonly channelId: string } | null
 }
 
 /** Text commands remain separate from the publication payload and preview. */
@@ -35,12 +59,35 @@ export function PublicationTextEditor({
     onToolbarMount,
     signatures,
     defaultSignature,
+    customEmojiSets,
+    mentionTarget = null,
     ...props
 }: Props) {
     const textarea = useRef<HTMLTextAreaElement>(null)
     const selection = useRef({ start: 0, end: 0 })
     const [open, setOpen] = useState(false)
     const [signaturesOpen, setSignaturesOpen] = useState(false)
+    const listboxId = useId()
+    const [caret, setCaret] = useState<number | null>(null)
+    const [dismissedQuery, setDismissedQuery] = useState<string | null>(null)
+    const [activeMentionIndex, setActiveMentionIndex] = useState(0)
+    const mentionQuery = useMemo(() => {
+        if (caret === null || mentionTarget === null) return null
+        return detectMentionQuery(value.slice(0, caret))
+    }, [value, caret, mentionTarget])
+    const mentionOpen = mentionQuery !== null && mentionQuery.query !== dismissedQuery && !disabled
+    const {
+        suggestions: mentionSuggestions,
+        pending: mentionPending,
+        settled: mentionSettled,
+    } = useMentionSuggestions(
+        mentionTarget?.projectId ?? '',
+        mentionTarget?.channelId ?? null,
+        mentionOpen && mentionQuery !== null ? mentionQuery.query : ''
+    )
+    useEffect(() => {
+        setActiveMentionIndex(0)
+    }, [mentionQuery?.query])
 
     function rememberSelection() {
         if (textarea.current)
@@ -48,6 +95,29 @@ export function PublicationTextEditor({
                 start: textarea.current.selectionStart,
                 end: textarea.current.selectionEnd,
             }
+    }
+
+    function trackCaret() {
+        if (textarea.current) setCaret(textarea.current.selectionStart)
+    }
+
+    function pickMention(suggestion: ComposerMentionSuggestion) {
+        if (mentionQuery === null || caret === null) return
+        const next = replaceMentionRange(
+            value,
+            mentionQuery.start,
+            caret,
+            formatMentionInsertion(suggestion.handle)
+        )
+        onValueChange(next.value)
+        setDismissedQuery(null)
+        requestAnimationFrame(() => {
+            const input = textarea.current
+            if (!input) return
+            input.focus()
+            input.setSelectionRange(next.caret, next.caret)
+            setCaret(next.caret)
+        })
     }
 
     function insert(inserted: string, close: () => void) {
@@ -132,6 +202,7 @@ export function PublicationTextEditor({
                             {open ? (
                                 <EmojiPicker
                                     onSelect={insertEmoji}
+                                    customSets={customEmojiSets}
                                     remainingCharacters={
                                         props.maxLength === undefined
                                             ? undefined
@@ -196,7 +267,38 @@ export function PublicationTextEditor({
                 dir="auto"
                 disabled={disabled}
                 value={value}
-                onChange={event => onValueChange(event.target.value)}
+                onChange={event => {
+                    onValueChange(event.target.value)
+                    setCaret(event.target.selectionStart)
+                }}
+                onSelect={trackCaret}
+                onKeyDown={event => {
+                    const action = mentionKeyAction(
+                        event.key,
+                        mentionOpen,
+                        mentionSuggestions.length
+                    )
+                    if (action === null || mentionQuery === null) return
+                    if (action === 'dismiss') {
+                        setDismissedQuery(mentionQuery.query)
+                        return
+                    }
+                    event.preventDefault()
+                    if (action === 'next')
+                        setActiveMentionIndex(index =>
+                            cycleMentionIndex(index, mentionSuggestions.length, 'next')
+                        )
+                    else if (action === 'previous')
+                        setActiveMentionIndex(index =>
+                            cycleMentionIndex(index, mentionSuggestions.length, 'previous')
+                        )
+                    else if (action === 'select') {
+                        const suggestion = mentionSuggestions[activeMentionIndex]
+                        if (suggestion !== undefined) pickMention(suggestion)
+                    }
+                }}
+                aria-expanded={mentionTarget === null ? undefined : mentionOpen}
+                aria-controls={mentionTarget === null ? undefined : listboxId}
                 className={cn(
                     appearance === 'composer' &&
                         'min-h-56 resize-none rounded-none border-0 bg-transparent p-4 text-base leading-7 shadow-none focus-visible:ring-0 dark:bg-transparent',
@@ -204,6 +306,21 @@ export function PublicationTextEditor({
                     'focus-visible:ring-0 focus-visible:border-transparent'
                 )}
             />
+            {mentionOpen &&
+            mentionQuery !== null &&
+            mentionTarget !== null &&
+            (mentionSuggestions.length > 0 || mentionPending || mentionSettled) ? (
+                <div className="absolute inset-x-0 top-full z-50 mt-1">
+                    <MentionSuggestionList
+                        id={listboxId}
+                        suggestions={mentionSuggestions}
+                        activeIndex={activeMentionIndex}
+                        settled={mentionSettled}
+                        onActiveIndexChange={setActiveMentionIndex}
+                        onSelect={pickMention}
+                    />
+                </div>
+            ) : null}
         </div>
     )
 }

@@ -7,6 +7,7 @@ import {
 import { withThreadExecution } from '../../modules/workflow/providers/thread'
 import type { ProviderWorkerContext } from '../worker-context'
 import { mastodonCommentPolicy } from './comment-policy'
+import { mastodonComposerReads } from './composer'
 import { mastodonPublisherConnectionPolicy } from './connection-policy'
 import { quotePolicy, quoteProfile, quoteRevision } from './quote'
 import { createMastodonProviderAdapter } from './worker'
@@ -33,6 +34,7 @@ export const mastodonModule = {
     profile: quoteProfile,
     quote: quotePolicy,
     comments: mastodonCommentPolicy,
+    composer: mastodonComposerReads,
 } as const
 export const createMastodonAdapters = ({ fetcher: mastodonFetcher }: ProviderWorkerContext) => [
     withThreadExecution(
