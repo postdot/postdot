@@ -507,7 +507,7 @@ it('commits the blocks a display tool showed beside the answer text', async () =
             projectId: 'project-a',
         })
         const block = {
-            kind: 'post-preview',
+            kind: 'post-preview' as const,
             projectId: 'project-a',
             publicationId: 'pub-1',
             postId: 'post-1',

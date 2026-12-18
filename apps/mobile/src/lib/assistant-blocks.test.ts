@@ -3,13 +3,13 @@ import { describe, expect, it } from 'bun:test'
 import { metricLabel, parseAssistantBlocks, publicationBlockSort } from './assistant-blocks'
 
 const choices = {
-    kind: 'choices',
+    kind: 'choices' as const,
     question: 'Publish now or schedule?',
     options: ['Publish now', 'Schedule it'],
 }
 
 const preview = {
-    kind: 'post-preview',
+    kind: 'post-preview' as const,
     projectId: 'project-a',
     publicationId: 'pub-1',
     postId: 'post-1',
