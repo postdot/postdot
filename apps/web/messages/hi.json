@@ -3369,6 +3369,7 @@
     "composer_no_free_slot_hint": "अगले आठ सप्ताह के सभी पोस्टिंग स्लॉट भरे हैं।",
     "composer_best_time_label": "अक्सर अच्छा प्रदर्शन:",
     "composer_best_time_empty": "समय सुझाने के लिए अभी पर्याप्त डेटा नहीं है।",
+    "composer_best_time_pick_hint": "सबसे अच्छा समय देखने के लिए एक चैनल चुनें",
     "composer_best_time_set_label": "{time} उपयोग करें",
     "composer_best_time_note": [
         {

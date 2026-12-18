@@ -3368,6 +3368,7 @@
     "composer_no_free_slot_hint": "Semua slot posting delapan minggu ke depan sudah terisi.",
     "composer_best_time_label": "Sering berkinerja baik:",
     "composer_best_time_empty": "Belum cukup data untuk menyarankan waktu.",
+    "composer_best_time_pick_hint": "Pilih satu kanal untuk melihat waktu terbaiknya",
     "composer_best_time_set_label": "Gunakan {time}",
     "composer_best_time_note": [
         {

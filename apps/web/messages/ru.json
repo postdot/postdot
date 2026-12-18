@@ -3499,6 +3499,7 @@
     "composer_no_free_slot_hint": "Все слоты на ближайшие восемь недель заняты.",
     "composer_best_time_label": "Часто показывает хорошие результаты:",
     "composer_best_time_empty": "Пока недостаточно данных, чтобы предложить время.",
+    "composer_best_time_pick_hint": "Выберите один канал, чтобы увидеть его лучшее время",
     "composer_best_time_set_label": "Использовать {time}",
     "composer_best_time_note": [
         {

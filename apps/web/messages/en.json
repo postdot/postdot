@@ -3369,6 +3369,7 @@
     "composer_no_free_slot_hint": "Every posting slot in the next eight weeks is taken.",
     "composer_best_time_label": "Often does well:",
     "composer_best_time_empty": "Not enough data yet to suggest a time.",
+    "composer_best_time_pick_hint": "Select one channel to see its usual best times",
     "composer_best_time_set_label": "Use {time}",
     "composer_best_time_note": [
         {
