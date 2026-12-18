@@ -1230,8 +1230,8 @@ export function ComposeScreen({
     }
 
     const toolbarButtonStyle = {
-        width: 48,
-        height: 48,
+        width: 40,
+        height: 40,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
         borderRadius: RADIUS_SM,
@@ -1261,7 +1261,7 @@ export function ComposeScreen({
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 style={{ flexShrink: 1 }}
-                contentContainerStyle={{ alignItems: 'center', gap: 8, paddingRight: 8 }}>
+                contentContainerStyle={{ alignItems: 'center', gap: 6, paddingRight: 6 }}>
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('media_add')}
@@ -1364,18 +1364,18 @@ export function ComposeScreen({
                         <SolarIcon name="folder" color={theme.ink} size={20} />
                     </Pressable>
                 )}
-                <Text
-                    accessibilityLabel={counterText}
-                    style={{
-                        color: counterColor,
-                        fontFamily: fontFor(500, locale),
-                        fontSize: 13,
-                        fontVariant: ['tabular-nums'],
-                        minWidth: 36,
-                    }}>
-                    {counterText}
-                </Text>
             </ScrollView>
+            <Text
+                accessibilityLabel={counterText}
+                style={{
+                    color: counterColor,
+                    fontFamily: fontFor(500, locale),
+                    fontSize: 13,
+                    fontVariant: ['tabular-nums'],
+                    minWidth: 36,
+                }}>
+                {counterText}
+            </Text>
             <View style={{ flex: 1 }} />
             <ActionButton
                 testID="compose-primary-action"
@@ -1389,11 +1389,11 @@ export function ComposeScreen({
                 disabled={submitDisabled}
                 loading={busy}
                 onPress={() => void submit(primaryAction)}
-                fontSize={15}
+                fontSize={14}
                 numberOfLines={1}
                 style={{
                     minHeight: 44,
-                    paddingHorizontal: 16,
+                    paddingHorizontal: 12,
                     paddingVertical: 6,
                     flexShrink: 0,
                 }}
