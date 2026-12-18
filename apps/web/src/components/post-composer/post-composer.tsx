@@ -54,6 +54,7 @@ import { isMentionChannel, useChannelComposerEmoji } from '@/lib/use-channel-com
 import * as m from '@/paraglide/messages.js'
 import { providerRegistry } from '@/providers/registry'
 
+import { GifAttachmentTile } from './gif-attachment-tile'
 import { useThreadPreviewMedia } from './thread-preview-media'
 import type { PostComposition, PostCompositionTarget } from './use-post-composition'
 
@@ -168,6 +169,7 @@ export function PostComposer({
         postTitle,
         postContent,
         sourceMedia,
+        sourceGif,
         publicationTargets,
         publicationTagIds,
         defaultDeliveryMode,
@@ -182,6 +184,7 @@ export function PostComposer({
         activeText,
         onPostTitleChange,
         onSourceMediaChange,
+        onSourceGifChange,
         onPublicationTagIdsChange,
         onPublicationTargetsChange,
         selectContentScope,
@@ -207,10 +210,6 @@ export function PostComposer({
         staleTime: 60_000,
     })
     const gifPickerEnabled = gifAvailability.data?.enabled === true
-    function insertGifLink(gif: { readonly url: string }) {
-        const separator = activeText.trim() === '' ? '' : ' '
-        editActiveText(`${activeText}${separator}${gif.url}`)
-    }
     const [availableMedia, setAvailableMedia] = useState<MediaReference[]>([])
     const [scheduleDetailsOpen, setScheduleDetailsOpen] = useState(() =>
         publicationTargets.some(
@@ -720,8 +719,31 @@ export function PostComposer({
                                     disabled={mediaDisabled || contentReadOnly}
                                     enabled={gifPickerEnabled}
                                     triggerContainer={mediaToolbar}
-                                    onInsert={insertGifLink}
+                                    onInsert={gif =>
+                                        onSourceGifChange({
+                                            provider: 'klipy',
+                                            id: gif.id,
+                                            url: gif.url,
+                                            title: gif.title,
+                                            previewUrl: gif.previewUrl,
+                                            ...(gif.width === undefined
+                                                ? {}
+                                                : { width: gif.width }),
+                                            ...(gif.height === undefined
+                                                ? {}
+                                                : { height: gif.height }),
+                                        })
+                                    }
                                 />
+                                {sourceGif == null ? null : (
+                                    <div className="mt-2 flex items-start gap-2">
+                                        <GifAttachmentTile
+                                            gif={sourceGif}
+                                            readOnly={mediaReadOnly || contentReadOnly}
+                                            onRemove={() => onSourceGifChange(null)}
+                                        />
+                                    </div>
+                                )}
                                 {activeContentTarget && channelContinuation
                                     ? channelContinuation(activeContentTarget)
                                     : null}

@@ -60,14 +60,29 @@ beside the attachment button. The tab searches KLIPY and lists trending GIFs.
 The installation's own Klipy key does the search on the server, so your browser
 never receives it.
 
-Choosing a GIF writes the provider link into the text you are editing. Nothing is
-downloaded and no copy is stored. Bluesky turns the link into a card that
-animates, and Discord shows an animated embed. Every other platform shows a
-static preview with the link, so check the destination's preview before you
-schedule.
+Choosing a GIF attaches it to the post as a provider reference, beside the
+media you added, and nothing is downloaded while you write. How the GIF arrives
+depends on the channel:
+
+- **Bluesky** builds a link card from the provider address, and **Discord** shows
+  an animated embed. The GIF stays a link there.
+- **X** and **Mastodon** need a file. A channel carries its own switch,
+  **Download and re-upload GIFs**, which is off by default and which an
+  installation administrator turns on per channel. When it is off the channel
+  publishes without the GIF and the publication result says the channel has not
+  opted in. When it is on, Postdot downloads the file at publish time, uploads
+  it through the platform's own media pipeline and keeps no copy.
+- Every other platform, and every custom HTTP channel, is shown as
+  **not supported**: the GIF is left out and the result says so, because Postdot
+  has no way to hand that platform the bytes.
+
+Turning the switch on may conflict with the provider's terms. Whoever registered
+the Klipy key is the party bound by them, which is why only an installation
+administrator can change a channel's switch.
 
 Postdot keeps no list of searched GIFs and no copy of the media. Closing the tab
-drops the results.
+drops the results, and the download for a publish attempt exists only for that
+attempt.
 
 ## Edit an image
 

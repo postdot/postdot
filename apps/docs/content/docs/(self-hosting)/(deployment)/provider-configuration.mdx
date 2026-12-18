@@ -168,12 +168,37 @@ the images from Klipy. Postdot stores no search results and no media. Choosing a
 GIF writes its link into the post text, which is what Klipy's terms allow and
 what Bluesky and Discord animate.
 
-What Postdot does not do: it never downloads a Klipy GIF, never re-hosts one, and
-never keeps a copy beyond the request that produced it. Klipy's terms do not
-cover re-hosting under a standard integration, so the upload path that other
-clients take on platforms needing a file is deliberately absent. On X, Telegram,
-Mastodon, LinkedIn and Threads the link shows as a preview card, not an
-animation.
+What Postdot does not do by default: it never downloads a Klipy GIF, never
+re-hosts one, and never keeps a copy beyond the request that produced it. Klipy's
+terms do not cover re-hosting under a standard integration, so the upload path is
+opt-in per channel and off out of the box. With it off, X, Telegram, Mastodon,
+LinkedIn and Threads get no GIF at all and the publication result says why; the
+link path stays for Bluesky and Discord.
+
+### Download and re-upload per channel
+
+A channel can carry a switch that lets Postdot download the provider GIF at
+publish time, upload it through the platform's own media pipeline and discard
+the temporary copy. It is off by default, only an installation administrator can
+turn it on, and it is the moment the provider's terms become a decision rather
+than an abstraction.
+
+- **Who accepts the terms:** the person or installation that registered the
+  Klipy key. Nobody else can turn the switch on.
+- **What is downloaded, and when:** the one GIF a publication already references,
+  fetched inside the claimed publish attempt, through the same egress policy as
+  every other outbound call. Nothing is written to disk or to the media library,
+  so a crash between the download and the upload leaves no file to clean up and
+  the attempt is retried by the worker's normal recovery rules.
+- **What is recorded:** the publication result keeps the channel's decision and,
+  when the GIF was left out, the reason: not opted in, upload failed, no room in
+  the post text, or a platform Postdot cannot upload to.
+- **What is sent where:** X and Mastodon accept the upload. Other platforms are
+  reported as not supported instead of silently dropping the GIF.
+
+**The risk is yours, as the key holder.** Klipy can revoke a key it believes
+breaks its terms, and turning this switch on is what a reviewer would look at
+first.
 
 **The risk is yours, as the key holder.** Klipy can revoke a key it believes
 breaks its terms. Keep the key to yourself, do not share it across installations,
