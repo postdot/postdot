@@ -605,6 +605,61 @@ test('supports media library search, viewing, and bulk actions', async ({ page }
     await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
         initialViewerFilename ?? ''
     )
+    // Dragging the image follows the pointer: a short drag springs back to
+    // the same asset, a drag past the distance threshold moves along. The
+    // drag direction follows the gallery position, so an end never decides it.
+    const viewerStage = mediaLibraryViewer.locator('[data-media-viewer-image-stage="true"]')
+    const viewerSlide = viewerStage.locator('[data-media-viewer-slide]')
+    const viewerStageBounds = await viewerStage.boundingBox()
+    expect(viewerStageBounds).not.toBeNull()
+    const stageCentreX = (viewerStageBounds?.x ?? 0) + (viewerStageBounds?.width ?? 0) / 2
+    const stageCentreY = (viewerStageBounds?.y ?? 0) + (viewerStageBounds?.height ?? 0) / 2
+    const viewerThumbnails = mediaLibraryViewer.locator('[data-media-viewer-thumbnail="true"]')
+    const thumbnailCount = await viewerThumbnails.count()
+    expect(thumbnailCount).toBeGreaterThan(1)
+    let initialIndex = -1
+    for (let index = 0; index < thumbnailCount; index++) {
+        if ((await viewerThumbnails.nth(index).getAttribute('aria-current')) === 'true') {
+            initialIndex = index
+            break
+        }
+    }
+    expect(initialIndex).toBeGreaterThanOrEqual(0)
+    const dragDirection = initialIndex < thumbnailCount - 1 ? -1 : 1
+    await expect
+        .poll(async () =>
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? -999) - (viewerStageBounds.x ?? 0))
+        )
+        .toBeLessThanOrEqual(2)
+    const restSlideX = viewerStageBounds.x ?? stageCentreX
+    await page.mouse.move(stageCentreX, stageCentreY)
+    await page.mouse.down()
+    await page.mouse.move(stageCentreX + dragDirection * 60, stageCentreY, { steps: 8 })
+    await expect
+        .poll(async () =>
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? restSlideX) - restSlideX)
+        )
+        .toBeGreaterThan(15)
+    await page.mouse.up()
+    await expect
+        .poll(async () =>
+            Math.abs(((await viewerSlide.boundingBox())?.x ?? restSlideX) - restSlideX)
+        )
+        .toBeLessThanOrEqual(2)
+    await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
+        initialViewerFilename ?? ''
+    )
+    await page.mouse.move(stageCentreX, stageCentreY)
+    await page.mouse.down()
+    await page.mouse.move(stageCentreX + dragDirection * 360, stageCentreY, { steps: 12 })
+    await page.mouse.up()
+    await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).not.toHaveText(
+        initialViewerFilename ?? ''
+    )
+    await page.keyboard.press(dragDirection < 0 ? 'ArrowLeft' : 'ArrowRight')
+    await expect(mediaLibraryViewer.locator('[data-slot="dialog-title"]')).toHaveText(
+        initialViewerFilename ?? ''
+    )
     await page.setViewportSize({ width: 1280, height: 720 })
     await expect(
         mediaLibraryViewer.getByRole('button', { name: 'Next media', exact: true })
