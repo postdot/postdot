@@ -655,15 +655,21 @@ export function MemeEditorDialog(props: MemeEditorDialogProps) {
         const centerX = offset.x + (selectedLayer.x + selectedLayer.width / 2) * scale
         const topY = offset.y + selectedLayer.y * scale
         const bottomY = offset.y + (selectedLayer.y + boxHeight) * scale
+        // Keep clear of the selection itself: glyphs can paint outside the
+        // text box (tall Arabic ascenders) and the rotate handle sits above
+        // the box, so both edges get breathing room on top of the gap.
+        const overshoot = selectedLayer.kind === 'text' ? selectedLayer.fontSize * scale * 0.22 : 0
+        const visualTop = topY - overshoot - 18
+        const visualBottom = bottomY + overshoot + 6
         const left = Math.min(
             Math.max(centerX - toolbarSize.width / 2, 8),
             Math.max(8, viewport.width - toolbarSize.width - 8)
         )
-        const above = topY - toolbarSize.height - 10
+        const above = visualTop - toolbarSize.height - 8
         const top =
             above >= 8
                 ? above
-                : Math.min(bottomY + 10, Math.max(8, viewport.height - toolbarSize.height - 8))
+                : Math.min(visualBottom + 8, Math.max(8, viewport.height - toolbarSize.height - 8))
         return { left, top }
     })()
 
@@ -1089,7 +1095,9 @@ function MemeColorField({
                             className="size-4 shrink-0 rounded-sm border border-border/70"
                             style={{ backgroundColor: value }}
                         />
-                        <span className="text-xs tabular-nums">{value.toUpperCase()}</span>
+                        <span dir="ltr" className="text-xs tabular-nums">
+                            {value.toUpperCase()}
+                        </span>
                     </Button>
                 }
             />

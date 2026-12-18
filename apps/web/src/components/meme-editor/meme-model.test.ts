@@ -91,8 +91,12 @@ describe('meme text presets', () => {
         const arabic = memeTextPreset(createMemeTextLayer({ text: 'مرحبا بالعالم' }), 'meme')
         expect(arabic.face).toBe('meme')
         expect(memeFontStyleForText(arabic)).toBe('800')
+        const arabicFace = { ...arabic, face: 'arabic' as const }
+        expect(memeFontStyleForText(arabicFace)).toBe('800')
         const latin = memeTextPreset(createMemeTextLayer({ text: 'HELLO' }), 'meme')
         expect(memeFontStyleForText(latin)).toBe('400')
+        const plainArabic = memeTextPreset(createMemeTextLayer({ text: 'مرحبا بالعالم' }), 'plain')
+        expect(memeFontStyleForText(plainArabic)).toBe('600')
     })
 })
 

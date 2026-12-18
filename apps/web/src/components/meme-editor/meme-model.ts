@@ -108,13 +108,15 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE
 
 /**
  * The meme face is Anton, which has no Arabic glyphs: Arabic captions fall
- * through the stack to Noto Sans Arabic, so they ask for the heavy weight
- * there instead of Anton's regular. Latin glyphs in the same string keep
- * Anton at its only weight.
+ * through the stack to Noto Sans Arabic. Meme styling (the thick stroke)
+ * always sets Arabic at the heavy weight, whichever face was picked, so the
+ * caption stays as bold as its Latin counterpart. Latin glyphs in the same
+ * string keep Anton at its only weight.
  */
 export function memeFontStyleForText(layer: MemeTextLayer): string {
-    if (layer.face === 'meme' && ARABIC_SCRIPT.test(layer.text)) {
-        return layer.fontStyle.replace(/^400\b/u, '800')
+    const memeStyled = layer.face === 'meme' || layer.stroke !== null
+    if (memeStyled && ARABIC_SCRIPT.test(layer.text)) {
+        return layer.fontStyle.replace(/^\d{3}\b/u, '800')
     }
     return layer.fontStyle
 }
