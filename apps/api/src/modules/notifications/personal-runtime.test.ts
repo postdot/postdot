@@ -220,6 +220,8 @@ describe('personal notification sender', () => {
             expect((error as Error).message).toContain(
                 'Check the server URL, topic and access token.'
             )
+            // The failure and the hint are two sentences, never one run-on line (QA 0.8.0 P8).
+            expect((error as Error).message).toContain('401. Check the server URL')
             expect((error as Error).message).not.toContain('tk_do_not_leak')
         } finally {
             await closeTestDatabase(f.database)

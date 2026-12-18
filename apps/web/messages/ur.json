@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "لاگو کرنے کے لیے تبدیلی منتخب کریں۔",
     "queue_bulk_edit_cannot_title": "یہ تبدیلی نہیں لے سکتا",
     "queue_bulk_edit_applied_message": "{count} پوسٹیں اپ ڈیٹ ہو گئیں۔",
+    "queue_bulk_edit_already_tagged_message": "پہلے سے ٹیگ شدہ",
+    "queue_bulk_edit_already_on_channel": "پہلے سے اس چینل پر",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "اور {c} مزید",
+                "countPlural=other": "اور {c} مزید"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "ٹیگ شدہ نہیں",
+    "queue_bulk_edit_not_on_channel": "اس چینل پر نہیں",
     "queue_bulk_edit_reason_published_message": "پہلے ہی شائع شدہ",
     "queue_bulk_edit_reason_approval_message": "پہلے منظوری درکار ہے",
     "queue_bulk_edit_reason_cadence_message": "چینل کی حد سے تجاوز کرے گا",
@@ -3731,9 +3749,36 @@
     "lifecycle_posts_deleted": "تمام مقامی پوسٹیں مستقل حذف ہو جائیں گی۔ شائع شدہ پوسٹیں آن لائن رہیں گی۔",
     "theme_option_system": "سسٹم",
     "overview_status_nothing_next": "ابھی کچھ شیڈول نہیں",
-    "overview_status_scheduled": "شیڈول شدہ",
-    "overview_status_failed": "ناکام",
-    "overview_status_unscheduled": "ابھی کوئی وقت نہیں",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "شیڈول شدہ",
+                "countPlural=other": "شیڈول شدہ"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ناکام",
+                "countPlural=other": "ناکام"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ابھی کوئی وقت نہیں",
+                "countPlural=other": "ابھی کوئی وقت نہیں"
+            }
+        }
+    ],
     "delivery_empty_description": "پوسٹ جانے کے بعد نتائج یہاں آتے ہیں۔",
     "api_keys_manage": "{name} منظم کریں",
     "lifecycle_empty_description": "ارشیو شدہ منصوبے اور کام کی جگہیں یہاں آتی ہیں، بحالی کے لیے تیار۔",

@@ -736,6 +736,26 @@
     "queue_bulk_edit_no_changes_message": "Выберите изменение для применения.",
     "queue_bulk_edit_cannot_title": "Не может принять это изменение",
     "queue_bulk_edit_applied_message": "Обновлено публикаций: {count}.",
+    "queue_bulk_edit_already_tagged_message": "уже с этой меткой",
+    "queue_bulk_edit_already_on_channel": "уже в этом канале",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "и ещё {c}",
+                "countPlural=few": "и ещё {c}",
+                "countPlural=many": "и ещё {c}",
+                "countPlural=other": "и ещё {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "без этой метки",
+    "queue_bulk_edit_not_on_channel": "не в этом канале",
     "queue_bulk_edit_reason_published_message": "уже опубликована",
     "queue_bulk_edit_reason_approval_message": "сначала требуется подтверждение",
     "queue_bulk_edit_reason_cadence_message": "превысит лимит канала",
@@ -3877,9 +3897,42 @@
     "lifecycle_posts_deleted": "Все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
     "theme_option_system": "Системная",
     "overview_status_nothing_next": "Пока ничего не запланировано",
-    "overview_status_scheduled": "Запланировано",
-    "overview_status_failed": "Не удалось",
-    "overview_status_unscheduled": "Пока без времени",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Запланировано",
+                "countPlural=few": "Запланировано",
+                "countPlural=many": "Запланировано",
+                "countPlural=other": "Запланировано"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Не удалось",
+                "countPlural=few": "Не удалось",
+                "countPlural=many": "Не удалось",
+                "countPlural=other": "Не удалось"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Пока без времени",
+                "countPlural=few": "Пока без времени",
+                "countPlural=many": "Пока без времени",
+                "countPlural=other": "Пока без времени"
+            }
+        }
+    ],
     "delivery_empty_description": "Результаты появятся здесь, когда пост выйдет.",
     "api_keys_manage": "Управление {name}",
     "lifecycle_empty_description": "Проекты и рабочие пространства в архиве появятся здесь, готовые к восстановлению.",

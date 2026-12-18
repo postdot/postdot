@@ -700,6 +700,23 @@
     "queue_bulk_edit_no_changes_message": "Pilih perubahan untuk diterapkan.",
     "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
     "queue_bulk_edit_applied_message": "{count} postingan diperbarui.",
+    "queue_bulk_edit_already_tagged_message": "sudah diberi tag",
+    "queue_bulk_edit_already_on_channel": "sudah di kanal ini",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "dan {c} lainnya"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "tanpa tag",
+    "queue_bulk_edit_not_on_channel": "tidak di kanal ini",
     "queue_bulk_edit_reason_published_message": "sudah diterbitkan",
     "queue_bulk_edit_reason_approval_message": "perlu persetujuan terlebih dahulu",
     "queue_bulk_edit_reason_cadence_message": "akan melampaui batas saluran",
@@ -3731,9 +3748,33 @@
     "lifecycle_posts_deleted": "Semua postingan lokal akan dihapus permanen. Postingan yang sudah dipublikasikan tetap tayang.",
     "theme_option_system": "Sistem",
     "overview_status_nothing_next": "Belum ada yang dijadwalkan",
-    "overview_status_scheduled": "Dijadwalkan",
-    "overview_status_failed": "Gagal",
-    "overview_status_unscheduled": "Belum ada waktu",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Dijadwalkan"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Gagal"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "Belum ada waktu"
+            }
+        }
+    ],
     "delivery_empty_description": "Hasil muncul di sini setelah postingan terbit.",
     "api_keys_manage": "Kelola {name}",
     "lifecycle_empty_description": "Proyek dan ruang kerja yang diarsipkan muncul di sini, siap dipulihkan.",

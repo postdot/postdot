@@ -700,6 +700,23 @@
     "queue_bulk_edit_no_changes_message": "请选择要应用的更改。",
     "queue_bulk_edit_cannot_title": "无法接受此更改",
     "queue_bulk_edit_applied_message": "已更新 {count} 篇帖子。",
+    "queue_bulk_edit_already_tagged_message": "已添加标签",
+    "queue_bulk_edit_already_on_channel": "已在此频道",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "另有 {c} 个"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "未添加标签",
+    "queue_bulk_edit_not_on_channel": "不在此频道",
     "queue_bulk_edit_reason_published_message": "已发布",
     "queue_bulk_edit_reason_approval_message": "需要先获批准",
     "queue_bulk_edit_reason_cadence_message": "将超出渠道限额",
@@ -3731,9 +3748,33 @@
     "lifecycle_posts_deleted": "所有本地帖子将被永久删除。已发布的帖子仍在线。",
     "theme_option_system": "跟随系统",
     "overview_status_nothing_next": "还没有排期",
-    "overview_status_scheduled": "已排期",
-    "overview_status_failed": "失败",
-    "overview_status_unscheduled": "还没有时间",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "已排期"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "失败"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "还没有时间"
+            }
+        }
+    ],
     "delivery_empty_description": "帖子发出后，结果会显示在这里。",
     "api_keys_manage": "管理 {name}",
     "lifecycle_empty_description": "已归档的项目和工作区会显示在这里，可随时恢复。",

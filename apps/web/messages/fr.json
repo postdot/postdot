@@ -718,6 +718,25 @@
     "queue_bulk_edit_no_changes_message": "Choisissez un changement à appliquer.",
     "queue_bulk_edit_cannot_title": "Ne peut pas prendre ce changement",
     "queue_bulk_edit_applied_message": "{count} publications mises à jour.",
+    "queue_bulk_edit_already_tagged_message": "déjà étiqueté",
+    "queue_bulk_edit_already_on_channel": "déjà sur cette chaîne",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "et {c} de plus",
+                "countPlural=many": "et {c} de plus",
+                "countPlural=other": "et {c} de plus"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "pas étiqueté",
+    "queue_bulk_edit_not_on_channel": "pas sur cette chaîne",
     "queue_bulk_edit_reason_published_message": "déjà publiée",
     "queue_bulk_edit_reason_approval_message": "approbation requise d’abord",
     "queue_bulk_edit_reason_cadence_message": "dépasserait la limite du canal",
@@ -3804,9 +3823,39 @@
     "lifecycle_posts_deleted": "Tous les posts locaux seront supprimés définitivement. Les posts publiés restent en ligne.",
     "theme_option_system": "Système",
     "overview_status_nothing_next": "Rien de programmé pour l’instant",
-    "overview_status_scheduled": "Programmées",
-    "overview_status_failed": "En échec",
-    "overview_status_unscheduled": "Sans horaire",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Programmées",
+                "countPlural=many": "Programmées",
+                "countPlural=other": "Programmées"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "En échec",
+                "countPlural=many": "En échec",
+                "countPlural=other": "En échec"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Sans horaire",
+                "countPlural=many": "Sans horaire",
+                "countPlural=other": "Sans horaire"
+            }
+        }
+    ],
     "delivery_empty_description": "Les résultats apparaissent ici dès qu’un post est parti.",
     "api_keys_manage": "Gérer {name}",
     "lifecycle_empty_description": "Les projets et espaces de travail archivés apparaissent ici, prêts à être restaurés.",

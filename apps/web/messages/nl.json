@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "Kies een wijziging om toe te passen.",
     "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
     "queue_bulk_edit_applied_message": "{count} berichten bijgewerkt.",
+    "queue_bulk_edit_already_tagged_message": "al getagd",
+    "queue_bulk_edit_already_on_channel": "al op dit kanaal",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "en nog {c}",
+                "countPlural=other": "en nog {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "niet getagd",
+    "queue_bulk_edit_not_on_channel": "niet op dit kanaal",
     "queue_bulk_edit_reason_published_message": "al gepubliceerd",
     "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",
     "queue_bulk_edit_reason_cadence_message": "zou de kanaallimiet overschrijden",
@@ -3529,9 +3547,36 @@
     "lifecycle_posts_deleted": "Alle lokale berichten worden definitief verwijderd. Gepubliceerde berichten blijven online.",
     "theme_option_system": "Systeem",
     "overview_status_nothing_next": "Nog niets gepland",
-    "overview_status_scheduled": "Gepland",
-    "overview_status_failed": "Mislukt",
-    "overview_status_unscheduled": "Nog geen tijd",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Gepland",
+                "countPlural=other": "Gepland"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Mislukt",
+                "countPlural=other": "Mislukt"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Nog geen tijd",
+                "countPlural=other": "Nog geen tijd"
+            }
+        }
+    ],
     "delivery_empty_description": "Resultaten verschijnen hier zodra een bericht is verzonden.",
     "api_keys_manage": "{name} beheren",
     "lifecycle_empty_description": "Gearchiveerde projecten en werkruimten verschijnen hier, klaar om te herstellen.",

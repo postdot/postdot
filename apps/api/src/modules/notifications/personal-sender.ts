@@ -30,6 +30,15 @@ import { weeklyDigestMessage } from './weekly-digest-message'
 export const PERSONAL_NOTIFICATION_TIMEOUT_MS = 10_000
 const maximumResponseBytes = 64 * 1024
 
+/**
+ * A sentence a reader can end: the transport failure and the channel's own hint are
+ * two sentences, never one run-on line (QA 0.8.0 P8).
+ */
+function endSentence(text: string): string {
+    const trimmed = text.trim()
+    return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+}
+
 export class PersonalNotificationTestError extends Error {
     readonly code = 'notification_test_failed' as const
     /** The setup field to fix, when the refusal belongs to one. */
@@ -320,7 +329,7 @@ export function createPersonalNotificationSender(
             if (outcome.type !== 'published') {
                 const hint = adapter.testHint === undefined ? '' : ` ${adapter.testHint}`
                 throw new PersonalNotificationTestError(
-                    `Test failed for ${channelId}. ${outcome.errorMessage}${hint}`
+                    `Test failed for ${channelId}. ${endSentence(outcome.errorMessage)}${hint}`
                 )
             }
         },
@@ -407,7 +416,7 @@ export function createPersonalNotificationSender(
             if (outcome.type !== 'published') {
                 const hint = adapter.testHint === undefined ? '' : ` ${adapter.testHint}`
                 throw new PersonalNotificationTestError(
-                    `The preview failed for ${channelId}. ${outcome.errorMessage}${hint}`
+                    `The preview failed for ${channelId}. ${endSentence(outcome.errorMessage)}${hint}`
                 )
             }
             return { projectId: project.projectId, projectName: project.projectName }

@@ -18,6 +18,7 @@ import { cn } from '@postdot/ui/lib/utils'
 import { useEffect, useMemo, useState } from 'react'
 
 import type { PublicationSummary } from '@/lib/api'
+import { bulkEditDiffPreview, bulkEditPostDiffs, type BulkEditPostDiff } from '@/lib/bulk-edit-diff'
 import { formatSignedShift } from '@/lib/bulk-shift-format'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
@@ -98,6 +99,37 @@ function ToggleChip({
 }
 
 /**
+ * One post's line in the diff: what it takes, or that it already carries the change. A post
+ * that already has everything asked of it says so instead of counting as work (P5).
+ */
+function bulkEditPostLine(
+    diff: BulkEditPostDiff,
+    locale: string,
+    shift: BulkEditInput['shift']
+): string {
+    const parts: string[] = []
+    const additions = [...diff.addedTags, ...diff.addedChannels]
+    const removals = [...diff.removedTags, ...diff.removedChannels]
+    if (additions.length > 0)
+        parts.push(m.queue_bulk_edit_summary_add_message({ items: additions.join(', ') }))
+    if (removals.length > 0)
+        parts.push(m.queue_bulk_edit_summary_remove_message({ items: removals.join(', ') }))
+    if (diff.shifts && shift !== undefined)
+        parts.push(
+            m.queue_bulk_edit_summary_shift_message({
+                shift: formatSignedShift(shift.amount, shift.unit, locale),
+            })
+        )
+    if (diff.changes) return parts.join(', ')
+    const unchanged: string[] = []
+    if (diff.alreadyTagged.length > 0) unchanged.push(m.queue_bulk_edit_already_tagged_message())
+    if (diff.notTagged.length > 0) unchanged.push(m.queue_bulk_edit_not_tagged_message())
+    if (diff.alreadyOnChannels.length > 0) unchanged.push(m.queue_bulk_edit_already_on_channel())
+    if (diff.notOnChannels.length > 0) unchanged.push(m.queue_bulk_edit_not_on_channel())
+    return unchanged.join(', ')
+}
+
+/**
  * Bulk edit with its diff in view: tags, channels and a time shift over the
  * queue selection. Posts that cannot take the change are named before
  * applying (published or broken work), the diff counts only the rest, and
@@ -116,7 +148,7 @@ export function PublicationBulkEditDialog({
 }: {
     readonly channels: readonly { readonly id: string; readonly name: string }[]
     readonly onApply: (input: BulkEditInput) => Promise<BulkEditOutcome | null>
-    readonly onApplied: () => void
+    readonly onApplied: (appliedCount: number) => void
     readonly onOpenChange: (open: boolean) => void
     readonly open: boolean
     /** The selected publications only; a composer draft never reaches here. */
@@ -238,6 +270,29 @@ export function PublicationBulkEditDialog({
                 shift: formatSignedShift(shift.amount, shift.unit, locale),
             })
         )
+    // P5: the dialog lists what each post takes, and says so when a post already carries the
+    // chosen change. Counting them into one sentence promised work that would not happen.
+    const postDiffs = bulkEditPostDiffs({
+        publications: eligible.flatMap(post => post.members),
+        selection: {
+            addTagIds,
+            removeTagIds,
+            addChannelIds,
+            removeChannelIds,
+            shifts: shift !== undefined,
+        },
+        tags,
+        channels,
+    })
+    const postTitleByPostId = new Map(
+        byPost.map(post => [post.postId, publicationIdentityLabel(post.lead)] as const)
+    )
+    const diffPreview = bulkEditDiffPreview(
+        postDiffs.map(diff => ({
+            ...diff,
+            line: bulkEditPostLine(diff, locale, shift),
+        }))
+    )
     const diffLine =
         eligible.length === 0 || summarySentences.length === 0
             ? m.queue_bulk_edit_no_changes_message()
@@ -268,7 +323,6 @@ export function PublicationBulkEditDialog({
     }
 
     function handleClose(nextOpen: boolean) {
-        if (!nextOpen && outcome !== null && outcome.appliedPostIds.length > 0) onApplied()
         onOpenChange(nextOpen)
     }
 
@@ -286,10 +340,10 @@ export function PublicationBulkEditDialog({
         setApplying(false)
         if (result === null) return
         setOutcome(result)
-        if (result.refused.length === 0) {
-            onApplied()
-            onOpenChange(false)
-        }
+        // The toast confirms what went through, naming the count, whether or not some posts
+        // were refused (P5).
+        if (result.appliedPostIds.length > 0) onApplied(result.appliedPostIds.length)
+        if (result.refused.length === 0) onOpenChange(false)
     }
 
     const outcomeTitleByPostId = new Map(
@@ -314,6 +368,37 @@ export function PublicationBulkEditDialog({
                             aria-live="polite">
                             {diffLine}
                         </p>
+                        {postDiffs.length > 0 && hasChanges ? (
+                            <div data-bulk-edit-post-diffs="true">
+                                <ul className="grid gap-1 text-sm">
+                                    {diffPreview.shown.map(diff => (
+                                        <li
+                                            className="flex min-w-0 items-baseline gap-1.5"
+                                            data-bulk-edit-post-diff={diff.postId}
+                                            data-bulk-edit-post-changes={
+                                                diff.changes ? 'true' : 'false'
+                                            }
+                                            key={diff.postId}>
+                                            <span className="min-w-0 truncate text-foreground">
+                                                {postTitleByPostId.get(diff.postId) ?? diff.postId}
+                                            </span>
+                                            <span className="min-w-0 shrink-0 text-muted-foreground">
+                                                — {diff.line}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                {diffPreview.hidden > 0 ? (
+                                    <p
+                                        className="mt-1 text-xs text-muted-foreground"
+                                        data-bulk-edit-posts-hidden={diffPreview.hidden}>
+                                        {m.queue_bulk_edit_more_posts({
+                                            count: diffPreview.hidden,
+                                        })}
+                                    </p>
+                                ) : null}
+                            </div>
+                        ) : null}
                         {refusedPreview.length > 0 ? (
                             <div data-bulk-edit-refused-preview="true">
                                 <p className="text-sm font-medium">

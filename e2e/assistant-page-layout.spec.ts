@@ -188,7 +188,12 @@ test('lays out the overview summary without overlap beside the assistant at 1280
     await expect(page.getByRole('heading', { name: en.nav_overview, exact: true })).toBeVisible()
     await openPane(page)
     const summary = page.locator('[data-overview-status]')
-    await expect(summary.getByText(en.overview_status_unscheduled)).toBeVisible()
+    // The strip's states are plural messages: one branch per CLDR category.
+    const unscheduled = en.overview_status_unscheduled
+    const unscheduledLabel = Array.isArray(unscheduled)
+        ? (unscheduled[0]?.match['countPlural=other'] ?? '')
+        : unscheduled
+    await expect(summary.getByText(unscheduledLabel)).toBeVisible()
     await expect(summary.getByText(en.overview_widget_manual_due)).toBeVisible({ timeout: 20_000 })
     const boxes = await summary.evaluate(section =>
         [...section.querySelectorAll<HTMLElement>('[data-summary-item]')].map(item => {
