@@ -470,7 +470,7 @@ describe('manual workflow store', () => {
                 { state: 'published' }
             )
             expect(history?.publications.map(item => item.id)).toEqual([published?.id ?? ''])
-            expect(history?.summary.published).toBe(1)
+            expect(history?.summary?.published).toBe(1)
 
             // A mistaken "mark published" can be undone; the work is due by hand again.
             const undone = await store.undoManualPublication({
@@ -1022,7 +1022,7 @@ describe('manual workflow store', () => {
             expect(drafts?.publications.map(publication => publication.postTitle)).toEqual([
                 'Unscheduled tail',
             ])
-            expect(drafts?.summary.draft).toBe(1)
+            expect(drafts?.summary?.draft).toBe(1)
 
             const soonest = await store.listPublicationSummaryPage(project.project.id, 'user-1', {
                 limit: 1,
@@ -1357,7 +1357,7 @@ describe('manual workflow store', () => {
                             { cursor, limit, sort }
                         )
                         if (page === null) throw new Error('A tie walk page was not returned')
-                        expect(page.summary.total).toBe(40)
+                        expect(page.summary?.total).toBe(40)
                         walked.push(...page.publications.map(publication => publication.id))
                         cursor = page.nextCursor
                     } while (cursor !== null)
@@ -1423,7 +1423,7 @@ describe('manual workflow store', () => {
                         { cursor, limit: 4, sort: 'queue', ...options }
                     )
                     if (page === null) throw new Error('A filtered tie walk page was not returned')
-                    expect(page.summary.total).toBe(expected.length)
+                    expect(page.summary?.total).toBe(expected.length)
                     walked.push(...page.publications.map(publication => publication.id))
                     cursor = page.nextCursor
                 } while (cursor !== null)
@@ -2211,16 +2211,18 @@ describe('manual workflow store', () => {
                 { publicationId: firstPublication.id, runAt: now + 120_000 },
                 { publicationId: secondPublication.id, runAt: now + 180_000 },
             ])
-            expect(
-                await database.sql
-                    .statement<TestRow>(
-                        'select "audit_events"."action" as "action", "audit_events"."entity_id" as "entityId" from "audit_events" where "audit_events"."action" = ?1'
-                    )
-                    .all('publication.rescheduled')
-            ).toEqual([
-                { action: 'publication.rescheduled', entityId: firstPublication.id },
-                { action: 'publication.rescheduled', entityId: secondPublication.id },
-            ])
+            const rescheduledAudits = await database.sql
+                .statement<TestRow>(
+                    'select "audit_events"."action" as "action", "audit_events"."entity_id" as "entityId" from "audit_events" where "audit_events"."action" = ?1'
+                )
+                .all('publication.rescheduled')
+            expect(rescheduledAudits).toHaveLength(2)
+            expect(rescheduledAudits).toEqual(
+                expect.arrayContaining([
+                    { action: 'publication.rescheduled', entityId: firstPublication.id },
+                    { action: 'publication.rescheduled', entityId: secondPublication.id },
+                ])
+            )
 
             await expect(
                 store.reschedulePublications({
