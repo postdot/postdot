@@ -2,7 +2,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
-import { api, type Publication } from '@/lib/api'
+import { api, type Publication, type PublicationSummary } from '@/lib/api'
 import { useProjectDashboard } from '@/lib/dashboard-context'
 import { useProjectAction } from '@/lib/project-action'
 import { projectQueryKeys } from '@/lib/project-query-keys'
@@ -54,6 +54,27 @@ export function useProjectPublicationActions() {
         async (publicationId: string): Promise<boolean> => {
             return runAction(async () => {
                 await api.retryFailedPublication(project.id, publicationId)
+                await refreshProject()
+            })
+        },
+        [project.id, refreshProject, runAction]
+    )
+    // Confirming a planned channel promotes it to scheduled: the same draft promote the
+    // composer uses, with the planned flag omitted. The summary carries the revision and
+    // the updatedAt the endpoint guards on, so a stale list refuses instead of confirming
+    // over somebody else's change (QA N4). No toast: the row loses its Planned word, which
+    // is the confirmation (the retry handler stays quiet for the same reason).
+    const handleConfirmPlanned = useCallback(
+        async (publication: PublicationSummary): Promise<boolean> => {
+            return runAction(async () => {
+                await api.promotePublicationDraft(
+                    project.id,
+                    publication.id,
+                    publication.draftRevision,
+                    publication.scheduledAt,
+                    undefined,
+                    { expectedPublicationUpdatedAt: publication.updatedAt }
+                )
                 await refreshProject()
             })
         },
@@ -224,6 +245,7 @@ export function useProjectPublicationActions() {
         onPublish: handlePublish,
         onUndoPublish: handleUndoPublish,
         onRetryPublication: handleRetryPublication,
+        onConfirmPlanned: handleConfirmPlanned,
         onDeleteDraftPublication: handleDeleteDraftPublication,
         onDuplicateDraftPublication: handleDuplicateDraftPublication,
         onBulkEditPublications: handleBulkEditPublications,
