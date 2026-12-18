@@ -353,29 +353,42 @@ function ChannelListBlock({
 }) {
     const query = useQuery({
         queryKey: [...projectQueryKeys.channels(block.projectId), 'assistant-display', block],
-        queryFn: () =>
-            Promise.all([
+        queryFn: async () => {
+            const [channelList, connectionList] = await Promise.all([
                 api.listChannels(block.projectId),
                 api.listPublisherConnections(block.projectId),
-            ]),
+            ])
+            return { channels: channelList.channels, connections: connectionList.connections }
+        },
         retry: false,
         refetchOnMount: 'always',
     })
     if (query.isError) return <Unavailable />
     if (!query.isFetchedAfterMount || !query.data) return <Loading />
-    const [channels, connections] = query.data
+    const selected = selectChannelBlockRows(query.data.channels, block)
+    if (selected === null) return <Unavailable />
+    return (
+        <BlockContent block={block}>
+            <h3 className="mb-2 text-sm font-medium">{m.nav_channels()}</h3>
+            <ChannelListView channels={selected} connections={query.data.connections} />
+        </BlockContent>
+    )
+}
+
+/**
+ * The stored selection read against the live channel list: the rows in the stored order, or
+ * null when a stored channel is gone (the block then shows the unavailable note).
+ */
+export function selectChannelBlockRows(
+    channels: readonly ChannelListItem[],
+    block: Extract<AssistantBlock, { kind: 'channel-list' }>
+): readonly ChannelListItem[] | null {
     const byId = new Map(channels.map(channel => [channel.id, channel]))
     const selected = block.channelIds.flatMap(id => {
         const channel = byId.get(id)
         return channel ? [channel] : []
     })
-    if (selected.length !== block.channelIds.length) return <Unavailable />
-    return (
-        <BlockContent block={block}>
-            <h3 className="mb-2 text-sm font-medium">{m.nav_channels()}</h3>
-            <ChannelListView channels={selected} connections={connections} />
-        </BlockContent>
-    )
+    return selected.length === block.channelIds.length ? selected : null
 }
 
 /** The channel rows: avatar and provider mark, name, connection state in muted text. */

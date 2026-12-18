@@ -10,7 +10,12 @@ import type {
 } from '@/lib/api'
 import * as m from '@/paraglide/messages.js'
 
-import { AnalyticsOverviewView, ChannelListView, NotificationListView } from './assistant-block'
+import {
+    AnalyticsOverviewView,
+    ChannelListView,
+    NotificationListView,
+    selectChannelBlockRows,
+} from './assistant-block'
 
 function channel(overrides: Record<string, unknown> = {}): ChannelListItem {
     return {
@@ -71,6 +76,18 @@ describe('channel list block', () => {
     test('renders the empty state when no channel is selected', () => {
         const html = renderToStaticMarkup(<ChannelListView channels={[]} connections={[]} />)
         expect(html).toContain(m.channels_empty_title())
+    })
+
+    test('the stored selection reads the live list in order and fails when a channel is gone', () => {
+        const block = {
+            kind: 'channel-list',
+            projectId: 'p1',
+            channelIds: ['c2', 'c1'],
+            more: false,
+        } as const
+        const live = [channel({ id: 'c1' }), channel({ id: 'c2', name: 'Blog' })]
+        expect(selectChannelBlockRows(live, block)?.map(item => item.id)).toEqual(['c2', 'c1'])
+        expect(selectChannelBlockRows(live, { ...block, channelIds: ['c1', 'gone'] })).toBeNull()
     })
 })
 
