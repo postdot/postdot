@@ -17,6 +17,7 @@ export * from './profile-presets'
 export * from './target-content'
 export * from './time-zone'
 export * from './taxonomy'
+export * from './workspace-client'
 export * from './transitions'
 export * from './validation'
 

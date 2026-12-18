@@ -399,4 +399,85 @@ export function registerWorkspaceOperations(program: Command) {
                 })
         )
     }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients list',
+            'List the clients of a workspace.'
+        )
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        runOperation<{ workspace: string }>(command, 'instance', ({ client, options }) =>
+            client.api.workspaces({ workspaceId: options.workspace }).clients.get()
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients create',
+            'Add a client to a workspace.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--name <value>', 'Name')
+        command.option('--color <value>', 'Avatar hue, 0 to 359', nonnegativeInteger)
+        runOperation<{ workspace: string; name: string; color?: number }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api.workspaces({ workspaceId: options.workspace }).clients.post({
+                    name: options.name,
+                    ...(options.color === undefined ? {} : { color: options.color }),
+                })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients rename',
+            'Rename a workspace client or change its color.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        command.option('--name <value>', 'Name')
+        command.option('--color <value>', 'Avatar hue, 0 to 359, or none to clear')
+        runOperation<{ workspace: string; client: string; name?: string; color?: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .clients({ clientId: options.client })
+                    .patch({
+                        ...(options.name === undefined ? {} : { name: options.name }),
+                        ...(options.color === undefined
+                            ? {}
+                            : {
+                                  color:
+                                      options.color === 'none'
+                                          ? null
+                                          : nonnegativeInteger(options.color),
+                              }),
+                    })
+        )
+    }
+    {
+        const command = commandAt(
+            program,
+            'workspaces clients delete',
+            'Delete a workspace client. Its projects keep working with no client assigned.'
+        )
+        requireConfirmation(command)
+        command.requiredOption('--workspace <value>', 'Workspace id')
+        command.requiredOption('--client <value>', 'Client id')
+        runOperation<{ workspace: string; client: string }>(
+            command,
+            'instance',
+            ({ client, options }) =>
+                client.api
+                    .workspaces({ workspaceId: options.workspace })
+                    .clients({ clientId: options.client })
+                    .delete()
+        )
+    }
 }

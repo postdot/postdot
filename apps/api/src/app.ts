@@ -58,6 +58,7 @@ import {
     createOAuthStore,
     createOnboardingChecklistStore,
     createProjectOverviewStore,
+    createClientGroupsStore,
     createTaxonomyStore,
     createWebhookStore,
     type AgentOnboardingStore,
@@ -80,6 +81,7 @@ import {
     type AnalyticsStore,
     type AccessStore,
     type ProviderAnalyticsStore,
+    type ClientGroupsStore,
     type TaxonomyStore,
     type UserAvatarStore,
     type WebhookStore,
@@ -401,6 +403,7 @@ export interface PostdotAppOptions {
     readonly analytics?: AnalyticsStore
     readonly providerAnalytics?: ProviderAnalyticsStore
     readonly taxonomy?: TaxonomyStore
+    readonly clientGroups?: ClientGroupsStore
     readonly webhooks?: WebhookStore
     readonly webhookPrivateDestinations?: readonly PrivateDestinationRule[]
     readonly webhookResolveHostname?: CustomHttpEgressOptions['resolveHostname']
@@ -534,6 +537,7 @@ function createDomainApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    clientGroups,
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
@@ -761,6 +765,12 @@ function createDomainApp({
     const taxonomyStore =
         taxonomy ??
         createTaxonomyStore(database, {
+            now: manualStoreOptions?.now,
+            createId: manualStoreOptions?.createId,
+        })
+    const clientGroupsStore =
+        clientGroups ??
+        createClientGroupsStore(database, {
             now: manualStoreOptions?.now,
             createId: manualStoreOptions?.createId,
         })
@@ -1035,6 +1045,7 @@ function createDomainApp({
                 database,
                 providerAnalytics: providerAnalyticsStore,
                 taxonomy: taxonomyStore,
+                clients: clientGroupsStore,
                 webhooks: webhookStore,
                 webhookPrivateDestinations,
                 webhookResolveHostname,
@@ -1171,6 +1182,7 @@ export function createApp({
     analytics,
     providerAnalytics,
     taxonomy,
+    clientGroups,
     webhooks,
     webhookPrivateDestinations,
     webhookResolveHostname,
@@ -1523,6 +1535,7 @@ export function createApp({
         analytics,
         providerAnalytics,
         taxonomy,
+        clientGroups,
         webhooks,
         webhookPrivateDestinations,
         webhookResolveHostname,

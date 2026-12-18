@@ -1069,6 +1069,40 @@ export const createProjectBody = Type.Object({
     name: Type.String({ minLength: 1 }),
     timeZone: Type.Optional(Type.String({ minLength: 1 })),
     workspaceId: Type.Optional(Type.String({ minLength: 1 })),
+    clientId: Type.Optional(Type.String({ minLength: 1 })),
+})
+
+export const workspaceClientSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    workspaceId: Type.String({ minLength: 1 }),
+    name: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    normalizedName: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    color: Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+    updatedAt: Type.Integer({ minimum: 0 }),
+})
+export type WorkspaceClientResponse = Static<typeof workspaceClientSchema>
+export const workspaceClientsSchema = Type.Object({
+    clients: Type.Array(workspaceClientSchema),
+})
+export const workspaceClientParams = Type.Object({
+    workspaceId: Type.String({ minLength: 1 }),
+    clientId: Type.String({ minLength: 1 }),
+})
+export const createWorkspaceClientBody = Type.Object({
+    name: Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength }),
+    color: Type.Optional(Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()])),
+})
+export const updateWorkspaceClientBody = Type.Object({
+    name: Type.Optional(Type.String({ minLength: 1, maxLength: taxonomyLabelMaximumLength })),
+    color: Type.Optional(Type.Union([Type.Integer({ minimum: 0, maximum: 359 }), Type.Null()])),
+})
+export const deletedWorkspaceClientSchema = Type.Object({
+    client: workspaceClientSchema,
+    unassignedProjects: Type.Integer({ minimum: 0 }),
+})
+export const setProjectClientBody = Type.Object({
+    clientId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
 })
 
 export const updateProjectBody = Type.Object({

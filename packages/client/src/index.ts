@@ -52,6 +52,7 @@ import type {
     ProviderAnalyticsObservation,
     ProjectCategoryResponse,
     ProjectTagResponse,
+    WorkspaceClientResponse,
 } from '@postdot/api'
 
 type PostdotFetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -430,6 +431,7 @@ export type Project = ProjectResponse
 export type ProjectListItem = ProjectListItemResponse
 export type ProjectCategory = ProjectCategoryResponse
 export type ProjectTag = ProjectTagResponse
+export type WorkspaceClient = WorkspaceClientResponse
 export type ChannelListItem = ChannelListItemResponse
 export type Channel = ChannelResponse
 export type ChannelProfileVersion = ChannelProfileVersionResponse

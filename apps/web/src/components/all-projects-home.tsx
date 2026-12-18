@@ -1,11 +1,19 @@
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@postdot/ui/components/select'
 import { AltArrowRightIcon } from '@solar-icons/react/linear/alt-arrow-right'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { ResourceAvatar } from '@/components/identity-visuals'
 import { PageColumn } from '@/components/page-column'
 import { api, type ProjectListItem, type ProjectOverview } from '@/lib/api'
+import { useDashboardGlobal } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
 import { useLanguage } from '@/lib/i18n'
 import { formatMessageNumber } from '@/lib/message-number'
@@ -21,6 +29,19 @@ import * as m from '@/paraglide/messages.js'
  */
 export function AllProjectsHome({ projects }: { readonly projects: readonly ProjectListItem[] }) {
     const { locale } = useLanguage()
+    const { selectedWorkspaceId } = useDashboardGlobal()
+    const [clientFilter, setClientFilter] = useState('__all__')
+    const clientsQuery = useQuery({
+        queryKey: ['workspace-clients', selectedWorkspaceId],
+        enabled: selectedWorkspaceId !== null,
+        queryFn: () => api.listWorkspaceClients(selectedWorkspaceId ?? ''),
+    })
+    const clients = clientsQuery.data?.clients ?? []
+    const displayedProjects = projects.filter(project => {
+        if (clientFilter === '__all__') return true
+        if (clientFilter === '__none__') return project.clientId === null
+        return project.clientId === clientFilter
+    })
     const query = useQuery({
         queryKey: ['project-overviews'],
         queryFn: () => api.getProjectOverviews(),
@@ -28,11 +49,11 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
     const summaries = query.data?.projects ?? []
     const byId = new Map(summaries.map(summary => [summary.projectId, summary]))
     // The header line counts only the projects on display (the current
-    // workspace), never every overview the API returned.
-    const displayedIds = new Set(projects.map(project => project.id))
+    // workspace, narrowed by the client filter), never every overview the API returned.
+    const displayedIds = new Set(displayedProjects.map(project => project.id))
     const visibleSummaries = summaries.filter(summary => displayedIds.has(summary.projectId))
     const summaryLine =
-        query.data === undefined ? null : summaryText(visibleSummaries, projects.length)
+        query.data === undefined ? null : summaryText(visibleSummaries, displayedProjects.length)
 
     return (
         <PageColumn variant="management">
@@ -40,8 +61,33 @@ export function AllProjectsHome({ projects }: { readonly projects: readonly Proj
                 {summaryLine === null ? null : (
                     <p className="mb-3 text-sm text-muted-foreground">{summaryLine}</p>
                 )}
+                {clients.length > 0 ? (
+                    <div className="mb-3 flex justify-end">
+                        <Select
+                            items={Object.fromEntries([
+                                ['__all__', m.nav_all_clients_label()],
+                                ['__none__', m.nav_no_client_label()],
+                                ...clients.map(client => [client.id, client.name] as const),
+                            ])}
+                            value={clientFilter}
+                            onValueChange={value => setClientFilter(value ?? '__all__')}>
+                            <SelectTrigger aria-label={m.clients_filter_label()} className="w-48">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent align="end">
+                                <SelectItem value="__all__">{m.nav_all_clients_label()}</SelectItem>
+                                <SelectItem value="__none__">{m.nav_no_client_label()}</SelectItem>
+                                {clients.map(client => (
+                                    <SelectItem key={client.id} value={client.id}>
+                                        {client.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                ) : null}
                 <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised shadow-surface">
-                    {projects.map(project => {
+                    {displayedProjects.map(project => {
                         const summary = byId.get(project.id)
                         const attention = summary === undefined ? [] : attentionPhrases(summary)
                         return (

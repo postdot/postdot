@@ -786,6 +786,37 @@ export const api = {
         return unwrap(await client.api.projects({ projectId }).category.patch({ categoryId }))
     },
 
+    async listWorkspaceClients(workspaceId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).clients.get())
+    },
+
+    async createWorkspaceClient(workspaceId: string, name: string, color?: number | null) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients.post({
+                name,
+                ...(color === undefined ? {} : { color }),
+            })
+        )
+    },
+
+    async updateWorkspaceClient(
+        workspaceId: string,
+        clientId: string,
+        values: { name?: string; color?: number | null }
+    ) {
+        return unwrap(
+            await client.api.workspaces({ workspaceId }).clients({ clientId }).patch(values)
+        )
+    },
+
+    async deleteWorkspaceClient(workspaceId: string, clientId: string) {
+        return unwrap(await client.api.workspaces({ workspaceId }).clients({ clientId }).delete())
+    },
+
+    async setProjectClient(projectId: string, clientId: string | null) {
+        return unwrap(await client.api.projects({ projectId }).client.patch({ clientId }))
+    },
+
     async listProjectTags(projectId: string, options: WebApiRequests['listProjectTags'] = {}) {
         return unwrap(await client.api.projects({ projectId }).tags.get({ query: options }))
     },
@@ -2674,6 +2705,7 @@ export type {
     ProjectListItem,
     ProjectCategory,
     ProjectTag,
+    WorkspaceClient,
     Publication,
     PublicationSummaryPage,
     ProviderAnalyticsPage,

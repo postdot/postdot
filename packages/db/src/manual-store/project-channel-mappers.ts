@@ -9,6 +9,7 @@ export function toProject(row: ProjectRow): Project {
         timeZone: row.timeZone,
         workspaceId: row.workspaceId,
         primaryCategoryId: row.primaryCategoryId,
+        clientId: row.clientId ?? null,
         websiteUrl: row.websiteUrl ?? null,
         imageUrl: row.imageUrl ?? null,
         imageSource: row.imageSource ?? null,

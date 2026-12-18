@@ -177,6 +177,7 @@ export function createTaxonomyStore(database: DatabaseHandle, options: TaxonomyS
                time_zone as timeZone,
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                created_at as createdAt,
                updated_at as updatedAt
         from projects
