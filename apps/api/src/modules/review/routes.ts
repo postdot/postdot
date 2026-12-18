@@ -42,9 +42,6 @@ export interface ReviewPageRoutesOptions {
     readonly now?: () => number
 }
 
-const pageLimiter = new FixedWindowRateLimiter(120, 60 * 1_000)
-const decisionLimiter = new FixedWindowRateLimiter(20, 60 * 1_000)
-
 const pageHeaders = {
     'cache-control': 'no-store',
     'content-security-policy':
@@ -168,6 +165,10 @@ function htmlResponse(html: string, status = 200): Response {
 
 export function createReviewPageRoutes(options: ReviewPageRoutesOptions) {
     const now = options.now ?? Date.now
+    // The counters belong to the application that created them: two instances in
+    // one process (the test harness, an embedding) must not share a window.
+    const pageLimiter = new FixedWindowRateLimiter(120, 60 * 1_000)
+    const decisionLimiter = new FixedWindowRateLimiter(20, 60 * 1_000)
     const localeFor = (request: Request): ReviewPageLocale =>
         reviewPageLocale(acceptLanguageTags(request.headers.get('accept-language')))
 

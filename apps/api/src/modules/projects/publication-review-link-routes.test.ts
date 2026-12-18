@@ -10,6 +10,10 @@ import { createPublisherRuntime } from '../publishers/runtime'
 // A client without an account reviews one post through a link, decides once, and
 // the decision lands where a member's would. The link is the only capability: it
 // stops working when it expires, is turned off, or the post it shows changes.
+//
+// Sharing is a delegation of a decision, so only a member who could decide the
+// request may create the link: never the member who submitted it, never a member
+// whose grant carries no approval rights.
 
 const origin = 'http://localhost:3000'
 const start = 1_800_000_000_000
@@ -83,22 +87,30 @@ async function fixture() {
             })
         )
 
-    const editor = await signUp('review-editor@postdot.local')
+    // The author owns the project and submits the requests. The sharer is a second
+    // editor who may decide them and therefore may share them.
+    const author = await signUp('review-author@postdot.local')
+    const sharer = await signUp('review-sharer@postdot.local')
     const project = (
         (await (
-            await call(editor.cookie, '/api/projects', 'POST', { name: 'Field notes' })
+            await call(author.cookie, '/api/projects', 'POST', { name: 'Field notes' })
         ).json()) as { project: { id: string } }
     ).project
+    const granted = await call(author.cookie, `/api/projects/${project.id}/user-grants`, 'POST', {
+        userId: sharer.userId,
+        role: 'editor',
+    })
+    expect(granted.status).toBe(201)
     const channel = (
         (await (
-            await call(editor.cookie, `/api/projects/${project.id}/channels`, 'POST', {
+            await call(author.cookie, `/api/projects/${project.id}/channels`, 'POST', {
                 name: 'Field notes on Mastodon',
             })
         ).json()) as { channel: { id: string } }
     ).channel
 
     const publication = async (title: string) => {
-        const response = await call(editor.cookie, `/api/projects/${project.id}/posts`, 'POST', {
+        const response = await call(author.cookie, `/api/projects/${project.id}/posts`, 'POST', {
             title,
             sourceContent: { body: { format: 'plain_text', text: title }, media: [] },
             publications: [{ channelId: channel.id, deliveryMode: 'manual' }],
@@ -108,7 +120,7 @@ async function fixture() {
     }
     const requestDecision = async (publicationId: string) => {
         const submitted = await call(
-            editor.cookie,
+            author.cookie,
             `/api/projects/${project.id}/publications/${publicationId}/approval-request`,
             'POST',
             { expectedDraftRevision: 1, proposedScheduledAt: now + 60 * 60 * 1_000 }
@@ -117,22 +129,38 @@ async function fixture() {
         return ((await submitted.json()) as { request: { id: string } }).request.id
     }
     const share = async (
+        cookie: string,
         publicationId: string,
         requestId: string,
         reviewerName: string,
         expiresInDays: 1 | 7 | 30 = 7
-    ) => {
-        const response = await call(
-            editor.cookie,
+    ) =>
+        await call(
+            cookie,
             `/api/projects/${project.id}/publications/${publicationId}/review-links`,
             'POST',
-            { requestId, reviewerName, expiresInDays }
+            {
+                requestId,
+                reviewerName,
+                expiresInDays,
+            }
         )
-        return response
-    }
+    const shareAsSharer = (
+        publicationId: string,
+        requestId: string,
+        reviewerName: string,
+        expiresInDays: 1 | 7 | 30 = 7
+    ) => share(sharer.cookie, publicationId, requestId, reviewerName, expiresInDays)
+    const listLinks = async (cookie: string, publicationId: string) =>
+        (await (
+            await call(
+                cookie,
+                `/api/projects/${project.id}/publications/${publicationId}/review-links`
+            )
+        ).json()) as { links: { id: string; reviewerName: string; state: string }[] }
     const approvedRequestState = async (publicationId: string) => {
         const list = (await (
-            await call(editor.cookie, `/api/projects/${project.id}/publications/approval-requests`)
+            await call(author.cookie, `/api/projects/${project.id}/publications/approval-requests`)
         ).json()) as { requests: { publicationId: string; state: string }[] }
         return list.requests.find(request => request.publicationId === publicationId)?.state ?? null
     }
@@ -142,19 +170,40 @@ async function fixture() {
                 'select state, scheduled_at as scheduledAt from publications where id = ?1'
             )
             .get(publicationId)) as { state: string; scheduledAt: number | null }
+    /** The owner turns one member's approval right off, as People does. */
+    const setCanApprove = async (userId: string, canApprove: boolean) => {
+        const members = (
+            (await (await call(author.cookie, `/api/projects/${project.id}/members`)).json()) as {
+                members: { id: string; userId: string }[]
+            }
+        ).members
+        const member = members.find(candidate => candidate.userId === userId)
+        expect(member).toBeDefined()
+        const updated = await call(
+            author.cookie,
+            `/api/projects/${project.id}/members/${member!.id}`,
+            'PATCH',
+            { canApprove }
+        )
+        expect(updated.status).toBe(200)
+    }
 
     return {
         database,
         app,
-        editor,
+        author,
+        sharer,
         project,
         publication,
         requestDecision,
         share,
+        shareAsSharer,
+        listLinks,
         anonymous,
         call,
         approvedRequestState,
         publicationRow,
+        setCanApprove,
         advance: (milliseconds: number) => {
             now += milliseconds
         },
@@ -166,7 +215,7 @@ it('records one decision from an outside reviewer and schedules the post', async
     try {
         const publicationId = await f.publication('The estuary at dawn')
         const requestId = await f.requestDecision(publicationId)
-        const created = await f.share(publicationId, requestId, 'Camille Roux')
+        const created = await f.shareAsSharer(publicationId, requestId, 'Camille Roux')
         expect(created.status).toBe(201)
         const link = (await created.json()) as CreatedLink
         expect(link.path).toBe(`/review/${link.token}`)
@@ -209,7 +258,7 @@ it('returns the post to its author with the comment when the reviewer asks for c
         const publicationId = await f.publication('A new bridge')
         const requestId = await f.requestDecision(publicationId)
         const created = (await (
-            await f.share(publicationId, requestId, 'Sam Okafor')
+            await f.shareAsSharer(publicationId, requestId, 'Sam Okafor')
         ).json()) as CreatedLink
 
         // A comment is the whole point of asking for changes.
@@ -252,7 +301,7 @@ it('stops opening the post once the link expires, is turned off or the post chan
 
         // Expiry: one day, then the clock moves past it.
         const expiring = (await (
-            await f.share(publicationId, requestId, 'Expiring reviewer', 1)
+            await f.shareAsSharer(publicationId, requestId, 'Expiring reviewer', 1)
         ).json()) as CreatedLink
         f.advance(2 * 24 * 60 * 60 * 1_000)
         const expired = await f.anonymous(expiring.path)
@@ -264,19 +313,14 @@ it('stops opening the post once the link expires, is turned off or the post chan
             const publicationId2 = await f2.publication('Harbour lights')
             const requestId2 = await f2.requestDecision(publicationId2)
             const created = (await (
-                await f2.share(publicationId2, requestId2, 'Revoked reviewer')
+                await f2.shareAsSharer(publicationId2, requestId2, 'Revoked reviewer')
             ).json()) as CreatedLink
-            const listed = (await (
-                await f2.call(
-                    f2.editor.cookie,
-                    `/api/projects/${f2.project.id}/publications/${publicationId2}/review-links`
-                )
-            ).json()) as { links: { id: string; reviewerName: string; state: string }[] }
+            const listed = await f2.listLinks(f2.sharer.cookie, publicationId2)
             expect(listed.links).toEqual([
                 expect.objectContaining({ reviewerName: 'Revoked reviewer', state: 'active' }),
             ])
             const revoked = await f2.call(
-                f2.editor.cookie,
+                f2.sharer.cookie,
                 `/api/projects/${f2.project.id}/publications/${publicationId2}/review-links/${created.link.id}`,
                 'DELETE'
             )
@@ -292,10 +336,10 @@ it('stops opening the post once the link expires, is turned off or the post chan
             const publicationId3 = await f3.publication('Salt marsh survey')
             const requestId3 = await f3.requestDecision(publicationId3)
             const created = (await (
-                await f3.share(publicationId3, requestId3, 'Late reviewer')
+                await f3.shareAsSharer(publicationId3, requestId3, 'Late reviewer')
             ).json()) as CreatedLink
             const edited = await f3.call(
-                f3.editor.cookie,
+                f3.author.cookie,
                 `/api/projects/${f3.project.id}/publications/${publicationId3}/draft`,
                 'PATCH',
                 {
@@ -325,7 +369,7 @@ it('refuses a decision from another origin', async () => {
         const publicationId = await f.publication('Crossing the ford')
         const requestId = await f.requestDecision(publicationId)
         const created = (await (
-            await f.share(publicationId, requestId, 'Careful reviewer')
+            await f.shareAsSharer(publicationId, requestId, 'Careful reviewer')
         ).json()) as CreatedLink
         const response = await f.app.handle(
             new Request(`${origin}${created.path}`, {
@@ -344,5 +388,80 @@ it('refuses a decision from another origin', async () => {
         })
     } finally {
         await closeTestDatabase(f.database)
+    }
+})
+
+it('refuses to let the author share their own waiting request', async () => {
+    const f = await fixture()
+    try {
+        const publicationId = await f.publication('The estuary at dusk')
+        const requestId = await f.requestDecision(publicationId)
+
+        // The author holds the token the share would return, so a share the author
+        // can create is a decision the author can make: the same refusal the
+        // direct decision carries.
+        const created = await f.share(f.author.cookie, publicationId, requestId, 'Camille Roux')
+        expect(created.status).toBe(403)
+        expect(await created.json()).toMatchObject({
+            error: expect.objectContaining({ code: 'self_approval_forbidden' }),
+        })
+
+        // No link exists, so no anonymous visitor holds a decision for this post.
+        expect((await f.listLinks(f.sharer.cookie, publicationId)).links).toEqual([])
+        expect(await f.approvedRequestState(publicationId)).toBe('pending')
+        expect(await f.publicationRow(publicationId)).toEqual({
+            state: 'draft',
+            scheduledAt: null,
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('refuses to share a request when the member grant carries no approval rights', async () => {
+    const f = await fixture()
+    try {
+        await f.setCanApprove(f.sharer.userId, false)
+        const publicationId = await f.publication('A new bridge, revisited')
+        const requestId = await f.requestDecision(publicationId)
+
+        // A member who may not decide the request may not delegate its decision
+        // either: the link would decide as an actor no policy ever granted.
+        const created = await f.shareAsSharer(publicationId, requestId, 'Sam Okafor')
+        expect(created.status).toBe(403)
+        expect(await created.json()).toMatchObject({
+            error: expect.objectContaining({ code: 'approval_not_allowed' }),
+        })
+
+        expect((await f.listLinks(f.author.cookie, publicationId)).links).toEqual([])
+        expect(await f.approvedRequestState(publicationId)).toBe('pending')
+        expect(await f.publicationRow(publicationId)).toEqual({
+            state: 'draft',
+            scheduledAt: null,
+        })
+    } finally {
+        await closeTestDatabase(f.database)
+    }
+})
+
+it('keeps one application instance’s exhausted rate limit from silencing another', async () => {
+    const f = await fixture()
+    const other = await fixture()
+    try {
+        // The page limit is 120 requests a minute per client. One instance that
+        // has spent its window must not spend a second instance's window too:
+        // the counters belong to the application that created them.
+        const token = 'A'.repeat(43)
+        let lastStatus = 0
+        for (let index = 0; index < 125; index += 1) {
+            lastStatus = (await f.anonymous(`/review/${token}`)).status
+        }
+        expect(lastStatus).toBe(429)
+
+        const firstElsewhere = await other.anonymous(`/review/${token}`)
+        expect(firstElsewhere.status).toBe(404)
+    } finally {
+        await closeTestDatabase(f.database)
+        await closeTestDatabase(other.database)
     }
 })
