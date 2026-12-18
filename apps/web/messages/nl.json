@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "Kies een wijziging om toe te passen.",
     "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
     "queue_bulk_edit_applied_message": "{count} berichten bijgewerkt.",
-    "queue_bulk_edit_already_tagged": "al getagd",
+    "queue_bulk_edit_already_tagged_message": "al getagd",
     "queue_bulk_edit_already_on_channel": "al op dit kanaal",
     "queue_bulk_edit_more_posts": [
         {
@@ -716,7 +716,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "niet getagd",
+    "queue_bulk_edit_not_tagged_message": "niet getagd",
     "queue_bulk_edit_not_on_channel": "niet op dit kanaal",
     "queue_bulk_edit_reason_published_message": "al gepubliceerd",
     "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",

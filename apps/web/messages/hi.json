@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "लागू करने के लिए बदलाव चुनें।",
     "queue_bulk_edit_cannot_title": "यह बदलाव नहीं ले सकता",
     "queue_bulk_edit_applied_message": "{count} पोस्ट अपडेट किए गए।",
-    "queue_bulk_edit_already_tagged": "पहले से टैग है",
+    "queue_bulk_edit_already_tagged_message": "पहले से टैग है",
     "queue_bulk_edit_already_on_channel": "पहले से इस चैनल पर है",
     "queue_bulk_edit_more_posts": [
         {
@@ -716,7 +716,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "टैग नहीं है",
+    "queue_bulk_edit_not_tagged_message": "टैग नहीं है",
     "queue_bulk_edit_not_on_channel": "इस चैनल पर नहीं है",
     "queue_bulk_edit_reason_published_message": "पहले से प्रकाशित",
     "queue_bulk_edit_reason_approval_message": "पहले अनुमोदन आवश्यक है",

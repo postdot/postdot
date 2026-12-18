@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "Uygulanacak bir değişiklik seçin.",
     "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
     "queue_bulk_edit_applied_message": "{count} gönderi güncellendi.",
-    "queue_bulk_edit_already_tagged": "zaten etiketli",
+    "queue_bulk_edit_already_tagged_message": "zaten etiketli",
     "queue_bulk_edit_already_on_channel": "zaten bu kanalda",
     "queue_bulk_edit_more_posts": [
         {
@@ -716,7 +716,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "etiketli değil",
+    "queue_bulk_edit_not_tagged_message": "etiketli değil",
     "queue_bulk_edit_not_on_channel": "bu kanalda değil",
     "queue_bulk_edit_reason_published_message": "zaten yayınlandı",
     "queue_bulk_edit_reason_approval_message": "önce onay gerekli",

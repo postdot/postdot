@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "적용할 변경 사항을 선택하세요.",
     "queue_bulk_edit_cannot_title": "이 변경 사항을 적용할 수 없습니다",
     "queue_bulk_edit_applied_message": "게시물 {count}개를 업데이트했습니다.",
-    "queue_bulk_edit_already_tagged": "이미 태그됨",
+    "queue_bulk_edit_already_tagged_message": "이미 태그됨",
     "queue_bulk_edit_already_on_channel": "이미 이 채널에 있습니다",
     "queue_bulk_edit_more_posts": [
         {
@@ -715,7 +715,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "태그 없음",
+    "queue_bulk_edit_not_tagged_message": "태그 없음",
     "queue_bulk_edit_not_on_channel": "이 채널에 없음",
     "queue_bulk_edit_reason_published_message": "이미 게시됨",
     "queue_bulk_edit_reason_approval_message": "먼저 승인이 필요합니다",

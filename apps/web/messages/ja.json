@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "適用する変更を選んでください。",
     "queue_bulk_edit_cannot_title": "この変更を受けられません",
     "queue_bulk_edit_applied_message": "{count} 件の投稿を更新しました。",
-    "queue_bulk_edit_already_tagged": "タグ付け済みです",
+    "queue_bulk_edit_already_tagged_message": "タグ付け済みです",
     "queue_bulk_edit_already_on_channel": "このチャンネルに配信済みです",
     "queue_bulk_edit_more_posts": [
         {
@@ -715,7 +715,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "タグなし",
+    "queue_bulk_edit_not_tagged_message": "タグなし",
     "queue_bulk_edit_not_on_channel": "このチャンネルにはありません",
     "queue_bulk_edit_reason_published_message": "公開済みです",
     "queue_bulk_edit_reason_approval_message": "先に承認が必要です",

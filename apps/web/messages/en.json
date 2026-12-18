@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "Choose a change to apply.",
     "queue_bulk_edit_cannot_title": "Can’t take this change",
     "queue_bulk_edit_applied_message": "{count} posts updated.",
-    "queue_bulk_edit_already_tagged": "already tagged",
+    "queue_bulk_edit_already_tagged_message": "already tagged",
     "queue_bulk_edit_already_on_channel": "already on this channel",
     "queue_bulk_edit_more_posts": [
         {
@@ -716,7 +716,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "not tagged",
+    "queue_bulk_edit_not_tagged_message": "not tagged",
     "queue_bulk_edit_not_on_channel": "not on this channel",
     "queue_bulk_edit_reason_published_message": "already published",
     "queue_bulk_edit_reason_approval_message": "needs approval first",

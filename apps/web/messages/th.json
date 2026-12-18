@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "เลือกการเปลี่ยนแปลงที่จะใช้",
     "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
     "queue_bulk_edit_applied_message": "อัปเดต {count} โพสต์แล้ว",
-    "queue_bulk_edit_already_tagged": "ติดแท็กแล้ว",
+    "queue_bulk_edit_already_tagged_message": "ติดแท็กแล้ว",
     "queue_bulk_edit_already_on_channel": "อยู่ในช่องนี้แล้ว",
     "queue_bulk_edit_more_posts": [
         {
@@ -715,7 +715,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "ยังไม่ได้ติดแท็ก",
+    "queue_bulk_edit_not_tagged_message": "ยังไม่ได้ติดแท็ก",
     "queue_bulk_edit_not_on_channel": "ไม่ได้อยู่ในช่องนี้",
     "queue_bulk_edit_reason_published_message": "เผยแพร่แล้ว",
     "queue_bulk_edit_reason_approval_message": "ต้องได้รับการอนุมัติก่อน",

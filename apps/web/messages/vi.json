@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "Chọn thay đổi để áp dụng.",
     "queue_bulk_edit_cannot_title": "Không thể nhận thay đổi này",
     "queue_bulk_edit_applied_message": "Đã cập nhật {count} bài viết.",
-    "queue_bulk_edit_already_tagged": "đã gắn thẻ",
+    "queue_bulk_edit_already_tagged_message": "đã gắn thẻ",
     "queue_bulk_edit_already_on_channel": "đã có trên kênh này",
     "queue_bulk_edit_more_posts": [
         {
@@ -715,7 +715,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "chưa gắn thẻ",
+    "queue_bulk_edit_not_tagged_message": "chưa gắn thẻ",
     "queue_bulk_edit_not_on_channel": "không có trên kênh này",
     "queue_bulk_edit_reason_published_message": "đã xuất bản",
     "queue_bulk_edit_reason_approval_message": "cần phê duyệt trước",

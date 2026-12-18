@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "请选择要应用的更改。",
     "queue_bulk_edit_cannot_title": "无法接受此更改",
     "queue_bulk_edit_applied_message": "已更新 {count} 篇帖子。",
-    "queue_bulk_edit_already_tagged": "已添加标签",
+    "queue_bulk_edit_already_tagged_message": "已添加标签",
     "queue_bulk_edit_already_on_channel": "已在此频道",
     "queue_bulk_edit_more_posts": [
         {
@@ -715,7 +715,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "未添加标签",
+    "queue_bulk_edit_not_tagged_message": "未添加标签",
     "queue_bulk_edit_not_on_channel": "不在此频道",
     "queue_bulk_edit_reason_published_message": "已发布",
     "queue_bulk_edit_reason_approval_message": "需要先获批准",

@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "Wählen Sie eine Änderung aus, die angewendet werden soll.",
     "queue_bulk_edit_cannot_title": "Kann diese Änderung nicht übernehmen",
     "queue_bulk_edit_applied_message": "{count} Beiträge wurden aktualisiert.",
-    "queue_bulk_edit_already_tagged": "bereits verschlagwortet",
+    "queue_bulk_edit_already_tagged_message": "bereits verschlagwortet",
     "queue_bulk_edit_already_on_channel": "bereits in diesem Kanal",
     "queue_bulk_edit_more_posts": [
         {
@@ -716,7 +716,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "nicht verschlagwortet",
+    "queue_bulk_edit_not_tagged_message": "nicht verschlagwortet",
     "queue_bulk_edit_not_on_channel": "nicht in diesem Kanal",
     "queue_bulk_edit_reason_published_message": "bereits veröffentlicht",
     "queue_bulk_edit_reason_approval_message": "zuerst Genehmigung nötig",

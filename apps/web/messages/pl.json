@@ -736,7 +736,7 @@
     "queue_bulk_edit_no_changes_message": "Wybierz zmianę do zastosowania.",
     "queue_bulk_edit_cannot_title": "Nie może przyjąć tej zmiany",
     "queue_bulk_edit_applied_message": "Zaktualizowano postów: {count}.",
-    "queue_bulk_edit_already_tagged": "już otagowane",
+    "queue_bulk_edit_already_tagged_message": "już otagowane",
     "queue_bulk_edit_already_on_channel": "już na tym kanale",
     "queue_bulk_edit_more_posts": [
         {
@@ -754,7 +754,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "bez tej etykiety",
+    "queue_bulk_edit_not_tagged_message": "bez tej etykiety",
     "queue_bulk_edit_not_on_channel": "nie ma go na tym kanale",
     "queue_bulk_edit_reason_published_message": "już opublikowana",
     "queue_bulk_edit_reason_approval_message": "najpierw wymaga zatwierdzenia",

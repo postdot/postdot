@@ -120,13 +120,13 @@ function bulkEditPostLine(
                 shift: formatSignedShift(shift.amount, shift.unit, locale),
             })
         )
-    if (diff.changes) return parts.join(' · ')
+    if (diff.changes) return parts.join(', ')
     const unchanged: string[] = []
-    if (diff.alreadyTagged.length > 0) unchanged.push(m.queue_bulk_edit_already_tagged())
-    if (diff.notTagged.length > 0) unchanged.push(m.queue_bulk_edit_not_tagged())
+    if (diff.alreadyTagged.length > 0) unchanged.push(m.queue_bulk_edit_already_tagged_message())
+    if (diff.notTagged.length > 0) unchanged.push(m.queue_bulk_edit_not_tagged_message())
     if (diff.alreadyOnChannels.length > 0) unchanged.push(m.queue_bulk_edit_already_on_channel())
     if (diff.notOnChannels.length > 0) unchanged.push(m.queue_bulk_edit_not_on_channel())
-    return unchanged.join(' · ')
+    return unchanged.join(', ')
 }
 
 /**

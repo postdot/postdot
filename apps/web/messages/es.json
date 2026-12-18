@@ -718,7 +718,7 @@
     "queue_bulk_edit_no_changes_message": "Elija un cambio para aplicar.",
     "queue_bulk_edit_cannot_title": "No puede recibir este cambio",
     "queue_bulk_edit_applied_message": "{count} publicaciones actualizadas.",
-    "queue_bulk_edit_already_tagged": "ya está etiquetado",
+    "queue_bulk_edit_already_tagged_message": "ya está etiquetado",
     "queue_bulk_edit_already_on_channel": "ya está en este canal",
     "queue_bulk_edit_more_posts": [
         {
@@ -735,7 +735,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "sin etiqueta",
+    "queue_bulk_edit_not_tagged_message": "sin etiqueta",
     "queue_bulk_edit_not_on_channel": "no está en este canal",
     "queue_bulk_edit_reason_published_message": "ya publicada",
     "queue_bulk_edit_reason_approval_message": "necesita aprobación previa",

@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "Pilih perubahan untuk diterapkan.",
     "queue_bulk_edit_cannot_title": "Tidak dapat menerima perubahan ini",
     "queue_bulk_edit_applied_message": "{count} postingan diperbarui.",
-    "queue_bulk_edit_already_tagged": "sudah diberi tag",
+    "queue_bulk_edit_already_tagged_message": "sudah diberi tag",
     "queue_bulk_edit_already_on_channel": "sudah di kanal ini",
     "queue_bulk_edit_more_posts": [
         {
@@ -715,7 +715,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "tanpa tag",
+    "queue_bulk_edit_not_tagged_message": "tanpa tag",
     "queue_bulk_edit_not_on_channel": "tidak di kanal ini",
     "queue_bulk_edit_reason_published_message": "sudah diterbitkan",
     "queue_bulk_edit_reason_approval_message": "perlu persetujuan terlebih dahulu",

@@ -700,7 +700,7 @@
     "queue_bulk_edit_no_changes_message": "تغییری برای اعمال انتخاب کنید.",
     "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
     "queue_bulk_edit_applied_message": "{count} پست به‌روزرسانی شد.",
-    "queue_bulk_edit_already_tagged": "از قبل برچسب دارد",
+    "queue_bulk_edit_already_tagged_message": "از قبل برچسب دارد",
     "queue_bulk_edit_already_on_channel": "از قبل در این کانال است",
     "queue_bulk_edit_more_posts": [
         {
@@ -716,7 +716,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "برچسب ندارد",
+    "queue_bulk_edit_not_tagged_message": "برچسب ندارد",
     "queue_bulk_edit_not_on_channel": "در این کانال نیست",
     "queue_bulk_edit_reason_published_message": "قبلاً منتشر شده",
     "queue_bulk_edit_reason_approval_message": "ابتدا به تأیید نیاز دارد",

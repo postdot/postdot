@@ -772,7 +772,7 @@
     "queue_bulk_edit_no_changes_message": "اختر تغييرًا لتطبيقه.",
     "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
     "queue_bulk_edit_applied_message": "تم تحديث {count} منشورات.",
-    "queue_bulk_edit_already_tagged": "موسوم مسبقًا",
+    "queue_bulk_edit_already_tagged_message": "موسوم مسبقًا",
     "queue_bulk_edit_already_on_channel": "موجود مسبقًا على هذه القناة",
     "queue_bulk_edit_more_posts": [
         {
@@ -792,7 +792,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "غير موسوم",
+    "queue_bulk_edit_not_tagged_message": "غير موسوم",
     "queue_bulk_edit_not_on_channel": "غير موجود على هذه القناة",
     "queue_bulk_edit_reason_published_message": "منشور بالفعل",
     "queue_bulk_edit_reason_approval_message": "يحتاج إلى موافقة أولاً",

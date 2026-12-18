@@ -736,7 +736,7 @@
     "queue_bulk_edit_no_changes_message": "Выберите изменение для применения.",
     "queue_bulk_edit_cannot_title": "Не может принять это изменение",
     "queue_bulk_edit_applied_message": "Обновлено публикаций: {count}.",
-    "queue_bulk_edit_already_tagged": "уже с этой меткой",
+    "queue_bulk_edit_already_tagged_message": "уже с этой меткой",
     "queue_bulk_edit_already_on_channel": "уже в этом канале",
     "queue_bulk_edit_more_posts": [
         {
@@ -754,7 +754,7 @@
             }
         }
     ],
-    "queue_bulk_edit_not_tagged": "без этой метки",
+    "queue_bulk_edit_not_tagged_message": "без этой метки",
     "queue_bulk_edit_not_on_channel": "не в этом канале",
     "queue_bulk_edit_reason_published_message": "уже опубликована",
     "queue_bulk_edit_reason_approval_message": "сначала требуется подтверждение",
