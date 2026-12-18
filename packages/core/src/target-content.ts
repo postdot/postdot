@@ -380,7 +380,8 @@ function setJsonPointer(target: Record<string, unknown>, pointer: string, value:
     }
 }
 
-function readJsonPointer(root: unknown, pointer: string): unknown {
+/** RFC 6901 read: the one pointer walk every profile binding resolves through. */
+export function readJsonPointer(root: unknown, pointer: string): unknown {
     if (pointer === '') return root
     if (!pointer.startsWith('/')) return undefined
 

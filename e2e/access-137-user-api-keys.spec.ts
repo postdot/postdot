@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { switchTheme } from './locale'
-import AxeBuilder from './support/accessibility'
+import { expectNoAccessibilityViolations } from './support/accessibility'
 import { createAuthenticatedProject } from './support/session'
 test('creates and edits user-owned API keys with bounded project and action access', async ({
     page,
@@ -162,9 +162,9 @@ test('creates and edits user-owned API keys with bounded project and action acce
         })
     ).toBeVisible()
 
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAccessibilityViolations(page)
     await switchTheme(page, 'dark')
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAccessibilityViolations(page)
     await page.setViewportSize({ width: 1280, height: 844 })
     await page.route('**/api/api-keys', route =>
         route.fulfill({ status: 503, json: { error: 'internal_error' } })

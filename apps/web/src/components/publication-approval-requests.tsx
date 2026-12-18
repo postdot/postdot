@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react'
 
 import { DateTimePicker } from '@/components/date-time-picker'
 import { ChannelAvatar } from '@/components/identity-visuals'
+import { PublicationReviewLinkAction } from '@/components/publication-review-links'
 import { StatusText } from '@/components/status-text'
 import { api } from '@/lib/api'
 import {
@@ -227,6 +228,12 @@ function PublicationApprovalRequestRow({
                 </div>
                 {request.canDecide ? (
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        <PublicationReviewLinkAction
+                            projectId={projectId}
+                            publicationId={request.publicationId}
+                            requestId={request.id}
+                            timeZone={timeZone}
+                        />
                         {overdue ? (
                             <>
                                 <Button
@@ -263,6 +270,12 @@ function PublicationApprovalRequestRow({
                                 ? m.approval_requests_waiting_message()
                                 : m.approval_requests_waiting_hint()}
                         </p>
+                        <PublicationReviewLinkAction
+                            projectId={projectId}
+                            publicationId={request.publicationId}
+                            requestId={request.id}
+                            timeZone={timeZone}
+                        />
                         {request.requestedByCaller && otherApproverCount === 0 ? (
                             <p className="text-xs text-muted-foreground">
                                 {m.approval_requests_other_approver_note()}{' '}

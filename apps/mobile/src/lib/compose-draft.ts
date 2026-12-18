@@ -1,5 +1,6 @@
 import type { PickedMediaFile } from './api'
 import type { CivilDateTime } from './dates'
+import type { LibraryAttachment } from './media-library'
 import type { KeyValueStorage } from './storage'
 
 /**
@@ -19,6 +20,8 @@ export interface ComposeDraft {
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime | null
     readonly media: readonly PickedMediaFile[]
+    /** Project library assets attached from the library picker, by server id. */
+    readonly libraryMedia?: readonly LibraryAttachment[]
 }
 
 export interface ComposeDraftScope {
@@ -54,12 +57,13 @@ export function composeDraftKey(scope: ComposeDraftScope): string {
 
 /** A draft carries content only when there is text, a title or media. */
 export function isEmptyComposeDraft(
-    draft: Pick<ComposeDraft, 'title' | 'text' | 'media'>
+    draft: Pick<ComposeDraft, 'title' | 'text' | 'media' | 'libraryMedia'>
 ): boolean {
     return (
         draft.text.trim().length === 0 &&
         draft.title.trim().length === 0 &&
-        draft.media.length === 0
+        draft.media.length === 0 &&
+        (draft.libraryMedia?.length ?? 0) === 0
     )
 }
 
@@ -91,6 +95,21 @@ function civilValue(value: unknown): CivilDateTime | null {
         hour: civil.hour,
         minute: civil.minute,
     }
+}
+
+function libraryReferences(value: unknown): LibraryAttachment[] {
+    if (!Array.isArray(value)) return []
+    const attachments: LibraryAttachment[] = []
+    for (const entry of value) {
+        if (!isRecord(entry)) continue
+        const { assetId, fileName } = entry
+        if (typeof assetId !== 'string' || assetId.length === 0) continue
+        attachments.push({
+            assetId,
+            fileName: typeof fileName === 'string' ? fileName : '',
+        })
+    }
+    return attachments
 }
 
 function mediaReferences(value: unknown): PickedMediaFile[] {
@@ -133,6 +152,7 @@ export function parseComposeDraft(raw: string): ComposeDraft | null {
         mode: parsed.mode === 'later' && civil !== null ? 'later' : 'now',
         civil,
         media: mediaReferences(parsed.media),
+        libraryMedia: libraryReferences(parsed.libraryMedia),
     }
     return isEmptyComposeDraft(draft) ? null : draft
 }
@@ -145,6 +165,10 @@ function serializeComposeDraft(draft: ComposeDraft): string {
         channelIds: [...draft.channelIds],
         mode: draft.mode,
         civil: draft.civil,
+        libraryMedia: (draft.libraryMedia ?? []).map(attachment => ({
+            assetId: attachment.assetId,
+            fileName: attachment.fileName,
+        })),
         media: draft.media.map(file => ({
             uri: file.uri,
             fileName: file.fileName,
@@ -250,6 +274,7 @@ export interface ComposeSnapshot {
     readonly title: string
     readonly text: string
     readonly mediaUris: readonly string[]
+    readonly libraryAssetIds: readonly string[]
     readonly channelIds: readonly string[]
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
@@ -259,6 +284,7 @@ export function composeSnapshot(input: {
     readonly title: string
     readonly text: string
     readonly media: readonly PickedMediaFile[]
+    readonly libraryMedia?: readonly LibraryAttachment[]
     readonly channelIds: Iterable<string>
     readonly mode: 'now' | 'later'
     readonly civil: CivilDateTime
@@ -267,6 +293,7 @@ export function composeSnapshot(input: {
         title: input.title,
         text: input.text,
         mediaUris: input.media.map(file => file.uri),
+        libraryAssetIds: (input.libraryMedia ?? []).map(attachment => attachment.assetId),
         channelIds: [...input.channelIds],
         mode: input.mode,
         civil: input.civil,
@@ -305,6 +332,9 @@ export function hasUnsavedComposeChanges(
     if (current.title.trim() !== initial.title.trim()) return true
     if (current.mediaUris.length !== initial.mediaUris.length) return true
     if (current.mediaUris.some((uri, index) => uri !== initial.mediaUris[index])) return true
+    if (current.libraryAssetIds.length !== initial.libraryAssetIds.length) return true
+    if (current.libraryAssetIds.some((id, index) => id !== initial.libraryAssetIds[index]))
+        return true
     if (!sameStringSet(current.channelIds, initial.channelIds)) return true
     if (current.mode !== initial.mode) return true
     // The picked time only counts while scheduling: with "now" selected the

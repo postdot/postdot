@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 import en from '../apps/web/messages/en.json' with { type: 'json' }
 import fr from '../apps/web/messages/fr.json' with { type: 'json' }
 import { frenchTranslation, openLanguageMenu, switchTheme } from './locale'
-import AxeBuilder from './support/accessibility'
+import { expectNoAccessibilityViolations } from './support/accessibility'
 import { renderCatalogMessage } from './support/catalog'
 import { captureEvidenceScreenshot } from './support/evidence'
 import { createAuthenticatedProject } from './support/session'
@@ -406,7 +406,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(cards.locator('[data-publication-action="record-published"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="retry"]')).toHaveCount(1)
         await expect(cards.locator('[data-publication-action="review-outcome"]')).toHaveCount(1)
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        await expectNoAccessibilityViolations(page)
         const attention = page.getByRole('tab', {
             name: renderCatalogMessage(copy.queue_filter_aria, variant.locale, {
                 label: copy.queue_attention,
@@ -440,7 +440,7 @@ test('reviews mixed operational work across responsive locale and theme combinat
         await expect(page.locator('[data-calendar-view]')).toBeVisible()
         if (variant.width === 390)
             await expect(page.locator('[data-calendar-view="agenda"]')).toBeVisible()
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+        await expectNoAccessibilityViolations(page)
         await captureEvidenceScreenshot(
             page,
             testInfo,
@@ -547,7 +547,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
         await expect(preview.getByRole('button')).toHaveCount(0)
         for (const width of [1280, 390]) {
             await page.setViewportSize({ width, height: 900 })
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+            await expectNoAccessibilityViolations(page)
             await captureEvidenceScreenshot(preview, testInfo, `preview-${profileId}-${width}.png`)
         }
         await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
@@ -622,7 +622,7 @@ test('keeps draft content truthful in destination-specific preview compositions'
     await expect(spoilers.nth(1)).toHaveAttribute('aria-expanded', 'true')
     await expect(spoilers.nth(1).getByText('Second', { exact: true })).toBeVisible()
     await expect(spoilers.nth(1)).toHaveAccessibleName(`Second ${en.publication_spoiler_hide}`)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await expectNoAccessibilityViolations(page)
     await captureEvidenceScreenshot(messagePreview, testInfo, 'preview-discord-spoilers-390.png')
     await page.getByRole('button', { name: en.publication_new_common_tab, exact: true }).click()
     await expect(source).toHaveText('Before ||**Secret**|| and ||Second|| after `||literal||`')
@@ -890,7 +890,7 @@ test('keeps performance refresh failures local and cached metrics truthful', asy
                 })
                 await expect(refresh).toBeVisible()
             }
-            expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+            await expectNoAccessibilityViolations(page)
             await captureEvidenceScreenshot(page, testInfo, `performance-${theme}-${width}.png`)
         }
     }

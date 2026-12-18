@@ -161,9 +161,14 @@ for (const [locale, messages] of [
                 locale
             )
             await approverPage.goto(`/dashboard/projects/${project.id}/queue`)
-            await approverPage
-                .getByRole('button', { name: messages.approval_requests_approve, exact: true })
-                .click()
+            // The queue renders the request after its own read; clicking blind turns a slow
+            // read into a thirty second locator timeout instead of a statement about the row.
+            const approveButton = approverPage.getByRole('button', {
+                name: messages.approval_requests_approve,
+                exact: true,
+            })
+            await expect(approveButton).toBeVisible()
+            await approveButton.click()
             const confirmation = approverPage.getByRole('dialog')
             await expect(
                 confirmation.getByRole('heading', { name: messages.cadence_conflict_title })
@@ -180,9 +185,8 @@ for (const [locale, messages] of [
                 ((await stillDraft.json()) as { editor: { publication: { state: string } } }).editor
                     .publication.state
             ).toBe('draft')
-            await approverPage
-                .getByRole('button', { name: messages.approval_requests_approve, exact: true })
-                .click()
+            await expect(approveButton).toBeVisible()
+            await approveButton.click()
             await expect(confirmation).toBeVisible()
             expect((await new AxeBuilder({ page: approverPage }).analyze()).violations).toEqual([])
             await confirmation

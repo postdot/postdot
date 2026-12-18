@@ -892,6 +892,20 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'listPublicationSummaries' },
     { operationId: 'listPublicationApprovalRequests' },
+    { operationId: 'listPublicationReviewLinks' },
+    {
+        operationId: 'createPublicationReviewLink',
+        confirm: true,
+        guidance:
+            'Shares one pending approval request with a person outside the project through an expiring link. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision lands on the request.',
+    },
+    {
+        operationId: 'revokePublicationReviewLink',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Turns a shared review link off so it stops opening the post. The reviewer can no longer decide through it.',
+    },
     { operationId: 'getPublicationEditor' },
     { operationId: 'getPublicationDestination' },
     { operationId: 'getPublicationCadence' },

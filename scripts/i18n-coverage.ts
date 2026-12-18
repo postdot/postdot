@@ -245,6 +245,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         new Set([
             'channel_sets_name_label', // Name is spelled the same in German.
             'signatures_text_label', // Text is spelled the same in German.
+            'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_text_label', // Text is spelled the same in German.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'assistant_reasoning_minimal', // Minimal is also the German adjective.
@@ -368,6 +369,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'it',
         // Brand names, technical terms and English loanwords Italian Studio copy uses as is.
         new Set([
+            'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is the loanword Italian uses.
             'queue_bulk_edit_diff_add_tag_message', // Tag is the loanword Italian uses.
             'queue_bulk_edit_diff_remove_tag_message',
@@ -489,6 +491,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pt',
         // Brand names, URLs, units and words spelled the same in Portuguese.
         new Set([
+            'review_links_link', // Link is the native word in this language too.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'nav_preferences_general', // Interface is the Portuguese noun too.
             'api_blockers',
@@ -592,6 +595,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'nl',
         // Brand names, URLs, units and words spelled the same in Dutch.
         new Set([
+            'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Dutch.
             'queue_bulk_edit_tags_label', // Tags is spelled the same in Dutch.
             'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Dutch.
@@ -727,6 +731,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
         'pl',
         // Brand names, URLs, units and words spelled the same in Polish.
         new Set([
+            'review_links_link', // Link is the native word in this language too.
             'publication_activity_changed_media_label', // Media is spelled the same in Polish.
             'queue_bulk_edit_diff_add_tag_message', // Tag is spelled the same in Polish.
             'queue_bulk_edit_diff_remove_tag_message',

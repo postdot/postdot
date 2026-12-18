@@ -1,3 +1,4 @@
+# cspell:words rootchecks
 name: CI
 
 on:
@@ -22,6 +23,7 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             static: ${{ steps.scope.outputs.static }}
+            root: ${{ steps.scope.outputs.root }}
             product: ${{ steps.scope.outputs.product }}
             docs: ${{ steps.scope.outputs.docs }}
             postgres: ${{ steps.scope.outputs.postgres }}
@@ -43,6 +45,7 @@ jobs:
                   FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
               run: |
                   static=full
+                  root=true
                   product=true
                   docs=true
                   postgres=full
@@ -57,6 +60,7 @@ jobs:
                      git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/ci-paths" &&
                      [[ -s "$RUNNER_TEMP/ci-paths" ]]; then
                       static=prose
+                      root=false
                       product=false
                       docs=false
                       postgres=none
@@ -65,6 +69,20 @@ jobs:
                       container=false
                       while IFS= read -r -d '' file; do
                           printf 'Changed path: %q\n' "$file"
+                          # `root` asks the root job to run. It owns `e2e/`,
+                          # `scripts/`, the root configs, and three guards that read
+                          # workspace files: the solar icon shapes across
+                          # `apps/{web,docs,mobile}/src` and `packages/ui/src`, the
+                          # pinned icon buttons, and the Studio copy budgets under
+                          # `apps/web/messages`. Every other workspace path is judged
+                          # by its own turbo task, so a diff confined to it needs no
+                          # root job.
+                          case "$file" in
+                              apps/web/src/*|apps/docs/src/*|apps/mobile/src/*|packages/ui/src/*|apps/web/messages/*)
+                                  root=true ;;
+                              apps/*|packages/*|integrations/*) ;;
+                              *) root=true ;;
+                          esac
                           case "$file" in
                               apps/docs/*)
                                   docs=true
@@ -121,6 +139,7 @@ jobs:
 
                   {
                       echo "static=$static"
+                      echo "root=$root"
                       echo "product=$product"
                       echo "docs=$docs"
                       echo "postgres=$postgres"
@@ -159,12 +178,55 @@ jobs:
                   key: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
                   restore-keys: turbo-static-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}-
 
-            - name: Format, lint and types
-              env:
-                  SCOPE: ${{ needs.scope.outputs.static }}
+            # Workspace checks. They run on the affected set for any pull request:
+            # turbo's affected filter includes dependents and every file in
+            # `globalDependencies`, so a package whose inputs did not change cannot
+            # newly fail, and pushes to main still run the whole graph. Typechecking
+            # 43 packages costs about 695 s of this job's 934 s on a full run, so the
+            # filter, not a longer job, is what keeps a pull request round short.
+            - name: Format, lint and types in the affected workspaces
               run: |
                   args=()
-                  if [[ "$SCOPE" == affected ]]; then args+=(--affected); fi
+                  if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
+                      args+=(--affected)
+                  fi
+                  bunx turbo run format --summarize "${args[@]}"
+                  bunx turbo run lint --summarize "${args[@]}"
+                  bunx turbo run typecheck --summarize "${args[@]}"
+
+            # The per-task timings this job cannot show: turbo replays a finished task's
+            # output in one block, so the log dates the replay, not the task. The summary
+            # is the input for the next rebalance of the work above.
+            - name: Keep the turbo run summary
+              if: always()
+              uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: turbo-static-summary
+                  path: .turbo/runs
+                  retention-days: 14
+                  if-no-files-found: ignore
+
+    rootchecks:
+        name: Static checks (root)
+        needs: scope
+        # Root-level tools cover `e2e/`, `scripts/` and the root configs, which the
+        # workspace graph does not own. A diff entirely inside `apps/` or `packages/`
+        # cannot change their verdict, so this job stays out of that round.
+        if: needs.scope.outputs.static != 'prose' && needs.scope.outputs.root == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0
+            - uses: ./.github/actions/ci-bun
+            - uses: actions/cache@v6.1.0
+              with:
+                  path: tsconfig.tsbuildinfo
+                  key: tsc-root-v1-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-${{ github.sha }}
+                  restore-keys: tsc-root-v1-${{ runner.os }}-${{ hashFiles('bun.lock', 'tsconfig.json') }}-
+
+            - name: Root checks, formatting, lint and types
+              run: |
                   bun run scripts/check-icon-buttons.ts
                   bun run scripts/check-solar-icon-shapes.ts
                   if [[ -n "${{ github.event.pull_request.base.sha }}" ]]; then
@@ -176,10 +238,10 @@ jobs:
                   fi
                   bunx oxfmt --check scripts e2e package.json cspell.json turbo.json tsconfig.json bunfig.toml *.config.*
                   bunx oxlint --deny-warnings scripts e2e *.config.*
-                  bunx tsc --noEmit
-                  bunx turbo run format "${args[@]}"
-                  bunx turbo run lint "${args[@]}"
-                  bunx turbo run typecheck "${args[@]}"
+                  # `--incremental` keeps the graph in the cached build info, so a run that
+                  # follows another on the same lockfile reuses it instead of re-resolving
+                  # every file in `e2e/` and `scripts/`.
+                  bunx tsc --noEmit --incremental
 
     unit:
         name: SQLite unit tests
@@ -286,6 +348,15 @@ jobs:
             # test time against 291-311 s before. Shard 1 keeps headroom because it
             # also runs the password reset spec. Recompute when the suite changes,
             # or the slowest shard sets the round.
+            #
+            # Measured again on 2026-12-18 over 70 successful runs: shard 2 spends
+            # 315 s and shard 4 208 s, a 107 s spread, and scaling these weights by
+            # each shard's mean-to-observed ratio moved the spread to 113 s, inside
+            # the run-to-run noise. A shard's time follows the tests that land in
+            # it, not the weight alone, so the next attempt needs recorded per-test
+            # durations (a JSON reporter artifact) rather than a scaling from shard
+            # totals. This is not the round's critical path either: Static checks
+            # medians 486 s against these shards' 260 s mean.
             PWTEST_SHARD_WEIGHTS: '50:61:54:64:62:56:48'
         strategy:
             fail-fast: false
@@ -501,7 +572,20 @@ jobs:
 
     verify:
         name: Verify
-        needs: [scope, static, unit, build, postgres, e2e, e2e-dev, recovery, upgrade, container]
+        needs:
+            [
+                scope,
+                static,
+                rootchecks,
+                unit,
+                build,
+                postgres,
+                e2e,
+                e2e-dev,
+                recovery,
+                upgrade,
+                container,
+            ]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -514,6 +598,7 @@ jobs:
                     def passed($required): .result == (if $required then "success" else "skipped" end);
                     .scope.result == "success" and
                     (.static | passed($scope.static != "prose")) and
+                    (.rootchecks | passed($scope.static != "prose" and $scope.root == "true")) and
                     (.unit | passed($scope.static != "prose")) and
                     (.build | passed($scope.product == "true" or $scope.docs == "true")) and
                     (.postgres | passed($scope.postgres != "none")) and

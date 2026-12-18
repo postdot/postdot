@@ -7,7 +7,7 @@ import type { QueueGroups, QueuePublication } from './queue'
  * and flattens what that grouping produced.
  */
 
-export type QueueFilter = 'all' | 'scheduled' | 'drafts' | 'attention'
+export type QueueFilter = 'all' | 'scheduled' | 'planned' | 'drafts' | 'attention'
 
 export type QueueSectionId = 'attention' | 'planned' | 'drafts' | 'published'
 
@@ -24,8 +24,29 @@ export type QueueRow =
 export interface QueueFilterCounts {
     readonly all: number
     readonly scheduled: number
+    readonly planned: number
     readonly drafts: number
     readonly attention: number
+}
+
+/** The three figures on the queue overview strip, Studio's summary counts. */
+export interface OverviewCounts {
+    readonly scheduled: number
+    readonly planned: number
+    readonly failed: number
+}
+
+/**
+ * Overview strip counts from the same groups the list shows: scheduled
+ * day-grouped work, planned work waiting to be confirmed, and failed work
+ * inside the attention group. Each figure opens its matching filter.
+ */
+export function overviewCounts(groups: QueueGroups): OverviewCounts {
+    return {
+        scheduled: scheduledCount(groups),
+        planned: groups.planned.length,
+        failed: groups.attention.filter(item => item.state === 'failed').length,
+    }
 }
 
 export function scheduledCount(groups: QueueGroups): number {
@@ -43,6 +64,7 @@ export function queueFilterCounts(groups: QueueGroups): QueueFilterCounts {
             groups.drafts.length +
             groups.published.length,
         scheduled,
+        planned: groups.planned.length,
         drafts: groups.drafts.length,
         attention: groups.attention.length,
     }
@@ -53,6 +75,14 @@ export function filterGroups(groups: QueueGroups, filter: QueueFilter): QueueGro
     switch (filter) {
         case 'scheduled':
             return { attention: [], days: groups.days, planned: [], drafts: [], published: [] }
+        case 'planned':
+            return {
+                attention: [],
+                days: [],
+                planned: groups.planned,
+                drafts: [],
+                published: [],
+            }
         case 'drafts':
             return { attention: [], days: [], planned: [], drafts: groups.drafts, published: [] }
         case 'attention':

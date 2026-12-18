@@ -232,6 +232,7 @@ import {
     type ProjectSignatureService,
 } from './modules/projects/signatures'
 import type { PublisherRuntime } from './modules/publishers/runtime'
+import { createReviewPageRoutes } from './modules/review/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
@@ -930,6 +931,15 @@ function createDomainApp({
                 bootstrap,
                 now: manualStoreOptions?.now,
                 singleSignOnLabel: () => oidcSettings?.current()?.buttonLabel,
+            })
+        )
+        .use(
+            createReviewPageRoutes({
+                manualStore,
+                ...(mediaPublicDelivery === undefined
+                    ? {}
+                    : { mediaDelivery: mediaPublicDelivery }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
             })
         )
         .use(
