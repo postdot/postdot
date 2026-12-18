@@ -190,7 +190,11 @@ function ReviewLinkForm({
                     <FieldLabel htmlFor={`review-link-destination-${publicationId}`}>
                         {m.add_destination_channel()}
                     </FieldLabel>
-                    <Select onValueChange={setPublicationId} value={publicationId}>
+                    <Select
+                        onValueChange={value => {
+                            if (value !== null) setPublicationId(value)
+                        }}
+                        value={publicationId}>
                         <SelectTrigger id={`review-link-destination-${publicationId}`}>
                             <SelectValue>{selected?.channelName}</SelectValue>
                         </SelectTrigger>
