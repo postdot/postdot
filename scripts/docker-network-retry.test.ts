@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { isNetworkPullFailure, runWithNetworkRetry } from './docker-network-retry'
 
 describe('network pull failures', () => {
-    test('recognises a dropped registry connection', () => {
+    test('recognizes a dropped registry connection', () => {
         expect(
             isNetworkPullFailure(
                 'failed to do request: Head "https://registry-1.docker.io/v2/": read tcp: connection reset by peer'

@@ -1,3 +1,4 @@
+// cspell:words toomanyrequests
 /**
  * Bounded retry for Docker commands whose only network step is an image pull.
  *
