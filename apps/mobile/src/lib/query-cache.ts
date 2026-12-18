@@ -234,6 +234,10 @@ export const queryKeys = {
     publications: (projectId: string) => `${queryKeys.project(projectId)}publications`,
     channels: (projectId: string) => `${queryKeys.project(projectId)}channels`,
     composeCatalog: (projectId: string) => `${queryKeys.project(projectId)}compose-catalog`,
+    inbox: (projectId: string) => `${queryKeys.project(projectId)}inbox`,
+    inboxFilter: (projectId: string, status: 'all' | 'unreplied') =>
+        `${queryKeys.inbox(projectId)}:${status}`,
+    inboxCount: (projectId: string) => `${queryKeys.inbox(projectId)}-count`,
     calendar: (projectId: string, from: number, to: number) =>
         `${queryKeys.project(projectId)}calendar:${from}:${to}`,
 } as const

@@ -5,6 +5,7 @@ import { View } from 'react-native'
 import { approvalBadgeText } from '../../components/tabs/tabs-logic'
 import { TopBar } from '../../components/tabs/TopBar'
 import { useApprovalCount } from '../../components/tabs/use-approval-count'
+import { useInboxCount } from '../../components/tabs/use-inbox-count'
 import { useApp } from '../../lib/state'
 
 /**
@@ -15,7 +16,9 @@ import { useApp } from '../../lib/state'
 export default function TabsLayout() {
     const { t, theme, connection, projectId, locale } = useApp()
     const approvalCount = useApprovalCount()
+    const inboxCount = useInboxCount()
     const badge = approvalBadgeText(approvalCount, locale)
+    const inboxBadge = approvalBadgeText(inboxCount, locale)
 
     if (connection === null || projectId === null) return <Redirect href="/connect" />
 
@@ -30,6 +33,11 @@ export default function TabsLayout() {
                 <NativeTabs.Trigger name="calendar">
                     <Icon sf="calendar" />
                     <Label>{t('nav_calendar')}</Label>
+                </NativeTabs.Trigger>
+                <NativeTabs.Trigger name="inbox">
+                    <Icon sf="bubble.left.and.bubble.right" />
+                    <Label>{t('inbox_title')}</Label>
+                    {inboxBadge !== undefined ? <Badge>{inboxBadge}</Badge> : null}
                 </NativeTabs.Trigger>
                 <NativeTabs.Trigger name="approvals">
                     <Icon sf="checkmark" />

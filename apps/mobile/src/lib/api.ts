@@ -6,6 +6,7 @@ import {
     type PublicationApprovalRequest,
     type PublicationEditorState,
     type PublicationSummary,
+    type WebApiRequests,
 } from '@postdot/client'
 import { publishedLinkDecision, type PublishedLinkDecision } from '@postdot/core'
 
@@ -848,8 +849,67 @@ export async function rejectRequest(
     )
 }
 
+type ProjectInboxRoute = ReturnType<PostdotClient['api']['projects']>
+
+/** One page of the project inbox, as the Studio inbox reads it. */
+export type ProjectInboxPage = NonNullable<
+    Awaited<ReturnType<ProjectInboxRoute['inbox']['get']>>['data']
+>
+
+/** One inbox comment: a reply left on one of the project's publications. */
+export type ProjectInboxComment = ProjectInboxPage['comments'][number]
+
+export interface ListProjectInboxOptions {
+    readonly status?: 'all' | 'unreplied' | 'replied'
+    readonly channelId?: string
+    readonly q?: string
+    readonly limit?: number
+    readonly offset?: number
+    readonly signal?: AbortSignal
+}
+
+/** One page of every comment on the project's own publications, newest first. */
+export async function listProjectInboxPage(
+    client: PostdotClient,
+    projectId: string,
+    options: ListProjectInboxOptions = {}
+): Promise<ProjectInboxPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).inbox.get({
+                query: {
+                    ...(options.status === undefined ? {} : { status: options.status }),
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
+                    ...(options.q === undefined ? {} : { q: options.q }),
+                    ...(options.limit === undefined ? {} : { limit: options.limit }),
+                    ...(options.offset === undefined ? {} : { offset: options.offset }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
 /**
- * The publication editor state behind the publication sheet: the channel
+ * Answer one inbox comment on its publication. The caller keeps the same
+ * `requestId` across a retry after an uncertain outcome, so a reply the
+ * provider already delivered is never sent twice (the Studio rule).
+ */
+export async function sendPublicationReply(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    input: WebApiRequests['sendPublicationReply']
+): Promise<unknown> {
+    return unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .comments.replies.post(input)
+    )
+}
+
+/** The publication editor state behind the publication sheet: the channel
  * version text, its media and the channel identity. The sheet reads the
  * profile definition structurally (see publication-detail.ts).
  */

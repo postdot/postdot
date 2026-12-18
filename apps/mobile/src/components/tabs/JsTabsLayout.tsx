@@ -9,11 +9,14 @@ import { SolarIcon, type IconName } from '../Icon'
 import { approvalBadgeText } from './tabs-logic'
 import { TopBar } from './TopBar'
 import { useApprovalCount } from './use-approval-count'
+import { useInboxCount } from './use-inbox-count'
 
 const tabIcons: Record<string, IconName> = {
     index: 'inbox',
     calendar: 'calendar',
     approvals: 'check',
+    inbox: 'chat',
+    performance: 'chart',
 }
 
 interface TabRoute {
@@ -157,6 +160,7 @@ function NativeFeelingTabBar({ state, descriptors, navigation }: TabBarProps) {
 export function JsTabsLayout() {
     const { t, connection, projectId } = useApp()
     const approvalCount = useApprovalCount()
+    const inboxCount = useInboxCount()
 
     if (connection === null || projectId === null) return <Redirect href="/connect" />
 
@@ -168,6 +172,15 @@ export function JsTabsLayout() {
             }}>
             <Tabs.Screen name="index" options={{ title: t('nav_queue') }} />
             <Tabs.Screen name="calendar" options={{ title: t('nav_calendar') }} />
+            <Tabs.Screen
+                name="inbox"
+                options={{
+                    title: t('inbox_title'),
+                    tabBarBadge: inboxCount > 0 ? inboxCount : undefined,
+                    tabBarAccessibilityLabel:
+                        inboxCount > 0 ? `${t('inbox_title')}: ${inboxCount}` : t('inbox_title'),
+                }}
+            />
             <Tabs.Screen
                 name="approvals"
                 options={{
