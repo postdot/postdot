@@ -46,7 +46,7 @@ test('a client without an account approves a post through a shared link', async 
     )
     expect(submitted.status()).toBe(201)
 
-    // The author cannot share their own request; a member who may decide it can.
+    // Any member who may edit the post may share it; the sharer is a second editor.
     const sharer = await signUpInNewContext(browser, `review-sharer-${suffix}@postdot.local`)
     try {
         const grant = await page.request.post(`/api/projects/${projectId}/user-grants`, {
@@ -98,15 +98,27 @@ test('a client without an account approves a post through a shared link', async 
         await sharer.context.close()
     }
 
-    // The decision reached the request: nothing waits, and the post is scheduled.
+    // The client decision is feedback only: the request still waits for a member
+    // and the post is not scheduled by it. A policy that requires a member
+    // approval still needs one afterwards.
     await page.goto(`/dashboard/projects/${projectId}/queue`)
-    await expect(page.getByRole('region', { name: 'Awaiting approval' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Awaiting approval' })).toBeVisible()
     const scheduled = await page.request.get(
         `/api/projects/${projectId}/publications?state=scheduled`
     )
-    expect(await scheduled.json()).toMatchObject({
-        publications: [{ id: publicationId, scheduledAt: proposedScheduledAt }],
-    })
+    const scheduledBody = (await scheduled.json()) as { publications: { id: string }[] }
+    expect(scheduledBody.publications.map(publication => publication.id)).not.toContain(
+        publicationId
+    )
+    const requests = await page.request.get(
+        `/api/projects/${projectId}/publications/approval-requests`
+    )
+    const requestsBody = (await requests.json()) as {
+        requests: { publicationId: string; state: string }[]
+    }
+    expect(
+        requestsBody.requests.find(request => request.publicationId === publicationId)?.state
+    ).toBe('pending')
 })
 
 async function signUpInNewContext(

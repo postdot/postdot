@@ -8,7 +8,6 @@ import {
     readPrimaryTargetText,
     requireNonBlank,
     requireTimestamp,
-    type Publication,
     type PublicationApprovalRequest,
     type PublicationApprovalReviewLink,
     type PublicationReviewLinkDecision,
@@ -17,24 +16,24 @@ import {
 
 import type { DatabaseHandle } from '../client'
 import type { PublicationEditorState } from '../manual-store'
-import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
-import type {
-    ApprovePublicationRequestInput,
-    DecidePublicationApprovalRequestInput,
-} from './publication-approval-store'
 import type { ActorRow } from './rows'
 
 /**
  * Review links: one post, one external reviewer, one decision.
  *
- * A member who could decide a pending approval request shares a link from it.
- * The reviewer opens it without an account, sees the publication through the
- * same editor state the Studio preview renders, and either approves it or asks
- * for changes with a comment. Only a hash of the token is stored, so a copy of
- * the database cannot be replayed as a working link.
+ * Any member who may edit a post shares a link for it, with or without a
+ * pending team approval request behind it. The reviewer opens it without an
+ * account, sees the publication through the same editor state the Studio
+ * preview renders, and either approves it or asks for changes with a comment.
+ * Only a hash of the token is stored, so a copy of the database cannot be
+ * replayed as a working link.
+ *
+ * A client review is separate from team approval: the reviewer's decision only
+ * records feedback on the post, it never decides an approval request, so a
+ * project policy that requires a member approval still needs one afterwards.
  *
  * A link is usable while it has not expired, was not revoked, has not decided,
- * and its request still waits unchanged. The request's draft revision at
+ * and its post is still unpublished and unchanged. The draft revision at
  * creation is the version the reviewer was shown: a post edited afterwards
  * answers that the post changed instead of showing content nobody reviewed.
  */
@@ -51,7 +50,8 @@ export type ReviewLinkExpiryDays = (typeof reviewLinkExpiryChoices)[number]
 export interface CreatePublicationReviewLinkInput {
     readonly projectId: string
     readonly publicationId: string
-    readonly requestId: string
+    /** Set when the link is shared from a pending approval request; null when it stands on the post alone. */
+    readonly requestId?: string | null
     readonly subjectId: string
     readonly reviewerName: string
     readonly reviewerEmail?: string | null
@@ -99,7 +99,8 @@ export type PublicationReviewLinkView =
           readonly project: ReviewLinkPageIdentity
           readonly postTitle: string
           readonly destination: ReviewLinkDestination
-          readonly scheduledAt: number
+          /** The planned time, when the post has one; null for a link that stands on the post alone. */
+          readonly scheduledAt: number | null
           readonly expiresAt: number
       }
     | {
@@ -119,20 +120,10 @@ export interface PublicationReviewLinkStoreOptions {
     readonly now: () => number
     readonly createId: () => string
     readonly loadActor: (projectId: string, subjectId: string) => Promise<ActorRow | null>
-    readonly loadApprovalPolicy: (
-        projectId: string,
-        userId: string
-    ) => Promise<ProjectMemberApprovalPolicy>
     readonly loadPublicationEditorState: (
         projectId: string,
         publicationId: string
     ) => Promise<PublicationEditorState | null>
-    readonly approvePublicationApprovalRequest: (
-        input: ApprovePublicationRequestInput
-    ) => Promise<Publication | null>
-    readonly rejectPublicationApprovalRequest: (
-        input: DecidePublicationApprovalRequestInput
-    ) => Promise<PublicationApprovalRequest | null>
     readonly insertAuditEvent: (input: {
         readonly id: string
         readonly projectId: string
@@ -149,7 +140,7 @@ interface ReviewLinkDbRow {
     readonly id: string
     readonly projectId: string
     readonly publicationId: string
-    readonly requestId: string
+    readonly requestId: string | null
     readonly reviewerName: string
     readonly reviewerEmail: string | null
     readonly expiresAt: number
@@ -303,6 +294,20 @@ function platformOf(state: PublicationEditorState): string | null {
     return execution.kind === 'built_in' ? execution.contractId : null
 }
 
+/**
+ * A post can be shared for review while it has not gone out and is not dead:
+ * draft, planned, scheduled, ready or failed, but never published, publishing,
+ * ambiguous or cancelled.
+ */
+const reviewablePublicationStates = ['draft', 'planned', 'scheduled', 'ready', 'failed'] as const
+
+function isUnpublishedPublication(state: PublicationEditorState): boolean {
+    return (
+        state.publication.publishedAt === null &&
+        (reviewablePublicationStates as readonly string[]).includes(state.publication.state)
+    )
+}
+
 export function createPublicationReviewLinkStore(
     database: DatabaseHandle,
     options: PublicationReviewLinkStoreOptions
@@ -361,7 +366,7 @@ export function createPublicationReviewLinkStore(
             id: string,
             projectId: string,
             publicationId: string,
-            requestId: string,
+            requestId: string | null,
             reviewerName: string,
             reviewerEmail: string | null,
             tokenHash: string,
@@ -541,7 +546,13 @@ export function createPublicationReviewLinkStore(
     }
 
     return {
-        /** A link is only ever created against a request that is still waiting. */
+        /**
+         * A link is created for any unpublished post, with or without a pending
+         * approval request behind it. The caller's edit right is checked at the
+         * route; here the subject must resolve to a project actor and the post
+         * must still be unpublished. A client decision never decides a request,
+         * so no approval-policy gate applies to creation.
+         */
         async createPublicationReviewLink(input: CreatePublicationReviewLinkInput): Promise<{
             readonly link: PublicationApprovalReviewLink
             readonly token: string
@@ -549,36 +560,31 @@ export function createPublicationReviewLinkStore(
             return database.sql.transaction(async () => {
                 const projectId = requireNonBlank(input.projectId, 'projectId')
                 const publicationId = requireNonBlank(input.publicationId, 'publicationId')
-                const requestId = requireNonBlank(input.requestId, 'requestId')
                 const subjectId = requireNonBlank(input.subjectId, 'subjectId')
                 const actor = await options.loadActor(projectId, subjectId)
                 if (actor === null) return null
-                const request = await loadRequestStatement.get(projectId, requestId)
-                if (
-                    request === null ||
-                    request.publicationId !== publicationId ||
-                    request.state !== 'pending'
-                ) {
-                    return null
-                }
-                // A link delegates the request's decision, and whoever creates it
-                // holds the token, so only a member who could decide the request
-                // may create one. The decision itself lands as the reviewer actor,
-                // which no policy check would ever refuse: the submitter could
-                // approve their own post, and a member without approval rights
-                // could mint an approval the project refused them.
-                if (request.requestedByActorId === actor.id) {
-                    throw new DomainInvariantError(
-                        'self_approval_forbidden',
-                        'The member who submitted an approval request cannot share it for a decision'
+                const requestId =
+                    input.requestId === undefined || input.requestId === null
+                        ? null
+                        : requireNonBlank(input.requestId, 'requestId')
+                let draftRevision: number
+                if (requestId !== null) {
+                    const request = await loadRequestStatement.get(projectId, requestId)
+                    if (
+                        request === null ||
+                        request.publicationId !== publicationId ||
+                        request.state !== 'pending'
+                    ) {
+                        return null
+                    }
+                    draftRevision = request.draftRevision
+                } else {
+                    const editor = await options.loadPublicationEditorState(
+                        projectId,
+                        publicationId
                     )
-                }
-                const policy = await options.loadApprovalPolicy(projectId, subjectId)
-                if (!policy.canApprove) {
-                    throw new DomainInvariantError(
-                        'approval_not_allowed',
-                        'Your project membership does not include approval rights'
-                    )
+                    if (editor === null || !isUnpublishedPublication(editor)) return null
+                    draftRevision = editor.draft.revision
                 }
                 const createdAt = requireTimestamp(options.now(), 'now')
                 const expiresInDays = normalizeExpiryDays(input.expiresInDays)
@@ -594,7 +600,7 @@ export function createPublicationReviewLinkStore(
                     normalizeReviewerEmail(input.reviewerEmail),
                     hashReviewLinkToken(token),
                     expiresAt,
-                    request.draftRevision,
+                    draftRevision,
                     actor.id,
                     createdAt,
                     createdAt
@@ -718,27 +724,35 @@ export function createPublicationReviewLinkStore(
                 }
             }
             if (state === 'expired') return { state: 'expired', project }
-            const request = await loadRequestStatement.get(row.projectId, row.requestId)
-            if (request === null) return { state: 'closed', project }
             const draft = await loadDraftRevisionStatement.get(row.projectId, row.publicationId)
-            // An edit moves the draft the reviewer was shown, and supersedes the
-            // request with it. The reviewer is told the post changed rather than
-            // that the review quietly ended.
-            if (
-                draft === null ||
-                draft.revision !== row.draftRevision ||
-                request.draftRevision !== row.draftRevision
-            ) {
+            // An edit moves the draft the reviewer was shown. The reviewer is
+            // told the post changed rather than that the review quietly ended.
+            if (draft === null || draft.revision !== row.draftRevision) {
                 return { state: 'changed', project }
             }
-            if (request.state !== 'pending') return { state: 'closed', project }
-            // The planned time passed, so nobody can schedule from this link.
-            if (request.proposedScheduledAt <= now) return { state: 'closed', project }
+            let scheduledAt: number | null = null
+            if (row.requestId !== null) {
+                const request = await loadRequestStatement.get(row.projectId, row.requestId)
+                if (request === null || request.state !== 'pending') {
+                    return { state: 'closed', project }
+                }
+                if (request.draftRevision !== row.draftRevision) {
+                    return { state: 'changed', project }
+                }
+                // The planned time passed, so the request this link hangs on is stale.
+                if (request.proposedScheduledAt <= now) return { state: 'closed', project }
+                scheduledAt = request.proposedScheduledAt
+            }
             const editor = await options.loadPublicationEditorState(
                 row.projectId,
                 row.publicationId
             )
             if (editor === null) return { state: 'closed', project }
+            // A link that stands on the post alone closes once the post goes out
+            // or is cancelled; a request link already closed with its request.
+            if (row.requestId === null && !isUnpublishedPublication(editor)) {
+                return { state: 'closed', project }
+            }
             const body =
                 readPrimaryTargetText(editor.profile.profile, editor.draft.content) ??
                 readPostBody(editor) ??
@@ -757,15 +771,16 @@ export function createPublicationReviewLinkStore(
                     body,
                     media: await loadMedia(row.projectId, editor),
                 },
-                scheduledAt: request.proposedScheduledAt,
+                scheduledAt: row.requestId !== null ? scheduledAt : editor.publication.scheduledAt,
                 expiresAt: row.expiresAt,
             }
         },
 
         /**
-         * Records the reviewer's decision once. It lands on the approval request as
-         * a member decision would: the publication is scheduled, or it returns to
-         * its author with the comment.
+         * Records the reviewer's decision once, as feedback on the post. It never
+         * decides an approval request: a client review is separate from team
+         * approval, so a policy that requires a member approval still needs one
+         * afterwards, and the author cannot approve their own post through a link.
          */
         async decidePublicationReviewLink(
             input: DecidePublicationReviewLinkInput
@@ -775,16 +790,23 @@ export function createPublicationReviewLinkStore(
                 if (row === null) return null
                 const now = requireTimestamp(options.now(), 'now')
                 if (publicationReviewLinkState(toReviewLink(row), now) !== 'active') return null
-                const request = await loadRequestStatement.get(row.projectId, row.requestId)
                 const draft = await loadDraftRevisionStatement.get(row.projectId, row.publicationId)
-                if (
-                    request === null ||
-                    request.state !== 'pending' ||
-                    request.draftRevision !== row.draftRevision ||
-                    draft === null ||
-                    draft.revision !== row.draftRevision
-                ) {
-                    return null
+                if (draft === null || draft.revision !== row.draftRevision) return null
+                if (row.requestId !== null) {
+                    const request = await loadRequestStatement.get(row.projectId, row.requestId)
+                    if (
+                        request === null ||
+                        request.state !== 'pending' ||
+                        request.draftRevision !== row.draftRevision
+                    ) {
+                        return null
+                    }
+                } else {
+                    const editor = await options.loadPublicationEditorState(
+                        row.projectId,
+                        row.publicationId
+                    )
+                    if (editor === null || !isUnpublishedPublication(editor)) return null
                 }
                 const comment = normalizeComment(input.comment)
                 if (input.decision === 'changes_requested' && comment === null) {
@@ -800,28 +822,6 @@ export function createPublicationReviewLinkStore(
                     )
                 }
                 const reviewerActorId = await ensureReviewerActor(row, now)
-                if (input.decision === 'approved') {
-                    const publication = await options.approvePublicationApprovalRequest({
-                        projectId: row.projectId,
-                        publicationId: row.publicationId,
-                        requestId: row.requestId,
-                        subjectId: reviewLinkActorSubject(row.id),
-                    })
-                    if (publication === null) {
-                        throw new DomainInvariantError(
-                            'invalid_transition',
-                            'The approval request is no longer waiting'
-                        )
-                    }
-                } else {
-                    await options.rejectPublicationApprovalRequest({
-                        projectId: row.projectId,
-                        publicationId: row.publicationId,
-                        requestId: row.requestId,
-                        subjectId: reviewLinkActorSubject(row.id),
-                        rejectionReason: comment,
-                    })
-                }
                 const decided = await decideLinkStatement.run(
                     input.decision,
                     comment,

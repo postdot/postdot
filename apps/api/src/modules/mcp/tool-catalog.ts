@@ -915,14 +915,14 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createPublicationReviewLink',
         confirm: true,
         guidance:
-            'Shares one pending approval request with a person outside the project through an expiring link. Only a member who could decide the request may share it: the member who submitted it and a member whose grant carries no approval right are refused. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision lands on the request.',
+            'Shares an unpublished post with a person outside the project through an expiring link, with or without a pending approval request (requestId is optional). Any member who may edit the post may share it, author included. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision only records feedback on the post; it never decides a team approval request, so a policy that requires a member approval still needs one.',
     },
     {
         operationId: 'revokePublicationReviewLink',
         destructive: true,
         confirm: true,
         guidance:
-            'Turns a shared review link off so it stops opening the post. The reviewer can no longer decide through it.',
+            'Turns a shared review link off so it stops opening the post. The reviewer can no longer record feedback through it.',
     },
     { operationId: 'getPublicationEditor' },
     { operationId: 'getPublicationDestination' },

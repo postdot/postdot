@@ -284,7 +284,7 @@ describe('user API-key capability policy', () => {
         [
             'POST',
             '/api/projects/project-1/publications/publication-1/review-links',
-            'publication:approve',
+            'publication:manage',
         ],
         [
             'DELETE',

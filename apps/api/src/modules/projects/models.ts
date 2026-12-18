@@ -180,7 +180,7 @@ export const publicationReviewLinkSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     projectId: Type.String({ minLength: 1 }),
     publicationId: Type.String({ minLength: 1 }),
-    requestId: Type.String({ minLength: 1 }),
+    requestId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     reviewerName: Type.String({ minLength: 1 }),
     reviewerEmail: Type.Union([Type.String(), Type.Null()]),
     expiresAt: Type.Integer({ minimum: 0 }),

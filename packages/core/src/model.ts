@@ -181,10 +181,14 @@ export interface PublicationApprovalRequest extends ProjectEntity {
  *
  * The token itself is never stored, only its hash, so this record is what an
  * editor sees: who the link is for, when it dies and what came back from it.
+ *
+ * `requestId` is set when the link was shared from a pending team approval
+ * request and null when it stands on the post alone. Either way the reviewer's
+ * decision only records feedback on the post; it never decides the request.
  */
 export interface PublicationApprovalReviewLink extends ProjectEntity {
     readonly publicationId: string
-    readonly requestId: string
+    readonly requestId: string | null
     readonly reviewerName: string
     readonly reviewerEmail: string | null
     readonly expiresAt: Timestamp

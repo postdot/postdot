@@ -345,13 +345,13 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
  */
 function withMemoryErasure(access: AccessStore, memory: AssistantMemoryService): AccessStore {
     const wrapped: AccessStore = Object.create(access)
-    wrapped.removeProjectUserAccess = async (projectId, userId) => {
-        const removed = await access.removeProjectUserAccess(projectId, userId)
+    wrapped.removeProjectUserAccess = async (projectId, userId, actorUserId) => {
+        const removed = await access.removeProjectUserAccess(projectId, userId, actorUserId)
         if (removed) await memory.prune(userId, projectId)
         return removed
     }
-    wrapped.removeProjectTeamAccess = async (projectId, teamId) => {
-        const removed = await access.removeProjectTeamAccess(projectId, teamId)
+    wrapped.removeProjectTeamAccess = async (projectId, teamId, actorUserId) => {
+        const removed = await access.removeProjectTeamAccess(projectId, teamId, actorUserId)
         if (removed) await memory.prune(undefined, projectId)
         return removed
     }
