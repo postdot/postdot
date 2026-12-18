@@ -176,24 +176,21 @@ export function createProjectChannelStore(
     `)
     const insertProjectStatement = sql.statement<
         void,
-        [
-            id: string,
-            name: string,
-            timeZone: string,
-            workspaceId: string | null,
-            clientId: string | null,
-            now: number,
-        ]
+        [id: string, name: string, timeZone: string, workspaceId: string | null, now: number]
     >(`
         insert into projects (
             id,
             name,
             time_zone,
             workspace_id,
-            client_id,
             created_at,
             updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?6)
+        ) values (?1, ?2, ?3, ?4, ?5, ?5)
+    `)
+    // Kept out of the insert so stores opened on a database migrated only up to
+    // an older step (the migration tests) can still create projects.
+    const setNewProjectClientStatement = sql.statement<void, [id: string, clientId: string]>(`
+        update projects set client_id = ?2 where id = ?1
     `)
     const updateProjectTimeZoneStatement = sql.statement<
         { readonly changes: number },
@@ -276,9 +273,10 @@ export function createProjectChannelStore(
                 project.name,
                 project.timeZone,
                 input.workspaceId,
-                input.clientId ?? null,
                 timestamp
             )
+            if (input.clientId != null)
+                await setNewProjectClientStatement.run(project.id, input.clientId)
             await insertActorStatement.run(
                 actor.id,
                 project.id,
