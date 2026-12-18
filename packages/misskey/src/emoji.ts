@@ -28,9 +28,9 @@ function readEmoji(value: unknown): MisskeyCustomEmoji | null {
 }
 
 /**
- * `POST /api/emojis` lists the custom emoji of a Misskey server (and the
- * compatible Sharkey, Fedibird and Misskey forks). It is public; the request
- * body stays empty so no credential travels with it.
+ * `POST /api/emojis` lists the custom emoji of a Misskey server and its
+ * compatible forks. It is public; the request body stays empty so no
+ * credential travels with it.
  */
 export async function listMisskeyCustomEmoji(input: {
     readonly siteUrl: string

@@ -9,9 +9,9 @@ import {
 describe('custom emoji registry', () => {
     test('registers images and looks them up by shortcode', () => {
         registerCustomEmojiImages([
-            { shortcode: 'blobcat', imageUrl: 'https://social.example/emoji/blobcat.gif' },
+            { shortcode: 'party', imageUrl: 'https://social.example/emoji/party.gif' },
         ])
-        expect(lookupCustomEmojiImage('blobcat')).toBe('https://social.example/emoji/blobcat.gif')
+        expect(lookupCustomEmojiImage('party')).toBe('https://social.example/emoji/party.gif')
         expect(lookupCustomEmojiImage('unknown')).toBeNull()
     })
 
@@ -29,11 +29,15 @@ describe('custom emoji registry', () => {
 describe('splitCustomEmojiText', () => {
     test('splits known shortcodes into emoji segments and keeps the rest as text', () => {
         registerCustomEmojiImages([
-            { shortcode: 'wave', imageUrl: 'https://social.example/emoji/wave.gif' },
+            { shortcode: 'party', imageUrl: 'https://social.example/emoji/party.gif' },
         ])
-        expect(splitCustomEmojiText('hello :wave: world')).toEqual([
+        expect(splitCustomEmojiText('hello :party: world')).toEqual([
             { kind: 'text', value: 'hello ' },
-            { kind: 'emoji', shortcode: 'wave', imageUrl: 'https://social.example/emoji/wave.gif' },
+            {
+                kind: 'emoji',
+                shortcode: 'party',
+                imageUrl: 'https://social.example/emoji/party.gif',
+            },
             { kind: 'text', value: ' world' },
         ])
     })

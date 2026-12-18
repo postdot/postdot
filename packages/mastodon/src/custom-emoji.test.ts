@@ -12,9 +12,9 @@ describe('listMastodonCustomEmoji', () => {
                 requests.push({ url: input instanceof Request ? input.url : String(input), init })
                 return Response.json([
                     {
-                        shortcode: 'blobcat',
-                        url: 'https://social.example/emoji/blobcat.gif',
-                        static_url: 'https://social.example/emoji/blobcat.png',
+                        shortcode: 'wave',
+                        url: 'https://social.example/emoji/wave.gif',
+                        static_url: 'https://social.example/emoji/wave.png',
                         visible_in_picker: true,
                         category: 'Cats',
                     },
@@ -32,9 +32,9 @@ describe('listMastodonCustomEmoji', () => {
         if (result.kind !== 'success') return
         expect(result.emojis).toEqual([
             {
-                shortcode: 'blobcat',
-                imageUrl: 'https://social.example/emoji/blobcat.gif',
-                staticImageUrl: 'https://social.example/emoji/blobcat.png',
+                shortcode: 'wave',
+                imageUrl: 'https://social.example/emoji/wave.gif',
+                staticImageUrl: 'https://social.example/emoji/wave.png',
                 category: 'Cats',
                 visibleInPicker: true,
             },

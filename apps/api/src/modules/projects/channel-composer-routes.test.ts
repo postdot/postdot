@@ -95,8 +95,7 @@ async function fixture() {
         const actorId = await publisher.publisherStore.getProjectActorId(project.id, owner.id)
         expect(actorId).not.toBeNull()
         // Bluesky destinations are DIDs; the fediverse providers use account ids.
-        const accountId =
-            providerId === 'bluesky' ? 'did:plc:composeraccount' : `${providerId}-account`
+        const accountId = providerId === 'bluesky' ? 'did:plc:alice' : `${providerId}-account`
         const credential = await publisher.credentialStore.createPublisherCredential({
             projectId: project.id,
             connectedByActorId: actorId!,
@@ -153,9 +152,9 @@ test('custom emoji are read through the channel connection and cached per origin
         f.responses.set('https://social.example/api/v1/custom_emojis', () =>
             Response.json([
                 {
-                    shortcode: 'blobcat',
-                    url: 'https://social.example/emoji/blobcat.gif',
-                    static_url: 'https://social.example/emoji/blobcat.png',
+                    shortcode: 'party',
+                    url: 'https://social.example/emoji/party.gif',
+                    static_url: 'https://social.example/emoji/party.png',
                     visible_in_picker: true,
                     category: 'Cats',
                 },
@@ -176,9 +175,9 @@ test('custom emoji are read through the channel connection and cached per origin
             instance: 'social.example',
             emojis: [
                 {
-                    shortcode: 'blobcat',
-                    imageUrl: 'https://social.example/emoji/blobcat.gif',
-                    staticImageUrl: 'https://social.example/emoji/blobcat.png',
+                    shortcode: 'party',
+                    imageUrl: 'https://social.example/emoji/party.gif',
+                    staticImageUrl: 'https://social.example/emoji/party.png',
                     category: 'Cats',
                 },
                 {
@@ -221,8 +220,8 @@ test('custom emoji come from the Misskey emojis endpoint without a credential', 
             Response.json([
                 {
                     id: 'a1',
-                    name: 'blobcat',
-                    url: 'https://misskey.example/emoji/blobcat.gif',
+                    name: 'wave',
+                    url: 'https://misskey.example/emoji/wave.gif',
                     category: 'Cats',
                 },
             ])
@@ -237,9 +236,9 @@ test('custom emoji come from the Misskey emojis endpoint without a credential', 
             instance: 'misskey.example',
             emojis: [
                 {
-                    shortcode: 'blobcat',
-                    imageUrl: 'https://misskey.example/emoji/blobcat.gif',
-                    staticImageUrl: 'https://misskey.example/emoji/blobcat.gif',
+                    shortcode: 'wave',
+                    imageUrl: 'https://misskey.example/emoji/wave.gif',
+                    staticImageUrl: 'https://misskey.example/emoji/wave.gif',
                     category: 'Cats',
                 },
             ],

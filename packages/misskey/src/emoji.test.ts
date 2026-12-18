@@ -12,8 +12,8 @@ describe('listMisskeyCustomEmoji', () => {
                 return Response.json([
                     {
                         id: 'a1',
-                        name: 'blobcat',
-                        url: 'https://misskey.example/emoji/blobcat.gif',
+                        name: 'wave',
+                        url: 'https://misskey.example/emoji/wave.gif',
                         category: 'Cats',
                         aliases: ['cat'],
                     },
@@ -31,8 +31,8 @@ describe('listMisskeyCustomEmoji', () => {
         if (result.kind !== 'success') return
         expect(result.emojis).toEqual([
             {
-                name: 'blobcat',
-                imageUrl: 'https://misskey.example/emoji/blobcat.gif',
+                name: 'wave',
+                imageUrl: 'https://misskey.example/emoji/wave.gif',
                 category: 'Cats',
             },
             { name: 'plain', imageUrl: 'https://misskey.example/emoji/plain.png', category: null },

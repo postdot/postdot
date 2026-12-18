@@ -254,3 +254,6 @@ teardowns
 unstrippable
 xmpmeta
 xcodeproj
+Pleroma
+Akkoma
+fediverse
