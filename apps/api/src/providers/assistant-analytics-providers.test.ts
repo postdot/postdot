@@ -7,7 +7,8 @@ import { assistantAnalyticsProviders, providerAnalyticsIds } from './operation-r
 
 describe('assistant analytics providers', () => {
     test('the assistant charts every provider whose analytics Postdot collects', () => {
-        expect([...assistantAnalyticsProviders].sort()).toEqual([...providerAnalyticsIds].sort())
+        const charts: string[] = [...assistantAnalyticsProviders].sort()
+        expect(charts).toEqual([...providerAnalyticsIds].sort())
     })
 
     test('the block schema accepts exactly the same providers', () => {

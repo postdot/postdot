@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import type { AssistantBlock } from '@postdot/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import type {
@@ -79,12 +80,12 @@ describe('channel list block', () => {
     })
 
     test('the stored selection reads the live list in order and fails when a channel is gone', () => {
-        const block = {
+        const block: Extract<AssistantBlock, { kind: 'channel-list' }> = {
             kind: 'channel-list',
             projectId: 'p1',
             channelIds: ['c2', 'c1'],
             more: false,
-        } as const
+        }
         const live = [channel({ id: 'c1' }), channel({ id: 'c2', name: 'Blog' })]
         expect(selectChannelBlockRows(live, block)?.map(item => item.id)).toEqual(['c2', 'c1'])
         expect(selectChannelBlockRows(live, { ...block, channelIds: ['c1', 'gone'] })).toBeNull()
