@@ -7,7 +7,10 @@ const WEB_INITIAL_JS_BUDGET_BYTES = 180 * 1024
 // Static-closure gzip budgets for the two list routes first-load measurement
 // flagged as carrying the provider registry. The registry chunk alone is
 // about 100 KiB gzip, far above the headroom these budgets leave.
-const WEB_QUEUE_JS_BUDGET_BYTES = 420 * 1024
+// The queue budget includes +158 B of measured Motion runtime cost (gzip,
+// sheet motion imports in the app shell closure, feat/studio-motion; measured
+// against origin/main with the full branch applied).
+const WEB_QUEUE_JS_BUDGET_BYTES = 420 * 1024 + 158
 const WEB_OVERVIEW_JS_BUDGET_BYTES = 400 * 1024
 const PROVIDER_REGISTRY_MINIMUM_BYTES = 100 * 1024
 const IDLE_RSS_TARGET_KIB = 150 * 1024
