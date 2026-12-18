@@ -45,7 +45,7 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     deletePublicationComposerDraft:
         'studio-only: the composer keeps one unsaved draft per browser session.',
     deleteRegisteredOAuthClient:
-        'studio-only: OAuth client registrations are managed by an administrator in Studio.',
+        'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
     denyOAuthConsentRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     denyOAuthDeviceRequest:
@@ -78,11 +78,7 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     listFacebookPublisherPages: 'studio-only: choosing the Page to publish to is a Studio picker.',
     listOAuthGrants:
         'session-only: third-party app grants belong to the signed-in person’s account page.',
-    listRegisteredOAuthClients:
-        'studio-only: OAuth client registrations are managed by an administrator in Studio.',
     postApiAccountAvatar: 'studio-only: the account avatar is chosen and served in Studio.',
-    registerOAuthClient:
-        'studio-only: OAuth client registrations are managed by an administrator in Studio.',
     reserveMediaUpload:
         'internal: file bytes cannot cross this boundary; import from a URL instead.',
     revokeOAuthGrant:
@@ -118,4 +114,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     subscribeSharedAssistantConversation:
         'session-only: a server-sent event feed for a screen that is already open.',
     uploadMedia: 'internal: file bytes cannot cross this boundary; import from a URL instead.',
+    listRegisteredOAuthClients:
+        'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
+    registerOAuthClient:
+        'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
 }
