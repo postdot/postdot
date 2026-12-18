@@ -390,7 +390,14 @@ body:has(
     }
 }
 
-/* The media viewer stage slides the incoming asset in from the navigation side. */
+/* The media viewer stage slides assets in and out together. A full-width
+   travel keeps the 280ms the old spring took to settle, with the shared
+   ease-out-quart curve; a drag release shortens it inline to the distance
+   left, so the slide continues from the pointer instead of restarting. */
+[data-media-viewer-slide],
+[data-media-viewer-exit] {
+    --media-viewer-slide-duration: 280ms;
+}
 @keyframes postdot-media-viewer-slide-in {
     from {
         opacity: 0;
@@ -402,10 +409,26 @@ body:has(
     }
 }
 [data-media-viewer-slide] {
-    animation: postdot-media-viewer-slide-in var(--duration-normal) var(--ease-out-quart);
+    animation: postdot-media-viewer-slide-in var(--media-viewer-slide-duration)
+        var(--ease-out-quart);
+}
+@keyframes postdot-media-viewer-slide-out {
+    from {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(var(--media-viewer-exit-to, -100%)) scale(0.96);
+    }
+}
+[data-media-viewer-exit] {
+    animation: postdot-media-viewer-slide-out var(--media-viewer-slide-duration)
+        var(--ease-out-quart) both;
 }
 @media (prefers-reduced-motion: reduce) {
-    [data-media-viewer-slide] {
+    [data-media-viewer-slide],
+    [data-media-viewer-exit] {
         animation: none;
     }
 }
