@@ -17,6 +17,7 @@ import {
     type SavePostCompositionBody,
     type SourcePost,
     type ProjectAnalytics,
+    type ProviderAnalyticsPage,
     type ProjectInboxComment,
     type ProjectInboxPage,
     type SendPublicationReplyBody,
@@ -799,6 +800,7 @@ export interface PublicationsPage {
 }
 
 export interface ListPublicationsOptions {
+    readonly channelId?: string
     readonly limit?: number
     readonly sort?: PublicationSortValue
     readonly state?: PublicationSummary['state']
@@ -871,11 +873,44 @@ export async function listPublicationsPage(
                     sort: options.sort ?? 'queue',
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.state === undefined ? {} : { state: options.state }),
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                     ...(options.includeSummary === undefined
                         ? {}
                         : { includeSummary: options.includeSummary }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/** One provider's analytics observations for a publication (the assistant chart block). */
+export async function listProviderAnalytics(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    options: {
+        readonly postdotEntityId: string
+        readonly metricName: string
+        readonly from?: number
+        readonly to?: number
+        readonly limit?: number
+        readonly signal?: AbortSignal
+    }
+): Promise<ProviderAnalyticsPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.provider[provider].get({
+                query: {
+                    subjectType: 'content',
+                    postdotEntityType: 'publication',
+                    postdotEntityId: options.postdotEntityId,
+                    metricName: options.metricName,
+                    ...(options.from === undefined ? {} : { from: options.from }),
+                    ...(options.to === undefined ? {} : { to: options.to }),
+                    limit: options.limit ?? 100,
                 },
                 ...readOptions(options.signal),
             })

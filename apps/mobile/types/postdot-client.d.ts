@@ -594,6 +594,20 @@ export interface ProjectChannelSet {
     readonly activeChannelIds: readonly string[]
 }
 
+export interface ProviderAnalyticsObservation {
+    readonly id: string
+    readonly metricName: string
+    readonly value: number | null
+    readonly unit: string
+    readonly observedAt: number | null
+    readonly fetchedAt: number
+}
+
+export interface ProviderAnalyticsPage {
+    readonly observations: readonly ProviderAnalyticsObservation[]
+    readonly nextCursor?: string | null
+}
+
 export interface ProjectSignature {
     readonly id: string
     readonly text: string
@@ -683,6 +697,24 @@ interface ProjectRoute {
         ): Promise<TreatyResult<ProjectInboxPage>>
     }
     readonly analytics: {
+        readonly provider: {
+            readonly [provider: string]: {
+                get(
+                    args?: {
+                        readonly query?: {
+                            readonly subjectType?: string
+                            readonly postdotEntityType?: string
+                            readonly postdotEntityId?: string
+                            readonly metricName?: string
+                            readonly from?: number
+                            readonly to?: number
+                            readonly limit?: number
+                            readonly cursor?: string
+                        }
+                    } & ReadOptions
+                ): Promise<TreatyResult<ProviderAnalyticsPage>>
+            }
+        }
         get(
             args?: {
                 readonly query?: {

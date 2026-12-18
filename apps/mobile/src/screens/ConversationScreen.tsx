@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { AssistantBlocks } from '../components/assistant-blocks'
 import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { EmptyState, ErrorBanner, LoadingRow } from '../components/ui'
@@ -34,6 +35,7 @@ import {
     type SharedMessage,
     type SharedTurnStatus,
 } from '../lib/assistant'
+import { parseAssistantBlocks } from '../lib/assistant-blocks'
 import { replyRandomByte, replyRequestId } from '../lib/inbox'
 import { useApp } from '../lib/state'
 import { contentTextStyle } from '../lib/text-direction'
@@ -130,8 +132,14 @@ export function ConversationScreen({
     const approvals = waitingApprovals(status)
 
     async function send() {
-        const activeClient = clientRef.current
         const content = draft.trim()
+        if (content.length === 0) return
+        setDraft('')
+        await sendText(content)
+    }
+
+    async function sendText(content: string) {
+        const activeClient = clientRef.current
         if (activeClient === null || sending || content.length === 0) return
         const pending = pendingRef.current
         const sendId =
@@ -144,7 +152,6 @@ export function ConversationScreen({
         try {
             await sendSharedMessage(activeClient, conversationId, sendId, content)
             pendingRef.current = null
-            setDraft('')
             stickRef.current = true
             void poll()
         } catch (caught) {
@@ -326,6 +333,14 @@ export function ConversationScreen({
                                     }}>
                                     {message.content}
                                 </Text>
+                                {message.role === 'assistant' ? (
+                                    <AssistantBlocks
+                                        blocks={parseAssistantBlocks(message.blocks)}
+                                        onChooseOption={
+                                            busy ? undefined : option => void sendText(option)
+                                        }
+                                    />
+                                ) : null}
                                 {message.incomplete ? (
                                     <Text
                                         style={{
