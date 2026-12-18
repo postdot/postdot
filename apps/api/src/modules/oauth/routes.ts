@@ -2,6 +2,7 @@ import type { OAuthClientRecord, OAuthGrantRecord, OAuthStore } from '@postdot/d
 import { Elysia } from 'elysia'
 
 import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
+import { createClientLookup, type ClientMetadataResolver } from './client-metadata-document'
 import {
     formatUserCode,
     generateUserCode,
@@ -55,6 +56,11 @@ export interface OAuthRoutesOptions {
      * consent and device pages live there, protocol endpoints stay here.
      */
     readonly webOrigin?: string
+    /**
+     * Client ID Metadata Documents. A client may present an HTTPS URL as its
+     * `client_id` instead of registering first; this resolves and validates it.
+     */
+    readonly clientMetadata?: ClientMetadataResolver
 }
 
 const hidden = () => ({ detail: { hide: true } })
@@ -161,7 +167,7 @@ interface ResolvedClient {
 }
 
 async function resolveTokenClient(
-    store: OAuthStore,
+    lookupClient: (clientId: string) => Promise<OAuthClientRecord | null>,
     request: Request,
     form: URLSearchParams,
     grantType: string
@@ -184,7 +190,7 @@ async function resolveTokenClient(
             client: null,
         }
     }
-    const client = await store.getClient(clientId)
+    const client = await lookupClient(clientId)
     if (client === null) {
         return oauthError(401, 'invalid_client', 'Unknown client', {
             'www-authenticate': 'Basic realm="Postdot"',
@@ -267,6 +273,9 @@ function metadataFor(issuer: string) {
         grant_types_supported: [...supportedGrantTypes],
         code_challenge_methods_supported: ['S256'],
         token_endpoint_auth_methods_supported: [...supportedTokenAuthMethods],
+        // Claude, ChatGPT and VS Code read a client document only when this is
+        // advertised; without it they fall back to dynamic registration.
+        client_id_metadata_document_supported: true,
         revocation_endpoint_auth_methods_supported: [...supportedTokenAuthMethods],
         scopes_supported: [...oauthSupportedScopes],
     }
@@ -304,6 +313,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
     const configuredIssuer = options.issuer?.replace(/\/+$/u, '')
     const cookieSecret = options.cookieSecret ?? randomToken(32)
     const issuerOf = (request: Request) => configuredIssuer ?? requestOrigin(request)
+    const lookupClient = createClientLookup(store, options.clientMetadata)
     let lastSweepAt = 0
     const maybeSweep = () => {
         const current = now()
@@ -471,7 +481,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             }
             const redirectUri = query.get('redirect_uri')
             const state = query.get('state')
-            const client = clientId === null ? null : await store.getClient(clientId)
+            const client = clientId === null ? null : await lookupClient(clientId)
             // Before the redirect URI is validated, errors never redirect.
             if (client === null || clientId === null) {
                 return oauthError(400, 'invalid_client', 'Unknown client_id')
@@ -563,7 +573,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             if (!(supportedGrantTypes as readonly string[]).includes(grantType)) {
                 return oauthError(400, 'unsupported_grant_type', 'This grant type is not supported')
             }
-            const resolved = await resolveTokenClient(store, request, form, grantType)
+            const resolved = await resolveTokenClient(lookupClient, request, form, grantType)
             if (resolved instanceof Response) return resolved
             if (!resolved.grantTypes.includes(grantType)) {
                 return oauthError(
@@ -763,7 +773,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
                 })
             }
             if (clientId !== oauthCliClientId) {
-                const client = await store.getClient(clientId)
+                const client = await lookupClient(clientId)
                 if (client === null) {
                     return oauthError(401, 'invalid_client', 'Unknown client', {
                         'www-authenticate': 'Basic realm="Postdot"',
@@ -804,7 +814,7 @@ export function createOAuthRoutes(options: OAuthRoutesOptions) {
             if (clientId === oauthCliClientId) {
                 clientName = oauthCliClientName
             } else {
-                const client = await store.getClient(clientId)
+                const client = await lookupClient(clientId)
                 if (client === null) {
                     return oauthError(400, 'invalid_client', 'Unknown client_id')
                 }

@@ -1839,6 +1839,8 @@ describe('Postdot API', () => {
                 '/api/oauth/device/{userCode}/deny',
                 '/api/oauth/grants',
                 '/api/oauth/grants/{grantId}',
+                '/api/oauth/clients',
+                '/api/oauth/clients/{clientId}',
                 '/api/workspaces',
                 '/api/workspaces/{workspaceId}',
                 '/api/workspaces/{workspaceId}/members/{memberId}',
