@@ -24,7 +24,11 @@ import type {
     PersonalChannelHttp,
     PersonalNotificationMessage,
 } from './channels/adapter'
-import { personalNotificationTestText, personalNotificationText } from './messages'
+import {
+    personalNotificationActionLabel,
+    personalNotificationTestText,
+    personalNotificationText,
+} from './messages'
 import { weeklyDigestMessage } from './weekly-digest-message'
 
 export const PERSONAL_NOTIFICATION_TIMEOUT_MS = 10_000
@@ -223,17 +227,29 @@ export function createPersonalNotificationSender(
                     errorMessage: 'The weekly digest delivery carried no digest',
                 }
             } else {
+                const copy = personalNotificationText({
+                    locale: language,
+                    kind: delivery.eventKind,
+                    postTitle: delivery.context.postTitle,
+                    channelName: delivery.context.channelName,
+                    reviewer: delivery.context.reviewer ?? null,
+                    decision: delivery.context.decision ?? null,
+                })
                 message = {
-                    ...personalNotificationText({
-                        locale: language,
-                        kind: delivery.eventKind,
-                        postTitle: delivery.context.postTitle,
-                        channelName: delivery.context.channelName,
-                    }),
+                    title: copy.title,
+                    body: copy.body,
+                    // The email lays the reader's words out apart from the sentence around them.
+                    bodySegments: copy.segments,
+                    // The button speaks the reader's language, like the alert around it.
+                    actionLabel: personalNotificationActionLabel(language),
                     url,
                     severity: delivery.severity,
                     kind: delivery.eventKind,
                     eventId: delivery.sourceEventId,
+                    // The e-mail lays out the reader's language: Arabic and Persian run right to
+                    // left in their own faces instead of a Latin fallback.
+                    lang: weeklyDigestIntlLocale(weeklyDigestLocale(language)),
+                    dir: rtlLocales.has(weeklyDigestLocale(language)) ? 'rtl' : 'ltr',
                 }
             }
             return adapter.send({
@@ -300,6 +316,7 @@ export function createPersonalNotificationSender(
                 message: {
                     title: testText.title,
                     body: testText.body,
+                    actionLabel: personalNotificationActionLabel(language),
                     url: new URL(
                         '/dashboard/preferences/notifications',
                         options.webOrigin

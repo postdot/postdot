@@ -16,6 +16,19 @@ export const catalogEs: LocaleText = {
         body: '{post} en {channel} vence ahora. Publíquela a mano ahora.',
         genericBody: 'Una publicación manual vence ahora. Publíquela a mano ahora.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Aprobado por el cliente',
+            body: '{reviewer} aprobó {post}.',
+            genericBody: 'Un cliente aprobó una publicación.',
+        },
+        changesRequested: {
+            title: 'Cambios solicitados',
+            body: '{reviewer} pidió cambios en {post}.',
+            genericBody: 'Un cliente pidió cambios en una publicación.',
+        },
+    },
+    actionLabel: 'Abrir la publicación',
     test: {
         title: 'Alerta de prueba de Postdot',
         body: 'Esta es una alerta de prueba de Postdot.',

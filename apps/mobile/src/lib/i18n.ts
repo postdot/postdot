@@ -402,6 +402,7 @@ const en = {
     notifications_approval_waiting: 'Waiting for approval',
     notifications_publication_failed: 'Failed publications',
     notifications_weekly_digest: 'Weekly digest',
+    notifications_client_review: 'Client review decisions',
     compose_edit_load_failed: 'This post could not be loaded.',
 } as const
 
@@ -740,6 +741,7 @@ const fr: Catalog = {
     notifications_approval_waiting: 'En attente d’approbation',
     notifications_publication_failed: 'Publications en échec',
     notifications_weekly_digest: 'Résumé hebdomadaire',
+    notifications_client_review: 'Kundenentscheidungen',
     compose_edit_load_failed: 'Ce post n’a pas pu être chargé.',
 }
 
@@ -1084,6 +1086,7 @@ const de: Catalog = {
     notifications_approval_waiting: 'Freigabe ausstehend',
     notifications_publication_failed: 'Fehlgeschlagene Veröffentlichungen',
     notifications_weekly_digest: 'Wochenübersicht',
+    notifications_client_review: 'Décisions client',
     compose_edit_load_failed: 'Dieser Post konnte nicht geladen werden.',
 }
 
@@ -1418,6 +1421,7 @@ const es: Catalog = {
     notifications_approval_waiting: 'Esperando aprobación',
     notifications_publication_failed: 'Publicaciones fallidas',
     notifications_weekly_digest: 'Resumen semanal',
+    notifications_client_review: 'Decisiones del cliente',
     compose_edit_load_failed: 'No se pudo cargar este post.',
 }
 
@@ -1752,6 +1756,7 @@ const it: Catalog = {
     notifications_approval_waiting: 'In attesa di approvazione',
     notifications_publication_failed: 'Pubblicazioni non riuscite',
     notifications_weekly_digest: 'Riepilogo settimanale',
+    notifications_client_review: 'Decisioni del cliente',
     compose_edit_load_failed: 'Impossibile caricare questo post.',
 }
 
@@ -2084,6 +2089,7 @@ const pt: Catalog = {
     notifications_approval_waiting: 'Aguardando aprovação',
     notifications_publication_failed: 'Publicações com falha',
     notifications_weekly_digest: 'Resumo semanal',
+    notifications_client_review: 'Decisões do cliente',
     compose_edit_load_failed: 'Não foi possível carregar este post.',
 }
 
@@ -2416,6 +2422,7 @@ const ptPt: Catalog = {
     notifications_approval_waiting: 'A aguardar aprovação',
     notifications_publication_failed: 'Publicações falhadas',
     notifications_weekly_digest: 'Resumo semanal',
+    notifications_client_review: 'Decisões do cliente',
     compose_edit_load_failed: 'Não foi possível carregar esta publicação.',
 }
 
@@ -2748,6 +2755,7 @@ const nl: Catalog = {
     notifications_approval_waiting: 'Wacht op goedkeuring',
     notifications_publication_failed: 'Mislukte publicaties',
     notifications_weekly_digest: 'Weekoverzicht',
+    notifications_client_review: 'Klantbeslissingen',
     compose_edit_load_failed: 'Dit post kon niet worden geladen.',
 }
 
@@ -3080,6 +3088,7 @@ const pl: Catalog = {
     notifications_approval_waiting: 'Oczekujące na akceptację',
     notifications_publication_failed: 'Nieudane publikacje',
     notifications_weekly_digest: 'Cotygodniowe podsumowanie',
+    notifications_client_review: 'Decyzje klienta',
     compose_edit_load_failed: 'Nie udało się wczytać tego posta.',
 }
 
@@ -3413,6 +3422,7 @@ const ja: Catalog = {
     notifications_approval_waiting: '承認待ち',
     notifications_publication_failed: '失敗した公開',
     notifications_weekly_digest: '週次ダイジェスト',
+    notifications_client_review: 'Решения клиента',
     compose_edit_load_failed: 'この投稿を読み込めませんでした。',
 }
 
@@ -3728,6 +3738,7 @@ const zh: Catalog = {
     notifications_approval_waiting: '等待批准',
     notifications_publication_failed: '发布失败',
     notifications_weekly_digest: '每周摘要',
+    notifications_client_review: 'Müşteri kararları',
     compose_edit_load_failed: '无法加载此帖子。',
 }
 
@@ -4055,6 +4066,7 @@ const ko: Catalog = {
     notifications_approval_waiting: '승인 대기 중',
     notifications_publication_failed: '실패한 게시물',
     notifications_weekly_digest: '주간 요약',
+    notifications_client_review: 'クライアントの判断',
     compose_edit_load_failed: '이 게시물을 불러오지 못했습니다.',
 }
 
@@ -4385,6 +4397,7 @@ const id: Catalog = {
     notifications_approval_waiting: 'Menunggu persetujuan',
     notifications_publication_failed: 'Publikasi gagal',
     notifications_weekly_digest: 'Ringkasan mingguan',
+    notifications_client_review: '客户决定',
     compose_edit_load_failed: 'Postingan ini tidak dapat dimuat.',
 }
 
@@ -4716,6 +4729,7 @@ const ru: Catalog = {
     notifications_approval_waiting: 'Ожидает одобрения',
     notifications_publication_failed: 'Неудавшиеся публикации',
     notifications_weekly_digest: 'Еженедельная сводка',
+    notifications_client_review: '클라이언트 결정',
     compose_edit_load_failed: 'Не удалось загрузить этот пост.',
 }
 
@@ -5047,6 +5061,7 @@ const tr: Catalog = {
     notifications_approval_waiting: 'Onay bekleniyor',
     notifications_publication_failed: 'Başarısız yayınlar',
     notifications_weekly_digest: 'Haftalık özet',
+    notifications_client_review: 'Keputusan klien',
     compose_edit_load_failed: 'Bu gönderi yüklenemedi.',
 }
 
@@ -5375,6 +5390,7 @@ const vi: Catalog = {
     notifications_approval_waiting: 'Đang chờ phê duyệt',
     notifications_publication_failed: 'Bài đăng thất bại',
     notifications_weekly_digest: 'Bản tin hàng tuần',
+    notifications_client_review: 'Quyết định của khách hàng',
     compose_edit_load_failed: 'Không tải được bài viết này.',
 }
 
@@ -5687,6 +5703,7 @@ const th: Catalog = {
     notifications_approval_waiting: 'รอการอนุมัติ',
     notifications_publication_failed: 'การเผยแพร่ที่ล้มเหลว',
     notifications_weekly_digest: 'สรุปรายสัปดาห์',
+    notifications_client_review: 'การตัดสินใจของลูกค้า',
     compose_edit_load_failed: 'โหลดโพสต์นี้ไม่ได้',
 }
 
@@ -6010,6 +6027,7 @@ const hi: Catalog = {
     notifications_approval_waiting: 'अनुमोदन की प्रतीक्षा',
     notifications_publication_failed: 'विफल प्रकाशन',
     notifications_weekly_digest: 'साप्ताहिक सारांश',
+    notifications_client_review: 'ग्राहक के निर्णय',
     compose_edit_load_failed: 'यह पोस्ट लोड नहीं हो सका।',
 }
 
@@ -6333,6 +6351,7 @@ const ar: Catalog = {
     notifications_approval_waiting: 'بانتظار الموافقة',
     notifications_publication_failed: 'المنشورات الفاشلة',
     notifications_weekly_digest: 'الملخص الأسبوعي',
+    notifications_client_review: 'قرارات العميل',
     compose_edit_load_failed: 'تعذّر تحميل هذا المنشور.',
 }
 
@@ -6662,6 +6681,7 @@ const fa: Catalog = {
     notifications_approval_waiting: 'در انتظار تأیید',
     notifications_publication_failed: 'انتشارهای ناموفق',
     notifications_weekly_digest: 'خلاصهٔ هفتگی',
+    notifications_client_review: 'تصمیم‌های مشتری',
     compose_edit_load_failed: 'بارگیری این پست ممکن نشد.',
 }
 
@@ -6990,6 +7010,7 @@ const ur: Catalog = {
     notifications_approval_waiting: 'منظوری کا انتظار',
     notifications_publication_failed: 'ناکام اشاعتیں',
     notifications_weekly_digest: 'ہفتہ وار خلاصہ',
+    notifications_client_review: 'کلائنٹ کے فیصلے',
     compose_edit_load_failed: 'یہ پوسٹ لوڈ نہیں ہو سکی۔',
 }
 

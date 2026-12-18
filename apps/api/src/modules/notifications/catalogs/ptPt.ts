@@ -16,6 +16,19 @@ export const catalogPortugalPortuguese: LocaleText = {
         body: '{post} em {channel} está pronta. Publique-a à mão agora.',
         genericBody: 'Uma publicação manual está pronta. Publique-a à mão agora.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Aprovado pelo cliente',
+            body: '{reviewer} aprovou {post}.',
+            genericBody: 'Um cliente aprovou uma publicação.',
+        },
+        changesRequested: {
+            title: 'Alterações pedidas',
+            body: '{reviewer} pediu alterações em {post}.',
+            genericBody: 'Um cliente pediu alterações numa publicação.',
+        },
+    },
+    actionLabel: 'Abrir a publicação',
     test: {
         title: 'Alerta de teste do Postdot',
         body: 'Este é um alerta de teste do Postdot.',

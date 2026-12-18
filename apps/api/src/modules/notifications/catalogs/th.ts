@@ -16,6 +16,19 @@ export const catalogTh: LocaleText = {
         body: '{post} ใน {channel} ถึงเวลาแล้ว โปรดเผยแพร่ด้วยตนเองตอนนี้',
         genericBody: 'ถึงเวลาเผยแพร่ด้วยตนเองแล้ว โปรดดำเนินการตอนนี้',
     },
+    client_review_decided: {
+        approved: {
+            title: 'ลูกค้าอนุมัติแล้ว',
+            body: '{reviewer} อนุมัติ {post} แล้ว',
+            genericBody: 'ลูกค้าอนุมัติการเผยแพร่แล้ว',
+        },
+        changesRequested: {
+            title: 'ขอให้แก้ไข',
+            body: '{reviewer} ขอให้แก้ไข {post}',
+            genericBody: 'ลูกค้าขอให้แก้ไขการเผยแพร่',
+        },
+    },
+    actionLabel: 'เปิดโพสต์',
     test: {
         title: 'การแจ้งเตือนทดสอบ Postdot',
         body: 'นี่คือการแจ้งเตือนทดสอบจาก Postdot',

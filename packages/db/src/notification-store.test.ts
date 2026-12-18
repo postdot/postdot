@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 
-import { DomainInvariantError } from '@postdot/core'
+import { CLIENT_APPROVED_NOTIFICATION_TITLE, DomainInvariantError } from '@postdot/core'
 
 import { createAccessStore } from './access-store'
 import { createEventJournalStore } from './event-journal-store'
@@ -141,6 +141,85 @@ describe('notification store', () => {
         }
     })
 
+    it('sends a client decision to the link sharer and the post author, once each', async () => {
+        const fixture = await createFixture()
+        try {
+            const projectId = fixture.project.project.id
+            await grantEditor(fixture, 'subject-2', projectId)
+            await fixture.database.sql
+                .statement(`insert into actors (
+                    id, project_id, kind, subject_id, display_name, created_at, updated_at
+                ) values ('sharer-actor', ?1, 'human', 'subject-2', 'Second human', 1, 1),
+                         ('reviewer-actor', ?1, 'human', 'reviewer:link-1', 'Camille Roux', 1, 1)`)
+                .run(projectId)
+            const channel = (await fixture.manual.createChannel({
+                projectId,
+                subjectId: 'human-1',
+                name: 'Release notes',
+            }))!
+            const created = (await fixture.manual.createPost({
+                projectId,
+                subjectId: 'human-1',
+                sourceContent: {
+                    body: { format: 'plain_text', text: 'Release notes are ready' },
+                    media: [],
+                },
+                publications: [
+                    { channelId: channel.id, deliveryMode: 'manual', scheduledAt: eventTime },
+                ],
+            }))!
+            const publicationId = created.publications[0]!.id
+            const appendDecision = (id: string, sharedByActorId: string, occurredAt: number) =>
+                fixture.journal.append({
+                    id,
+                    projectId,
+                    actorId: 'reviewer-actor',
+                    name: 'publication.review_link_decided',
+                    version: 1,
+                    subject: { type: 'publication', id: publicationId },
+                    payload: {
+                        reviewerName: 'Camille Roux',
+                        decision: 'approved',
+                        sharedByActorId,
+                    },
+                    occurredAt,
+                })
+            // The editor shared the link on a post the owner wrote.
+            await appendDecision('review-decided-1', 'sharer-actor', eventTime)
+            expect(await fixture.notifications.project(projectId)).toMatchObject({
+                created: 2,
+                hasMore: false,
+            })
+            const rows = await fixture.database.sql
+                .statement<{ recipientUserId: string; kind: string; title: string }, []>(
+                    `select recipient_user_id as recipientUserId, kind, title
+                     from notifications order by recipient_user_id`
+                )
+                .all()
+            expect(rows).toEqual([
+                {
+                    recipientUserId: 'human-1',
+                    kind: 'client_review_decided',
+                    title: CLIENT_APPROVED_NOTIFICATION_TITLE,
+                },
+                {
+                    recipientUserId: 'subject-2',
+                    kind: 'client_review_decided',
+                    title: CLIENT_APPROVED_NOTIFICATION_TITLE,
+                },
+            ])
+
+            // An author who shared the link hears about the next decision once.
+            await appendDecision('review-decided-2', fixture.project.actor.id, eventTime + 1_000)
+            expect(await fixture.notifications.project(projectId)).toMatchObject({
+                created: 1,
+                hasMore: false,
+            })
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('notifies live editors only and never the approval requester', async () => {
         const fixture = await createFixture()
         try {
@@ -207,6 +286,7 @@ describe('notification store', () => {
                 { kind: 'webhook_paused', inAppEnabled: true },
                 { kind: 'approval_waiting', inAppEnabled: true },
                 { kind: 'manual_due', inAppEnabled: true },
+                { kind: 'client_review_decided', inAppEnabled: true },
             ])
             await fixture.notifications.updatePreference({
                 projectId: fixture.project.project.id,

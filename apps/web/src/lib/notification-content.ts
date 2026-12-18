@@ -1,4 +1,9 @@
-import { WEBHOOK_PAUSED_NOTIFICATION_TITLE, webhookPausedNotificationHost } from '@postdot/core'
+import {
+    CLIENT_APPROVED_NOTIFICATION_TITLE,
+    CLIENT_CHANGES_NOTIFICATION_TITLE,
+    WEBHOOK_PAUSED_NOTIFICATION_TITLE,
+    webhookPausedNotificationHost,
+} from '@postdot/core'
 
 import * as m from '@/paraglide/messages.js'
 import type { Locale } from '@/paraglide/runtime.js'
@@ -68,6 +73,16 @@ export function notificationContent(
     ) {
         return { title: m.notification_webhook_paused_title({}, { locale }) }
     }
+    // A client decision is stored with one of two owned titles, and its reviewer's name lives in
+    // the body, so the kind and title name the line without reading a person out of it.
+    if (notification.kind === 'client_review_decided') {
+        if (notification.title === CLIENT_APPROVED_NOTIFICATION_TITLE) {
+            return { title: m.notification_client_approved_title({}, { locale }) }
+        }
+        if (notification.title === CLIENT_CHANGES_NOTIFICATION_TITLE) {
+            return { title: m.notification_client_changes_title({}, { locale }) }
+        }
+    }
     const template = templates.find(
         item =>
             item.kind === notification.kind &&
@@ -96,6 +111,7 @@ export function notificationOutcome(notification: Pick<Notification, 'kind' | 't
     if (notification.kind === 'publication_ambiguous') return 'ambiguous'
     if (notification.kind === 'approval_waiting') return 'awaitingApproval'
     if (notification.kind === 'manual_due') return 'manualDue'
+    if (notification.kind === 'client_review_decided') return 'clientReview'
     return 'published'
 }
 
@@ -139,6 +155,7 @@ export function notificationOutcomeCopy(
         confirmedFailed: m.notifications_confirmed_failed_on,
         awaitingApproval: m.notifications_awaiting_on,
         manualDue: m.notifications_due_on,
+        clientReview: m.notifications_client_review_on,
     }
     return messages[notificationOutcome(notification)]({ channels }, { locale })
 }

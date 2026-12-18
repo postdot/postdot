@@ -16,6 +16,19 @@ export const catalogPl: LocaleText = {
         body: '{post} w {channel} jest już do zrobienia. Opublikuj ją teraz ręcznie.',
         genericBody: 'Publikacja ręczna jest już do zrobienia. Opublikuj ją teraz ręcznie.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Zatwierdzone przez klienta',
+            body: 'Zatwierdzenie przez {reviewer}: {post}.',
+            genericBody: 'Klient zatwierdził publikację.',
+        },
+        changesRequested: {
+            title: 'Prośba o zmiany',
+            body: 'Prośba o zmiany od {reviewer}: {post}.',
+            genericBody: 'Klient poprosił o zmiany w publikacji.',
+        },
+    },
+    actionLabel: 'Otwórz publikację',
     test: {
         title: 'Testowy alert Postdot',
         body: 'To jest testowy alert z Postdot.',

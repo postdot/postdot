@@ -1586,7 +1586,12 @@ export const api = {
     },
 
     async setPersonalNotificationPreference(input: {
-        eventKind: 'approval_waiting' | 'publication_failed' | 'manual_due' | 'weekly_digest'
+        eventKind:
+            | 'approval_waiting'
+            | 'publication_failed'
+            | 'manual_due'
+            | 'client_review_decided'
+            | 'weekly_digest'
         channel: string
         enabled: boolean
     }) {

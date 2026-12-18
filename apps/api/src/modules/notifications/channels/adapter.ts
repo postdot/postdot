@@ -1,10 +1,18 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 
+import type { BodySegment } from '../messages'
 import type { WeeklyDigestEmailModel } from '../weekly-digest-message'
 
 export interface PersonalNotificationMessage {
     readonly title: string
     readonly body: string
+    /**
+     * The body as the reader's sentences plus the user's own words, so an email can isolate
+     * a Latin name inside a right-to-left line. Channels that send plain text use `body`.
+     */
+    readonly bodySegments?: readonly BodySegment[]
+    /** The alert button in the reader's language; channels without one ignore it. */
+    readonly actionLabel?: string
     readonly url: string
     readonly severity: 'success' | 'warning' | 'error'
     /** Personal event kind (`approval_waiting`, ...), or `test` for test sends. */

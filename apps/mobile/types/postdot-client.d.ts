@@ -687,6 +687,7 @@ export type PersonalNotificationEventKind =
     | 'approval_waiting'
     | 'publication_failed'
     | 'manual_due'
+    | 'client_review_decided'
     | 'weekly_digest'
 
 export interface PersonalNotificationPreferenceRow {

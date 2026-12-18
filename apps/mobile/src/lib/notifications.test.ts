@@ -38,6 +38,7 @@ describe('mobilePreferences', () => {
             { eventKind: 'approval_waiting', enabled: true },
             { eventKind: 'publication_failed', enabled: false },
             { eventKind: 'manual_due', enabled: false },
+            { eventKind: 'client_review_decided', enabled: false },
             { eventKind: 'weekly_digest', enabled: false },
         ])
     })
@@ -50,6 +51,9 @@ describe('notificationKindLabelKey', () => {
             'notifications_publication_failed'
         )
         expect(notificationKindLabelKey('manual_due')).toBe('queue_manual_due')
+        expect(notificationKindLabelKey('client_review_decided')).toBe(
+            'notifications_client_review'
+        )
         expect(notificationKindLabelKey('weekly_digest')).toBe('notifications_weekly_digest')
     })
 })

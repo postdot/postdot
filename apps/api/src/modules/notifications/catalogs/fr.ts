@@ -16,6 +16,19 @@ export const catalogFr: LocaleText = {
         body: '{post} sur {channel} est due. Publiez-la à la main maintenant.',
         genericBody: 'Une publication manuelle est due. Publiez-la à la main maintenant.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Approuvé par le client',
+            body: '{reviewer} a approuvé {post}.',
+            genericBody: 'Un client a approuvé une publication.',
+        },
+        changesRequested: {
+            title: 'Modifications demandées',
+            body: '{reviewer} demande des modifications sur {post}.',
+            genericBody: 'Un client demande des modifications sur une publication.',
+        },
+    },
+    actionLabel: 'Ouvrir la publication',
     test: {
         title: 'Alerte test Postdot',
         body: 'Ceci est une alerte test de Postdot.',

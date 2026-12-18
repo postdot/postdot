@@ -47,7 +47,16 @@ export function createEmailChannelAdapter(input: {
                               email,
                               title: message.title,
                               body: message.body,
+                              bodySegments: message.bodySegments,
+                              // Every word of a personal alert, its button included, speaks
+                              // the reader's language.
+                              actionLabel: message.actionLabel,
                               url: message.url,
+                              lang: message.lang ?? 'en',
+                              dir: message.dir ?? 'ltr',
+                              // A personal alert answers its own switch, not a project
+                              // outcome subscription.
+                              notice: null,
                           })
                         : await renderPostdotWeeklyDigestEmail({
                               email,

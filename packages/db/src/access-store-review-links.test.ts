@@ -184,12 +184,29 @@ describe('review link revocation on access loss', () => {
             expect(await f.manualStore.loadPublicationReviewLinkView(shared.token)).toMatchObject({
                 state: 'ready',
             })
-            expect(
-                await f.manualStore.decidePublicationReviewLink({
-                    token: shared.token,
-                    decision: 'approved',
-                })
-            ).toBe('approved')
+            const decidedByLink = await f.manualStore.decidePublicationReviewLink({
+                token: shared.token,
+                decision: 'approved',
+            })
+            expect(decidedByLink).toBe('approved')
+            // The decision names the member who shared the link, so the notification projections
+            // reach that member and the post's author without guessing from the deciding actor.
+            const sharerActor = await f.database.sql
+                .statement<{ readonly id: string }, [string, string]>(
+                    'select id from actors where project_id = ?1 and subject_id = ?2'
+                )
+                .get(f.projectId, 'sharer')
+            const decided = await f.database.sql
+                .statement<{ readonly metadataJson: string | null }, [string]>(
+                    `select metadata_json as metadataJson from audit_events
+                     where project_id = ?1 and action = 'publication.review_link_decided'`
+                )
+                .get(f.projectId)
+            expect(JSON.parse(decided!.metadataJson!)).toMatchObject({
+                reviewerName: 'Camille Roux',
+                decision: 'approved',
+                sharedByActorId: sharerActor!.id,
+            })
         } finally {
             await closeTestDatabase(f.database)
         }

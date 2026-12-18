@@ -850,6 +850,9 @@ export function createPublicationReviewLinkStore(
                         reviewerName: row.reviewerName,
                         decision: input.decision,
                         comment,
+                        // Who hears about the decision: the member who shared the link, named here
+                        // so the notification projections never guess it from the deciding actor.
+                        sharedByActorId: row.createdByActorId,
                     }),
                     createdAt: now,
                 })

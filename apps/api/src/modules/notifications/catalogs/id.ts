@@ -16,6 +16,19 @@ export const catalogId: LocaleText = {
         body: '{post} di {channel} telah jatuh tempo. Terbitkan dengan tangan sekarang.',
         genericBody: 'Publikasi manual telah jatuh tempo. Terbitkan dengan tangan sekarang.',
     },
+    client_review_decided: {
+        approved: {
+            title: 'Klien menyetujui',
+            body: '{reviewer} menyetujui {post}.',
+            genericBody: 'Klien menyetujui sebuah publikasi.',
+        },
+        changesRequested: {
+            title: 'Perubahan diminta',
+            body: '{reviewer} meminta perubahan pada {post}.',
+            genericBody: 'Klien meminta perubahan pada sebuah publikasi.',
+        },
+    },
+    actionLabel: 'Buka publikasi',
     test: {
         title: 'Peringatan uji Postdot',
         body: 'Ini peringatan uji dari Postdot.',

@@ -16,6 +16,19 @@ export const catalogZh: LocaleText = {
         body: '{channel}上的{post}已到期。请立即手动发布。',
         genericBody: '手动发布已到期。请立即手动发布。',
     },
+    client_review_decided: {
+        approved: {
+            title: '客户已批准',
+            body: '{reviewer} 批准了{post}。',
+            genericBody: '客户批准了一篇帖子。',
+        },
+        changesRequested: {
+            title: '客户要求修改',
+            body: '{reviewer} 要求修改{post}。',
+            genericBody: '客户要求修改一篇帖子。',
+        },
+    },
+    actionLabel: '打开帖子',
     test: {
         title: 'Postdot 测试提醒',
         body: '这是 Postdot 的测试提醒。',

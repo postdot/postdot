@@ -45,6 +45,7 @@ const events: readonly { readonly kind: EventKind; readonly label: () => string 
     { kind: 'approval_waiting', label: m.personal_notifications_event_approval },
     { kind: 'publication_failed', label: m.personal_notifications_event_failed },
     { kind: 'manual_due', label: m.personal_notifications_event_manual_due },
+    { kind: 'client_review_decided', label: m.personal_notifications_event_client_review },
     { kind: 'weekly_digest', label: m.personal_notifications_digest_label },
 ]
 

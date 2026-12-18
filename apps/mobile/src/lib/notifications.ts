@@ -14,12 +14,14 @@ export type PersonalEventKind =
     | 'approval_waiting'
     | 'publication_failed'
     | 'manual_due'
+    | 'client_review_decided'
     | 'weekly_digest'
 
 export const personalEventKinds: readonly PersonalEventKind[] = [
     'approval_waiting',
     'publication_failed',
     'manual_due',
+    'client_review_decided',
     'weekly_digest',
 ]
 
@@ -44,7 +46,7 @@ export function mobileChannelPresent(settings: PersonalNotificationSettingsShape
     return settings.channels.some(channel => channel.channel === mobilePushChannelId)
 }
 
-/** The four mobile-push toggles in display order, defaulting a missing row off. */
+/** The mobile-push toggles in display order, defaulting a missing row off. */
 export function mobilePreferences(
     settings: PersonalNotificationSettingsShape
 ): readonly { readonly eventKind: PersonalEventKind; readonly enabled: boolean }[] {
@@ -67,6 +69,8 @@ export function notificationKindLabelKey(kind: PersonalEventKind): MessageKey {
             return 'notifications_publication_failed'
         case 'manual_due':
             return 'queue_manual_due'
+        case 'client_review_decided':
+            return 'notifications_client_review'
         case 'weekly_digest':
             return 'notifications_weekly_digest'
     }
