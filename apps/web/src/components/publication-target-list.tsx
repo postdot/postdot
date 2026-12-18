@@ -229,7 +229,7 @@ const ChannelChip = forwardRef<
         readonly channel: Channel
         readonly label: string
         readonly disabled: boolean
-        readonly removeDisabled: boolean
+        readonly removeDisabled: boolean | undefined
         readonly onActivate: () => void
         readonly onRemove: () => void
     }
