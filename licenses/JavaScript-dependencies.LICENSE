@@ -1,4 +1,4 @@
-Installed production dependency notices, snapshot 2026-12-16.
+Installed production dependency notices, snapshot 2026-12-17.
 
 Conservative closure of workspace dependencies and installed optional dependencies.
 Individual texts apply only to their respective upstream material.
@@ -166,7 +166,7 @@ Downstream projects and end users may chose either license individually, or both
 
 
 ========================================================================
-@atproto/common-web@0.5.22
+@atproto/common-web@0.5.23
 Declared license: MIT
 
 
@@ -278,7 +278,39 @@ Downstream projects and end users may chose either license individually, or both
 
 
 ========================================================================
+@atproto/lex-data@0.1.13
+Declared license: MIT
+
+
+--- LICENSE.txt ---
+Dual MIT/Apache-2.0 License
+
+Copyright (c) 2022-2026 Bluesky Social PBC, and Contributors
+
+Except as otherwise noted in individual files, this software is licensed under the MIT license (<http://opensource.org/licenses/MIT>), or the Apache License, Version 2.0 (<http://www.apache.org/licenses/LICENSE-2.0>).
+
+Downstream projects and end users may chose either license individually, or both together, at their discretion. The motivation for this dual-licensing is the additional software patent assurance provided by Apache 2.0.
+
+
+
+========================================================================
 @atproto/lex-json@0.2.0
+Declared license: MIT
+
+
+--- LICENSE.txt ---
+Dual MIT/Apache-2.0 License
+
+Copyright (c) 2022-2026 Bluesky Social PBC, and Contributors
+
+Except as otherwise noted in individual files, this software is licensed under the MIT license (<http://opensource.org/licenses/MIT>), or the Apache License, Version 2.0 (<http://www.apache.org/licenses/LICENSE-2.0>).
+
+Downstream projects and end users may chose either license individually, or both together, at their discretion. The motivation for this dual-licensing is the additional software patent assurance provided by Apache 2.0.
+
+
+
+========================================================================
+@atproto/lex-json@0.2.1
 Declared license: MIT
 
 
@@ -14132,7 +14164,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/query-core@5.108.7
+@tanstack/query-core@5.108.8
 Declared license: MIT
 
 
@@ -14192,7 +14224,7 @@ SOFTWARE.
 
 
 ========================================================================
-@tanstack/react-query@5.108.7
+@tanstack/react-query@5.108.8
 Declared license: MIT
 
 
@@ -29648,7 +29680,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 
 ========================================================================
-typebox@1.4.9
+typebox@1.4.10
 Declared license: MIT
 
 
@@ -29771,6 +29803,36 @@ SOFTWARE.
 
 ========================================================================
 unicode-segmenter@0.14.5
+Declared license: MIT
+
+
+--- LICENSE ---
+MIT License
+
+Copyright (c) 2024 Hyeseong Kim <hey@hyeseong.kim>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+========================================================================
+unicode-segmenter@0.17.3
 Declared license: MIT
 
 

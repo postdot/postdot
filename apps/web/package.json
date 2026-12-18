@@ -49,7 +49,7 @@
         "@solar-icons/react": "2.8.0",
         "@tanstack/hotkeys": "0.10.1",
         "@tanstack/react-hotkeys": "^0.12.1",
-        "@tanstack/react-query": "^5.108.7",
+        "@tanstack/react-query": "^5.108.8",
         "@tanstack/react-router": "1.171.0",
         "@tiptap/core": "3.35.2",
         "@tiptap/extension-image": "3.35.2",
