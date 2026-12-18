@@ -3100,7 +3100,7 @@ export const assistantDisplayTools: readonly AssistantToolSpec<DisplayResult>[] 
         },
         async run(input, api) {
             const project = await resolveProject(api, input.project)
-            const period = [7, 30, 90].find(days => days === Number(input.days ?? 30))
+            const period = ([7, 30, 90] as const).find(days => days === Number(input.days ?? 30))
             if (period === undefined) throw new AssistantToolError('Use 7, 30 or 90 days.')
             const days = period
             let channelId: string | undefined
