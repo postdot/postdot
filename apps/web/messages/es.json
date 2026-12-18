@@ -3389,10 +3389,10 @@
     "slots_add_time_short": "Añadir hora",
     "composer_next_free_slot_button": "Siguiente espacio libre",
     "composer_no_free_slot_hint": "Todos los espacios de las próximas ocho semanas están ocupados.",
-    "composer_best_time_prefix": "Suele funcionar bien:",
-    "composer_best_time_insufficient": "Aún no hay suficientes datos para sugerir una hora.",
+    "composer_best_time_label": "Suele funcionar bien:",
+    "composer_best_time_empty": "Aún no hay suficientes datos para sugerir una hora.",
     "composer_best_time_set_label": "Usar {time}",
-    "composer_best_time_sample": [
+    "composer_best_time_note": [
         {
             "declarations": [
                 "input count",
@@ -3407,7 +3407,7 @@
             }
         }
     ],
-    "cadence_best_time_suggestion": "Las publicaciones aquí suelen funcionar bien sobre {times}.",
+    "cadence_best_time_hint": "Las publicaciones aquí suelen funcionar bien sobre {times}.",
     "publication_recurrence_title": "Repetir automáticamente (evergreen)",
     "publication_recurrence_every_label": "Repetir cada",
     "publication_recurrence_days": "días",

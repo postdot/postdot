@@ -3324,10 +3324,10 @@
     "slots_add_time_short": "समय जोड़ें",
     "composer_next_free_slot_button": "अगला खाली स्लॉट",
     "composer_no_free_slot_hint": "अगले आठ सप्ताह के सभी पोस्टिंग स्लॉट भरे हैं।",
-    "composer_best_time_prefix": "अक्सर अच्छा प्रदर्शन:",
-    "composer_best_time_insufficient": "समय सुझाने के लिए अभी पर्याप्त डेटा नहीं है।",
+    "composer_best_time_label": "अक्सर अच्छा प्रदर्शन:",
+    "composer_best_time_empty": "समय सुझाने के लिए अभी पर्याप्त डेटा नहीं है।",
     "composer_best_time_set_label": "{time} उपयोग करें",
-    "composer_best_time_sample": [
+    "composer_best_time_note": [
         {
             "declarations": [
                 "input count",
@@ -3341,7 +3341,7 @@
             }
         }
     ],
-    "cadence_best_time_suggestion": "यहाँ की पोस्ट अक्सर {times} के आसपास अच्छा प्रदर्शन करती हैं।",
+    "cadence_best_time_hint": "यहाँ की पोस्ट अक्सर {times} के आसपास अच्छा प्रदर्शन करती हैं।",
     "publication_recurrence_title": "स्वचालित रूप से दोहराएँ (Evergreen)",
     "publication_recurrence_every_label": "हर इस अंतराल पर दोहराएँ",
     "publication_recurrence_days": "दिन",

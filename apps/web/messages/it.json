@@ -3389,10 +3389,10 @@
     "slots_add_time_short": "Aggiungi orario",
     "composer_next_free_slot_button": "Prossimo spazio libero",
     "composer_no_free_slot_hint": "Tutti gli spazi delle prossime otto settimane sono occupati.",
-    "composer_best_time_prefix": "Va spesso bene:",
-    "composer_best_time_insufficient": "Non ci sono ancora dati sufficienti per suggerire un orario.",
+    "composer_best_time_label": "Va spesso bene:",
+    "composer_best_time_empty": "Non ci sono ancora dati sufficienti per suggerire un orario.",
     "composer_best_time_set_label": "Usa {time}",
-    "composer_best_time_sample": [
+    "composer_best_time_note": [
         {
             "declarations": [
                 "input count",
@@ -3407,7 +3407,7 @@
             }
         }
     ],
-    "cadence_best_time_suggestion": "I post qui vanno spesso bene verso le {times}.",
+    "cadence_best_time_hint": "I post qui vanno spesso bene verso le {times}.",
     "publication_recurrence_title": "Ripeti automaticamente (evergreen)",
     "publication_recurrence_every_label": "Ripeti ogni",
     "publication_recurrence_days": "giorni",

@@ -369,7 +369,7 @@ function CadenceForm({
                         <p
                             className="text-xs text-muted-foreground"
                             data-best-time-suggestion="true">
-                            {m.cadence_best_time_suggestion({ times: bestTimeSuggestion })}
+                            {m.cadence_best_time_hint({ times: bestTimeSuggestion })}
                         </p>
                     ) : null}
                     <div className="grid gap-1.5">

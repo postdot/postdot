@@ -3323,10 +3323,10 @@
     "slots_add_time_short": "시간 추가",
     "composer_next_free_slot_button": "다음 여유 슬롯",
     "composer_no_free_slot_hint": "다음 8주간의 모든 게시 슬롯이 찼습니다.",
-    "composer_best_time_prefix": "반응이 좋은 시간:",
-    "composer_best_time_insufficient": "시간을 제안할 데이터가 아직 충분하지 않습니다.",
+    "composer_best_time_label": "반응이 좋은 시간:",
+    "composer_best_time_empty": "시간을 제안할 데이터가 아직 충분하지 않습니다.",
     "composer_best_time_set_label": "{time} 사용",
-    "composer_best_time_sample": [
+    "composer_best_time_note": [
         {
             "declarations": [
                 "input count",
@@ -3339,7 +3339,7 @@
             }
         }
     ],
-    "cadence_best_time_suggestion": "여기 게시물은 {times}쯤에 반응이 좋은 편입니다.",
+    "cadence_best_time_hint": "여기 게시물은 {times}쯤에 반응이 좋은 편입니다.",
     "publication_recurrence_title": "자동 반복(에버그린)",
     "publication_recurrence_every_label": "반복 주기",
     "publication_recurrence_days": "일",

@@ -609,7 +609,7 @@ export function PublicationChannelSettings({
                             <p
                                 className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
                                 data-best-time-hint="true">
-                                <span>{m.composer_best_time_prefix()}</span>
+                                <span>{m.composer_best_time_label()}</span>
                                 {bestTime.slots.map((slot, index) => {
                                     const instant = nextBestTimeInstant(
                                         Date.now(),
@@ -644,7 +644,7 @@ export function PublicationChannelSettings({
                                     )
                                 })}
                                 <span>
-                                    ({m.composer_best_time_sample({ count: bestTime.sampleSize })})
+                                    ({m.composer_best_time_note({ count: bestTime.sampleSize })})
                                 </span>
                             </p>
                         ) : null}
@@ -652,7 +652,7 @@ export function PublicationChannelSettings({
                             <p
                                 className="mt-1 text-xs text-muted-foreground"
                                 data-best-time-hint="true">
-                                {m.composer_best_time_insufficient()}
+                                {m.composer_best_time_empty()}
                             </p>
                         ) : null}
                         {defaultPublishesByHand ? (

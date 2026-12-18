@@ -3584,10 +3584,10 @@
     "slots_add_time_short": "إضافة وقت",
     "composer_next_free_slot_button": "موعد النشر التالي المتاح",
     "composer_no_free_slot_hint": "كل مواعيد النشر في الأسابيع الثمانية القادمة مشغولة.",
-    "composer_best_time_prefix": "غالبًا ما تحقق أداءً جيدًا:",
-    "composer_best_time_insufficient": "لا توجد بيانات كافية بعد لاقتراح وقت.",
+    "composer_best_time_label": "غالبًا ما تحقق أداءً جيدًا:",
+    "composer_best_time_empty": "لا توجد بيانات كافية بعد لاقتراح وقت.",
     "composer_best_time_set_label": "استخدام {time}",
-    "composer_best_time_sample": [
+    "composer_best_time_note": [
         {
             "declarations": [
                 "input count",
@@ -3605,7 +3605,7 @@
             }
         }
     ],
-    "cadence_best_time_suggestion": "تحقق المنشورات هنا أداءً جيدًا غالبًا حوالي {times}.",
+    "cadence_best_time_hint": "تحقق المنشورات هنا أداءً جيدًا غالبًا حوالي {times}.",
     "publication_recurrence_title": "التكرار التلقائي (Evergreen)",
     "publication_recurrence_every_label": "التكرار كل",
     "publication_recurrence_days": "أيام",
