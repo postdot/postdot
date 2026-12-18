@@ -5,6 +5,8 @@
  * Start:   bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId] [touch]
  *          `touch` enables Playwright hasTouch, so the page sees a coarse
  *          primary pointer (pointer-coarse rules apply) instead of a fine one.
+ *          `scheme` is `light` or `dark`: the theme the page is given, dark by
+ *          default, so a capture can prove both.
  * Control: curl -s localhost:<port>/<command>?...
  *   /goto?url=...          type a URL in the address bar
  *   /click?x=..&y=..       left click at viewport coordinates
@@ -41,10 +43,11 @@ const [
     locale = 'fr-FR',
     timezoneId = 'UTC',
     touch,
+    scheme = 'dark',
 ] = process.argv
 if (mode !== 'serve' || !portArg || !outDir) {
     console.error(
-        'usage: bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId]'
+        'usage: bun scripts/qa-driver.ts serve <port> <outDir> [width] [height] [locale] [timezoneId] [touch] [scheme]'
     )
     process.exit(2)
 }
@@ -56,7 +59,7 @@ const context = await browser.newContext({
     viewport: { width: Number(w), height: Number(h) },
     locale,
     timezoneId,
-    colorScheme: 'dark',
+    colorScheme: scheme === 'light' ? 'light' : 'dark',
     hasTouch: touch === 'touch',
 })
 let page = await context.newPage()

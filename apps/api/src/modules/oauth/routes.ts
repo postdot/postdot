@@ -1,6 +1,7 @@
 import type { OAuthClientRecord, OAuthGrantRecord, OAuthStore } from '@postdot/db'
 import { Elysia } from 'elysia'
 
+import { FixedWindowRateLimiter, rateLimitKey } from '../rate-limit'
 import {
     formatUserCode,
     generateUserCode,
@@ -126,29 +127,6 @@ function redirectUriMatches(registered: readonly string[], candidate: string): b
             return false
         }
     })
-}
-
-class FixedWindowRateLimiter {
-    private readonly windows = new Map<string, { readonly count: number; resetAt: number }>()
-
-    public constructor(
-        private readonly limit: number,
-        private readonly windowMs: number
-    ) {}
-
-    public allow(key: string, now: number): boolean {
-        const window = this.windows.get(key)
-        if (window === undefined || now >= window.resetAt) {
-            this.windows.set(key, { count: 1, resetAt: now + this.windowMs })
-            return true
-        }
-        ;(window as { count: number }).count += 1
-        return window.count <= this.limit
-    }
-}
-
-function rateLimitKey(request: Request, scope: string): string {
-    return `${scope}:${request.headers.get('x-postdot-client-ip') ?? 'direct'}`
 }
 
 function parseBasicCredentials(request: Request): { id: string; secret: string } | null {

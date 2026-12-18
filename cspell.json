@@ -14,6 +14,7 @@
         ".worktrees/**",
         "apps/web/messages/**",
         "apps/api/src/modules/notifications/catalogs/**",
+        "apps/api/src/modules/review/copy.ts",
         "apps/docs/content/docs/**/*.fr.mdx",
         "apps/docs/content/docs/**/*.es.mdx",
         "apps/docs/content/docs/**/*.de.mdx",
@@ -373,6 +374,7 @@
         "nonrunning",
         "nopkce",
         "nosniff",
+        "noarchive",
         "Nederlands",
         "Noto",
         "Nastaliq",
@@ -483,7 +485,8 @@
         "npub",
         "schnorr",
         "scure",
-        "sslip"
+        "sslip",
+        "Okafor"
     ],
     "ignoreWords": [
         "aede",

@@ -2012,6 +2012,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/retry',
                 '/api/projects/{projectId}/publications/{publicationId}/reconcile',
                 '/api/projects/{projectId}/publications/{publicationId}/remove-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/review-links',
+                '/api/projects/{projectId}/publications/{publicationId}/review-links/{reviewLinkId}',
                 '/api/projects/{projectId}/publications/{publicationId}/edit-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/pin-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/engagement-remote',

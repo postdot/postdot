@@ -34,6 +34,8 @@ export const publicationApprovalRequestStates = [
     'rejected',
     'superseded',
 ] as const
+export const publicationReviewLinkDecisions = ['approved', 'changes_requested'] as const
+export const publicationReviewLinkStates = ['active', 'decided', 'revoked', 'expired'] as const
 
 export type ActorKind = (typeof actorKinds)[number]
 export type PublicationState = (typeof publicationStates)[number]
@@ -45,6 +47,8 @@ export type DeliveryMode = (typeof deliveryModes)[number]
 export type ChannelExecutionMode = (typeof channelExecutionModes)[number]
 export type PublicationReviewState = (typeof publicationReviewStates)[number]
 export type PublicationApprovalRequestState = (typeof publicationApprovalRequestStates)[number]
+export type PublicationReviewLinkDecision = (typeof publicationReviewLinkDecisions)[number]
+export type PublicationReviewLinkState = (typeof publicationReviewLinkStates)[number]
 export type Timestamp = number
 
 interface Entity {
@@ -168,6 +172,40 @@ export interface PublicationApprovalRequest extends ProjectEntity {
     readonly decidedAt: Timestamp | null
     readonly scheduledAt: Timestamp | null
     readonly rejectionReason: string | null
+}
+
+/**
+ * One expiring link an editor shared with a reviewer outside the project.
+ *
+ * The token itself is never stored, only its hash, so this record is what an
+ * editor sees: who the link is for, when it dies and what came back from it.
+ */
+export interface PublicationApprovalReviewLink extends ProjectEntity {
+    readonly publicationId: string
+    readonly requestId: string
+    readonly reviewerName: string
+    readonly reviewerEmail: string | null
+    readonly expiresAt: Timestamp
+    /** The request revision the reviewer was shown; a newer draft kills the link. */
+    readonly draftRevision: number
+    readonly revokedAt: Timestamp | null
+    readonly revokedByActorId: string | null
+    readonly decidedAt: Timestamp | null
+    readonly decidedByActorId: string | null
+    readonly decision: PublicationReviewLinkDecision | null
+    readonly comment: string | null
+    readonly createdByActorId: string
+}
+
+/** The link's own state, without asking whether its approval request still waits. */
+export function publicationReviewLinkState(
+    link: PublicationApprovalReviewLink,
+    now: Timestamp
+): PublicationReviewLinkState {
+    if (link.revokedAt !== null) return 'revoked'
+    if (link.decision !== null) return 'decided'
+    if (link.expiresAt <= now) return 'expired'
+    return 'active'
 }
 
 export interface Job extends ProjectEntity {
