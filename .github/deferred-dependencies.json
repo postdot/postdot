@@ -221,13 +221,13 @@
         {
             "name": "fumadocs-core",
             "from": "16.20.5",
-            "to": "17.0.1",
+            "to": "17.0.2",
             "reason": "The docs stack moves as one major: fumadocs-core 17, fumadocs-ui 17 and fumadocs-openapi 13 rewrite the source pipeline (source.config.ts, the generated MDX tree and the search integration), so they need their own docs review rather than the release baseline refresh."
         },
         {
             "name": "fumadocs-mdx",
             "from": "15.6.6",
-            "to": "16.1.4",
+            "to": "16.1.5",
             "reason": "Ships with fumadocs-core 17: the MDX major rewrites the config pipeline and generated tree, so the docs build needs its own review."
         },
         {
@@ -239,8 +239,14 @@
         {
             "name": "fumadocs-ui@npm:@fumadocs/base-ui",
             "from": "16.20.5",
-            "to": "17.0.1",
+            "to": "17.0.2",
             "reason": "Moves with fumadocs-core 17: the layout, navigation and search components of the Base UI entry point change with the same docs review."
+        },
+        {
+            "name": "openapi-types",
+            "from": "12.1.3",
+            "to": "13.0.1",
+            "reason": "The 13 major restructures the OpenAPI type namespaces the API routes annotate against; it needs its own pass over apps/api rather than riding the release."
         },
         {
             "name": "marked",
