@@ -41,7 +41,7 @@ describe('motion token contract', () => {
     })
 
     test('motion stays behind the accepted lazy boundary', () => {
-        // ADR-100 accepts Motion for four scoped interactions, loaded only
+        // ADR-116 accepts Motion for four scoped interactions, loaded only
         // through @postdot/ui/motion (LazyMotion + async domMax). The contract
         // keeps the runtime out of app manifests and out of every module
         // except the sanctioned wrapper in packages/ui/src/motion.

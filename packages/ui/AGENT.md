@@ -62,7 +62,7 @@ of the shared visual language. Keep one-off product composition in the app.
 - Do not add GSAP or another animation runtime without a concrete interaction,
   bundle measurement, reduced-motion behavior, and an accepted decision record.
   Motion is accepted for the viewer, calendar drop, side sheet and assistant
-  container only, under [ADR-100](../.autonomos/decisions/ADR-100-adopt-motion-for-gesture-and-layout-animations.md);
+  container only, under [ADR-116](../.autonomos/decisions/ADR-116-adopt-motion-for-gesture-and-layout-animations.md);
   any other surface or runtime needs its own accepted record.
 
 ## Surface composition

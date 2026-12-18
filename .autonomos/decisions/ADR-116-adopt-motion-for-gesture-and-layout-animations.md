@@ -1,4 +1,4 @@
-# ADR-100: Adopt Motion for Gesture and Layout Animations
+# ADR-116: Adopt Motion for Gesture and Layout Animations
 
 - Status: Accepted
 - Date: 2026-12-18
