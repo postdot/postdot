@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "تغییری برای اعمال انتخاب کنید.",
     "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
     "queue_bulk_edit_applied_message": "{count} پست به‌روزرسانی شد.",
+    "queue_bulk_edit_already_tagged_message": "از قبل برچسب دارد",
+    "queue_bulk_edit_already_on_channel": "از قبل در این کانال است",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "و {cE} مورد دیگر",
+                "countPlural=other": "و {cE} مورد دیگر"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "برچسب ندارد",
+    "queue_bulk_edit_not_on_channel": "در این کانال نیست",
     "queue_bulk_edit_reason_published_message": "قبلاً منتشر شده",
     "queue_bulk_edit_reason_approval_message": "ابتدا به تأیید نیاز دارد",
     "queue_bulk_edit_reason_cadence_message": "از حد کانال می‌گذرد",
@@ -3731,9 +3749,36 @@
     "lifecycle_posts_deleted": "همه پست‌های محلی برای همیشه حذف می‌شوند. پست‌های منتشرشده آنلاین می‌مانند.",
     "theme_option_system": "سیستم",
     "overview_status_nothing_next": "هنوز چیزی زمان‌بندی نشده",
-    "overview_status_scheduled": "زمان‌بندی‌شده",
-    "overview_status_failed": "ناموفق",
-    "overview_status_unscheduled": "بدون زمان",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "زمان‌بندی‌شده",
+                "countPlural=other": "زمان‌بندی‌شده"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ناموفق",
+                "countPlural=other": "ناموفق"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "بدون زمان",
+                "countPlural=other": "بدون زمان"
+            }
+        }
+    ],
     "delivery_empty_description": "پس از انتشار یک پست، نتایج اینجا نمایش داده می‌شوند.",
     "api_keys_manage": "مدیریت {name}",
     "lifecycle_empty_description": "پروژه‌ها و فضاهای کاری بایگانی‌شده با آمادگی برای بازیابی اینجا نمایش داده می‌شوند.",

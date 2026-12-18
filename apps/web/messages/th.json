@@ -700,6 +700,23 @@
     "queue_bulk_edit_no_changes_message": "เลือกการเปลี่ยนแปลงที่จะใช้",
     "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
     "queue_bulk_edit_applied_message": "อัปเดต {count} โพสต์แล้ว",
+    "queue_bulk_edit_already_tagged_message": "ติดแท็กแล้ว",
+    "queue_bulk_edit_already_on_channel": "อยู่ในช่องนี้แล้ว",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "และอีก {c} รายการ"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "ยังไม่ได้ติดแท็ก",
+    "queue_bulk_edit_not_on_channel": "ไม่ได้อยู่ในช่องนี้",
     "queue_bulk_edit_reason_published_message": "เผยแพร่แล้ว",
     "queue_bulk_edit_reason_approval_message": "ต้องได้รับการอนุมัติก่อน",
     "queue_bulk_edit_reason_cadence_message": "จะเกินขีดจำกัดของช่องทาง",
@@ -3731,9 +3748,33 @@
     "lifecycle_posts_deleted": "โพสต์ในเครื่องทั้งหมดจะถูกลบถาวร โพสต์ที่เผยแพร่แล้วยังออนไลน์",
     "theme_option_system": "ระบบ",
     "overview_status_nothing_next": "ยังไม่มีอะไรตั้งเวลาไว้",
-    "overview_status_scheduled": "ตั้งเวลาแล้ว",
-    "overview_status_failed": "ล้มเหลว",
-    "overview_status_unscheduled": "ยังไม่มีเวลา",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ตั้งเวลาแล้ว"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ล้มเหลว"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ยังไม่มีเวลา"
+            }
+        }
+    ],
     "delivery_empty_description": "ผลลัพธ์จะปรากฏที่นี่เมื่อโพสต์ออกไปแล้ว",
     "api_keys_manage": "จัดการ {name}",
     "lifecycle_empty_description": "โปรเจกต์และเวิร์กสเปซที่เก็บถาวรจะปรากฏที่นี่ พร้อมกู้คืน",

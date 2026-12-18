@@ -700,6 +700,23 @@
     "queue_bulk_edit_no_changes_message": "適用する変更を選んでください。",
     "queue_bulk_edit_cannot_title": "この変更を受けられません",
     "queue_bulk_edit_applied_message": "{count} 件の投稿を更新しました。",
+    "queue_bulk_edit_already_tagged_message": "タグ付け済みです",
+    "queue_bulk_edit_already_on_channel": "このチャンネルに配信済みです",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ほか {c} 件"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "タグなし",
+    "queue_bulk_edit_not_on_channel": "このチャンネルにはありません",
     "queue_bulk_edit_reason_published_message": "公開済みです",
     "queue_bulk_edit_reason_approval_message": "先に承認が必要です",
     "queue_bulk_edit_reason_cadence_message": "チャネルの上限を超えます",
@@ -3731,9 +3748,33 @@
     "lifecycle_posts_deleted": "ローカルの投稿はすべて完全に削除されます。公開済みの投稿はオンラインに残ります。",
     "theme_option_system": "システム",
     "overview_status_nothing_next": "予定はまだありません",
-    "overview_status_scheduled": "予約済み",
-    "overview_status_failed": "失敗",
-    "overview_status_unscheduled": "日時未定",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "予約済み"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "失敗"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "日時未定"
+            }
+        }
+    ],
     "delivery_empty_description": "投稿が公開されるとここに結果が表示されます。",
     "api_keys_manage": "{name}を管理",
     "lifecycle_empty_description": "アーカイブしたプロジェクトとワークスペースがここに表示され、復元できます。",

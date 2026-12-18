@@ -45,7 +45,11 @@ import { ChannelAvatar } from '@/components/identity-visuals'
 import { ManualPublishConfirmDialog } from '@/components/manual-publish-confirm-dialog'
 import { StatusText, statusDotClass } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
-import { formatProjectDateTime, formatProjectTime } from '@/lib/date-time'
+import {
+    formatProjectDateTime,
+    formatProjectDateTimeParts,
+    formatProjectTime,
+} from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
@@ -267,6 +271,23 @@ export function queueRowTimeLabel({
 }
 
 /**
+ * A date-style label cut where the zone words begin, so the column can put them on
+ * their own muted line instead of clipping mid-word (QA 0.8.0 P10). Every other
+ * style is a clock time already short enough to stay on one line.
+ */
+export function queueRowTimeParts(args: {
+    readonly locale: string
+    readonly time: number | null
+    readonly timeStyle: 'clock' | 'weekday' | 'date'
+    readonly timeZone: string
+}): { readonly label: string; readonly zone: string } {
+    if (args.timeStyle !== 'date' || args.time === null) {
+        return { label: queueRowTimeLabel(args), zone: '' }
+    }
+    return formatProjectDateTimeParts(args.time, args.timeZone, args.locale)
+}
+
+/**
  * The states a row may still show as a word. The sections already carry the state of the work
  * they hold (Drafts, Published, Cancelled, or a time), so repeating "Scheduled" on every row is
  * one fact told twice and the loudest thing in a calm list (QA1B-1, ADR-103 §2). What a section
@@ -411,7 +432,8 @@ const AgendaRow = memo(function AgendaRow({
             ? shortExcerpt(lead.sourceExcerpt, 140)
             : null
     const work = readOnly ? null : leadingWork(item.publications, duePublicationIds)
-    const time = queueRowTimeLabel({ locale, time: item.time, timeStyle, timeZone })
+    const timeParts = queueRowTimeParts({ locale, time: item.time, timeStyle, timeZone })
+    const time = timeParts.label
     const browserSignedOut = item.publications.some(publication =>
         browserSignedOutPublicationIds?.has(publication.id)
     )
@@ -476,14 +498,23 @@ const AgendaRow = memo(function AgendaRow({
                                 className={cn(
                                     // The title link stretches an overlay across the row, so
                                     // the time lifts above it to keep its own tooltip.
-                                    'relative z-10 min-w-0 shrink-0 truncate text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
+                                    'relative z-10 flex min-w-0 shrink-0 flex-col leading-tight text-xs tabular-nums text-muted-foreground page-sm:w-[11.5rem] page-sm:text-sm',
                                     item.attention && 'text-state-attention'
                                 )}
                             />
                         }>
-                        {time}
+                        <span className="truncate">{time}</span>
+                        {/* The zone words wrap under the time rather than lose their tail;
+                            the tooltip still holds the whole schedule on one line. */}
+                        {timeParts.zone ? (
+                            <span className="truncate text-[11px] text-muted-foreground/80 page-sm:text-xs">
+                                {timeParts.zone}
+                            </span>
+                        ) : null}
                     </TooltipTrigger>
-                    <TooltipContent>{time}</TooltipContent>
+                    <TooltipContent>
+                        {timeParts.zone ? `${time}, ${timeParts.zone}` : time}
+                    </TooltipContent>
                 </Tooltip>
                 {/* A page gives the cover a fixed slot, empty when the post has no media,
                     so the title column starts at one x on every row (QA batch C follow-up). */}

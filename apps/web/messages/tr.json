@@ -700,6 +700,24 @@
     "queue_bulk_edit_no_changes_message": "Uygulanacak bir değişiklik seçin.",
     "queue_bulk_edit_cannot_title": "Bu değişikliği alamaz",
     "queue_bulk_edit_applied_message": "{count} gönderi güncellendi.",
+    "queue_bulk_edit_already_tagged_message": "zaten etiketli",
+    "queue_bulk_edit_already_on_channel": "zaten bu kanalda",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ve {c} tane daha",
+                "countPlural=other": "ve {c} tane daha"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "etiketli değil",
+    "queue_bulk_edit_not_on_channel": "bu kanalda değil",
     "queue_bulk_edit_reason_published_message": "zaten yayınlandı",
     "queue_bulk_edit_reason_approval_message": "önce onay gerekli",
     "queue_bulk_edit_reason_cadence_message": "kanal sınırını aşar",
@@ -3731,9 +3749,36 @@
     "lifecycle_posts_deleted": "Tüm yerel gönderiler kalıcı olarak silinecek. Yayınlanmış gönderiler çevrimiçi kalır.",
     "theme_option_system": "Sistem",
     "overview_status_nothing_next": "Henüz hiçbir şey planlanmadı",
-    "overview_status_scheduled": "Planlandı",
-    "overview_status_failed": "Başarısız",
-    "overview_status_unscheduled": "Henüz zaman yok",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Planlandı",
+                "countPlural=other": "Planlandı"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Başarısız",
+                "countPlural=other": "Başarısız"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Henüz zaman yok",
+                "countPlural=other": "Henüz zaman yok"
+            }
+        }
+    ],
     "delivery_empty_description": "Gönderi çıktıktan sonra sonuçlar burada görünür.",
     "api_keys_manage": "{name} yönet",
     "lifecycle_empty_description": "Arşivlenen projeler ve çalışma alanları burada görünür, geri yüklemeye hazırdır.",

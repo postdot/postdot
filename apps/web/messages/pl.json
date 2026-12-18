@@ -736,6 +736,26 @@
     "queue_bulk_edit_no_changes_message": "Wybierz zmianę do zastosowania.",
     "queue_bulk_edit_cannot_title": "Nie może przyjąć tej zmiany",
     "queue_bulk_edit_applied_message": "Zaktualizowano postów: {count}.",
+    "queue_bulk_edit_already_tagged_message": "już otagowane",
+    "queue_bulk_edit_already_on_channel": "już na tym kanale",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "i {c} więcej",
+                "countPlural=few": "i {c} więcej",
+                "countPlural=many": "i {c} więcej",
+                "countPlural=other": "i {c} więcej"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "bez tej etykiety",
+    "queue_bulk_edit_not_on_channel": "nie ma go na tym kanale",
     "queue_bulk_edit_reason_published_message": "już opublikowana",
     "queue_bulk_edit_reason_approval_message": "najpierw wymaga zatwierdzenia",
     "queue_bulk_edit_reason_cadence_message": "przekroczyłby limit kanału",
@@ -3877,9 +3897,42 @@
     "lifecycle_posts_deleted": "Wszystkie lokalne posty zostaną trwale usunięte. Opublikowane posty zostają online.",
     "theme_option_system": "Systemowy",
     "overview_status_nothing_next": "Nic jeszcze nie zaplanowano",
-    "overview_status_scheduled": "Zaplanowana",
-    "overview_status_failed": "Niepowodzenie",
-    "overview_status_unscheduled": "Brak czasu",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Zaplanowana",
+                "countPlural=few": "Zaplanowana",
+                "countPlural=many": "Zaplanowana",
+                "countPlural=other": "Zaplanowana"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Niepowodzenie",
+                "countPlural=few": "Niepowodzenie",
+                "countPlural=many": "Niepowodzenie",
+                "countPlural=other": "Niepowodzenie"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Brak czasu",
+                "countPlural=few": "Brak czasu",
+                "countPlural=many": "Brak czasu",
+                "countPlural=other": "Brak czasu"
+            }
+        }
+    ],
     "delivery_empty_description": "Wyniki pojawią się tutaj po wysłaniu postu.",
     "api_keys_manage": "Zarządzaj {name}",
     "lifecycle_empty_description": "Zarchiwizowane projekty i obszary robocze pojawiają się tutaj, gotowe do przywrócenia.",

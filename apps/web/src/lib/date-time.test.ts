@@ -1,13 +1,15 @@
 import { describe, expect, it, test } from 'bun:test'
 
+import * as m from '../paraglide/messages.js'
 import {
     dateTimeLocalErrorMessage,
     detectDefaultProjectTimeZone,
     formatClockTime,
+    formatProjectDateTime,
+    formatProjectDateTimeParts,
     parseClockTime,
     moveProjectSchedule,
     formatCivilSchedule,
-    formatProjectDateTime,
     formatProjectTime,
     futureScheduleSeed,
     listSupportedProjectTimeZones,
@@ -16,6 +18,8 @@ import {
     toDateTimeLocal,
 } from './date-time'
 import { usesTwelveHourClock } from './format'
+
+/* cspell:disable — the zone and count words this file asserts are French and Arabic. */
 
 describe('local date-time helpers', () => {
     it('round-trips a timestamp through the datetime-local representation', () => {
@@ -195,6 +199,34 @@ describe('clock time in the reader’s format', () => {
         expect(parseClockTime('9:5')).toBeNull()
         expect(parseClockTime('13 pm')).toBeNull()
         expect(parseClockTime('24:00')).toBeNull()
+    })
+
+    test('splits a schedule where the zone words begin', () => {
+        // Wednesday 14 March 2035, 09:30 in Paris; the reader stands in UTC.
+        const planned = Date.UTC(2035, 2, 14, 8, 30)
+        const parts = formatProjectDateTimeParts(planned, 'Europe/Paris', 'fr', undefined, 'UTC')
+
+        // P10: the date column shows these on two lines, so neither half is cut mid-word.
+        expect(parts.label).toBe('14 mars 2035, 09:30')
+        expect(parts.zone).toBe('heure d’Europe centrale')
+        // Together they say exactly what the one-line schedule says.
+        expect(`${parts.label}, ${parts.zone}`).toBe(
+            formatProjectDateTime(planned, 'Europe/Paris', 'fr', undefined, 'UTC')
+        )
+        // An Arabic comma separates there, so the split follows the locale, not a literal.
+        const arabic = formatProjectDateTimeParts(planned, 'Europe/Paris', 'ar', undefined, 'UTC')
+        expect(arabic.zone.startsWith('،')).toBe(false)
+        expect(arabic.zone).toBe('توقيت وسط أوروبا')
+        // Same offset on both sides: nothing to name, so the zone line stays empty.
+        expect(formatProjectDateTimeParts(planned, 'UTC', 'en', undefined, 'UTC')).toEqual({
+            label: 'Mar 14, 2035, 8:30 AM',
+            zone: '',
+        })
+        // Work with no moment yet says so on the first line, with no zone line under it.
+        expect(formatProjectDateTimeParts(null, 'UTC', 'en')).toEqual({
+            label: m.publication_unscheduled(undefined, { locale: 'en' }),
+            zone: '',
+        })
     })
 
     test('names the zone once in the past-time message', () => {
