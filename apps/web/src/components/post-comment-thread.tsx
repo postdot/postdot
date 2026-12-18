@@ -303,7 +303,13 @@ export function PostCommentThread({
                             <SelectTrigger
                                 aria-label={m.post_comment_scope_post()}
                                 className="w-44">
-                                <SelectValue />
+                                <SelectValue>
+                                    {(value: string | null) =>
+                                        value === null || value === 'post'
+                                            ? m.post_comment_scope_post()
+                                            : (versionLabels.get(value) ?? value)
+                                    }
+                                </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="post">{m.post_comment_scope_post()}</SelectItem>

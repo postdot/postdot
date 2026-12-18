@@ -66,9 +66,21 @@ export function ProjectActivityFeed({
                     <span className="mb-1 block font-medium">
                         {m.activity_feed_filter_person_label()}
                     </span>
-                    <Select value={person} onValueChange={value => { if (value !== null) setPerson(value) }}>
+                    <Select
+                        value={person}
+                        onValueChange={value => {
+                            if (value !== null) setPerson(value)
+                        }}>
                         <SelectTrigger className="w-52">
-                            <SelectValue />
+                            <SelectValue>
+                                {(value: string | null) =>
+                                    value === null || value === 'everyone'
+                                        ? m.activity_feed_everyone_label()
+                                        : ((membersQuery.data?.members ?? []).find(
+                                              member => member.userId === value
+                                          )?.name ?? value)
+                                }
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="everyone">
@@ -88,9 +100,18 @@ export function ProjectActivityFeed({
                     </span>
                     <Select
                         value={kind}
-                        onValueChange={value => { if (value !== null) setKind(value as 'all' | ActivityKind) }}>
+                        onValueChange={value => {
+                            if (value !== null) setKind(value as 'all' | ActivityKind)
+                        }}>
                         <SelectTrigger className="w-52">
-                            <SelectValue />
+                            <SelectValue>
+                                {(value: string | null) =>
+                                    value === null || value === 'all'
+                                        ? m.activity_feed_all_kinds_label()
+                                        : (kinds.find(option => option.value === value)?.label() ??
+                                          value)
+                                }
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="all">{m.activity_feed_all_kinds_label()}</SelectItem>
