@@ -607,42 +607,56 @@ export function PublicationChannelSettings({
                         />
                         {bestTime !== undefined && bestTime.status === 'ok' ? (
                             <p
-                                className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
+                                className="mt-1 text-xs text-muted-foreground"
                                 data-best-time-hint="true">
-                                <span>{m.composer_best_time_label()}</span>
-                                {bestTime.slots.map((slot, index) => {
-                                    const instant = nextBestTimeInstant(
-                                        Date.now(),
-                                        { weekday: slot.weekday, hour: slot.hour },
-                                        bestTime.timeZone
-                                    )
-                                    if (instant === null) return null
-                                    const label = formatInstant(instant, {
-                                        locale,
-                                        timeZone: bestTime.timeZone,
-                                        parts: 'time',
-                                        weekday: true,
+                                <span>{m.composer_best_time_label()}</span>{' '}
+                                {(() => {
+                                    const slots = bestTime.slots.flatMap(slot => {
+                                        const instant = nextBestTimeInstant(
+                                            Date.now(),
+                                            { weekday: slot.weekday, hour: slot.hour },
+                                            bestTime.timeZone
+                                        )
+                                        if (instant === null) return []
+                                        const label = formatInstant(instant, {
+                                            locale,
+                                            timeZone: bestTime.timeZone,
+                                            parts: 'time',
+                                            weekday: true,
+                                        })
+                                        return [{ instant, label }]
                                     })
-                                    return (
-                                        <span key={`${slot.weekday}-${slot.hour}`}>
-                                            {index > 0 ? ', ' : null}
+                                    // The locale's own list shape: "a, b et c", "a، وb".
+                                    const parts = new Intl.ListFormat(locale, {
+                                        type: 'conjunction',
+                                    }).formatToParts(slots.map(slot => slot.label))
+                                    let element = 0
+                                    return parts.map((part, index) => {
+                                        if (part.type === 'literal') {
+                                            return (
+                                                <span key={`literal-${index}`}>{part.value}</span>
+                                            )
+                                        }
+                                        const slot = slots[element++]!
+                                        return (
                                             <button
+                                                key={`slot-${index}`}
                                                 type="button"
                                                 className="underline underline-offset-2 hover:text-foreground"
                                                 disabled={disabled}
                                                 aria-label={m.composer_best_time_set_label({
-                                                    time: label,
+                                                    time: slot.label,
                                                 })}
                                                 onClick={() =>
                                                     onDefaultScheduledAtChange(
-                                                        toDateTimeLocal(instant, timeZone)
+                                                        toDateTimeLocal(slot.instant, timeZone)
                                                     )
                                                 }>
-                                                {label}
+                                                {slot.label}
                                             </button>
-                                        </span>
-                                    )
-                                })}
+                                        )
+                                    })
+                                })()}{' '}
                                 <span>
                                     ({m.composer_best_time_note({ count: bestTime.sampleSize })})
                                 </span>
