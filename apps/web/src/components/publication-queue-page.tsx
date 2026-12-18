@@ -293,6 +293,10 @@ export function PublicationQueuePage({
                 limit: 50,
                 sort,
                 tagIds: tagIds.length > 0 ? tagIds : undefined,
+                // The tab counts are computed from the loaded rows, so these
+                // pages never read their summary; skip the counts read, which
+                // scans the whole filtered set on every page.
+                includeSummary: false,
             }),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (page: { nextCursor: string | null }) => page.nextCursor ?? undefined,

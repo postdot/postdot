@@ -151,7 +151,8 @@ export function QueueScreen() {
     const loadPage = useCallback(
         async (signal: AbortSignal): Promise<PublicationsPage> => {
             if (client === null || projectId === null) return { publications: [], nextCursor: null }
-            return listPublicationsPage(client, projectId, { signal })
+            // The queue reads rows only, never the page summary.
+            return listPublicationsPage(client, projectId, { signal, includeSummary: false })
         },
         [client, projectId]
     )
@@ -281,6 +282,9 @@ export function QueueScreen() {
             const next = await listPublicationsPage(client, projectId, {
                 cursor: current.nextCursor,
                 signal: controller.signal,
+                // The merged page keeps the first page's shape; the phone
+                // never reads the summary, so the cursor page skips it.
+                includeSummary: false,
             })
             if (controller.signal.aborted) return
             // Merge only into the page this request started from. A mutation,

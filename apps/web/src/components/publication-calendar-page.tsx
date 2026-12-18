@@ -469,6 +469,10 @@ async function loadCalendarPublications(
             from: range.from,
             limit: 100,
             to: range.to,
+            // The traversal never reads the per-page summary; the calendar's
+            // counts come from the project's first page. Skipping the counts
+            // read saves a scan of the whole filtered set on every page.
+            includeSummary: false,
         })
         publications.push(...page.publications)
         cursor = page.nextCursor ?? undefined

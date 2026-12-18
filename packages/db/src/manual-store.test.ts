@@ -1107,6 +1107,79 @@ describe('manual workflow store', () => {
         }
     }, 60_000)
 
+    it('skips the summary counts on request without changing the page rows or cursor', async () => {
+        const database = (await openTestDatabase()).database
+        const now = 1_800_000_000_000
+
+        try {
+            const store = createManualStore(database, { now: () => now })
+            const project = await store.createProject({
+                workspaceId: await seedTestWorkspace(database),
+                name: 'Summary Skip Project',
+                subjectId: 'user-1',
+                displayName: 'Operator',
+            })
+            const channel = await store.createChannel({
+                projectId: project.project.id,
+                subjectId: 'user-1',
+                name: 'Summary skip destination',
+                profile: automaticTestProfile,
+            })
+            if (channel === null) throw new Error('The summary skip channel was not created')
+
+            for (let index = 0; index < 5; index += 1) {
+                await store.createPost({
+                    projectId: project.project.id,
+                    subjectId: 'user-1',
+                    title: `Counted ${index}`,
+                    sourceContent: sourceContent(`Counted ${index}`),
+                    publications: [
+                        {
+                            channelId: channel.id,
+                            scheduledAt: now + index * 60_000,
+                        },
+                    ],
+                })
+            }
+
+            const firstWithSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { limit: 2 }
+            )
+            const firstWithoutSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { limit: 2, includeSummary: false }
+            )
+            expect(firstWithSummary?.summary?.total).toBe(5)
+            expect(firstWithoutSummary?.summary).toBeNull()
+            expect(firstWithoutSummary?.publications.map(publication => publication.id)).toEqual(
+                firstWithSummary?.publications.map(publication => publication.id)
+            )
+            expect(firstWithoutSummary?.nextCursor).toEqual(firstWithSummary?.nextCursor)
+
+            const secondWithSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { cursor: firstWithSummary?.nextCursor, limit: 2 }
+            )
+            const secondWithoutSummary = await store.listPublicationSummaryPage(
+                project.project.id,
+                'user-1',
+                { cursor: firstWithSummary?.nextCursor, limit: 2, includeSummary: false }
+            )
+            expect(secondWithSummary?.summary?.total).toBe(5)
+            expect(secondWithoutSummary?.summary).toBeNull()
+            expect(secondWithoutSummary?.publications.map(publication => publication.id)).toEqual(
+                secondWithSummary?.publications.map(publication => publication.id)
+            )
+            expect(secondWithoutSummary?.nextCursor).toEqual(secondWithSummary?.nextCursor)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    }, 60_000)
+
     it('walks every publication sort to exhaustion without gaps, duplicates, or a wrong total', async () => {
         const database = (await openTestDatabase()).database
         const now = 1_800_000_000_000

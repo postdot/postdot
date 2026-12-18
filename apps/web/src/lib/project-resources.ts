@@ -73,6 +73,12 @@ export function useProjectPublicationData(projectId: string) {
             projectResourceQueries.publications(projectId),
         ],
     })
+    // The project publications query never passes includeSummary=false, so its
+    // first page always carries the counts; a null here means the contract
+    // broke, not that the project is empty.
+    if (page.summary === null) {
+        throw new Error('The project publications read returned no summary counts')
+    }
     return {
         due: due.publications,
         publications: page.publications,
@@ -94,8 +100,11 @@ export function useProjectPublicationPagination(projectId: string) {
         if (current?.nextCursor == null) return
         setLoadingMorePublications(true)
         try {
+            // The merged page keeps the first page's summary, so the cursor
+            // page skips the counts read over the whole filtered set.
             const response = await api.listPublications(projectId, {
                 cursor: current.nextCursor,
+                includeSummary: false,
                 limit: 100,
             })
             queryClient.setQueryData(key, (page: typeof current) => {
