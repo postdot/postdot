@@ -328,8 +328,7 @@ export function ComposeScreen({
     const projectSignatures = signatures.data ?? []
     const defaultSignatureText = projectSignatures.find(item => item.isDefault)?.text
     const [signaturesOpen, setSignaturesOpen] = useState(false)
-    const [tagsOpen, setTagsOpen] = useState(false)
-    const [setsOpen, setSetsOpen] = useState(false)
+    const [moreOpen, setMoreOpen] = useState(false)
     const [bodySelection, setBodySelection] = useState<
         { readonly start: number; readonly end: number } | undefined
     >(undefined)
@@ -1230,8 +1229,8 @@ export function ComposeScreen({
     }
 
     const toolbarButtonStyle = {
-        width: 40,
-        height: 40,
+        width: 36,
+        height: 36,
         alignItems: 'center' as const,
         justifyContent: 'center' as const,
         borderRadius: RADIUS_SM,
@@ -1324,14 +1323,14 @@ export function ComposeScreen({
                 </Pressable>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('compose_tags_label')}
+                    accessibilityLabel={t('compose_more_label')}
                     accessibilityState={{
                         disabled: busy,
                         selected: effectiveSelectedTagIds.length > 0,
                     }}
                     disabled={busy}
                     hitSlop={6}
-                    onPress={() => setTagsOpen(true)}
+                    onPress={() => setMoreOpen(true)}
                     style={({ pressed }) => ({
                         ...toolbarButtonStyle,
                         borderColor:
@@ -1340,30 +1339,8 @@ export function ComposeScreen({
                             effectiveSelectedTagIds.length > 0 ? theme.selected : theme.background,
                         opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                     })}>
-                    <SolarIcon name="tag" color={theme.ink} size={20} />
+                    <SolarIcon name="dots" color={theme.ink} size={20} />
                 </Pressable>
-                {editing ? null : (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('compose_sets_label')}
-                        accessibilityState={{
-                            disabled: busy || (channelSets.data?.length ?? 0) === 0,
-                        }}
-                        disabled={busy || (channelSets.data?.length ?? 0) === 0}
-                        hitSlop={6}
-                        onPress={() => setSetsOpen(true)}
-                        style={({ pressed }) => ({
-                            ...toolbarButtonStyle,
-                            opacity:
-                                busy || (channelSets.data?.length ?? 0) === 0
-                                    ? 0.45
-                                    : pressed
-                                      ? 0.75
-                                      : 1,
-                        })}>
-                        <SolarIcon name="folder" color={theme.ink} size={20} />
-                    </Pressable>
-                )}
             </ScrollView>
             <Text
                 accessibilityLabel={counterText}
@@ -2138,10 +2115,18 @@ export function ComposeScreen({
             </BottomSheet>
 
             <BottomSheet
-                visible={tagsOpen}
-                onClose={() => setTagsOpen(false)}
-                title={t('compose_tags_label')}>
+                visible={moreOpen}
+                onClose={() => setMoreOpen(false)}
+                title={t('compose_more_label')}>
                 <View style={{ gap: 16 }}>
+                    <Text
+                        style={{
+                            color: theme.muted,
+                            fontFamily: fontFor(500, locale),
+                            fontSize: 13,
+                        }}>
+                        {t('compose_tags_label')}
+                    </Text>
                     {projectTags.length === 0 ? (
                         <Text
                             style={{
@@ -2242,51 +2227,62 @@ export function ComposeScreen({
                             </Text>
                         </Pressable>
                     </View>
-                </View>
-            </BottomSheet>
-
-            <BottomSheet
-                visible={setsOpen}
-                onClose={() => setSetsOpen(false)}
-                title={t('compose_sets_label')}>
-                {(channelSets.data ?? []).map(set => {
-                    const setChannelIds = channelIdsForSet(
-                        set,
-                        (channels ?? []).map(channel => channel.id)
-                    )
-                    return (
-                        <Pressable
-                            key={set.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={set.name}
-                            disabled={setChannelIds.length === 0 || busy}
-                            onPress={() => {
-                                nativeHaptic(() => Haptics.selectionAsync())
-                                setSelected(current => {
-                                    const next = new Set(current)
-                                    for (const id of setChannelIds) next.add(id)
-                                    return next
-                                })
-                                setSetsOpen(false)
-                            }}
-                            style={({ pressed }) => ({
-                                minHeight: 44,
-                                justifyContent: 'center',
-                                paddingVertical: 8,
-                                opacity: setChannelIds.length === 0 ? 0.4 : pressed ? 0.75 : 1,
-                            })}>
+                    {editing || (channelSets.data?.length ?? 0) === 0 ? null : (
+                        <View style={{ gap: 8 }}>
                             <Text
                                 style={{
-                                    color: theme.ink,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 15,
-                                    ...contentTextStyle(set.name),
+                                    color: theme.muted,
+                                    fontFamily: fontFor(500, locale),
+                                    fontSize: 13,
                                 }}>
-                                {set.name}
+                                {t('compose_sets_label')}
                             </Text>
-                        </Pressable>
-                    )
-                })}
+                            {(channelSets.data ?? []).map(set => {
+                                const setChannelIds = channelIdsForSet(
+                                    set,
+                                    (channels ?? []).map(channel => channel.id)
+                                )
+                                return (
+                                    <Pressable
+                                        key={set.id}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={set.name}
+                                        disabled={setChannelIds.length === 0 || busy}
+                                        onPress={() => {
+                                            nativeHaptic(() => Haptics.selectionAsync())
+                                            setSelected(current => {
+                                                const next = new Set(current)
+                                                for (const id of setChannelIds) next.add(id)
+                                                return next
+                                            })
+                                            setMoreOpen(false)
+                                        }}
+                                        style={({ pressed }) => ({
+                                            minHeight: 44,
+                                            justifyContent: 'center',
+                                            paddingVertical: 8,
+                                            opacity:
+                                                setChannelIds.length === 0
+                                                    ? 0.4
+                                                    : pressed
+                                                      ? 0.75
+                                                      : 1,
+                                        })}>
+                                        <Text
+                                            style={{
+                                                color: theme.ink,
+                                                fontFamily: fontFor(400, locale),
+                                                fontSize: 15,
+                                                ...contentTextStyle(set.name),
+                                            }}>
+                                            {set.name}
+                                        </Text>
+                                    </Pressable>
+                                )
+                            })}
+                        </View>
+                    )}
+                </View>
             </BottomSheet>
 
             <MediaLibraryPickerSheet
