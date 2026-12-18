@@ -144,6 +144,7 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                         <ol className="home-steps" role="list">
                             {copy.steps.items.map((step, index) => {
                                 const Icon = stepIcons[index]
+                                if (!Icon) return null
                                 return (
                                     <li key={step.title}>
                                         <article className="home-step">
