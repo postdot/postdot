@@ -11,8 +11,8 @@ import {
 } from '@postdot/ui/components/dialog'
 import { Input } from '@postdot/ui/components/input'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
-import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useEffect, useState } from 'react'
@@ -152,7 +152,7 @@ export function MediaSourcePickerDialog({
                             </span>
                             <span className="min-w-0 whitespace-normal break-words">
                                 <span className="block text-sm font-medium">
-                                    {m.media_source_blank_meme()}
+                                    {m.media_source_blank_meme_label()}
                                 </span>
                                 <span className="block text-xs text-muted-foreground">
                                     {m.media_source_blank_meme_description()}

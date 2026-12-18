@@ -55,16 +55,16 @@ export function resolveMemeFontStacks(): Record<MemeFontFamily, string> {
     const body = readFontToken(styles, '--font-body')
     return {
         display: readFontToken(styles, MEME_FONT_TOKENS.display) || body,
-        body: readFontToken(styles, MEME_FONT_TOKENS.body) || readFontToken(styles, '--font-preview') || body,
+        body:
+            readFontToken(styles, MEME_FONT_TOKENS.body) ||
+            readFontToken(styles, '--font-preview') ||
+            body,
         arabic: readFontToken(styles, MEME_FONT_TOKENS.arabic) || body,
         persian: readFontToken(styles, MEME_FONT_TOKENS.persian) || body,
     }
 }
 
-export function memeFontCss(
-    layer: MemeTextLayer,
-    stacks: Record<MemeFontFamily, string>
-): string {
+export function memeFontCss(layer: MemeTextLayer, stacks: Record<MemeFontFamily, string>): string {
     return `${layer.fontStyle} ${layer.fontSize}px ${stacks[layer.face]}`
 }
 
@@ -357,6 +357,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
                         <TextLayerNode
                             key={layer.id}
                             layer={layer}
+                            selected={layer.id === selectedId}
                             fontStacks={fontStacks}
                             bandHeight={layer.background ? textHeight(layer) : 0}
                             registerRef={registerNode(layer.id)}
@@ -488,6 +489,7 @@ function BackgroundNode({
 
 function TextLayerNode({
     layer,
+    selected,
     fontStacks,
     bandHeight,
     registerRef,
@@ -500,6 +502,7 @@ function TextLayerNode({
     onTransformEnd,
 }: {
     readonly layer: MemeTextLayer
+    readonly selected: boolean
     readonly fontStacks: Record<MemeFontFamily, string>
     readonly bandHeight: number
     readonly registerRef: (node: Konva.Node | null) => void
@@ -528,7 +531,13 @@ function TextLayerNode({
             }}
             onTap={event => {
                 event.cancelBubble = true
-                onSelect(layer.id)
+                // Touch has no double-click: a second tap on the selected
+                // caption opens its editor, matching the mouse double-click.
+                if (selected) {
+                    onEditText(layer)
+                } else {
+                    onSelect(layer.id)
+                }
             }}
             onDblClick={event => {
                 event.cancelBubble = true

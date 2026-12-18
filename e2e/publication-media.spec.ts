@@ -1667,9 +1667,7 @@ test('creates a two-caption meme from a blank canvas and attaches it', async ({ 
 
     await memeEditor.locator('[data-meme-action="save"]').click()
     await expect(memeEditor).toHaveCount(0)
-    await expect(
-        page.getByRole('button', { name: /Remove meme-meme\.png/ })
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: /Remove meme-meme\.png/ })).toBeVisible()
     await expect(
         newPublicationEditor.locator('[data-media-picker="true"] img').first()
     ).toBeVisible()

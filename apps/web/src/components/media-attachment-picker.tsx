@@ -2272,22 +2272,24 @@ function MediaAttachmentPickerView({
                             : saveEditedAsset(editorAsset.asset.id, file)
                     }
                 />
-                <MemeEditorDialog
-                    key={memeAsset?.asset.id ?? (memeBlank ? 'blank' : 'closed')}
-                    asset={memeAsset}
-                    blank={memeBlank}
-                    open={(memeAsset !== null || memeBlank) && !readOnly}
-                    saving={savingMeme}
-                    projectId={projectId}
-                    onOpenChange={nextOpen => {
-                        if (!nextOpen && !savingMeme) {
-                            setMemeAsset(null)
-                            setMemeBlank(false)
-                        }
-                    }}
-                    onSave={(file, editorState) => saveMemeAsset(file, editorState)}
-                    onUploadImage={uploadImageForMeme}
-                />
+                {memeAsset !== null || memeBlank ? (
+                    <MemeEditorDialog
+                        key={memeAsset?.asset.id ?? 'blank'}
+                        asset={memeAsset}
+                        blank={memeBlank}
+                        open={!readOnly}
+                        saving={savingMeme}
+                        projectId={projectId}
+                        onOpenChange={nextOpen => {
+                            if (!nextOpen && !savingMeme) {
+                                setMemeAsset(null)
+                                setMemeBlank(false)
+                            }
+                        }}
+                        onSave={(file, editorState) => saveMemeAsset(file, editorState)}
+                        onUploadImage={uploadImageForMeme}
+                    />
+                ) : null}
             </Suspense>
             <MediaDeletionDialog
                 asset={deletionAsset}

@@ -412,7 +412,8 @@ function MediaAssetActions({
                         <DropdownMenuItem
                             data-media-asset-action="meme"
                             disabled={
-                                interactionDisabled || asset.asset.state !== 'ready' ||
+                                interactionDisabled ||
+                                asset.asset.state !== 'ready' ||
                                 representation?.family !== 'image'
                             }
                             onClick={() => onMakeMeme(asset)}>
