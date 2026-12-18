@@ -438,7 +438,7 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     deletePublicationComposerDraft:
         'studio-only: the composer keeps one unsaved draft per browser session.',
     deleteRegisteredOAuthClient:
-        'session-only: an instance administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
+        'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
     denyOAuthConsentRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     denyOAuthDeviceRequest:
@@ -498,7 +498,7 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
     subscribeSharedAssistantConversation:
         'session-only: a server-sent event feed for a screen that is already open.',
     listRegisteredOAuthClients:
-        'session-only: an instance administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
+        'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
     registerOAuthClient:
-        'session-only: an instance administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
+        'session-only: an installation administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
 }
