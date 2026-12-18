@@ -1,16 +1,16 @@
-# Install Postdot 0.7.0
+# Install Postdot 0.8.0
 
 Requires Docker Engine with Compose v2.36 or newer (the browser sidecar's
 named networks need 2.36), Python 3 for the optional preparer, and an
 operator-controlled host. Supported image platforms: Linux AMD64 and ARM64.
 The matching application source is commit
-`226dbd7ac1ccc9f0f0b1ed6b0f98d869a6e3d364` in `postdot/postdot`.
+`4078c79b046b74352de992a8b5fb397255fadf63` in `postdot/postdot`.
 
 Image:
-`ghcr.io/postdot/postdot:0.7.0`
+`ghcr.io/postdot/postdot:0.8.0`
 
 Pinned manifest:
-`ghcr.io/postdot/postdot@sha256:d837279907132b87143cec47e7c6eca53046549201621d06e3ac2bcdb6ac440c`
+`ghcr.io/postdot/postdot@sha256:0b57f311b92b625fde09a70422017467e1b203879aa2632cb97dba4048171510`
 
 ## Prepare private configuration
 
@@ -68,7 +68,7 @@ cannot complete built-in publisher OAuth. The exact OAuth requirements vary:
 public Bluesky metadata/callbacks must be reachable at their configured HTTPS
 URLs; loopback development uses a distinct profile. Do not invent a universal
 callback URL. Inspect the provider's configuration UI and the matching version's
-[provider requirements](https://github.com/postdot/postdot/blob/226dbd7ac1ccc9f0f0b1ed6b0f98d869a6e3d364/apps/docs/content/docs/%28self-hosting%29/%28deployment%29/provider-configuration.mdx).
+[provider requirements](https://github.com/postdot/postdot/blob/4078c79b046b74352de992a8b5fb397255fadf63/apps/docs/content/docs/%28self-hosting%29/%28deployment%29/provider-configuration.mdx).
 
 SMTP is optional. Without it, automatic verification/password-reset emails and
 email alerts are unavailable. Copyable invitation links remain available. Do not
