@@ -1,12 +1,8 @@
 import { useCallback } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
-import {
-    getPublicationEditor,
-    listProviderAnalytics,
-    listPublicationsPage,
-} from '../lib/api'
-import { metricLabel, publicationBlockSort, type AssistantBlock } from '../lib/assistant-blocks'
+import { getPublicationEditor, listProviderAnalytics } from '../lib/api'
+import { metricLabel, type AssistantBlock } from '../lib/assistant-blocks'
 import { formatDateTime, formatDay, formatLocaleNumber } from '../lib/dates'
 import type { MessageKey } from '../lib/i18n'
 import { queryKeys } from '../lib/query-cache'
@@ -345,35 +341,38 @@ function usePublicationBlockPage(
     block: Extract<AssistantBlock, { kind: 'publication-list' | 'calendar-extract' }>
 ) {
     const { client } = useApp()
-    const calendar = block.kind === 'calendar-extract'
     const { projectId, publicationIds } = block
-    const channelId = block.kind === 'publication-list' ? block.channelId : undefined
-    const state = block.kind === 'publication-list' ? block.state : undefined
-    const from = block.kind === 'calendar-extract' ? block.from : undefined
-    const to = block.kind === 'calendar-extract' ? block.to : undefined
-    const sort =
-        block.kind === 'publication-list' ? publicationBlockSort(block.state) : 'scheduled_asc'
+    // Load each listed publication by id, like the post preview does. A page
+    // query would wrongly hide blocks whose items fall outside the first page.
     const load = useCallback(
         async (signal: AbortSignal) => {
             if (client === null) return null
-            const page = await listPublicationsPage(client, projectId, {
-                ...(calendar
-                    ? { from, to, limit: 100, state: 'scheduled' as const }
-                    : { limit: 10 }),
-                sort,
-                ...(channelId === undefined ? {} : { channelId }),
-                ...(state === undefined ? {} : { state }),
-                includeSummary: false,
-                signal,
-            })
-            const byId = new Map(page.publications.map(item => [item.id, item]))
-            const ordered = publicationIds.flatMap(id => {
-                const item = byId.get(id)
-                return item === undefined ? [] : [item]
-            })
-            return ordered.length === publicationIds.length ? ordered : null
+            const editors = await Promise.all(
+                publicationIds.map(id =>
+                    getPublicationEditor(client, projectId, id, signal).catch(() => null)
+                )
+            )
+            const rows = editors.flatMap((editor, index) =>
+                editor === null
+                    ? []
+                    : [
+                          {
+                              id: publicationIds[index],
+                              postTitle: editor.post.title ?? null,
+                              sourceExcerpt:
+                                  editor.post.sourceContent.body?.text ??
+                                  editor.post.sourceContent.headline ??
+                                  null,
+                              channelName: editor.channel.name,
+                              state: editor.publication.state,
+                              scheduledAt: editor.publication.scheduledAt,
+                              publishedAt: editor.publication.publishedAt,
+                          },
+                      ]
+            )
+            return publicationIds.length > 0 && rows.length === 0 ? null : rows
         },
-        [calendar, channelId, client, from, projectId, publicationIds, sort, state, to]
+        [client, projectId, publicationIds]
     )
     return useCachedQuery(
         queryKeys.assistantBlock(projectId, `${block.kind}:${publicationIds.join(',')}`),
