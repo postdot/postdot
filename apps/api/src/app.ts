@@ -1533,6 +1533,8 @@ export function createApp({
         trashSettings,
         errorReporting,
         labsSettings: resolvedLabsSettings,
+        ...(gifSettings === undefined ? {} : { gifSettings }),
+        ...(gifClient === undefined ? {} : { gifClient }),
         updateSettings,
         ...(updateStatus === undefined ? {} : { updateStatus }),
         ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
@@ -1681,6 +1683,8 @@ export function createApp({
                 // decides, and the Labs check above gates visibility.
                 enabled: () => assistant?.browser !== undefined,
                 labsSettings: resolvedLabsSettings,
+                ...(gifSettings === undefined ? {} : { gifSettings }),
+                ...(gifClient === undefined ? {} : { gifClient }),
                 browserAccess: browserAccessGate,
                 queue: browserQueue,
                 origins: accountOrigins ?? [],
