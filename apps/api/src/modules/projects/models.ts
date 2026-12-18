@@ -227,6 +227,39 @@ export const auditEventSchema = Type.Unsafe<AuditEvent>(
     ])
 )
 
+export const postCommentSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    projectId: Type.String({ minLength: 1 }),
+    postId: Type.String({ minLength: 1 }),
+    publicationId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    authorName: Type.String(),
+    authorUserId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    authorKind: Type.Enum(['member', 'external']),
+    body: Type.String(),
+    mentionUserIds: Type.Array(Type.String({ minLength: 1 })),
+    resolvedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+    updatedAt: Type.Integer({ minimum: 0 }),
+})
+export type PostCommentResponse = Static<typeof postCommentSchema>
+
+export const projectActivityEntrySchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    actorId: Type.String({ minLength: 1 }),
+    actorName: Type.String(),
+    action: Type.String({ minLength: 1 }),
+    entityType: Type.String({ minLength: 1 }),
+    entityId: Type.String({ minLength: 1 }),
+    postId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    postTitle: Type.Union([Type.String(), Type.Null()]),
+    publicationId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    channelId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
+    channelName: Type.Union([Type.String(), Type.Null()]),
+    metadata: Type.Record(Type.String(), Type.Unknown()),
+    createdAt: Type.Integer({ minimum: 0 }),
+})
+export type ProjectActivityEntryResponse = Static<typeof projectActivityEntrySchema>
+
 export const projectMemberSchema = Type.Object({
     id: Type.String({ minLength: 1 }),
     projectId: Type.String({ minLength: 1 }),

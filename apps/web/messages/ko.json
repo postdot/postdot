@@ -5832,5 +5832,55 @@
     "meme_empty_hint": "텍스트나 이미지를 추가해 시작하세요",
     "meme_save_png_label": "PNG로 저장",
     "meme_save_jpeg_label": "JPEG로 저장",
-    "meme_font_meme_label": "밈"
+    "meme_font_meme_label": "밈",
+    "post_comment_thread_title": "토론",
+    "post_comment_empty": "아직 댓글이 없습니다.",
+    "post_comment_your_label": "내 댓글",
+    "post_comment_submit": "댓글 추가",
+    "post_comment_scope_post": "전체 게시물",
+    "post_comment_external_label": "외부 검토자",
+    "post_comment_resolved_label": "해결됨",
+    "post_comment_resolve_action": "해결",
+    "post_comment_reopen_action": "다시 열기",
+    "post_comment_edit_action": "편집",
+    "post_comment_delete_action": "삭제",
+    "post_comment_save_action": "저장",
+    "post_comment_mention_action": "멘션",
+    "activity_feed_title": "프로젝트 활동",
+    "activity_feed_filter_person_label": "담당자",
+    "activity_feed_filter_kind_label": "종류",
+    "activity_feed_everyone_label": "모두",
+    "activity_feed_all_kinds_label": "모든 활동",
+    "activity_kind_post_label": "게시물",
+    "activity_kind_publication_label": "게시",
+    "activity_kind_comment_label": "댓글",
+    "activity_kind_approval_label": "승인",
+    "activity_kind_channel_label": "채널",
+    "activity_feed_empty": "아직 활동이 없습니다.",
+    "activity_post_created": "게시물을 만들었습니다",
+    "activity_post_deleted": "게시물을 휴지통으로 이동했습니다",
+    "activity_post_purged_message": "게시물을 영구 삭제했습니다",
+    "activity_post_restored": "게시물을 복원했습니다",
+    "activity_comment_created": "댓글을 추가했습니다",
+    "activity_comment_updated": "댓글을 편집했습니다",
+    "activity_comment_deleted": "댓글을 삭제했습니다",
+    "activity_comment_resolved_message": "댓글을 해결했습니다",
+    "activity_comment_reopened_message": "댓글을 다시 열었습니다",
+    "personal_notifications_event_post_comment_mention": "댓글에서 멘션됨",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "미해결 댓글 {c}개",
+                "countPlural=other": "미해결 댓글 {c}개"
+            }
+        }
+    ]
 }

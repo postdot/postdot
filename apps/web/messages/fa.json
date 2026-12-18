@@ -5837,5 +5837,55 @@
     "meme_empty_hint": "برای شروع متن یا تصویر اضافه کنید",
     "meme_save_png_label": "ذخیره به صورت PNG",
     "meme_save_jpeg_label": "ذخیره به صورت JPEG",
-    "meme_font_meme_label": "میم"
+    "meme_font_meme_label": "میم",
+    "post_comment_thread_title": "گفت‌وگو",
+    "post_comment_empty": "هنوز دیدگاهی نیست.",
+    "post_comment_your_label": "دیدگاه شما",
+    "post_comment_submit": "افزودن دیدگاه",
+    "post_comment_scope_post": "همه پست",
+    "post_comment_external_label": "بازبین بیرونی",
+    "post_comment_resolved_label": "حل‌شده",
+    "post_comment_resolve_action": "حل کردن",
+    "post_comment_reopen_action": "بازگشایی",
+    "post_comment_edit_action": "ویرایش",
+    "post_comment_delete_action": "حذف",
+    "post_comment_save_action": "ذخیره",
+    "post_comment_mention_action": "اشاره",
+    "activity_feed_title": "فعالیت پروژه",
+    "activity_feed_filter_person_label": "شخص",
+    "activity_feed_filter_kind_label": "گونه",
+    "activity_feed_everyone_label": "همه",
+    "activity_feed_all_kinds_label": "همه فعالیت‌ها",
+    "activity_kind_post_label": "پست‌ها",
+    "activity_kind_publication_label": "انتشارها",
+    "activity_kind_comment_label": "دیدگاه‌ها",
+    "activity_kind_approval_label": "تأییدها",
+    "activity_kind_channel_label": "کانال‌ها",
+    "activity_feed_empty": "هنوز فعالیتی نیست.",
+    "activity_post_created": "پست ایجاد شد",
+    "activity_post_deleted": "پست به سطل زباله رفت",
+    "activity_post_purged_message": "پست برای همیشه حذف شد",
+    "activity_post_restored": "پست بازیابی شد",
+    "activity_comment_created": "دیدگاه افزوده شد",
+    "activity_comment_updated": "دیدگاه ویرایش شد",
+    "activity_comment_deleted": "دیدگاه حذف شد",
+    "activity_comment_resolved_message": "دیدگاه حل شد",
+    "activity_comment_reopened_message": "دیدگاه بازگشایی شد",
+    "personal_notifications_event_post_comment_mention": "در یک دیدگاه به شما اشاره شد",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=arabext"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} دیدگاه حل‌نشده",
+                "countPlural=other": "{c} دیدگاه حل‌نشده"
+            }
+        }
+    ]
 }

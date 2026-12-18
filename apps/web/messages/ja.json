@@ -5832,5 +5832,55 @@
     "meme_empty_hint": "テキストや画像を追加して始めましょう",
     "meme_save_png_label": "PNGとして保存",
     "meme_save_jpeg_label": "JPEGとして保存",
-    "meme_font_meme_label": "ミーム"
+    "meme_font_meme_label": "ミーム",
+    "post_comment_thread_title": "ディスカッション",
+    "post_comment_empty": "コメントはまだありません。",
+    "post_comment_your_label": "あなたのコメント",
+    "post_comment_submit": "コメントを追加",
+    "post_comment_scope_post": "投稿全体",
+    "post_comment_external_label": "外部レビュー担当者",
+    "post_comment_resolved_label": "解決済み",
+    "post_comment_resolve_action": "解決済みにする",
+    "post_comment_reopen_action": "再開",
+    "post_comment_edit_action": "編集",
+    "post_comment_delete_action": "削除",
+    "post_comment_save_action": "保存",
+    "post_comment_mention_action": "メンション",
+    "activity_feed_title": "プロジェクトのアクティビティ",
+    "activity_feed_filter_person_label": "担当者",
+    "activity_feed_filter_kind_label": "種類",
+    "activity_feed_everyone_label": "全員",
+    "activity_feed_all_kinds_label": "すべてのアクティビティ",
+    "activity_kind_post_label": "投稿",
+    "activity_kind_publication_label": "公開",
+    "activity_kind_comment_label": "コメント",
+    "activity_kind_approval_label": "承認",
+    "activity_kind_channel_label": "チャンネル",
+    "activity_feed_empty": "アクティビティはまだありません。",
+    "activity_post_created": "投稿を作成しました",
+    "activity_post_deleted": "投稿をゴミ箱に移動しました",
+    "activity_post_purged_message": "投稿を完全に削除しました",
+    "activity_post_restored": "投稿を復元しました",
+    "activity_comment_created": "コメントを追加しました",
+    "activity_comment_updated": "コメントを編集しました",
+    "activity_comment_deleted": "コメントを削除しました",
+    "activity_comment_resolved_message": "コメントを解決済みにしました",
+    "activity_comment_reopened_message": "コメントを再開しました",
+    "personal_notifications_event_post_comment_mention": "コメントでメンションされました",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "未解決のコメント {c} 件",
+                "countPlural=other": "未解決のコメント {c} 件"
+            }
+        }
+    ]
 }

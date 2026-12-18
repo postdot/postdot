@@ -5837,5 +5837,55 @@
     "meme_empty_hint": "شروع کرنے کے لیے متن یا تصویر شامل کریں",
     "meme_save_png_label": "PNG کے طور پر محفوظ کریں",
     "meme_save_jpeg_label": "JPEG کے طور پر محفوظ کریں",
-    "meme_font_meme_label": "میم"
+    "meme_font_meme_label": "میم",
+    "post_comment_thread_title": "گفتگو",
+    "post_comment_empty": "ابھی کوئی تبصرہ نہیں۔",
+    "post_comment_your_label": "آپ کا تبصرہ",
+    "post_comment_submit": "تبصرہ شامل کریں",
+    "post_comment_scope_post": "مکمل پوسٹ",
+    "post_comment_external_label": "بیرونی جائزہ نگار",
+    "post_comment_resolved_label": "حل ہو گیا",
+    "post_comment_resolve_action": "حل کریں",
+    "post_comment_reopen_action": "دوبارہ کھولیں",
+    "post_comment_edit_action": "ترمیم",
+    "post_comment_delete_action": "حذف",
+    "post_comment_save_action": "محفوظ کریں",
+    "post_comment_mention_action": "ذکر کریں",
+    "activity_feed_title": "پروجیکٹ کی سرگرمی",
+    "activity_feed_filter_person_label": "شخص",
+    "activity_feed_filter_kind_label": "قسم",
+    "activity_feed_everyone_label": "سب",
+    "activity_feed_all_kinds_label": "تمام سرگرمی",
+    "activity_kind_post_label": "پوسٹس",
+    "activity_kind_publication_label": "اشاعتیں",
+    "activity_kind_comment_label": "تبصرے",
+    "activity_kind_approval_label": "منظوریاں",
+    "activity_kind_channel_label": "چینلز",
+    "activity_feed_empty": "ابھی کوئی سرگرمی نہیں۔",
+    "activity_post_created": "پوسٹ بنائی گئی",
+    "activity_post_deleted": "پوسٹ کو کوڑے میں منتقل کیا گیا",
+    "activity_post_purged_message": "پوسٹ مستقل حذف کر دی گئی",
+    "activity_post_restored": "پوسٹ بحال کر دی گئی",
+    "activity_comment_created": "تبصرہ شامل کیا گیا",
+    "activity_comment_updated": "تبصرہ ترمیم کیا گیا",
+    "activity_comment_deleted": "تبصرہ حذف کیا گیا",
+    "activity_comment_resolved_message": "تبصرہ حل ہو گیا",
+    "activity_comment_reopened_message": "تبصرہ دوبارہ کھول دیا گیا",
+    "personal_notifications_event_post_comment_mention": "تبصرے میں ذکر کیا گیا",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} غیر حل شدہ تبصرہ",
+                "countPlural=other": "{c} غیر حل شدہ تبصرے"
+            }
+        }
+    ]
 }

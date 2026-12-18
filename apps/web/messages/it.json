@@ -5936,5 +5936,55 @@
     "meme_empty_hint": "Aggiungi testo o un’immagine per iniziare",
     "meme_save_png_label": "Salva come PNG",
     "meme_save_jpeg_label": "Salva come JPEG",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Discussione",
+    "post_comment_empty": "Nessun commento ancora.",
+    "post_comment_your_label": "Il tuo commento",
+    "post_comment_submit": "Aggiungi commento",
+    "post_comment_scope_post": "Intero post",
+    "post_comment_external_label": "Revisore esterno",
+    "post_comment_resolved_label": "Risolto",
+    "post_comment_resolve_action": "Risolvi",
+    "post_comment_reopen_action": "Riapri",
+    "post_comment_edit_action": "Modifica",
+    "post_comment_delete_action": "Elimina",
+    "post_comment_save_action": "Salva",
+    "post_comment_mention_action": "Menziona",
+    "activity_feed_title": "Attività del progetto",
+    "activity_feed_filter_person_label": "Persona",
+    "activity_feed_filter_kind_label": "Tipo",
+    "activity_feed_everyone_label": "Tutti",
+    "activity_feed_all_kinds_label": "Tutta l’attività",
+    "activity_kind_post_label": "Post",
+    "activity_kind_publication_label": "Pubblicazioni",
+    "activity_kind_comment_label": "Commenti",
+    "activity_kind_approval_label": "Approvazioni",
+    "activity_kind_channel_label": "Canali",
+    "activity_feed_empty": "Nessuna attività ancora.",
+    "activity_post_created": "Post creato",
+    "activity_post_deleted": "Post spostato nel cestino",
+    "activity_post_purged_message": "Post eliminato per sempre",
+    "activity_post_restored": "Post ripristinato",
+    "activity_comment_created": "Commento aggiunto",
+    "activity_comment_updated": "Commento modificato",
+    "activity_comment_deleted": "Commento eliminato",
+    "activity_comment_resolved_message": "Commento risolto",
+    "activity_comment_reopened_message": "Commento riaperto",
+    "personal_notifications_event_post_comment_mention": "Menzionato in un commento",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} commento irrisolto",
+                "countPlural=other": "{c} commenti irrisolti"
+            }
+        }
+    ]
 }

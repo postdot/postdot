@@ -6233,5 +6233,59 @@
     "meme_empty_hint": "أضف نصا أو صورة للبدء",
     "meme_save_png_label": "حفظ بصيغة PNG",
     "meme_save_jpeg_label": "حفظ بصيغة JPEG",
-    "meme_font_meme_label": "ميم"
+    "meme_font_meme_label": "ميم",
+    "post_comment_thread_title": "مناقشة",
+    "post_comment_empty": "لا تعليقات بعد.",
+    "post_comment_your_label": "تعليقك",
+    "post_comment_submit": "إضافة تعليق",
+    "post_comment_scope_post": "المنشور كله",
+    "post_comment_external_label": "مراجع خارجي",
+    "post_comment_resolved_label": "تم الحل",
+    "post_comment_resolve_action": "حل",
+    "post_comment_reopen_action": "إعادة فتح",
+    "post_comment_edit_action": "تعديل",
+    "post_comment_delete_action": "حذف",
+    "post_comment_save_action": "حفظ",
+    "post_comment_mention_action": "ذكر",
+    "activity_feed_title": "نشاط المشروع",
+    "activity_feed_filter_person_label": "الشخص",
+    "activity_feed_filter_kind_label": "النوع",
+    "activity_feed_everyone_label": "الجميع",
+    "activity_feed_all_kinds_label": "كل النشاط",
+    "activity_kind_post_label": "المنشورات",
+    "activity_kind_publication_label": "المنشورات",
+    "activity_kind_comment_label": "التعليقات",
+    "activity_kind_approval_label": "الموافقات",
+    "activity_kind_channel_label": "القنوات",
+    "activity_feed_empty": "لا نشاط بعد.",
+    "activity_post_created": "تم إنشاء المنشور",
+    "activity_post_deleted": "تم نقل المنشور إلى المهملات",
+    "activity_post_purged_message": "تم حذف المنشور نهائيًا",
+    "activity_post_restored": "تمت استعادة المنشور",
+    "activity_comment_created": "تمت إضافة تعليق",
+    "activity_comment_updated": "تم تعديل تعليق",
+    "activity_comment_deleted": "تم حذف تعليق",
+    "activity_comment_resolved_message": "تم حل تعليق",
+    "activity_comment_reopened_message": "تمت إعادة فتح تعليق",
+    "personal_notifications_event_post_comment_mention": "تم ذكرك في تعليق",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{cA} تعليق غير محلول",
+                "countPlural=other": "{cA} تعليقات غير محلولة",
+                "countPlural=zero": "{cA} تعليقات غير محلولة",
+                "countPlural=two": "{cA} تعليقان غير محلولين",
+                "countPlural=few": "{cA} تعليقات غير محلولة",
+                "countPlural=many": "{cA} تعليقًا غير محلول"
+            }
+        }
+    ]
 }

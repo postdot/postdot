@@ -1,27 +1,16 @@
 import { Type } from 'typebox'
 
-import { auditEventSchema, errorResponse, projectParams } from './models'
+import {
+    auditEventSchema,
+    errorResponse,
+    projectActivityEntrySchema,
+    projectParams,
+} from './models'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 /** The read is bounded so one call cannot pull a whole project history into a reply. */
 export const auditEventDefaultPageSize = 100
 export const auditEventMaximumPageSize = 100
-
-const projectActivityEntrySchema = Type.Object({
-    id: Type.String({ minLength: 1 }),
-    actorId: Type.String({ minLength: 1 }),
-    actorName: Type.String(),
-    action: Type.String({ minLength: 1 }),
-    entityType: Type.String({ minLength: 1 }),
-    entityId: Type.String({ minLength: 1 }),
-    postId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
-    postTitle: Type.Union([Type.String(), Type.Null()]),
-    publicationId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
-    channelId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
-    channelName: Type.Union([Type.String(), Type.Null()]),
-    metadata: Type.Record(Type.String(), Type.Unknown()),
-    createdAt: Type.Integer({ minimum: 0 }),
-})
 
 export function registerAuditEventRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,

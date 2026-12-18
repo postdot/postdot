@@ -5839,5 +5839,55 @@
     "meme_empty_hint": "Fügen Sie Text oder ein Bild hinzu",
     "meme_save_png_label": "Als PNG speichern",
     "meme_save_jpeg_label": "Als JPEG speichern",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Diskussion",
+    "post_comment_empty": "Noch keine Kommentare.",
+    "post_comment_your_label": "Ihr Kommentar",
+    "post_comment_submit": "Kommentar hinzufügen",
+    "post_comment_scope_post": "Gesamter Beitrag",
+    "post_comment_external_label": "Externer Prüfer",
+    "post_comment_resolved_label": "Erledigt",
+    "post_comment_resolve_action": "Erledigen",
+    "post_comment_reopen_action": "Wieder öffnen",
+    "post_comment_edit_action": "Bearbeiten",
+    "post_comment_delete_action": "Löschen",
+    "post_comment_save_action": "Speichern",
+    "post_comment_mention_action": "Erwähnen",
+    "activity_feed_title": "Projektaktivität",
+    "activity_feed_filter_person_label": "Person",
+    "activity_feed_filter_kind_label": "Art",
+    "activity_feed_everyone_label": "Alle",
+    "activity_feed_all_kinds_label": "Alle Aktivitäten",
+    "activity_kind_post_label": "Beiträge",
+    "activity_kind_publication_label": "Veröffentlichungen",
+    "activity_kind_comment_label": "Kommentare",
+    "activity_kind_approval_label": "Genehmigungen",
+    "activity_kind_channel_label": "Kanäle",
+    "activity_feed_empty": "Noch keine Aktivität.",
+    "activity_post_created": "Beitrag erstellt",
+    "activity_post_deleted": "Beitrag in den Papierkorb verschoben",
+    "activity_post_purged_message": "Beitrag endgültig gelöscht",
+    "activity_post_restored": "Beitrag wiederhergestellt",
+    "activity_comment_created": "Kommentar hinzugefügt",
+    "activity_comment_updated": "Kommentar bearbeitet",
+    "activity_comment_deleted": "Kommentar gelöscht",
+    "activity_comment_resolved_message": "Kommentar erledigt",
+    "activity_comment_reopened_message": "Kommentar wieder geöffnet",
+    "personal_notifications_event_post_comment_mention": "In einem Kommentar erwähnt",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} ungelöster Kommentar",
+                "countPlural=other": "{c} ungelöste Kommentare"
+            }
+        }
+    ]
 }

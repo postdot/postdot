@@ -5832,5 +5832,55 @@
     "meme_empty_hint": "添加文字或图片开始创作",
     "meme_save_png_label": "另存为 PNG",
     "meme_save_jpeg_label": "另存为 JPEG",
-    "meme_font_meme_label": "表情包"
+    "meme_font_meme_label": "表情包",
+    "post_comment_thread_title": "讨论",
+    "post_comment_empty": "暂无评论。",
+    "post_comment_your_label": "你的评论",
+    "post_comment_submit": "添加评论",
+    "post_comment_scope_post": "整个帖子",
+    "post_comment_external_label": "外部审阅者",
+    "post_comment_resolved_label": "已解决",
+    "post_comment_resolve_action": "解决",
+    "post_comment_reopen_action": "重新打开",
+    "post_comment_edit_action": "编辑",
+    "post_comment_delete_action": "删除",
+    "post_comment_save_action": "保存",
+    "post_comment_mention_action": "提及",
+    "activity_feed_title": "项目动态",
+    "activity_feed_filter_person_label": "成员",
+    "activity_feed_filter_kind_label": "类型",
+    "activity_feed_everyone_label": "所有人",
+    "activity_feed_all_kinds_label": "全部动态",
+    "activity_kind_post_label": "帖子",
+    "activity_kind_publication_label": "发布",
+    "activity_kind_comment_label": "评论",
+    "activity_kind_approval_label": "审批",
+    "activity_kind_channel_label": "频道",
+    "activity_feed_empty": "暂无动态。",
+    "activity_post_created": "已创建帖子",
+    "activity_post_deleted": "帖子已移入回收站",
+    "activity_post_purged_message": "帖子已永久删除",
+    "activity_post_restored": "帖子已恢复",
+    "activity_comment_created": "已添加评论",
+    "activity_comment_updated": "已编辑评论",
+    "activity_comment_deleted": "已删除评论",
+    "activity_comment_resolved_message": "评论已解决",
+    "activity_comment_reopened_message": "评论已重新打开",
+    "personal_notifications_event_post_comment_mention": "在评论中被提及",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} 条未解决评论",
+                "countPlural=other": "{c} 条未解决评论"
+            }
+        }
+    ]
 }

@@ -2,6 +2,8 @@ import { treaty, type Treaty } from '@elysia/eden'
 import type { PostdotApp } from '@postdot/api'
 import type {
     AuditEventResponse,
+    PostCommentResponse,
+    ProjectActivityEntryResponse,
     ChannelResponse,
     ChannelListItemResponse,
     ChannelProfileActivationResponse,
@@ -466,6 +468,8 @@ export type PublicationSummary = PublicationSummaryResponse
 export type PublicationSummaryPage = PublicationSummaryPageResponse
 export type PublicationListQuery = PublicationListQueryResponse
 export type AuditEvent = AuditEventResponse
+export type PostComment = PostCommentResponse
+export type ProjectActivityEntry = ProjectActivityEntryResponse
 export type PublisherConnection = PublisherConnectionResponse
 export type PublisherConnections = PublisherConnectionsResponse
 export type NotificationContext = NotificationContextResponse

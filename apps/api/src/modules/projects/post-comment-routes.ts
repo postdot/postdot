@@ -4,7 +4,7 @@ import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
-import { errorResponse } from './models'
+import { errorResponse, postCommentSchema } from './models'
 import type { AuthenticatedElysia, ManualStore } from './types'
 
 /**
@@ -27,21 +27,6 @@ const postCommentItemParams = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     postId: Type.String({ minLength: 1 }),
     commentId: Type.String({ minLength: 1 }),
-})
-
-const postCommentSchema = Type.Object({
-    id: Type.String({ minLength: 1 }),
-    projectId: Type.String({ minLength: 1 }),
-    postId: Type.String({ minLength: 1 }),
-    publicationId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
-    authorName: Type.String(),
-    authorUserId: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
-    authorKind: Type.Enum(['member', 'external']),
-    body: Type.String(),
-    mentionUserIds: Type.Array(Type.String({ minLength: 1 })),
-    resolvedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
-    createdAt: Type.Integer({ minimum: 0 }),
-    updatedAt: Type.Integer({ minimum: 0 }),
 })
 
 const commentBody = Type.String({ minLength: 1, maxLength: postCommentBodyLimit })

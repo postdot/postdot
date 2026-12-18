@@ -5936,5 +5936,55 @@
     "meme_empty_hint": "Ajoutez un texte ou une image pour commencer",
     "meme_save_png_label": "Enregistrer en PNG",
     "meme_save_jpeg_label": "Enregistrer en JPEG",
-    "meme_font_meme_label": "Mème"
+    "meme_font_meme_label": "Mème",
+    "post_comment_thread_title": "Discussion",
+    "post_comment_empty": "Aucun commentaire pour le moment.",
+    "post_comment_your_label": "Votre commentaire",
+    "post_comment_submit": "Ajouter un commentaire",
+    "post_comment_scope_post": "Publication entière",
+    "post_comment_external_label": "Relecteur externe",
+    "post_comment_resolved_label": "Résolu",
+    "post_comment_resolve_action": "Résoudre",
+    "post_comment_reopen_action": "Rouvrir",
+    "post_comment_edit_action": "Modifier",
+    "post_comment_delete_action": "Supprimer",
+    "post_comment_save_action": "Enregistrer",
+    "post_comment_mention_action": "Mentionner",
+    "activity_feed_title": "Activité du projet",
+    "activity_feed_filter_person_label": "Personne",
+    "activity_feed_filter_kind_label": "Type",
+    "activity_feed_everyone_label": "Tout le monde",
+    "activity_feed_all_kinds_label": "Toute l’activité",
+    "activity_kind_post_label": "Publications",
+    "activity_kind_publication_label": "Publications",
+    "activity_kind_comment_label": "Commentaires",
+    "activity_kind_approval_label": "Approbations",
+    "activity_kind_channel_label": "Canaux",
+    "activity_feed_empty": "Aucune activité pour le moment.",
+    "activity_post_created": "Publication créée",
+    "activity_post_deleted": "Publication mise à la corbeille",
+    "activity_post_purged_message": "Publication supprimée définitivement",
+    "activity_post_restored": "Publication restaurée",
+    "activity_comment_created": "Commentaire ajouté",
+    "activity_comment_updated": "Commentaire modifié",
+    "activity_comment_deleted": "Commentaire supprimé",
+    "activity_comment_resolved_message": "Commentaire résolu",
+    "activity_comment_reopened_message": "Commentaire rouvert",
+    "personal_notifications_event_post_comment_mention": "Mentionné dans un commentaire",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} commentaire non résolu",
+                "countPlural=other": "{c} commentaires non résolus"
+            }
+        }
+    ]
 }

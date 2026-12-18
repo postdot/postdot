@@ -5832,5 +5832,55 @@
     "meme_empty_hint": "Tambahkan teks atau gambar untuk memulai",
     "meme_save_png_label": "Simpan sebagai PNG",
     "meme_save_jpeg_label": "Simpan sebagai JPEG",
-    "meme_font_meme_label": "Meme"
+    "meme_font_meme_label": "Meme",
+    "post_comment_thread_title": "Diskusi",
+    "post_comment_empty": "Belum ada komentar.",
+    "post_comment_your_label": "Komentar Anda",
+    "post_comment_submit": "Tambahkan komentar",
+    "post_comment_scope_post": "Postingan utuh",
+    "post_comment_external_label": "Peninjau eksternal",
+    "post_comment_resolved_label": "Selesai",
+    "post_comment_resolve_action": "Tandai selesai",
+    "post_comment_reopen_action": "Buka kembali",
+    "post_comment_edit_action": "Edit",
+    "post_comment_delete_action": "Hapus",
+    "post_comment_save_action": "Simpan",
+    "post_comment_mention_action": "Sebutkan",
+    "activity_feed_title": "Aktivitas proyek",
+    "activity_feed_filter_person_label": "Anggota",
+    "activity_feed_filter_kind_label": "Jenis",
+    "activity_feed_everyone_label": "Semua orang",
+    "activity_feed_all_kinds_label": "Semua aktivitas",
+    "activity_kind_post_label": "Postingan",
+    "activity_kind_publication_label": "Publikasi",
+    "activity_kind_comment_label": "Komentar",
+    "activity_kind_approval_label": "Persetujuan",
+    "activity_kind_channel_label": "Saluran",
+    "activity_feed_empty": "Belum ada aktivitas.",
+    "activity_post_created": "Postingan dibuat",
+    "activity_post_deleted": "Postingan dipindahkan ke sampah",
+    "activity_post_purged_message": "Postingan dihapus selamanya",
+    "activity_post_restored": "Postingan dipulihkan",
+    "activity_comment_created": "Komentar ditambahkan",
+    "activity_comment_updated": "Komentar diedit",
+    "activity_comment_deleted": "Komentar dihapus",
+    "activity_comment_resolved_message": "Komentar selesai",
+    "activity_comment_reopened_message": "Komentar dibuka kembali",
+    "personal_notifications_event_post_comment_mention": "Disebutkan dalam komentar",
+    "post_comment_unresolved_count": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": [
+                "countPlural"
+            ],
+            "match": {
+                "countPlural=one": "{c} komentar belum selesai",
+                "countPlural=other": "{c} komentar belum selesai"
+            }
+        }
+    ]
 }

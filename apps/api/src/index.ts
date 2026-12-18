@@ -184,6 +184,8 @@ export type {
 } from './modules/projects/channel-profile-presets'
 export type {
     AuditEventResponse,
+    PostCommentResponse,
+    ProjectActivityEntryResponse,
     ChannelResponse,
     ChannelListItemResponse,
     ChannelProfileActivationResponse,
