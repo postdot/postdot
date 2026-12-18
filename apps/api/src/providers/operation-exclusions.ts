@@ -44,6 +44,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     deleteApiAccountAvatar: 'studio-only: the account avatar is chosen and served in Studio.',
     deletePublicationComposerDraft:
         'studio-only: the composer keeps one unsaved draft per browser session.',
+    deleteRegisteredOAuthClient:
+        'session-only: an instance administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
     denyOAuthConsentRequest:
         'session-only: the consent and device screens are answered by the signed-in person in a browser.',
     denyOAuthDeviceRequest:
@@ -112,4 +114,8 @@ export const mcpExcludedOperationIds: Readonly<Record<string, string>> = {
     subscribeSharedAssistantConversation:
         'session-only: a server-sent event feed for a screen that is already open.',
     uploadMedia: 'internal: file bytes cannot cross this boundary; import from a URL instead.',
+    listRegisteredOAuthClients:
+        'session-only: an instance administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
+    registerOAuthClient:
+        'session-only: an instance administrator manages OAuth client registrations in a signed-in session, never through a delegated token.',
 }
