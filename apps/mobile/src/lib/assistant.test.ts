@@ -140,7 +140,7 @@ describe('shared approvals', () => {
         expect(view!.summaryLines).toEqual(['Renames the tag'])
     })
 
-    it('refuses a missing, truncated or targetless snapshot', () => {
+    it('refuses a missing, truncated or empty snapshot', () => {
         expect(readSharedApproval(null)).toBeNull()
         expect(readSharedApproval('{"display":')).toBeNull()
         expect(readSharedApproval(JSON.stringify({ arguments: {} }))).toBeNull()
