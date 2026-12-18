@@ -694,6 +694,14 @@ export function AgentConnectDialog({
                 return m.agent_connect_oauth_step_chatgpt()
             case 'claude':
                 return m.agent_connect_oauth_step_claude()
+            case 'cursor':
+                return m.agent_connect_oauth_step_cursor()
+            case 'vscode':
+                return m.agent_connect_oauth_step_vscode()
+            case 'gemini-cli':
+                return m.agent_connect_oauth_step_gemini_cli()
+            case 'mistral':
+                return m.agent_connect_oauth_step_mistral()
             default:
                 return m.agent_connect_oauth_step_other()
         }

@@ -14,6 +14,10 @@ export const agentIds = [
     'codex',
     'chatgpt',
     'claude',
+    'cursor',
+    'vscode',
+    'gemini-cli',
+    'mistral',
     'grok',
     'n8n',
     'other',
@@ -26,6 +30,10 @@ const agentNames: Record<AgentId, string> = {
     codex: 'Codex',
     chatgpt: 'ChatGPT',
     claude: 'Claude',
+    cursor: 'Cursor',
+    vscode: 'VS Code',
+    'gemini-cli': 'Gemini CLI',
+    mistral: 'Mistral',
     grok: 'Grok',
     n8n: 'n8n',
     other: 'Other',
@@ -62,6 +70,11 @@ export function oauthPasteText(
             }
         case 'codex':
             return { address, instruction: `codex mcp add postdot --url ${address}` }
+        case 'gemini-cli':
+            return {
+                address,
+                instruction: `httpUrl: ${address}`,
+            }
         default:
             return { address, instruction: address }
     }
@@ -141,6 +154,32 @@ function connectionBlock(input: AgentPromptInput): string {
                 'Add Postdot as a remote MCP server named postdot in Grok Bot, with this connector configuration:',
                 `{\n  "url": "${mcpUrl}",\n  "headers": { "Authorization": "Bearer ${token}" }\n}`,
                 'Keep the key inside this connector header only. Do not save it in files or environment variables on the shared cloud computer.',
+            ].join('\n')
+        case 'cursor':
+            return [
+                'Add Postdot as a remote MCP server in Cursor, in its MCP settings:',
+                `{\n  "mcpServers": {\n    "postdot": {\n      "url": "${mcpUrl}",\n      "headers": { "Authorization": "Bearer ${token}" }\n    }\n  }\n}`,
+                'Keep the key in this server entry only, not in a shared project file.',
+            ].join('\n')
+        case 'vscode':
+            return [
+                'Add Postdot as a remote MCP server in VS Code: run Chat: Open Customizations, choose MCP Servers, Add Server, HTTP, and enter:',
+                `Remote MCP server URL: ${mcpUrl}`,
+                `Header: Authorization: Bearer ${token}`,
+                'VS Code stores the header with your user configuration. Keep the key there.',
+            ].join('\n')
+        case 'gemini-cli':
+            return [
+                'Add Postdot to the Gemini CLI mcpServers configuration, using httpUrl for the streamable HTTP transport:',
+                `{\n  "mcpServers": {\n    "postdot": {\n      "httpUrl": "${mcpUrl}",\n      "headers": { "Authorization": "Bearer ${token}" }\n    }\n  }\n}`,
+                'Keep the key in this entry only, outside shared settings files.',
+            ].join('\n')
+        case 'mistral':
+            return [
+                'Add Postdot as a custom MCP connector in Mistral, under Connectors, Add Connector, Custom MCP Connector:',
+                `Server URL: ${mcpUrl}`,
+                `Authentication header: Authorization: Bearer ${token}`,
+                'Keep the key in that connector only.',
             ].join('\n')
         case 'n8n':
             return [

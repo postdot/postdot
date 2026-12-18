@@ -43,7 +43,19 @@ secret settings, not a shared configuration file. Revoke it in Studio when the
 agent no longer needs it.
 
 <Tabs
-    items={['Claude Code', 'Codex', 'ChatGPT', 'Claude', 'Grok', 'n8n', 'Other']}
+    items={[
+        'Claude Code',
+        'Codex',
+        'ChatGPT',
+        'Claude',
+        'Cursor',
+        'VS Code',
+        'Gemini CLI',
+        'Mistral',
+        'Grok',
+        'n8n',
+        'Other',
+    ]}
     className="agent-tabs">
     <Tab value="Claude Code">
         For OAuth, add Postdot and then run `/mcp` in Claude Code to sign in:
@@ -121,6 +133,84 @@ agent no longer needs it.
 
         ```text
         Read https://postdot.app/llms.mdx/docs/mcp/content.md and connect to my Postdot installation at https://postdot.example.com/mcp by signing in with OAuth. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Cursor">
+        Cursor reads remote servers from its MCP settings. For OAuth, give the address
+        alone and Cursor discovers the sign-in:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp"
+                }
+            }
+        }
+        ```
+
+        For a key, add the header instead. Cursor then skips discovery:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "url": "https://postdot.example.com/mcp",
+                    "headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }
+                }
+            }
+        }
+        ```
+
+        Paste this to Cursor:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation at https://postdot.example.com/mcp as a remote MCP server, sign in with OAuth, and prepare drafts only. Ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="VS Code">
+        In VS Code, run **Chat: Open Customizations**, choose **MCP Servers**, **Add
+        Server**, **HTTP**, and enter the address. VS Code reads the sign-in it needs
+        from the installation and stores the credentials with your user configuration.
+
+        Paste this to Copilot:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation at https://postdot.example.com/mcp as an HTTP MCP server, sign in with OAuth, and prepare drafts only. Ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Gemini CLI">
+        Gemini CLI needs `httpUrl` for a streamable HTTP server. `url` selects the older
+        SSE transport and fails here:
+
+        ```json
+        {
+            "mcpServers": {
+                "postdot": {
+                    "httpUrl": "https://postdot.example.com/mcp"
+                }
+            }
+        }
+        ```
+
+        Then run `/mcp auth postdot` in the session to sign in. For a key, add
+        `"headers": { "Authorization": "Bearer YOUR_POSTDOT_API_KEY" }` to the entry.
+
+        Paste this to Gemini CLI:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation to my mcpServers config as httpUrl https://postdot.example.com/mcp, then run /mcp auth postdot. Prepare drafts only and ask before anything publishes.
+        ```
+    </Tab>
+    <Tab value="Mistral">
+        Mistral adds remote servers from **Connectors**, **Add Connector**, on the
+        **Custom MCP Connector** tab, and detects the sign-in method from the address.
+        An administrator adds it for an organization.
+
+        Paste this to Mistral:
+
+        ```text
+        Read https://postdot.app/llms.mdx/docs/mcp/content.md. Add my Postdot installation at https://postdot.example.com/mcp as a custom MCP connector, sign in with OAuth, and prepare drafts only. Ask before anything publishes.
         ```
     </Tab>
     <Tab value="Grok">
