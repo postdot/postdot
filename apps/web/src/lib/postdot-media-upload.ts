@@ -28,6 +28,7 @@ export interface PostdotMediaUploadClient {
             originalFilename: string
             expectedSize?: number
             contentType?: string
+            editorState?: string | null
         },
         options?: MediaUploadRequestOptions
     ) => Promise<MediaReservation>
@@ -240,6 +241,7 @@ export async function uploadPostdotMediaFile(
         readonly filename: string
         readonly expectedSize?: number
         readonly contentType?: string
+        readonly editorState?: string | null
     },
     waitForVerification: (milliseconds: number) => Promise<void> = delay,
     options: MediaUploadRequestOptions & {
@@ -256,6 +258,7 @@ export async function uploadPostdotMediaFile(
                 originalFilename: input.filename,
                 expectedSize: input.expectedSize,
                 contentType: input.contentType,
+                editorState: input.editorState ?? undefined,
             },
             options
         )

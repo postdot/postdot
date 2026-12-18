@@ -67,6 +67,7 @@ const reserveMediaUploadBody = Type.Object({
     defaultAccessibilityText: Type.Optional(
         Type.Union([Type.String({ minLength: 1, maxLength: 10_000 }), Type.Null()])
     ),
+    editorState: Type.Optional(Type.Union([Type.String({ maxLength: 512_000 }), Type.Null()])),
     expectedSize: Type.Optional(Type.Integer({ minimum: 0 })),
     contentType: Type.Optional(Type.String({ minLength: 1, maxLength: 255 })),
 })
@@ -76,6 +77,7 @@ const mediaAssetSchema = Type.Object({
     projectId: Type.String({ minLength: 1 }),
     originalFilename: Type.String({ minLength: 1 }),
     defaultAccessibilityText: Type.Union([Type.String(), Type.Null()]),
+    editorState: Type.Union([Type.String(), Type.Null()]),
     state: Type.Union([
         Type.Literal('reserved'),
         Type.Literal('stored'),
@@ -403,6 +405,7 @@ export function registerMediaRoutes<const Routes extends Record<string, unknown>
                     subjectId: user.id,
                     originalFilename: body.originalFilename,
                     defaultAccessibilityText: body.defaultAccessibilityText,
+                    editorState: body.editorState ?? null,
                     expectedSize: body.expectedSize,
                     contentType: body.contentType,
                 })

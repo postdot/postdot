@@ -112,6 +112,7 @@ export interface ReserveMediaUploadInput {
     readonly subjectId: string
     readonly originalFilename: string
     readonly defaultAccessibilityText?: string | null
+    readonly editorState?: string | null
     readonly expectedSize?: number
     readonly contentType?: string
 }
@@ -243,6 +244,7 @@ interface MediaAssetRow {
     readonly projectId: string
     readonly originalFilename: string
     readonly defaultAccessibilityText: string | null
+    readonly editorState: string | null
     readonly state: MediaAssetState
     readonly archivedAt: number | null
     readonly deletionRequestedAt: number | null
@@ -447,6 +449,7 @@ const mediaListAssetColumns = `
     media_assets.project_id as projectId,
     media_assets.original_filename as originalFilename,
     media_assets.default_accessibility_text as defaultAccessibilityText,
+    media_assets.editor_state as editorState,
     media_assets.state,
     media_assets.archived_at as archivedAt,
     media_assets.deletion_requested_at as deletionRequestedAt,
@@ -927,12 +930,12 @@ export function createMediaAssetStore(
 
     const insertAssetStatement = sql.statement<
         void,
-        [string, string, string, string | null, string, number]
+        [string, string, string, string | null, string, number, string | null]
     >(`
         insert into media_assets (
             id, project_id, original_filename, default_accessibility_text,
-            state, created_by_actor_id, created_at, updated_at
-        ) values (?1, ?2, ?3, ?4, 'reserved', ?5, ?6, ?6)
+            state, created_by_actor_id, created_at, updated_at, editor_state
+        ) values (?1, ?2, ?3, ?4, 'reserved', ?5, ?6, ?6, ?7)
     `)
     const insertRepresentationStatement = sql.statement<
         void,
@@ -1204,6 +1207,7 @@ export function createMediaAssetStore(
             readonly actorId: string
             readonly originalFilename: string
             readonly defaultAccessibilityText: string | null
+            readonly editorState: string | null
             readonly expectedSize: number | null
             readonly contentType: string | null
             readonly createdAt: number
@@ -1231,7 +1235,8 @@ export function createMediaAssetStore(
                 input.originalFilename,
                 input.defaultAccessibilityText,
                 input.actorId,
-                input.createdAt
+                input.createdAt,
+                input.editorState
             )
             await insertRepresentationStatement.run(
                 representationId,
@@ -2596,6 +2601,7 @@ export function createMediaAssetStore(
                     input.defaultAccessibilityText,
                     'defaultAccessibilityText'
                 ),
+                editorState: normalizeEditorState(input.editorState),
                 expectedSize: normalizeExpectedSize(input.expectedSize, mediaStore.maxObjectBytes),
                 contentType: normalizeOptionalContentType(input.contentType),
                 createdAt,
@@ -3692,6 +3698,7 @@ function toMediaAsset(row: MediaAssetRow): MediaAsset {
         projectId: row.projectId,
         originalFilename: row.originalFilename,
         defaultAccessibilityText: row.defaultAccessibilityText,
+        editorState: row.editorState,
         state: row.state,
         archivedAt: row.archivedAt,
         deletionRequestedAt: row.deletionRequestedAt,
@@ -3902,6 +3909,15 @@ function normalizeFilename(value: string): string {
         throw new DomainInvariantError('invalid_input', 'originalFilename is not valid')
     }
     return normalized
+}
+
+/** Editor documents are opaque JSON owned by the Studio editor; only size is policed here. */
+function normalizeEditorState(value: string | null | undefined): string | null {
+    if (value === null || value === undefined || value.length === 0) return null
+    if (value.length > 512_000) {
+        throw new DomainInvariantError('invalid_input', 'editorState is too long')
+    }
+    return value
 }
 
 function normalizeOptionalText(value: string | null | undefined, field: string): string | null {

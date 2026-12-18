@@ -12,6 +12,7 @@ import {
 import { Input } from '@postdot/ui/components/input'
 import { CameraIcon } from '@solar-icons/react/linear/camera'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
+import { GalleryAddIcon } from '@solar-icons/react/linear/gallery-add'
 import { LinkIcon } from '@solar-icons/react/linear/link'
 import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useEffect, useState } from 'react'
@@ -29,6 +30,7 @@ export interface MediaSourcePickerDialogProps {
     readonly onDevice: () => void
     readonly onWebcam: () => void
     readonly onImportUrl: (url: string) => Promise<void>
+    readonly onBlankMeme?: () => void
 }
 
 export function MediaSourcePickerDialog({
@@ -42,6 +44,7 @@ export function MediaSourcePickerDialog({
     onDevice,
     onWebcam,
     onImportUrl,
+    onBlankMeme,
 }: MediaSourcePickerDialogProps) {
     const [selectedSource, setSelectedSource] = useState<MediaImportSource['id'] | null>(null)
     const [url, setUrl] = useState('')
@@ -132,6 +135,27 @@ export function MediaSourcePickerDialog({
                                 </span>
                                 <span className="block text-xs text-muted-foreground">
                                     {m.media_source_url_description()}
+                                </span>
+                            </span>
+                        </Button>
+                    ) : null}
+                    {onBlankMeme !== undefined ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={disabled}
+                            data-media-source="blank-meme"
+                            className="h-auto min-w-0 w-full justify-start gap-3 px-3 py-3 text-start"
+                            onClick={onBlankMeme}>
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                                <GalleryAddIcon aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 whitespace-normal break-words">
+                                <span className="block text-sm font-medium">
+                                    {m.media_source_blank_meme_label()}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {m.media_source_blank_meme_description()}
                                 </span>
                             </span>
                         </Button>

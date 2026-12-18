@@ -22,6 +22,7 @@ interface MediaAssetCollectionProps {
     readonly onActionSelectionToggle?: (asset: MediaReference) => void
     readonly onDownload?: (asset: MediaReference) => void
     readonly onEdit?: (asset: MediaReference) => void
+    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onInfo?: (asset: MediaReference) => void
     readonly onOpen?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
@@ -51,6 +52,7 @@ export function MediaAssetCollection({
     onActionSelectionToggle,
     onDownload,
     onEdit,
+    onMakeMeme,
     onInfo,
     onOpen,
     onRequestDelete,
@@ -82,6 +84,7 @@ export function MediaAssetCollection({
                     onActionSelectionToggle={onActionSelectionToggle}
                     onDownload={onDownload}
                     onEdit={onEdit}
+                    onMakeMeme={onMakeMeme}
                     onInfo={onInfo}
                     onOpen={onOpen}
                     onRequestDelete={onRequestDelete}
