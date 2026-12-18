@@ -3568,10 +3568,14 @@ describe('Postdot API', () => {
             )
             expect(unauthenticatedResponse.status).toBe(401)
 
-            // A connection without a resume cursor replays only the recent
-            // window: this event is older than the window, so the opening
-            // comment arrives and no history is replayed. The window delivery
-            // itself is covered by the cursor-less window test below.
+            // A connection without a resume cursor opens with the comment frame
+            // at once. The window rule itself is proven where a chunk can prove
+            // it: the cursor-less window test below connects with one event
+            // inside the window and one outside it in the journal, and asserts
+            // the chunk carries only the recent one. An open stream with
+            // nothing to send can only be asserted by waiting on wall time, and
+            // two of those waits per stream left this test without headroom
+            // once PostgreSQL slowed the setup down.
             const firstResponse = await jsonRequest(
                 app,
                 `/api/projects/${projectId}/events`,
@@ -3584,14 +3588,6 @@ describe('Postdot API', () => {
             if (firstReader === undefined) throw new Error('The response body is not readable')
             const opening = await firstReader.read()
             expect(new TextDecoder().decode(opening.value)).toBe(': connected\n\n')
-            // No event frame follows: the only event is older than the window.
-            const idle = await Promise.race([
-                firstReader.read(),
-                new Promise<null>(resolve => setTimeout(() => resolve(null), 2_000)),
-            ])
-            if (idle !== null) {
-                expect(new TextDecoder().decode(idle.value)).not.toContain('event:')
-            }
             await firstReader.cancel()
 
             const globalResponse = await jsonRequest(app, '/api/notifications/events', cookie)
@@ -3602,13 +3598,6 @@ describe('Postdot API', () => {
             if (globalReader === undefined) throw new Error('The response body is not readable')
             const globalOpening = await globalReader.read()
             expect(new TextDecoder().decode(globalOpening.value)).toBe(': connected\n\n')
-            const globalIdle = await Promise.race([
-                globalReader.read(),
-                new Promise<null>(resolve => setTimeout(() => resolve(null), 2_000)),
-            ])
-            if (globalIdle !== null) {
-                expect(new TextDecoder().decode(globalIdle.value)).not.toContain('event:')
-            }
             await globalReader.cancel()
 
             const second = await journal.append({
