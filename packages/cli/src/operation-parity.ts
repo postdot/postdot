@@ -417,8 +417,7 @@ export const cliExcludedOperationIds: Readonly<Record<string, string>> = {
         'studio-only: these record the browser tabs of the Studio chat pane.',
     browserRecordConversationTabNavigation:
         'studio-only: these record the browser tabs of the Studio chat pane.',
-    browserRecordTabNavigation:
-        'studio-only: the Studio browser pane records where its tab went.',
+    browserRecordTabNavigation: 'studio-only: the Studio browser pane records where its tab went.',
     completeBlueskyPublisherConnection:
         'session-only: the provider redirects the person’s browser back to this callback.',
     completeFacebookPublisherAuthorization:
