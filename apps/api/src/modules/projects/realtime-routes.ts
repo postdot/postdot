@@ -151,7 +151,7 @@ const defaultStreamOptions: Required<ProjectEventStreamOptions> = {
  * catch-up stays a bounded read; the replay is additionally capped at the
  * stream batch size by recentReplayCursor.
  */
-const cursorlessReplayWindowMs = 60_000
+const recentReplayWindowMs = 60_000
 
 /**
  * A comment frame with no event name and no data. It carries no business
@@ -261,7 +261,7 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
             if (after === null) {
                 after = await journal.recentReplayCursor({
                     projectId: params.projectId,
-                    since: Date.now() - cursorlessReplayWindowMs,
+                    since: Date.now() - recentReplayWindowMs,
                     limit: defaultStreamOptions.batchSize,
                 })
             }
@@ -352,7 +352,7 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
             // journal), not the whole history (see above).
             if (after === null) {
                 after = await journal.recentReplayCursor({
-                    since: Date.now() - cursorlessReplayWindowMs,
+                    since: Date.now() - recentReplayWindowMs,
                     limit: defaultStreamOptions.batchSize,
                 })
             }
