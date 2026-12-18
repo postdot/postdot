@@ -274,6 +274,7 @@ function createMediaReference(
             projectId: STORY_PROJECT_ID,
             originalFilename: filename,
             defaultAccessibilityText: null,
+            editorState: null,
             state: 'ready',
             archivedAt: null,
             deletionRequestedAt: null,

@@ -20,6 +20,7 @@ import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertical'
+import { TextFieldIcon } from '@solar-icons/react/linear/text-field'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { UndoLeftIcon } from '@solar-icons/react/linear/undo-left'
 import { VideoFrameIcon } from '@solar-icons/react/linear/video-frame'
@@ -57,6 +58,7 @@ interface MediaAssetCardProps {
     readonly onActionSelectionToggle?: (asset: MediaReference) => void
     readonly onDownload?: (asset: MediaReference) => void
     readonly onEdit?: (asset: MediaReference) => void
+    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onInfo?: (asset: MediaReference) => void
     readonly onOpen?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
@@ -87,6 +89,7 @@ export function MediaAssetCard({
     onActionSelectionToggle,
     onDownload,
     onEdit,
+    onMakeMeme,
     onInfo,
     onOpen,
     onRequestDelete,
@@ -261,6 +264,7 @@ export function MediaAssetCard({
                                 interactionDisabled={interactionDisabled}
                                 onDownload={onDownload}
                                 onEdit={onEdit}
+                                onMakeMeme={onMakeMeme}
                                 onInfo={onInfo}
                                 onOpen={onOpen}
                                 onRequestDelete={onRequestDelete}
@@ -298,6 +302,7 @@ function MediaAssetActions({
     interactionDisabled,
     onDownload,
     onEdit,
+    onMakeMeme,
     onInfo,
     onOpen,
     onRequestDelete,
@@ -309,6 +314,7 @@ function MediaAssetActions({
     readonly interactionDisabled: boolean
     readonly onDownload?: (asset: MediaReference) => void
     readonly onEdit?: (asset: MediaReference) => void
+    readonly onMakeMeme?: (asset: MediaReference) => void
     readonly onInfo?: (asset: MediaReference) => void
     readonly onOpen?: (asset: MediaReference) => void
     readonly onRequestDelete?: (asset: MediaReference) => void
@@ -320,6 +326,7 @@ function MediaAssetActions({
         onOpen === undefined &&
         onDownload === undefined &&
         onEdit === undefined &&
+        onMakeMeme === undefined &&
         onInfo === undefined &&
         onRequestDelete === undefined &&
         onPermanentlyDelete === undefined &&
@@ -399,6 +406,18 @@ function MediaAssetActions({
                             onClick={() => onEdit(asset)}>
                             <GalleryEditIcon aria-hidden="true" />
                             {m.media_edit_image()}
+                        </DropdownMenuItem>
+                    ) : null}
+                    {onMakeMeme !== undefined ? (
+                        <DropdownMenuItem
+                            data-media-asset-action="meme"
+                            disabled={
+                                interactionDisabled || asset.asset.state !== 'ready' ||
+                                representation?.family !== 'image'
+                            }
+                            onClick={() => onMakeMeme(asset)}>
+                            <TextFieldIcon aria-hidden="true" />
+                            {m.meme_action()}
                         </DropdownMenuItem>
                     ) : null}
                     {onRequestDelete !== undefined ? (

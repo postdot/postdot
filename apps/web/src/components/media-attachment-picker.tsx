@@ -88,6 +88,10 @@ const MediaViewer = lazy(async () => {
     const module = await import('@/components/media-viewer')
     return { default: module.MediaViewer }
 })
+const MemeEditorDialog = lazy(async () => {
+    const module = await import('@/components/meme-editor/meme-editor-dialog')
+    return { default: module.MemeEditorDialog }
+})
 
 export type { MediaSelection } from '@/lib/target-media'
 
@@ -236,6 +240,9 @@ function MediaAttachmentPickerView({
     const [viewerAssets, setViewerAssets] = useState<MediaReference[]>([])
     const [viewerAllowsFileActions, setViewerAllowsFileActions] = useState(false)
     const [editorAsset, setEditorAsset] = useState<MediaReference | null>(null)
+    const [memeAsset, setMemeAsset] = useState<MediaReference | null>(null)
+    const [memeBlank, setMemeBlank] = useState(false)
+    const [savingMeme, setSavingMeme] = useState(false)
     const [informationAsset, setInformationAsset] = useState<MediaReference | null>(null)
     useEffect(() => {
         if (!inspectAssetId) return
@@ -1328,6 +1335,103 @@ function MediaAttachmentPickerView({
         setEditorAsset(asset)
     }
 
+    function openMeme(asset: MediaReference) {
+        if (readOnly) return
+        closeViewer()
+        setMemeBlank(false)
+        setMemeAsset(asset)
+    }
+
+    function openBlankMeme() {
+        if (readOnly) return
+        setSourcePickerOpen(false)
+        setMemeAsset(null)
+        setMemeBlank(true)
+    }
+
+    async function uploadImageForMeme(file: File) {
+        return uploadPostdotMediaFile(api, projectId, {
+            data: file,
+            filename: file.name,
+            expectedSize: file.size,
+            contentType: file.type || undefined,
+        })
+    }
+
+    async function saveMemeAsset(file: File, editorState: string) {
+        if (readOnly) return
+        setError(null)
+        setSavingMeme(true)
+        const sourceAssetId = memeAsset?.asset.id ?? null
+        try {
+            const meme = await uploadPostdotMediaFile(api, projectId, {
+                data: file,
+                filename: file.name,
+                expectedSize: file.size,
+                contentType: file.type || undefined,
+                editorState,
+            })
+            if (manageOnly) {
+                setListRefreshKey(current => current + 1)
+            } else if (matchesMediaSearch(meme, normalizedSearchQuery)) {
+                setAssets(current => upsertAssets(current, [meme]).slice(0, MEDIA_PAGE_SIZE))
+            }
+
+            const selection = currentValueRef.current
+            const draftSelection = pendingLibrarySelectionRef.current?.find(
+                item => item.assetId === sourceAssetId
+            )
+            if (
+                sourceAssetId !== null &&
+                selection.some(item => item.assetId === sourceAssetId)
+            ) {
+                const defaultAccessibilityText = meme.asset.defaultAccessibilityText
+                const nextValue = selection.map(item => {
+                    if (item.assetId !== sourceAssetId) return item
+                    if (item.accessibilityText !== undefined) {
+                        return { ...item, assetId: meme.asset.id }
+                    }
+                    return defaultAccessibilityText === null
+                        ? { assetId: meme.asset.id }
+                        : {
+                              assetId: meme.asset.id,
+                              accessibilityText: defaultAccessibilityText,
+                          }
+                })
+                currentValueRef.current = nextValue
+                onChangeRef.current(nextValue)
+            } else if (sourceAssetId !== null && draftSelection !== undefined) {
+                const defaultAccessibilityText = meme.asset.defaultAccessibilityText
+                const nextDraft = (pendingLibrarySelectionRef.current ?? []).map(item => {
+                    if (item.assetId !== sourceAssetId) return item
+                    if (item.accessibilityText !== undefined) {
+                        return { ...item, assetId: meme.asset.id }
+                    }
+                    return defaultAccessibilityText === null
+                        ? { assetId: meme.asset.id }
+                        : {
+                              assetId: meme.asset.id,
+                              accessibilityText: defaultAccessibilityText,
+                          }
+                })
+                pendingLibrarySelectionRef.current = nextDraft
+                setPendingLibrarySelection(nextDraft)
+            } else if (sourceAssetId === null && !manageOnly) {
+                const nextValue = toggleMediaSelection(selection, mediaSelectionFor(meme))
+                currentValueRef.current = nextValue
+                onChangeRef.current(nextValue)
+            }
+            setMemeAsset(null)
+            setMemeBlank(false)
+            setViewerAsset(null)
+        } catch (caughtError) {
+            setError(describeError(caughtError))
+            throw caughtError
+        } finally {
+            setSavingMeme(false)
+        }
+    }
+
     function openInformation(asset: MediaReference) {
         setInformationAsset(asset)
     }
@@ -1835,6 +1939,7 @@ function MediaAttachmentPickerView({
                         onDateChange={setMediaDateFilter}
                         onDownload={downloadAsset}
                         onEdit={canManageLibrary ? openEditor : undefined}
+                        onMakeMeme={canManageLibrary ? openMeme : undefined}
                         onFamilyChange={setMediaFamilyFilter}
                         onInfo={openInformation}
                         onLoadMore={loadMoreAssets}
@@ -2130,6 +2235,7 @@ function MediaAttachmentPickerView({
                 onDevice={openDevicePicker}
                 onWebcam={openWebcamPicker}
                 onImportUrl={importMediaFromUrl}
+                onBlankMeme={openBlankMeme}
                 onOpenChange={open => {
                     setSourcePickerOpen(open)
                     if (!open && !urlImportPending) setUrlImportError(null)
@@ -2212,6 +2318,22 @@ function MediaAttachmentPickerView({
                             ? Promise.resolve()
                             : saveEditedAsset(editorAsset.asset.id, file)
                     }
+                />
+                <MemeEditorDialog
+                    key={memeAsset?.asset.id ?? (memeBlank ? 'blank' : 'closed')}
+                    asset={memeAsset}
+                    blank={memeBlank}
+                    open={(memeAsset !== null || memeBlank) && !readOnly}
+                    saving={savingMeme}
+                    projectId={projectId}
+                    onOpenChange={nextOpen => {
+                        if (!nextOpen && !savingMeme) {
+                            setMemeAsset(null)
+                            setMemeBlank(false)
+                        }
+                    }}
+                    onSave={(file, editorState) => saveMemeAsset(file, editorState)}
+                    onUploadImage={uploadImageForMeme}
                 />
             </Suspense>
             <MediaDeletionDialog
