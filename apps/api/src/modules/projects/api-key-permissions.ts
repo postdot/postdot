@@ -598,6 +598,14 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'channel-sets') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'channel:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'channel:manage'
+        return null
+    }
+
     if (resource === 'website') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
     }

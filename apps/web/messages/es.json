@@ -5678,5 +5678,19 @@
     "provider_setup_test_missing_scope_note": "Falta un permiso: al token le falta un permiso de la lista anterior.",
     "provider_setup_test_not_reviewed_note": "Falta revisión: la plataforma rechaza la llamada hasta revisar la aplicación.",
     "provider_setup_test_detail_address_label": "Dirección detectada: {detail}",
-    "provider_setup_test_detail_platform_label": "Respuesta de la plataforma: {detail}"
+    "provider_setup_test_detail_platform_label": "Respuesta de la plataforma: {detail}",
+    "channel_sets_title": "Conjuntos de canales",
+    "channel_sets_description": "Grupos con nombre de canales. El compositor los ofrece primero y un clic selecciona sus canales.",
+    "channel_sets_add": "Añadir conjunto",
+    "channel_sets_name_label": "Nombre",
+    "channel_sets_name_placeholder": "Boletín semanal",
+    "channel_sets_channels_label": "Canales",
+    "channel_sets_empty": "Aún no hay conjuntos. Un conjunto selecciona varios canales con un clic.",
+    "channel_sets_delete_confirm": "¿Eliminar conjunto?",
+    "channel_sets_load_error": "No se pudieron cargar los conjuntos.",
+    "channel_sets_save_error": "No se pudo guardar el conjunto.",
+    "channel_sets_full": "El proyecto ya tiene el número máximo de conjuntos.",
+    "channel_sets_changed": "El conjunto cambió en otra parte. Vuelve a leerlo.",
+    "channel_sets_unavailable_channel": "Canal no disponible",
+    "channel_set_apply": "Aplicar conjunto {name}"
 }

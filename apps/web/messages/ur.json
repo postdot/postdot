@@ -5584,5 +5584,19 @@
     "provider_setup_test_missing_scope_note": "اسکوپ کم ہے: ٹوکن میں اوپر دیا کوئی اسکوپ نہیں۔",
     "provider_setup_test_not_reviewed_note": "جائزہ درکار: پلیٹ فارم ایپ کے جائزے تک کال مسترد کرتا ہے۔",
     "provider_setup_test_detail_address_label": "ملنے والا پتہ: {detail}",
-    "provider_setup_test_detail_platform_label": "پلیٹ فارم کا جواب: {detail}"
+    "provider_setup_test_detail_platform_label": "پلیٹ فارم کا جواب: {detail}",
+    "channel_sets_title": "چینل سیٹ",
+    "channel_sets_description": "چینلز کے نام والے گروپس۔ کمپوزر انہیں پہلے دکھاتا ہے اور کلک پر ان کے چینلز منتخب ہو جاتے ہیں۔",
+    "channel_sets_add": "سیٹ شامل کریں",
+    "channel_sets_name_label": "نام",
+    "channel_sets_name_placeholder": "ہفتہ وار نیوز لیٹر",
+    "channel_sets_channels_label": "چینلز",
+    "channel_sets_empty": "ابھی کوئی سیٹ نہیں۔ سیٹ کئی چینلز کو ایک ساتھ منتخب کرتا ہے۔",
+    "channel_sets_delete_confirm": "سیٹ حذف کریں؟",
+    "channel_sets_load_error": "سیٹ لوڈ نہیں ہو سکے۔",
+    "channel_sets_save_error": "سیٹ محفوظ نہیں ہو سکا۔",
+    "channel_sets_full": "پروجیکٹ میں پہلے سے زیادہ سے زیادہ سیٹ ہیں۔",
+    "channel_sets_changed": "سیٹ کہیں اور بدل گیا ہے۔ دوبارہ پڑھیں۔",
+    "channel_sets_unavailable_channel": "دستیاب نہیں چینل",
+    "channel_set_apply": "سیٹ {name} لاگو کریں"
 }

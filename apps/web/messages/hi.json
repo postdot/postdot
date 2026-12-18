@@ -5584,5 +5584,19 @@
     "provider_setup_test_missing_scope_note": "स्कोप छूटा: टोकन में ऊपर दिया कोई स्कोप नहीं है।",
     "provider_setup_test_not_reviewed_note": "समीक्षा चाहिए: प्लेटफ़ॉर्म ऐप की समीक्षा तक कॉल अस्वीकार करता है।",
     "provider_setup_test_detail_address_label": "मिला पता: {detail}",
-    "provider_setup_test_detail_platform_label": "प्लेटफ़ॉर्म का जवाब: {detail}"
+    "provider_setup_test_detail_platform_label": "प्लेटफ़ॉर्म का जवाब: {detail}",
+    "channel_sets_title": "चैनल सेट",
+    "channel_sets_description": "चैनलों के नाम वाले समूह। कंपोज़र उन्हें पहले दिखाता है और एक क्लिक उनके चैनल चुनता है।",
+    "channel_sets_add": "सेट जोड़ें",
+    "channel_sets_name_label": "नाम",
+    "channel_sets_name_placeholder": "साप्ताहिक न्यूज़लेटर",
+    "channel_sets_channels_label": "चैनल",
+    "channel_sets_empty": "अभी कोई सेट नहीं। सेट से कई चैनल एक साथ चुने जाते हैं।",
+    "channel_sets_delete_confirm": "सेट हटाएँ?",
+    "channel_sets_load_error": "सेट लोड नहीं हो सके।",
+    "channel_sets_save_error": "सेट सहेजा नहीं जा सका।",
+    "channel_sets_full": "प्रोजेक्ट में पहले से अधिकतम सेट हैं।",
+    "channel_sets_changed": "सेट कहीं और बदल गया है। फिर से पढ़ें।",
+    "channel_sets_unavailable_channel": "अनुपलब्ध चैनल",
+    "channel_set_apply": "सेट {name} लागू करें"
 }

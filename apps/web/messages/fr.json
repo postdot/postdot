@@ -5678,5 +5678,19 @@
     "provider_setup_test_missing_scope_note": "Portée manquante : le jeton n’a pas une portée listée ci-dessus.",
     "provider_setup_test_not_reviewed_note": "Validation requise : la plateforme refuse l’appel jusqu’à l’examen de l’application.",
     "provider_setup_test_detail_address_label": "Adresse détectée : {detail}",
-    "provider_setup_test_detail_platform_label": "Réponse de la plateforme : {detail}"
+    "provider_setup_test_detail_platform_label": "Réponse de la plateforme : {detail}",
+    "channel_sets_title": "Ensembles de canaux",
+    "channel_sets_description": "Groupes nommés de canaux. Le composeur les propose en premier, et un clic sélectionne leurs canaux.",
+    "channel_sets_add": "Ajouter un ensemble",
+    "channel_sets_name_label": "Nom",
+    "channel_sets_name_placeholder": "Infolettre hebdomadaire",
+    "channel_sets_channels_label": "Canaux",
+    "channel_sets_empty": "Aucun ensemble pour le moment. Un ensemble sélectionne plusieurs canaux en un clic.",
+    "channel_sets_delete_confirm": "Supprimer l’ensemble ?",
+    "channel_sets_load_error": "Les ensembles n’ont pas pu être chargés.",
+    "channel_sets_save_error": "L’ensemble n’a pas pu être enregistré.",
+    "channel_sets_full": "Le projet a déjà le nombre maximum d’ensembles.",
+    "channel_sets_changed": "L’ensemble a changé ailleurs. Rechargez-le.",
+    "channel_sets_unavailable_channel": "Canal indisponible",
+    "channel_set_apply": "Appliquer l’ensemble {name}"
 }

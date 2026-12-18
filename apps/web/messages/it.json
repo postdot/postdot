@@ -5678,5 +5678,19 @@
     "provider_setup_test_missing_scope_note": "Permesso mancante: al token manca un permesso elencato sopra.",
     "provider_setup_test_not_reviewed_note": "Revisione necessaria: la piattaforma rifiuta la chiamata finché non esamina l’app.",
     "provider_setup_test_detail_address_label": "Indirizzo rilevato: {detail}",
-    "provider_setup_test_detail_platform_label": "Risposta della piattaforma: {detail}"
+    "provider_setup_test_detail_platform_label": "Risposta della piattaforma: {detail}",
+    "channel_sets_title": "Insiemi di canali",
+    "channel_sets_description": "Gruppi nominati di canali. Il composer li propone per primi e un clic seleziona i loro canali.",
+    "channel_sets_add": "Aggiungi insieme",
+    "channel_sets_name_label": "Nome",
+    "channel_sets_name_placeholder": "Newsletter settimanale",
+    "channel_sets_channels_label": "Canali",
+    "channel_sets_empty": "Nessun insieme per ora. Un insieme seleziona più canali con un clic.",
+    "channel_sets_delete_confirm": "Eliminare l’insieme?",
+    "channel_sets_load_error": "Impossibile caricare gli insiemi.",
+    "channel_sets_save_error": "Impossibile salvare l’insieme.",
+    "channel_sets_full": "Il progetto ha già il numero massimo di insiemi.",
+    "channel_sets_changed": "L’insieme è cambiato altrove. Rileggilo.",
+    "channel_sets_unavailable_channel": "Canale non disponibile",
+    "channel_set_apply": "Applica l’insieme {name}"
 }

@@ -5586,5 +5586,19 @@
     "provider_setup_test_missing_scope_note": "Fehlender Scope: Dem Token fehlt ein oben aufgeführter Scope.",
     "provider_setup_test_not_reviewed_note": "Prüfung nötig: Die Plattform lehnt den Aufruf ab, bis sie die App prüft.",
     "provider_setup_test_detail_address_label": "Erkannte Adresse: {detail}",
-    "provider_setup_test_detail_platform_label": "Antwort der Plattform: {detail}"
+    "provider_setup_test_detail_platform_label": "Antwort der Plattform: {detail}",
+    "channel_sets_title": "Kanalsets",
+    "channel_sets_description": "Benannte Gruppen von Kanälen. Der Composer schlägt sie zuerst vor, und ein Klick wählt ihre Kanäle aus.",
+    "channel_sets_add": "Set hinzufügen",
+    "channel_sets_name_label": "Name",
+    "channel_sets_name_placeholder": "Wöchentlicher Newsletter",
+    "channel_sets_channels_label": "Kanäle",
+    "channel_sets_empty": "Noch keine Sets. Ein Set wählt mehrere Kanäle mit einem Klick aus.",
+    "channel_sets_delete_confirm": "Set löschen?",
+    "channel_sets_load_error": "Die Sets konnten nicht geladen werden.",
+    "channel_sets_save_error": "Das Set konnte nicht gespeichert werden.",
+    "channel_sets_full": "Das Projekt hat bereits die maximale Anzahl an Sets.",
+    "channel_sets_changed": "Das Set wurde anderswo geändert. Laden Sie es neu.",
+    "channel_sets_unavailable_channel": "Nicht verfügbarer Kanal",
+    "channel_set_apply": "Set {name} anwenden"
 }

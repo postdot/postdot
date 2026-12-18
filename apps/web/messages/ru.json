@@ -5772,5 +5772,19 @@
     "provider_setup_test_missing_scope_note": "Не хватает scope: токену не хватает scope из списка выше.",
     "provider_setup_test_not_reviewed_note": "Нужна проверка: платформа отклоняет запрос, пока не проверит приложение.",
     "provider_setup_test_detail_address_label": "Обнаруженный адрес: {detail}",
-    "provider_setup_test_detail_platform_label": "Ответ платформы: {detail}"
+    "provider_setup_test_detail_platform_label": "Ответ платформы: {detail}",
+    "channel_sets_title": "Наборы каналов",
+    "channel_sets_description": "Именованные группы каналов. Компоновщик предлагает их первыми, и один щелчок выбирает их каналы.",
+    "channel_sets_add": "Добавить набор",
+    "channel_sets_name_label": "Название",
+    "channel_sets_name_placeholder": "Еженедельная рассылка",
+    "channel_sets_channels_label": "Каналы",
+    "channel_sets_empty": "Наборов пока нет. Набор выбирает несколько каналов одним щелчком.",
+    "channel_sets_delete_confirm": "Удалить набор?",
+    "channel_sets_load_error": "Не удалось загрузить наборы.",
+    "channel_sets_save_error": "Не удалось сохранить набор.",
+    "channel_sets_full": "В проекте уже максимальное число наборов.",
+    "channel_sets_changed": "Набор изменился в другом месте. Прочитайте его заново.",
+    "channel_sets_unavailable_channel": "Недоступный канал",
+    "channel_set_apply": "Применить набор «{name}»"
 }

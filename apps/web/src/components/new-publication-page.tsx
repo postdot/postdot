@@ -42,6 +42,7 @@ import {
     type Publication,
     type PublicationComposerDraft,
 } from '@/lib/api'
+import { client, unwrap } from '@/lib/api-transport'
 import {
     type ChannelTextConstraint,
     channelTextConstraint,
@@ -165,6 +166,12 @@ export function NewPublicationPage({
     const [recovery, setRecovery] = useState<PublicationRecoveryState | null>(() =>
         hasCurrentComposerContent ? null : localRecoveryAtMount
     )
+    const channelSetsQuery = useQuery({
+        queryKey: ['project-channel-sets', project.id],
+        queryFn: async () =>
+            unwrap(await client.api.projects({ projectId: project.id })['channel-sets'].get()),
+    })
+    const channelSets = channelSetsQuery.data?.channelSets
     const [serverDraft, setServerDraft] = useState<PublicationComposerDraft | null>(null)
     // Ready is keyed by project and person: the first read for a key shows the loading shape,
     // and a background refetch of a key that already landed never brings it back, so input
@@ -1262,6 +1269,7 @@ export function NewPublicationPage({
                         composition={composition}
                         project={project}
                         activeChannels={activeChannels}
+                        channelSets={channelSets}
                         connections={connections}
                         pending={pending}
                         disabled={recovery !== null}

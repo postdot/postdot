@@ -32,6 +32,7 @@ import {
     PublicationChannelSettings,
     PublicationChannelTabs,
     publicationSharedTabId,
+    type ComposerChannelSet,
 } from '@/components/publication-target-list'
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
@@ -64,6 +65,8 @@ export interface PostComposerProps {
     readonly composition: PostComposition
     readonly project: { readonly id: string; readonly timeZone: string }
     readonly activeChannels: readonly ChannelListItem[]
+    /** Named channel sets offered first in the picker; one click selects their channels. */
+    readonly channelSets?: readonly ComposerChannelSet[]
     readonly connections: readonly PublisherConnection[]
     readonly pending: boolean
     readonly disabled?: boolean
@@ -120,6 +123,7 @@ export function PostComposer({
     composition,
     project,
     activeChannels,
+    channelSets,
     connections,
     pending,
     disabled = false,
@@ -381,6 +385,7 @@ export function PostComposer({
                             createChannel={createChannel}
                             activeTabId={resolvedActiveContentScopeId}
                             channels={activeChannels}
+                            channelSets={channelSets}
                             defaultDeliveryMode={defaultDeliveryMode}
                             defaultScheduledAt={defaultScheduledAt}
                             disabled={pending}

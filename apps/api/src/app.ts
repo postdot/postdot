@@ -21,6 +21,7 @@ import {
     type AssistantSearchStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
+    createProjectChannelSetStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
     createSharedAssistantConversationStore,
@@ -195,6 +196,10 @@ import { createProjectBrowserAccessGate } from './modules/projects/browser-acces
 import type { ProjectBrowserAccessGate } from './modules/projects/browser-access'
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
 import type { BrowserSessionQueue } from './modules/projects/browser-queue'
+import {
+    createProjectChannelSetService,
+    type ProjectChannelSetService,
+} from './modules/projects/channel-sets'
 import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
@@ -579,12 +584,14 @@ function createDomainApp({
     assistantMemory,
     assistantSearch,
     guidelines,
+    channelSets,
     sharedAssistantWake,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
+    channelSets: ProjectChannelSetService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
@@ -922,6 +929,7 @@ function createDomainApp({
             createProjectModule({
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
+                channelSets,
                 auth,
                 emailAlerts,
                 personalNotifications: resolvedPersonalNotifications,
@@ -1239,6 +1247,12 @@ export function createApp({
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
     })
+    const channelSets = createProjectChannelSetService({
+        store: createProjectChannelSetStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
     const assistantSearch = createAssistantSearchStore(database)
     const assistantMemory = createAssistantMemoryService({
         eraseConversationSearch: assistantSearch.erase,
@@ -1463,6 +1477,7 @@ export function createApp({
         assistantMemory,
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
+        channelSets,
         notifications,
         emailAlerts,
         personalNotifications,

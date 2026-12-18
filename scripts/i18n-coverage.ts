@@ -242,6 +242,7 @@ const allowedUnchangedByLocale = new Map<string, ReadonlySet<string>>([
     [
         'de',
         new Set([
+            'channel_sets_name_label', // Name is spelled the same in German.
             'publication_activity_changed_text_label', // Text is spelled the same in German.
             'publication_activity_channel_title', // The channel separator is the same shape in this locale.
             'assistant_reasoning_minimal', // Minimal is also the German adjective.

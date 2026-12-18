@@ -5584,5 +5584,19 @@
     "provider_setup_test_missing_scope_note": "Eksik kapsam: belirteçte yukarıdaki kapsamlardan biri yok.",
     "provider_setup_test_not_reviewed_note": "İnceleme gerekli: platform uygulamayı inceleyene kadar çağrıyı reddediyor.",
     "provider_setup_test_detail_address_label": "Bulunan adres: {detail}",
-    "provider_setup_test_detail_platform_label": "Platform yanıtı: {detail}"
+    "provider_setup_test_detail_platform_label": "Platform yanıtı: {detail}",
+    "channel_sets_title": "Kanal setleri",
+    "channel_sets_description": "Adlandırılmış kanal grupları. Besteci onları önce sunar ve bir tıklama kanallarını seçer.",
+    "channel_sets_add": "Set ekle",
+    "channel_sets_name_label": "Ad",
+    "channel_sets_name_placeholder": "Haftalık bülten",
+    "channel_sets_channels_label": "Kanallar",
+    "channel_sets_empty": "Henüz set yok. Bir set birkaç kanalı tek tıklamayla seçer.",
+    "channel_sets_delete_confirm": "Set silinsin mi?",
+    "channel_sets_load_error": "Setler yüklenemedi.",
+    "channel_sets_save_error": "Set kaydedilemedi.",
+    "channel_sets_full": "Proje zaten en fazla set sayısına sahip.",
+    "channel_sets_changed": "Set başka bir yerde değişti. Yeniden okuyun.",
+    "channel_sets_unavailable_channel": "Kullanılamayan kanal",
+    "channel_set_apply": "{name} setini uygula"
 }

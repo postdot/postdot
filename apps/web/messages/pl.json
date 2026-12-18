@@ -5772,5 +5772,19 @@
     "provider_setup_test_missing_scope_note": "Brak zakresu: tokenowi brakuje zakresu wymienionego wyżej.",
     "provider_setup_test_not_reviewed_note": "Potrzebna weryfikacja: platforma odrzuca wywołanie do czasu sprawdzenia aplikacji.",
     "provider_setup_test_detail_address_label": "Wykryty adres: {detail}",
-    "provider_setup_test_detail_platform_label": "Odpowiedź platformy: {detail}"
+    "provider_setup_test_detail_platform_label": "Odpowiedź platformy: {detail}",
+    "channel_sets_title": "Zestawy kanałów",
+    "channel_sets_description": "Nazwane grupy kanałów. Kompozytor proponuje je jako pierwsze, a jedno kliknięcie wybiera ich kanały.",
+    "channel_sets_add": "Dodaj zestaw",
+    "channel_sets_name_label": "Nazwa",
+    "channel_sets_name_placeholder": "Cotygodniowy newsletter",
+    "channel_sets_channels_label": "Kanały",
+    "channel_sets_empty": "Brak zestawów. Zestaw wybiera kilka kanałów jednym kliknięciem.",
+    "channel_sets_delete_confirm": "Usunąć zestaw?",
+    "channel_sets_load_error": "Nie udało się wczytać zestawów.",
+    "channel_sets_save_error": "Nie udało się zapisać zestawu.",
+    "channel_sets_full": "Projekt ma już maksymalną liczbę zestawów.",
+    "channel_sets_changed": "Zestaw zmienił się gdzie indziej. Odczytaj go ponownie.",
+    "channel_sets_unavailable_channel": "Niedostępny kanał",
+    "channel_set_apply": "Zastosuj zestaw {name}"
 }

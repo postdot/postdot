@@ -5584,5 +5584,19 @@
     "provider_setup_test_missing_scope_note": "ขอบเขตไม่ครบ: โทเคนขาดขอบเขตที่ระบุข้างต้น",
     "provider_setup_test_not_reviewed_note": "ต้องตรวจสอบ: แพลตฟอร์มปฏิเสธการเรียกจนกว่าจะตรวจแอป",
     "provider_setup_test_detail_address_label": "ที่อยู่ที่ตรวจพบ: {detail}",
-    "provider_setup_test_detail_platform_label": "คำตอบจากแพลตฟอร์ม: {detail}"
+    "provider_setup_test_detail_platform_label": "คำตอบจากแพลตฟอร์ม: {detail}",
+    "channel_sets_title": "ชุดช่องทาง",
+    "channel_sets_description": "กลุ่มช่องทางที่มีชื่อ ตัวจัดเรียงจะแสดงก่อน และคลิกเดียวจะเลือกช่องทางของชุดนั้น",
+    "channel_sets_add": "เพิ่มชุด",
+    "channel_sets_name_label": "ชื่อ",
+    "channel_sets_name_placeholder": "จดหมายข่าวรายสัปดาห์",
+    "channel_sets_channels_label": "ช่องทาง",
+    "channel_sets_empty": "ยังไม่มีชุด ชุดหนึ่งเลือกหลายช่องทางได้ในคลิกเดียว",
+    "channel_sets_delete_confirm": "ลบชุดหรือไม่",
+    "channel_sets_load_error": "โหลดชุดไม่สำเร็จ",
+    "channel_sets_save_error": "บันทึกชุดไม่สำเร็จ",
+    "channel_sets_full": "โปรเจกต์มีชุดครบจำนวนสูงสุดแล้ว",
+    "channel_sets_changed": "ชุดเปลี่ยนแปลงที่อื่น อ่านใหม่",
+    "channel_sets_unavailable_channel": "ช่องทางที่ใช้ไม่ได้",
+    "channel_set_apply": "ใช้ชุด {name}"
 }

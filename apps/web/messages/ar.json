@@ -5960,5 +5960,19 @@
     "provider_setup_test_missing_scope_note": "نطاق ناقص: ينقص الرمز نطاق مذكور أعلاه.",
     "provider_setup_test_not_reviewed_note": "يلزم مراجعة: ترفض المنصة النداء حتى تراجع التطبيق.",
     "provider_setup_test_detail_address_label": "العنوان المكتشف: {detail}",
-    "provider_setup_test_detail_platform_label": "رد المنصة: {detail}"
+    "provider_setup_test_detail_platform_label": "رد المنصة: {detail}",
+    "channel_sets_title": "مجموعات القنوات",
+    "channel_sets_description": "مجموعات مسمّاة من القنوات. يعرضها المُنشئ أولًا، ونقرة واحدة تختار قنواتها.",
+    "channel_sets_add": "إضافة مجموعة",
+    "channel_sets_name_label": "الاسم",
+    "channel_sets_name_placeholder": "النشرة الأسبوعية",
+    "channel_sets_channels_label": "القنوات",
+    "channel_sets_empty": "لا مجموعات بعد. المجموعة تختار عدة قنوات بنقرة واحدة.",
+    "channel_sets_delete_confirm": "حذف المجموعة؟",
+    "channel_sets_load_error": "تعذّر تحميل المجموعات.",
+    "channel_sets_save_error": "تعذّر حفظ المجموعة.",
+    "channel_sets_full": "وصل المشروع إلى الحد الأقصى من المجموعات.",
+    "channel_sets_changed": "تغيّرت المجموعة في مكان آخر. اقرأها من جديد.",
+    "channel_sets_unavailable_channel": "قناة غير متاحة",
+    "channel_set_apply": "تطبيق المجموعة {name}"
 }

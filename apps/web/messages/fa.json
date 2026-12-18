@@ -5584,5 +5584,19 @@
     "provider_setup_test_missing_scope_note": "حوزه ناقص: توکن یکی از حوزه‌های بالا را ندارد.",
     "provider_setup_test_not_reviewed_note": "بازبینی لازم است: پلتفرم تا بازبینی برنامه، فراخوانی را رد می‌کند.",
     "provider_setup_test_detail_address_label": "نشانی یافت‌شده: {detail}",
-    "provider_setup_test_detail_platform_label": "پاسخ پلتفرم: {detail}"
+    "provider_setup_test_detail_platform_label": "پاسخ پلتفرم: {detail}",
+    "channel_sets_title": "مجموعه‌های کانال",
+    "channel_sets_description": "گروه‌های نام‌دار کانال‌ها. ویرایشگر آن‌ها را اول نشان می‌دهد و یک کلیک کانال‌هایشان را انتخاب می‌کند.",
+    "channel_sets_add": "افزودن مجموعه",
+    "channel_sets_name_label": "نام",
+    "channel_sets_name_placeholder": "خبرنامه هفتگی",
+    "channel_sets_channels_label": "کانال‌ها",
+    "channel_sets_empty": "هنوز مجموعه‌ای نیست. یک مجموعه با یک کلیک چند کانال را انتخاب می‌کند.",
+    "channel_sets_delete_confirm": "مجموعه حذف شود؟",
+    "channel_sets_load_error": "مجموعه‌ها بارگیری نشدند.",
+    "channel_sets_save_error": "مجموعه ذخیره نشد.",
+    "channel_sets_full": "پروژه از پیش بیشترین تعداد مجموعه را دارد.",
+    "channel_sets_changed": "مجموعه جای دیگری تغییر کرده است. دوباره بخوانید.",
+    "channel_sets_unavailable_channel": "کانال در دسترس نیست",
+    "channel_set_apply": "اعمال مجموعه {name}"
 }

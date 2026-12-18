@@ -749,6 +749,7 @@ export {
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
 export * from './project-guideline-store'
+export * from './project-channel-set-store'
 export * from './post-pending-quote-store'
 export { createPublicationRemoteEditStore } from './publication-remote-edit-store'
 

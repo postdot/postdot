@@ -5584,5 +5584,19 @@
     "provider_setup_test_missing_scope_note": "缺少权限：令牌缺少上面列出的某项权限。",
     "provider_setup_test_not_reviewed_note": "需要审核：平台在审核应用之前拒绝该调用。",
     "provider_setup_test_detail_address_label": "检测到的地址：{detail}",
-    "provider_setup_test_detail_platform_label": "平台回应：{detail}"
+    "provider_setup_test_detail_platform_label": "平台回应：{detail}",
+    "channel_sets_title": "频道组",
+    "channel_sets_description": "命名的频道分组。撰写器会优先显示它们，单击即可选中其频道。",
+    "channel_sets_add": "添加频道组",
+    "channel_sets_name_label": "名称",
+    "channel_sets_name_placeholder": "每周通讯",
+    "channel_sets_channels_label": "频道",
+    "channel_sets_empty": "还没有频道组。一个频道组可单击选中多个频道。",
+    "channel_sets_delete_confirm": "删除频道组？",
+    "channel_sets_load_error": "无法加载频道组。",
+    "channel_sets_save_error": "无法保存频道组。",
+    "channel_sets_full": "项目已达到频道组数量上限。",
+    "channel_sets_changed": "频道组已在其他位置更改。请重新读取。",
+    "channel_sets_unavailable_channel": "不可用频道",
+    "channel_set_apply": "应用频道组「{name}」"
 }
