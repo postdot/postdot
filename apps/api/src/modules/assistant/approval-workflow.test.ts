@@ -184,8 +184,8 @@ describe('assistant approval workflow', () => {
     it('submits a draft, refuses the author and a viewer, and lets an approver decide', async () => {
         const harness = await createHarness()
         const owner = await harness.signUp('Ada', 'ada-owner@postdot.test')
-        const author = await harness.signUp('Bram', 'bram-author@postdot.test')
-        const viewer = await harness.signUp('Cleo', 'cleo-viewer@postdot.test')
+        const author = await harness.signUp('Editor', 'editor-author@postdot.test')
+        const viewer = await harness.signUp('Viewer', 'viewer-member@postdot.test')
         const project = await harness.createProject(owner.cookie, 'Editorial')
         expect(
             await harness.access.grantProjectUserAccess({
@@ -259,7 +259,7 @@ describe('assistant approval workflow', () => {
     it('rejects a request with the reason the person gave', async () => {
         const harness = await createHarness()
         const owner = await harness.signUp('Ada', 'ada-owner@postdot.test')
-        const author = await harness.signUp('Bram', 'bram-author@postdot.test')
+        const author = await harness.signUp('Editor', 'editor-author@postdot.test')
         const project = await harness.createProject(owner.cookie, 'Editorial')
         await harness.access.grantProjectUserAccess({
             projectId: project.id,
@@ -307,7 +307,7 @@ describe('assistant approval workflow', () => {
             {
                 project: project.id,
                 publication: draft.publicationId,
-                reviewerName: 'Noor',
+                reviewerName: 'Reviewer',
                 expiresInDays: 7,
             },
             ownerApi
@@ -317,7 +317,7 @@ describe('assistant approval workflow', () => {
         const listed = await harness
             .tool('list_review_links')
             .run({ project: project.id, publication: draft.publicationId }, ownerApi)
-        expect(listed).toContain('Noor')
+        expect(listed).toContain('Reviewer')
         const linkId = harness.lineId(listed.split('\n')[1])
         expect(linkId).toBeDefined()
 
