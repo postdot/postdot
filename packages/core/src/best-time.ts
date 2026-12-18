@@ -52,6 +52,19 @@ export type BestTimeResult =
           readonly sampleSize: number
       }
 
+/**
+ * The wire shape of the best-time API response: the project time zone, the
+ * scoring status, the measured sample size, and the ranked slots (empty when
+ * the status is insufficient). Defined here so API, MCP and CLI share one
+ * portable type.
+ */
+export interface BestTimeResponse {
+    readonly timeZone: string
+    readonly status: 'ok' | 'insufficient'
+    readonly sampleSize: number
+    readonly slots: readonly BestTimeSlot[]
+}
+
 const partsFormatters = new Map<string, Intl.DateTimeFormat>()
 
 function zonedWeekdayHour(instant: number, timeZone: string): { weekday: number; hour: number } {

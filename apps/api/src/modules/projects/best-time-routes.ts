@@ -1,3 +1,4 @@
+import type { BestTimeResponse } from '@postdot/core'
 import type { BestTimeStore } from '@postdot/db'
 import { Type } from 'typebox'
 
@@ -11,19 +12,7 @@ const bestTimeSlotSchema = Type.Object({
     sampleSize: Type.Integer({ minimum: 1 }),
 })
 
-export interface ChannelBestTimeResponse {
-    readonly timeZone: string
-    readonly status: 'ok' | 'insufficient'
-    readonly sampleSize: number
-    readonly slots: readonly {
-        readonly weekday: number
-        readonly hour: number
-        readonly score: number
-        readonly sampleSize: number
-    }[]
-}
-
-const bestTimeResponseSchema = Type.Unsafe<ChannelBestTimeResponse>(
+const bestTimeResponseSchema = Type.Unsafe<BestTimeResponse>(
     Type.Object({
         timeZone: Type.String({ minLength: 1 }),
         status: Type.Union([Type.Literal('ok'), Type.Literal('insufficient')]),
@@ -70,7 +59,7 @@ export function registerBestTimeRoutes<const Routes extends Record<string, unkno
                     error: { code: 'not_found', message: 'Project or channel not found' },
                 })
             }
-            const body: ChannelBestTimeResponse = {
+            const body: BestTimeResponse = {
                 timeZone: result.timeZone,
                 status: result.result.status,
                 sampleSize: result.result.sampleSize,
