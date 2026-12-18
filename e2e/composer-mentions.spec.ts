@@ -10,7 +10,7 @@ import { createAuthenticatedProject } from './support/session'
 // the network boundary; everything above it is the real composer.
 
 test('typing @ plus two characters suggests accounts and the keyboard inserts the handle', async ({
-    page
+    page,
 }) => {
     test.setTimeout(90_000)
     const { projectId } = await createAuthenticatedProject(page, {

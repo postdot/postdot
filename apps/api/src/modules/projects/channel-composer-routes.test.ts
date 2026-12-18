@@ -21,7 +21,7 @@ async function fixture() {
     const auth = createAuth(database, {
         baseURL: origin,
         secret: 'composer-test-secret-with-at-least-32-characters',
-        allowAdditionalSignups: true
+        allowAdditionalSignups: true,
     })
     let clock = 1_800_000_000_000
     const publisher = createPublisherRuntime(database, {
@@ -29,7 +29,7 @@ async function fixture() {
         webOrigin: origin,
         publisherEncryptionKey: new Uint8Array(32).fill(7),
         publisherEncryptionKeyId: 'test',
-        now: () => clock
+        now: () => clock,
     })
     const access = createAccessStore(database)
     const requests: RecordedRequest[] = []
@@ -47,7 +47,7 @@ async function fixture() {
         publisher,
         access,
         composerFetcher,
-        manualStore: { now: () => ++clock }
+        manualStore: { now: () => ++clock },
     })
     async function request(path: string, cookie = '', method = 'GET', data?: unknown) {
         return app.handle(
@@ -56,9 +56,9 @@ async function fixture() {
                 headers: {
                     origin,
                     cookie,
-                    ...(data === undefined ? {} : { 'content-type': 'application/json' })
+                    ...(data === undefined ? {} : { 'content-type': 'application/json' }),
                 },
-                ...(data === undefined ? {} : { body: JSON.stringify(data) })
+                ...(data === undefined ? {} : { body: JSON.stringify(data) }),
             })
         )
     }
@@ -66,12 +66,12 @@ async function fixture() {
         const response = await request('/api/auth/sign-up/email', '', 'POST', {
             name: 'Composer member',
             email,
-            password: 'composer-fixture-password'
+            password: 'composer-fixture-password',
         })
         expect(response.status).toBe(200)
         return {
             cookie: response.headers.get('set-cookie')!.split(';')[0]!,
-            id: ((await response.json()) as { user: { id: string } }).user.id
+            id: ((await response.json()) as { user: { id: string } }).user.id,
         }
     }
     const owner = await signup('composer-owner@postdot.local')
@@ -90,7 +90,7 @@ async function fixture() {
             projectId: project.id,
             subjectId: owner.id,
             name,
-            profile
+            profile,
         }))!
         const actorId = await publisher.publisherStore.getProjectActorId(project.id, owner.id)
         expect(actorId).not.toBeNull()
@@ -105,7 +105,7 @@ async function fixture() {
             externalAccountName: 'composer-account',
             scopes: ['read'],
             accessToken: 'secret-token',
-            expiresAt: null
+            expiresAt: null,
         })
         expect(credential.kind).toBe('created')
         if (credential.kind !== 'created') throw new Error('credential not created')
@@ -120,8 +120,8 @@ async function fixture() {
             destination: {
                 type: 'account',
                 id: accountId,
-                name: 'composer-account'
-            }
+                name: 'composer-account',
+            },
         })
         expect(connection.kind).toBe('created')
         return channel
@@ -137,7 +137,7 @@ async function fixture() {
         connectChannel,
         advanceClock(ms: number) {
             clock += ms
-        }
+        },
     }
 }
 
@@ -157,15 +157,15 @@ test('custom emoji are read through the channel connection and cached per origin
                     url: 'https://social.example/emoji/blobcat.gif',
                     static_url: 'https://social.example/emoji/blobcat.png',
                     visible_in_picker: true,
-                    category: 'Cats'
+                    category: 'Cats',
                 },
                 {
                     shortcode: 'wave',
                     url: 'https://social.example/emoji/wave.gif',
                     static_url: 'https://social.example/emoji/wave.png',
                     visible_in_picker: true,
-                    category: null
-                }
+                    category: null,
+                },
             ])
         )
         const path = `/api/projects/${f.projectId}/channels/${channel.id}/composer/emoji`
@@ -179,15 +179,15 @@ test('custom emoji are read through the channel connection and cached per origin
                     shortcode: 'blobcat',
                     imageUrl: 'https://social.example/emoji/blobcat.gif',
                     staticImageUrl: 'https://social.example/emoji/blobcat.png',
-                    category: 'Cats'
+                    category: 'Cats',
                 },
                 {
                     shortcode: 'wave',
                     imageUrl: 'https://social.example/emoji/wave.gif',
                     staticImageUrl: 'https://social.example/emoji/wave.png',
-                    category: null
-                }
-            ]
+                    category: null,
+                },
+            ],
         })
         expect(f.requests).toHaveLength(1)
         const headers = new Headers(f.requests[0]?.init?.headers)
@@ -223,8 +223,8 @@ test('custom emoji come from the Misskey emojis endpoint without a credential', 
                     id: 'a1',
                     name: 'blobcat',
                     url: 'https://misskey.example/emoji/blobcat.gif',
-                    category: 'Cats'
-                }
+                    category: 'Cats',
+                },
             ])
         )
         const response = await f.request(
@@ -240,9 +240,9 @@ test('custom emoji come from the Misskey emojis endpoint without a credential', 
                     shortcode: 'blobcat',
                     imageUrl: 'https://misskey.example/emoji/blobcat.gif',
                     staticImageUrl: 'https://misskey.example/emoji/blobcat.gif',
-                    category: 'Cats'
-                }
-            ]
+                    category: 'Cats',
+                },
+            ],
         })
         const sent = f.requests[0]
         expect(sent?.url).toBe('https://misskey.example/api/emojis')
@@ -270,16 +270,16 @@ test('mention suggestions search Mastodon accounts with the channel token', asyn
                         acct: 'alice',
                         display_name: 'Alice',
                         avatar: 'https://social.example/avatars/alice.png',
-                        url: 'https://social.example/@alice'
+                        url: 'https://social.example/@alice',
                     },
                     {
                         id: '2',
                         acct: 'bob@remote.example',
                         display_name: 'Bob',
                         avatar: 'https://social.example/avatars/bob.png',
-                        url: 'https://social.example/@bob@remote.example'
-                    }
-                ]
+                        url: 'https://social.example/@bob@remote.example',
+                    },
+                ],
             })
         )
         const response = await f.request(
@@ -294,15 +294,15 @@ test('mention suggestions search Mastodon accounts with the channel token', asyn
                     id: '1',
                     handle: 'alice',
                     displayName: 'Alice',
-                    avatarUrl: 'https://social.example/avatars/alice.png'
+                    avatarUrl: 'https://social.example/avatars/alice.png',
                 },
                 {
                     id: '2',
                     handle: 'bob@remote.example',
                     displayName: 'Bob',
-                    avatarUrl: 'https://social.example/avatars/bob.png'
-                }
-            ]
+                    avatarUrl: 'https://social.example/avatars/bob.png',
+                },
+            ],
         })
         const url = new URL(f.requests[0]!.url)
         expect(url.pathname).toBe('/api/v2/search')
@@ -326,17 +326,19 @@ test('mention suggestions use the public Bluesky AppView without a credential', 
             'bluesky',
             'https://bsky.social'
         )
-        f.responses.set('https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead', () =>
-            Response.json({
-                actors: [
-                    {
-                        did: 'did:plc:alice',
-                        handle: 'alice.bsky.social',
-                        displayName: 'Alice',
-                        avatar: 'https://cdn.bsky.app/img/avatar/plain/did:plc:alice/1'
-                    }
-                ]
-            })
+        f.responses.set(
+            'https://public.api.bsky.app/xrpc/app.bsky.actor.searchActorsTypeahead',
+            () =>
+                Response.json({
+                    actors: [
+                        {
+                            did: 'did:plc:alice',
+                            handle: 'alice.bsky.social',
+                            displayName: 'Alice',
+                            avatar: 'https://cdn.bsky.app/img/avatar/plain/did:plc:alice/1',
+                        },
+                    ],
+                })
         )
         const response = await f.request(
             `/api/projects/${f.projectId}/channels/${channel.id}/composer/mentions?q=al`,
@@ -350,9 +352,9 @@ test('mention suggestions use the public Bluesky AppView without a credential', 
                     id: 'did:plc:alice',
                     handle: 'alice.bsky.social',
                     displayName: 'Alice',
-                    avatarUrl: 'https://cdn.bsky.app/img/avatar/plain/did:plc:alice/1'
-                }
-            ]
+                    avatarUrl: 'https://cdn.bsky.app/img/avatar/plain/did:plc:alice/1',
+                },
+            ],
         })
         expect(new Headers(f.requests[0]?.init?.headers).get('authorization')).toBeNull()
     } finally {
@@ -394,7 +396,7 @@ test('the composer reads fail closed for unknown channels, missing connections a
             projectId: f.projectId,
             subjectId: f.owner.id,
             name: 'Unconnected',
-            profile: mastodonChannelProfile
+            profile: mastodonChannelProfile,
         }))!
         const noConnection = await f.request(
             `/api/projects/${f.projectId}/channels/${unconnected.id}/composer/emoji`,
@@ -430,8 +432,9 @@ test('a provider failure answers 502 and is not cached', async () => {
             'mastodon',
             'https://social.example'
         )
-        f.responses.set('https://social.example/api/v1/custom_emojis', () =>
-            new Response('', { status: 503 })
+        f.responses.set(
+            'https://social.example/api/v1/custom_emojis',
+            () => new Response('', { status: 503 })
         )
         const path = `/api/projects/${f.projectId}/channels/${channel.id}/composer/emoji`
         const failed = await f.request(path, f.owner.cookie)
