@@ -147,15 +147,19 @@ export function registerProjectOperations(program: Command) {
         command.requiredOption('--name <value>', 'Name')
         command.option('--time-zone <value>', 'Time zone')
         command.option('--workspace-id <value>', 'Workspace id')
-        runOperation<{ name: string; timeZone?: string; workspaceId?: string }>(
-            command,
-            'instance',
-            ({ client, options }) =>
-                client.api.projects.post({
-                    name: options.name,
-                    timeZone: options.timeZone,
-                    workspaceId: options.workspaceId,
-                })
+        command.option('--client-id <value>', 'Client id of the workspace, assigned at creation')
+        runOperation<{
+            name: string
+            timeZone?: string
+            workspaceId?: string
+            clientId?: string
+        }>(command, 'instance', ({ client, options }) =>
+            client.api.projects.post({
+                name: options.name,
+                timeZone: options.timeZone,
+                workspaceId: options.workspaceId,
+                clientId: options.clientId,
+            })
         )
     }
     {

@@ -404,6 +404,7 @@ describe('MCP endpoint', () => {
                 'create_workspace',
                 'create_provider_application_configuration',
                 'save_email_settings',
+                'get_update_status',
                 'resume_after_restore',
                 'create_devto_publisher_connection',
                 'create_discord_publisher_connection',

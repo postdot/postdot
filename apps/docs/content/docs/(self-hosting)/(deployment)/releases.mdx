@@ -10,6 +10,253 @@ installation before you upgrade. The [stability page](/docs/stability) explains 
 each version number promises and how we test upgrades. So far, we've shipped about
 one release a week.
 
+## 0.8.0
+
+[GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.8.0)
+
+- Released: December 18, 2026
+- Image: `ghcr.io/postdot/postdot:0.8.0`
+- Manifest digest: `sha256:0b57f311b92b625fde09a70422017467e1b203879aa2632cb97dba4048171510`
+- Platforms: Linux AMD64 and ARM64, with verified anonymous registry access.
+- Studio archive: `postdot-studio-0.8.0.tar.gz`, listed in `SHA256SUMS`.
+- [Matching source](https://github.com/postdot/postdot/tree/4078c79b046b74352de992a8b5fb397255fadf63).
+- [Publication and native acceptance](https://github.com/postdot/postdot/actions/runs/50270688050).
+- [Source integration CI](https://github.com/postdot/postdot/actions/runs/50268473412).
+
+### Upgrade from 0.7.0
+
+**Before you upgrade:** back up the database and media and preserve your
+deployment secrets. This release applies eleven migrations, 0066 to 0076, on
+start:
+
+- 0066 adds the per-member approval switches on project memberships: whether
+  a member may approve other people's requests, and whether their own
+  publications need approval. Defaults keep the previous behavior.
+- 0067 adds the channel queue slots table, one row per weekly posting time
+  a channel offers.
+- 0068 adds the `planned` publication state, a dated row that never publishes
+  until someone confirms it to Scheduled. On SQLite the publications table
+  is rebuilt with the new state in its checks.
+- 0069 adds the recurrence anchor, so moving one occurrence of a recurring
+  post can leave the following occurrences on their original cadence.
+- 0070 adds the thread position on pinned media, so each thread message can
+  carry its own attachments.
+- 0071 adds the weekly digest schedule and delivery tables, and the
+  `weekly_digest` notification kind.
+- 0072 adds the review link table. Only a hash of each link token is stored.
+- 0073 adds project channel sets and project signatures.
+- 0074 adds a covering index for the notification inbox check that looks for
+  a later publish-undone event. On PostgreSQL it builds with `CONCURRENTLY`
+  outside the migration transaction.
+- 0075 adds workspace clients and the client label on projects. Deleting a
+  client clears the label from its projects.
+- 0076 makes the review link's approval request optional, on SQLite by
+  rebuilding the table and on PostgreSQL by altering the column. A link can
+  now stand on the post alone, because client review is separate from team
+  approval (see below).
+
+Every migration is expand-only: a 0.7.0 binary ignores the new tables and
+columns, and rejects `planned` rows and `weekly_digest` preferences through
+its old checks, which is the safe direction for a rolling upgrade. There is
+still no downgrade path on a migrated database beyond restoring your
+pre-upgrade backup with the 0.7.0 image.
+
+No new environment variable is required.
+
+Twenty-four operations are added, none are removed, and no existing request
+gains a required field. They cover channel queue slots, free-slot search and
+the best-time hint, review links, the weekly digest schedule and preview,
+workspace clients and the project client label, channel sets, signatures,
+bulk edit, the provider setup checklist and its test, and the update status
+the server checks. Three behavior changes matter if you call the API, MCP or
+the CLI yourself:
+
+- A member can no longer decide their own approval request. The API answers
+  `403` with `self_approval_forbidden`, and Studio shows the author a waiting
+  state with no approve button. The two new per-member switches,
+  `canApprove` and `requiresApproval`, default to the previous behavior, and
+  changing only those switches no longer requires sending the member's role.
+- A client review link records feedback only. The reviewer's decision never
+  schedules the post, never decides an approval request, and never satisfies
+  a policy that requires a member approval. Any member who can edit the post
+  can share a link for any unpublished post, and a link is revoked when the
+  member who shared it loses edit access.
+- A realtime stream opened without a `Last-Event-ID` resume cursor replays
+  only the last 60 seconds, capped at one batch, instead of the whole
+  journal. A stream with a cursor still replays every event after it.
+
+Publications also gain the `planned` state, so filters and exhaustive state
+switches in your own clients gain a value, and the publication summary counts
+gain a `planned` count. Error responses gain an optional `field` naming the
+input a validation error belongs to. The update check now runs on the
+server: `GET /api/settings/updates/latest` returns the newest stable release,
+or `null` when the check is off or GitHub is unreachable. MCP gains a tool
+for every new operation, including `get_update_status`. The CLI gains
+`channels best-time`, `channels find-slots`, `publications bulk-edit`,
+`publications review-links list|create|revoke`, `publications schedule`
+with `--planned`, `--confirm-planned` and `--recurrence-scope`,
+`projects channel-sets list|add|edit|remove`,
+`projects signatures list|add|edit|remove`, `projects set-client`,
+`projects create --client-id`, `workspaces clients list|create|rename|delete`,
+`notifications digest`, `notifications digest set`,
+`notifications digest preview`, `providers setup`, `providers test` and
+`settings updates latest`. If you pin the CLI,
+`npm install -g @postdot/cli@0.8.0` replaces `0.7.0`. In n8n,
+`@postdot/n8n-nodes-postdot` stays at `0.1.1`: this release changes no n8n
+nodes.
+
+### Plan and schedule
+
+A publication can now be **Planned**: it carries a date and a channel, shows
+on the calendar, and never publishes and never counts against a channel's
+cadence until someone confirms it to Scheduled. Channel queue slots name
+the weekday times a channel usually posts, and scheduling can take the next
+free slot that fits every chosen channel instead of a time you calculate by
+hand. The composer and calendar also read a best-time hint scored from the
+channel's own published posts and their engagement (at least 20 measured
+posts over 180 days, or it says there is not enough data yet). With several
+channels selected, the hint now says to select one channel when at least one
+of them has a hint to show. In French, the button that saves a planned post
+now names the state it saves. Dragging a
+post on the calendar previews the new time, any cadence limit it would break
+and the slot hint before the drop lands, and published posts refuse the drag
+with the reason. Moving one occurrence of a recurring post asks whether only
+that occurrence moves or the following ones move with it.
+
+### Approvals and client review
+
+Approval now means a second person. The author of a post cannot approve
+their own request, and a project owner can say per member whether that
+member approves other people's requests and whether their own publications
+need approval before they can be scheduled. Owners and managers keep their
+powers, but never over their own request.
+
+Anyone who advises on a post without a Postdot account can review it through
+an expiring link. Share one from the post actions in Studio, or with
+`publications review-links create` in the CLI, and the reviewer approves
+the content or asks for changes with a comment, on a public page that needs
+no sign-in. Only the token hash is stored, a link dies when it expires, is
+revoked, or the post changes or goes out, and the decision is recorded on
+the post and in the queue as client feedback. It is not a team approval:
+the request still waits for a member, and no post is scheduled by a client
+decision.
+
+### Composer
+
+Previews now cut where each platform cuts, in the composer's true narrow
+frame, and name what will not publish before you schedule. A channel preview
+shows the feed's own media and link card instead of a generic stand-in.
+Named channel sets apply a saved group of a project's channels in one click
+and skip any channel no longer attached, and project signatures insert
+reusable text such as hashtags or a sign-off, with one default per project,
+including when you edit a post that already exists.
+Bulk edit changes tags, channels or times across many posts at once and
+shows the diff before it applies, refusing each post it cannot move with its
+reason. A post sent to several channels now leads with its first project
+channel, so the copy you wrote first is the copy that leads.
+
+### Threads and media
+
+Each message of a thread can carry its own media, in Studio, through the API
+and MCP, and through the mobile composer. A long post can also split into a
+thread from the composer instead of by hand. The worker publishes each
+message with its own attachments, and media pinned before this release keeps
+its meaning: it belongs to the first message. Media cards truncate long file
+names in the middle, so the part that tells two files apart stays visible,
+and the full name shows on hover.
+
+### Notifications and the weekly digest
+
+Settings → Personal → Notifications gains a weekly digest: one summary of a
+project's week in publishing and performance, sent on the channels you
+already set up (email, ntfy, Telegram or mobile push). It is off until you
+turn it on, arrives Monday at 09:00 in your time zone by default, and you can
+move it to another weekday and hour or preview it on a channel before you
+rely on it. The update notice also changed sides: the server checks GitHub
+for the newest release at most once every twelve hours and Studio asks your
+own API, so the notice works in the published image, where the browser
+could not reach GitHub under the content policy.
+
+### Clients
+
+A workspace keeps a short list of clients (the people or brands an agency
+runs several of), and a project carries one client as a label. Projects
+filter and group by client in Studio, and deleting a client only clears the
+label: access still stops at the workspace and the project, exactly as
+before.
+
+### Phone app
+
+The mobile companion gained a project inbox and a performance glance, a
+media library and a queue overview, then content direction with right-to-left
+layout, Assistant conversations with search, and grouped search across
+posts. Its header is quieter, you can edit a post from the phone, and
+notification settings moved onto the phone as well. Composer text autosaves
+as a draft with a discard confirmation instead of being lost, push taps open
+their publication even after a sign-in, and thread media posts correctly.
+
+### Performance
+
+Studio reads each dataset once on the main screens and keeps the provider
+registry off the project layout, the lifecycle banner no longer takes the
+paint, and the composer's date work is cached. At project scale, the inbox
+freeze is fixed: one page load used to run a 55.8 second query, because the
+publish-undone check scanned every publication audit event per notification;
+a covering index (migration 0074) brings the same query to 17.5 ms. The
+analytics history read is a set instead of a probe per row, and the event
+streams are bounded as described under Upgrade. Two scripts ship for your
+own measurements: `perf-scale-seed.ts` seeds a project at realistic scale
+and `perf-api-timing.ts` times the main screens against it.
+
+### Self-hosting and operations
+
+The dependency baseline was refreshed for this release in
+[#513](https://github.com/postdot/postdot/pull/513), with the last compatible
+patches taken on this branch (`@noble/curves` and `@noble/hashes` 2.5.1,
+`satori` 0.67.1, `@cloudflare/workers-types` 5.20261217.1,
+`@tala-tools/oxfmt` 0.1.1). Bun stays 1.4.5, FFmpeg stays 9.1, and the image
+still negotiates hybrid post-quantum key exchange (`X25519MLKEM768`) first,
+with a classical fallback. Provider setup gained a checklist that names each
+platform's callback, scopes and state before you create anything, and a test
+that runs the setup and names the step that failed, from Studio, the CLI or
+MCP. Studio also answers Arabic posts with the Arabic face in every locale,
+so Arabic text no longer falls back to a calligraphic face. A round of
+release-candidate fixes cleaned up settings state, the composer default,
+calendar dragging, bulk edit diffs, Arabic counts and review states.
+
+### Other changes
+
+- This release ships with `@postdot/cli` `0.8.0` and
+  `@postdot/n8n-nodes-postdot` `0.1.1`.
+
+### Known issue
+
+- The Expo build tooling still carries `tar` 7.5.24, whose advisories are
+  fixed only in `tar` 8. `@expo/cli` declares `tar ^7.5.2` and uses it for one
+  thing: extracting the Expo project template from the npm registry during
+  `expo prebuild`, which never runs in the image or at runtime. `tar` 8
+  changed the extract call `@expo/cli` makes, so the fixed line cannot be
+  forced under it ([#480](https://github.com/postdot/postdot/pull/480)). This
+  moves when `@expo/cli` adopts `tar` 8, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- The Bluesky client still includes Zod 3, affected by
+  [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): an
+  oversized input can exhaust memory. Only an authenticated client or a
+  Bluesky server you connect can send one. The fix waits for the Bluesky
+  libraries to move to Zod 4, tracked in
+  [#78](https://github.com/postdot/postdot/issues/78).
+- The mobile app carries three moderate `css-what` advisories through
+  `react-native-svg`. The fix needs `css-what` 8.1.0, a major outside the
+  pinned Expo SDK 54 train, so it moves when that train moves. Triggering one
+  needs crafted CSS selectors fed to the app's parser.
+- The mobile app also carries a moderate `decode-uri-component` advisory
+  through `expo-router`'s query string parser: malformed percent-encoded input
+  decodes exponentially. No release fixes it yet, it needs an app URL you
+  opened, and no self-hosted server or Studio build includes it.
+- The n8n node toolchain in `integrations/` keeps advisory-bearing `semver`
+  and `zod` versions because the fix is a breaking `@n8n/node-cli` major. Those
+  packages build and typecheck the n8n nodes and never ship to an installation.
+
 ## 0.7.0
 
 [GitHub Release and installation files](https://github.com/postdot/postdot/releases/tag/v0.7.0)

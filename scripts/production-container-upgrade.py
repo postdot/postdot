@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PREVIOUS = "ghcr.io/postdot/postdot@sha256:d837279907132b87143cec47e7c6eca53046549201621d06e3ac2bcdb6ac440c"
+PREVIOUS = "ghcr.io/postdot/postdot@sha256:0b57f311b92b625fde09a70422017467e1b203879aa2632cb97dba4048171510"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--image", required=True)
 parser.add_argument("--previous-image", default=PREVIOUS)
@@ -655,6 +655,10 @@ with tempfile.TemporaryDirectory(prefix="postdot-upgrade-") as directory:
             raise RuntimeError("Deleting the manager silently promoted another project")
         verify_foreign_keys()
         print("PASS: native candidate retains cadence and move receipts after restart; stale writes are atomic; incompatible content stays reviewable; manager deletion preserves the shared connection and foreign keys.", flush=True)
+        # Client labels (0.8.0) start empty on migrated projects.
+        for item in request("GET", "/api/projects")["projects"]:
+            if item["clientId"] is not None:
+                raise RuntimeError("Migrated project unexpectedly carries a client label")
         request("POST", "/api/projects", {"name": "Candidate-only project"})
         print(
             "PASS: previous-image data upgraded; login, project, channel, draft, media, recorded connection and queued automatic work preserved; sharing and new-work lifecycle work on migrated data; candidate accepts writes.",
