@@ -10,20 +10,16 @@ import { UploadIcon } from '@solar-icons/react/linear/upload'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useNavigate } from '@tanstack/react-router'
-import { startTransition, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { BulkActionBar } from '@/components/bulk-action-bar'
 import { EmptyState, type EmptyStateIllustration } from '@/components/empty-state'
 import { ActiveFilters, type FilterGroup, FilterMenu, SortMenu } from '@/components/filter-controls'
 import { PageFrame } from '@/components/page-frame'
-import { PostCancellationDialog } from '@/components/post-cancellation-dialog'
 import { PostCsvImportDialog } from '@/components/post-csv-import-dialog'
-import { PostDeletionDialog } from '@/components/post-deletion-dialog'
 import { PostTrashList } from '@/components/post-trash-list'
 import { PublicationApprovalRequests } from '@/components/publication-approval-requests'
-import { PublicationBulkCancellationDialog } from '@/components/publication-bulk-cancellation-dialog'
 import { PublicationBulkEditDialog } from '@/components/publication-bulk-edit-dialog'
-import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationDraftDeletionDialog } from '@/components/publication-draft-deletion-dialog'
 import { PublicationListSkeleton } from '@/components/publication-list-skeleton'
 import { QueryErrorState } from '@/components/query-error-state'
@@ -43,6 +39,30 @@ import { projectQueryKeys } from '@/lib/project-realtime'
 import { useProjectPublicationData, useProjectPublicationPagination } from '@/lib/project-resources'
 import { useProjectTagCatalog } from '@/lib/project-tags'
 import { shortExcerpt } from '@/lib/publication-identity'
+
+// Every confirmation on this page opens from a menu or a selection, so these
+// four dialogs load when one is first opened instead of with the route, which
+// sits at its budget.
+const PostCancellationDialog = lazy(() =>
+    import('@/components/post-cancellation-dialog').then(module => ({
+        default: module.PostCancellationDialog,
+    }))
+)
+const PostDeletionDialog = lazy(() =>
+    import('@/components/post-deletion-dialog').then(module => ({
+        default: module.PostDeletionDialog,
+    }))
+)
+const PublicationBulkScheduleDialog = lazy(() =>
+    import('@/components/publication-bulk-schedule-dialog').then(module => ({
+        default: module.PublicationBulkScheduleDialog,
+    }))
+)
+const PublicationBulkCancellationDialog = lazy(() =>
+    import('@/components/publication-bulk-cancellation-dialog').then(module => ({
+        default: module.PublicationBulkCancellationDialog,
+    }))
+)
 import { channelOrderOf } from '@/lib/publication-order'
 import {
     defaultPublicationQueueSort,
@@ -1068,75 +1088,81 @@ export function PublicationQueuePage({
                     })
                 }}
             />
-            <PublicationBulkScheduleDialog
-                open={scheduleDialogOpen}
-                onOpenChange={setScheduleDialogOpen}
-                onSchedule={rescheduleSelection}
-                pending={pending}
-                currentScheduledAt={uniformScheduledAt(selectedPublications)}
-                publicationCount={selectedCount}
-                selectedCount={selectedRows}
-                timeZone={project.timeZone}
-            />
-            <PublicationBulkCancellationDialog
-                open={cancelDialogOpen}
-                onCancel={cancelSelection}
-                onOpenChange={setCancelDialogOpen}
-                pending={pending}
-                selectedCount={selectedCount}
-            />
-            <PostCancellationDialog
-                open={postToCancel !== null}
-                onOpenChange={open => {
-                    if (!open) setPostToCancel(null)
-                }}
-                pending={pending || (postToCancel !== null && !postToCancel.complete)}
-                error={postToCancel ? (postToCancel.error ?? actionError) : null}
-                channels={(postToCancel?.publications ?? []).map(publication => ({
-                    publicationId: publication.id,
-                    channel: channels.find(channel => channel.id === publication.channelId) ?? {
-                        id: publication.channelId,
-                        name: publication.channelName,
-                        profileId: '',
-                        imageUrl: null,
-                    },
-                }))}
-                onConfirm={async () => {
-                    if (postToCancel === null || !postToCancel.complete) return false
-                    const succeeded = await onCancelPost(
-                        postToCancel.postId,
-                        postToCancel.publications.map(publication => publication.id)
-                    )
-                    if (succeeded) clearPublicationSelection()
-                    return succeeded
-                }}
-            />
-            <PostDeletionDialog
-                open={postToDelete !== null}
-                onOpenChange={open => {
-                    if (!open) setPostToDelete(null)
-                }}
-                pending={pending}
-                complete={postToDelete?.complete ?? false}
-                error={postToDelete ? (postToDelete.error ?? actionError) : null}
-                canRemovePublished={permissions?.canRemovePublishedPosts ?? false}
-                retentionDays={trashQuery.data?.retentionDays}
-                channels={(postToDelete?.publications ?? []).map(publication => ({
-                    publication,
-                    channel: channels.find(channel => channel.id === publication.channelId) ?? {
-                        id: publication.channelId,
-                        name: publication.channelName,
-                        profileId: '',
-                        imageUrl: null,
-                    },
-                }))}
-                onConfirm={async publishedIds => {
-                    if (postToDelete === null || !postToDelete.complete) return false
-                    const succeeded = await onDeletePost(postToDelete.postId, publishedIds)
-                    if (succeeded) clearPublicationSelection()
-                    return succeeded
-                }}
-            />
+            <Suspense fallback={null}>
+                <PublicationBulkScheduleDialog
+                    open={scheduleDialogOpen}
+                    onOpenChange={setScheduleDialogOpen}
+                    onSchedule={rescheduleSelection}
+                    pending={pending}
+                    currentScheduledAt={uniformScheduledAt(selectedPublications)}
+                    publicationCount={selectedCount}
+                    selectedCount={selectedRows}
+                    timeZone={project.timeZone}
+                />
+                <PublicationBulkCancellationDialog
+                    open={cancelDialogOpen}
+                    onCancel={cancelSelection}
+                    onOpenChange={setCancelDialogOpen}
+                    pending={pending}
+                    selectedCount={selectedCount}
+                />
+            </Suspense>
+            <Suspense fallback={null}>
+                <PostCancellationDialog
+                    open={postToCancel !== null}
+                    onOpenChange={open => {
+                        if (!open) setPostToCancel(null)
+                    }}
+                    pending={pending || (postToCancel !== null && !postToCancel.complete)}
+                    error={postToCancel ? (postToCancel.error ?? actionError) : null}
+                    channels={(postToCancel?.publications ?? []).map(publication => ({
+                        publicationId: publication.id,
+                        channel: channels.find(channel => channel.id === publication.channelId) ?? {
+                            id: publication.channelId,
+                            name: publication.channelName,
+                            profileId: '',
+                            imageUrl: null,
+                        },
+                    }))}
+                    onConfirm={async () => {
+                        if (postToCancel === null || !postToCancel.complete) return false
+                        const succeeded = await onCancelPost(
+                            postToCancel.postId,
+                            postToCancel.publications.map(publication => publication.id)
+                        )
+                        if (succeeded) clearPublicationSelection()
+                        return succeeded
+                    }}
+                />
+            </Suspense>
+            <Suspense fallback={null}>
+                <PostDeletionDialog
+                    open={postToDelete !== null}
+                    onOpenChange={open => {
+                        if (!open) setPostToDelete(null)
+                    }}
+                    pending={pending}
+                    complete={postToDelete?.complete ?? false}
+                    error={postToDelete ? (postToDelete.error ?? actionError) : null}
+                    canRemovePublished={permissions?.canRemovePublishedPosts ?? false}
+                    retentionDays={trashQuery.data?.retentionDays}
+                    channels={(postToDelete?.publications ?? []).map(publication => ({
+                        publication,
+                        channel: channels.find(channel => channel.id === publication.channelId) ?? {
+                            id: publication.channelId,
+                            name: publication.channelName,
+                            profileId: '',
+                            imageUrl: null,
+                        },
+                    }))}
+                    onConfirm={async publishedIds => {
+                        if (postToDelete === null || !postToDelete.complete) return false
+                        const succeeded = await onDeletePost(postToDelete.postId, publishedIds)
+                        if (succeeded) clearPublicationSelection()
+                        return succeeded
+                    }}
+                />
+            </Suspense>
             <PostCsvImportDialog
                 channels={channels.filter(channel => channel.state === 'active')}
                 onOpenChange={setCsvImportOpen}
