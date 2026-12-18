@@ -186,6 +186,32 @@ async function fixture() {
                 'select state, scheduled_at as scheduledAt from publications where id = ?1'
             )
             .get(publicationId)) as { state: string; scheduledAt: number | null }
+    /** What the Studio reads for the post page: each publication with its client review. */
+    const clientReviews = async (publicationId: string) => {
+        const row = (await database.sql
+            .statement<{ postId: string }>(
+                'select post_id as postId from publications where id = ?1'
+            )
+            .get(publicationId)) as { postId: string }
+        const listed = (await (
+            await call(
+                author.cookie,
+                `/api/projects/${project.id}/publications?postId=${row.postId}`
+            )
+        ).json()) as {
+            publications: {
+                id: string
+                clientReview: {
+                    decision: string
+                    reviewerName: string
+                    comment: string | null
+                    decidedAt: number
+                } | null
+            }[]
+        }
+        return listed.publications.find(publication => publication.id === publicationId)!
+            .clientReview
+    }
     const requestRow = async (requestId: string) =>
         (await database.sql
             .statement<{ state: string; rejectionReason: string | null }>(
@@ -226,6 +252,7 @@ async function fixture() {
         approvedRequestState,
         publicationRow,
         requestRow,
+        clientReviews,
         setCanApprove,
         advance: (milliseconds: number) => {
             now += milliseconds
@@ -286,6 +313,15 @@ it('a solo owner shares their own draft and the client approves; the post itself
         // One decision per link: a replayed request changes nothing.
         const replay = await f.anonymous(link.path, 'POST', { decision: 'approved' })
         expect(replay.status).not.toBe(303)
+
+        // The Studio reads the decision off the publication, so the post page and
+        // the queue rows can show it without reading the links.
+        expect(await f.clientReviews(publicationId)).toEqual({
+            decision: 'approved',
+            reviewerName: 'Camille Roux',
+            comment: null,
+            decidedAt: expect.any(Number),
+        })
     } finally {
         await closeTestDatabase(f.database)
     }
@@ -349,6 +385,15 @@ it('changes requested records the comment and leaves the request and post untouc
 
         const decided = await f.anonymous(created.path)
         expect(await decided.text()).toContain('Please name the contractor.')
+
+        // The comment travels with the publication the Studio shows, so an editor
+        // reads what to change without opening the link list.
+        expect(await f.clientReviews(publicationId)).toEqual({
+            decision: 'changes_requested',
+            reviewerName: 'Sam Okafor',
+            comment: 'Please name the contractor.',
+            decidedAt: expect.any(Number),
+        })
     } finally {
         await closeTestDatabase(f.database)
     }

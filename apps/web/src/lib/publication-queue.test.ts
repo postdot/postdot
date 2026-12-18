@@ -25,6 +25,7 @@ function publication(
         createdAt: 1,
         deliveryMode: 'automatic',
         draftDiffersFromTarget: false,
+        clientReview: null,
         draftReviewState: 'compatible',
         draftRevision: 1,
         id,

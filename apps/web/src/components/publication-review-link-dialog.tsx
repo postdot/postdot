@@ -36,11 +36,14 @@ type ExpiryDays = '1' | '7' | '30'
 
 type ReviewLink = Awaited<ReturnType<typeof api.listPublicationReviewLinks>>['links'][number]
 
+/** The little of a channel the provider mark needs. */
+export type ReviewLinkDestinationChannel = Pick<Channel, 'id' | 'name' | 'profileId' | 'imageUrl'>
+
 /** One destination of the post a link can be shared for, with its provider mark. */
 export interface ReviewLinkDestination {
     readonly publicationId: string
     readonly channelName: string
-    readonly channel?: Channel
+    readonly channel?: ReviewLinkDestinationChannel
 }
 
 function stateLabel(link: ReviewLink): string {

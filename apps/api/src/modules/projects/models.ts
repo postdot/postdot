@@ -193,6 +193,18 @@ export const publicationReviewLinkSchema = Type.Object({
     createdAt: Type.Integer({ minimum: 0 }),
 })
 
+/**
+ * A reviewer outside the project decided about one publication. The client
+ * review is feedback on the post: it is shown beside the destination, and it
+ * never answers an approval request.
+ */
+export const publicationClientReviewSchema = Type.Object({
+    decision: Type.Enum(['approved', 'changes_requested']),
+    reviewerName: Type.String({ minLength: 1 }),
+    comment: Type.Union([Type.String(), Type.Null()]),
+    decidedAt: Type.Integer({ minimum: 0 }),
+})
+
 export const publicationApprovalRequestsResponseSchema = Type.Object({
     requests: Type.Array(pendingPublicationApprovalRequestSchema),
     /**
@@ -735,6 +747,15 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
             ]),
             draftDiffersFromTarget: Type.Boolean(),
             tagIds: Type.Array(Type.String({ minLength: 1 })),
+            /**
+             * The latest decision of a reviewer outside the project, or null
+             * while none came back. Feedback only: it never answers an approval
+             * request, so this read cannot be mistaken for a team decision.
+             */
+            clientReview: Type.Union([publicationClientReviewSchema, Type.Null()], {
+                description:
+                    'What the last reviewer outside the project decided about this publication, with their comment when they asked for changes. Feedback only: it never answers an approval request.',
+            }),
         }),
     ])
 )

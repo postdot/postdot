@@ -332,6 +332,7 @@ export type {
     RenameChannelInput,
     PublicationWorkingDraft,
     PublicationEditorState,
+    PublicationClientReview,
     PublicationSummary,
     PublicationSummaryCounts,
     PublicationSummaryPage,

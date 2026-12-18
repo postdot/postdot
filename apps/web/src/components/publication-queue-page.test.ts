@@ -24,6 +24,7 @@ function publication(overrides: Partial<PublicationSummary> & { postId?: string 
         createdAt: 1,
         createdByActorId: 'member-1',
         draftDiffersFromTarget: false,
+        clientReview: null,
         draftReviewState: 'compatible',
         draftRevision: 1,
         draftSourceRevision: 1,

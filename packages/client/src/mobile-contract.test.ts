@@ -231,6 +231,7 @@ describe('mobile client contract', () => {
             draftSourceRevision: 1,
             draftReviewState: 'compatible',
             draftDiffersFromTarget: false,
+            clientReview: null,
             tagIds: [],
         }
         const mobileSummary: MobilePublicationSummary = summary
