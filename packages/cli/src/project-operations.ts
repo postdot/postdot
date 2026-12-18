@@ -594,6 +594,21 @@ export function registerProjectOperations(program: Command) {
     }
     {
         const command = useProject(
+            commandAt(program, 'projects set-client', 'Set or clear a project client.')
+        )
+        command.requiredOption(
+            '--client-id <value>',
+            'Client id of the project workspace (use none to clear)',
+            textOrNone
+        )
+        runOperation<{ clientId: string }>(command, 'project', ({ client, projectId, options }) =>
+            client.api.projects({ projectId }).client.patch({
+                clientId: options.clientId === 'none' ? null : options.clientId,
+            })
+        )
+    }
+    {
+        const command = useProject(
             commandAt(program, 'tags list', 'List project-scoped publication tags.')
         )
         command.option('--include-archived', 'Include archived')
