@@ -133,6 +133,7 @@ export function RedditConnectionDialog({
                                     {m.provider_reddit_subreddit_label()}
                                 </FieldLabel>
                                 <Input
+                                    dir="ltr"
                                     disabled={disabled || submitting}
                                     id={`reddit-subreddit-${channel.id}`}
                                     autoFocus

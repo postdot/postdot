@@ -69,10 +69,18 @@ test('a client without an account approves a post through a shared link', async 
         await expect(reviewPage.getByRole('heading', { name: 'Review this post' })).toBeVisible()
         await expect(reviewPage.getByText(title)).toBeVisible()
         await expect(reviewPage.getByText('Camille Roux')).toBeVisible()
+        // The comment box is shut until somebody asks for changes.
+        await expect(reviewPage.locator('#request-changes')).toBeHidden()
+        await reviewPage.getByRole('link', { name: 'Request changes' }).click()
+        await expect(reviewPage.locator('#request-changes')).toBeVisible()
+        // The page leads nowhere: its only link is its own comment box.
+        const hrefs = await reviewPage
+            .locator('a')
+            .evaluateAll(nodes => nodes.map(node => node.getAttribute('href') ?? ''))
+        expect(hrefs.length).toBeGreaterThan(0)
+        for (const href of hrefs) expect(href.startsWith('#')).toBe(true)
         await reviewPage.getByRole('button', { name: 'Approve', exact: true }).click()
         await expect(reviewPage.getByRole('heading', { name: 'Approved' })).toBeVisible()
-        // The review page shows nothing of the project beyond this post.
-        await expect(reviewPage.getByRole('link')).toHaveCount(0)
     } finally {
         await reviewerContext.close()
     }

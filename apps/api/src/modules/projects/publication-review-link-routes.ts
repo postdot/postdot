@@ -1,6 +1,7 @@
 import type { AccessStore } from '@postdot/db'
 import { Type } from 'typebox'
 
+import { buildCallbackUrl } from '../../providers/setup/public-url'
 import { canAccessProjectRole, forbiddenProjectMutation } from './authorization'
 import { errorResponse, publicationParams, publicationReviewLinkSchema } from './models'
 import type { AuthenticatedElysia, ManualStore } from './types'
@@ -32,7 +33,24 @@ const createdReviewLinkSchema = Type.Object({
     /** Shown once: the reviewer's copy of it, and nothing about it, comes back. */
     token: Type.String({ minLength: 43, maxLength: 43 }),
     path: Type.String({ minLength: 1 }),
+    /** The address the reviewer opens: this instance's public origin, not the caller's. */
+    url: Type.String({ minLength: 1 }),
 })
+
+/**
+ * The address to hand a reviewer.
+ *
+ * It comes from the installation's configured public address, the same one the
+ * notification emails link to, so a Studio opened on a LAN address or behind a
+ * proxy still mails out the address the reviewer can reach. Without a
+ * configured address the path alone is returned rather than guessing from the
+ * request host, which is exactly what that guess gets wrong behind a proxy.
+ */
+export function reviewLinkAddress(path: string, publicOrigin: string | undefined): string {
+    const base = publicOrigin?.trim() ?? ''
+    if (base === '') return path
+    return buildCallbackUrl(base, path)
+}
 
 const reviewLinkListSchema = Type.Object({
     links: Type.Array(publicationReviewLinkSchema),
@@ -41,7 +59,8 @@ const reviewLinkListSchema = Type.Object({
 export function registerPublicationReviewLinkRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
     manualStore: ManualStore,
-    access: AccessStore
+    access: AccessStore,
+    options: { readonly publicOrigin?: string } = {}
 ) {
     return app
         .get(
@@ -136,10 +155,12 @@ export function registerPublicationReviewLinkRoutes<const Routes extends Record<
                         },
                     })
                 }
+                const path = `/review/${created.token}`
                 return status(201, {
                     link: toReviewLinkResponse(created.link, Date.now()),
                     token: created.token,
-                    path: `/review/${created.token}`,
+                    path,
+                    url: reviewLinkAddress(path, options.publicOrigin),
                 })
             }
         )

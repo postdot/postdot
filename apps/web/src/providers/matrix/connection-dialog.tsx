@@ -141,6 +141,7 @@ export function MatrixConnectionDialog({
                                     {m.provider_matrix_homeserver_url()}
                                 </FieldLabel>
                                 <Input
+                                    dir="ltr"
                                     disabled={disabled || submitting}
                                     id={`matrix-homeserver-${channel.id}`}
                                     autoFocus
@@ -172,6 +173,7 @@ export function MatrixConnectionDialog({
                                     {m.provider_matrix_room_id()}
                                 </FieldLabel>
                                 <Input
+                                    dir="ltr"
                                     disabled={disabled || submitting}
                                     id={`matrix-room-${channel.id}`}
                                     autoComplete="off"

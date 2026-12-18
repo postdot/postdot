@@ -7,17 +7,24 @@ import { join, relative } from 'node:path'
  * imitates its platform, so it names the system faces directly. That is fine for Latin and
  * fatal for Arabic-script readers, because the system faces carry no Arabic glyphs and the
  * preview then falls to whatever calligraphic face the machine happens to pick (owner report
- * on the Arabic thread preview).
+ * on the Arabic thread preview, and again on the Arabic review page).
  *
  * The Arabic-script faces are faces split by unicode-range: each one declares only the Arabic
  * ranges, so the browser downloads it only when Arabic-script text renders, and every
  * `--font-*` token appends it per locale. This guard holds both halves: a surface may only
  * name a token, never a literal family list, and every token must carry the script face of
  * ar, ur and fa.
+ *
+ * The public review page is served by the api, outside the Studio bundle, so it keeps its own
+ * copy of the faces and their tokens. It answers to the same rule, and this guard reads both
+ * stylesheets rather than trusting the copy.
  */
 
 const sourceRoot = join(import.meta.dir, '..')
-const designSystemCss = join(import.meta.dir, '../../../../packages/ui/src/styles/globals.css')
+const repositoryRoot = join(import.meta.dir, '../../../..')
+const designSystemCss = join(repositoryRoot, 'packages/ui/src/styles/globals.css')
+const reviewStylesheet = join(repositoryRoot, 'apps/api/src/modules/review/styles.ts')
+const reviewSourceRoot = join(repositoryRoot, 'apps/api/src/modules/review')
 
 /** Generated from the catalogs: its own text proves nothing, and it declares no stack. */
 const skippedDirectories = new Set(['paraglide'])
@@ -86,51 +93,58 @@ function blocksOf(css: string, selector: string): string {
     return blocks.join('\n')
 }
 
+/**
+ * The tokens of one stylesheet, and whether every one of them reaches the face
+ * its locale needs. `required` is what that sheet must declare at all: the
+ * design system carries the preview tokens too, the review page does not.
+ */
+function scriptFaceProblems(sheet: string, required: readonly string[]): string[] {
+    const css = readFileSync(sheet, 'utf8')
+    const base = fontTokens(blocksOf(css, ':root'))
+    // The parse itself is checked: a guard that reads nothing passes for the wrong reason.
+    expect([...base.keys()]).toEqual(expect.arrayContaining([...required]))
+    const localized = new Map(
+        ['ar', 'ur', 'fa'].map(locale => [locale, fontTokens(blocksOf(css, `:lang(${locale})`))])
+    )
+    for (const locale of ['ar', 'ur', 'fa'])
+        expect(localized.get(locale)?.size ?? 0).toBeGreaterThan(0)
+    const missing: string[] = []
+    for (const [token, value] of base) {
+        for (const { locales, family } of scriptFaces) {
+            for (const locale of locales) {
+                const override = localized.get(locale)?.get(token)
+                if (override !== undefined) {
+                    if (!override.includes(family))
+                        missing.push(`${token} in :lang(${locale}) has no ${family}`)
+                    continue
+                }
+                // A stack of system faces reaches no Arabic glyph, so it needs its own
+                // locale override rather than an inherited one.
+                if (value.includes(',') && !value.includes("'"))
+                    missing.push(`${token} names system faces and :lang(${locale}) adds none`)
+            }
+        }
+    }
+    return missing
+}
+
 describe('custom font stacks', () => {
     it('never names a literal family list, so every stack can carry the script faces', () => {
         const offenders: string[] = []
-        for (const file of sourceFiles(sourceRoot)) {
+        for (const file of [...sourceFiles(sourceRoot), ...sourceFiles(reviewSourceRoot)]) {
             const source = readFileSync(file, 'utf8')
             for (const stack of literalStacks(source)) {
                 if (stack.includes('var(--font-')) continue
-                offenders.push(`${relative(sourceRoot, file)}: ${stack}`)
+                offenders.push(`${relative(repositoryRoot, file)}: ${stack}`)
             }
         }
         expect(offenders).toEqual([])
     })
 
     it('gives every font token the Arabic-script face of ar, ur and fa', () => {
-        const css = readFileSync(designSystemCss, 'utf8')
-        const base = fontTokens(blocksOf(css, ':root'))
-        // The parse itself is checked: a guard that reads nothing passes for the wrong reason.
-        expect([...base.keys()]).toEqual(
-            expect.arrayContaining(['--font-body', '--font-display', '--font-preview'])
-        )
-        const localized = new Map(
-            ['ar', 'ur', 'fa'].map(locale => [
-                locale,
-                fontTokens(blocksOf(css, `:lang(${locale})`)),
-            ])
-        )
-        for (const locale of ['ar', 'ur', 'fa'])
-            expect(localized.get(locale)?.size ?? 0).toBeGreaterThan(0)
-        const missing: string[] = []
-        for (const [token, value] of base) {
-            for (const { locales, family } of scriptFaces) {
-                for (const locale of locales) {
-                    const override = localized.get(locale)?.get(token)
-                    if (override !== undefined) {
-                        if (!override.includes(family))
-                            missing.push(`${token} in :lang(${locale}) has no ${family}`)
-                        continue
-                    }
-                    // A stack of system faces reaches no Arabic glyph, so it needs its own
-                    // locale override rather than an inherited one.
-                    if (value.includes(',') && !value.includes("'"))
-                        missing.push(`${token} names system faces and :lang(${locale}) adds none`)
-                }
-            }
-        }
-        expect(missing).toEqual([])
+        expect(
+            scriptFaceProblems(designSystemCss, ['--font-body', '--font-display', '--font-preview'])
+        ).toEqual([])
+        expect(scriptFaceProblems(reviewStylesheet, ['--font-body'])).toEqual([])
     })
 })

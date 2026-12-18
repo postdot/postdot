@@ -119,6 +119,7 @@ export function HashnodeConnectionDialog({
                                 {m.provider_hashnode_publication_host()}
                             </FieldLabel>
                             <Input
+                                dir="ltr"
                                 disabled={disabled || submitting}
                                 id={`hashnode-publication-host-${channel.id}`}
                                 autoFocus
