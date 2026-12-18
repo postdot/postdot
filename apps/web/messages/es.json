@@ -5842,5 +5842,14 @@
     "signatures_save_error": "No se pudo guardar la firma.",
     "signatures_full": "El proyecto ya tiene el número máximo de firmas.",
     "signatures_changed": "La firma cambió en otra parte. Vuelve a leerla.",
-    "signatures_insert": "Insertar firma"
+    "signatures_insert": "Insertar firma",
+    "assistant_action_notifications_list": "Leer las notificaciones",
+    "assistant_action_mark_notifications_read": "Marcar como leídas las notificaciones",
+    "assistant_action_approval_requests_list": "Leer las solicitudes de aprobación",
+    "assistant_action_submit_for_approval": "Solicitar aprobación",
+    "assistant_action_approve_publication_request": "Aprobar una publicación",
+    "assistant_action_reject_publication_request": "Rechazar una publicación",
+    "assistant_action_list_review_links": "Leer los enlaces de revisión",
+    "assistant_action_create_review_link": "Compartir para revisión",
+    "assistant_action_revoke_review_link": "Desactivar un enlace de revisión"
 }

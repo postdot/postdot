@@ -198,9 +198,19 @@ roles. Project-scoped keys cannot manage workspaces or installation settings.
 | Posts and publications     | Create drafts, edit and schedule work, publish, retry, or resolve an uncertain result            |
 | Tags, media, and analytics | Manage tags and media, read saved metrics, or request supported refreshes                        |
 | Installation               | Manage API keys, members, email, recovery, and provider applications with the required authority |
+| Notifications              | Read the inbox, mark a notice read or archived, and choose which kinds of notices appear         |
 
 Use the tool schemas for each operation's exact arguments, permissions, external effects, and
 confirmation requirement.
+
+The notification inbox is the key owner's own. `list_user_notifications` returns their notices
+with the unread counts, and `mark_user_notification_read` with `archive_user_notification`
+changes one, both requiring `confirm: true`. `list_user_notification_preferences` and
+`update_user_notification_preference` choose which kinds appear. A key limited to some projects
+uses the project inbox instead: `list_project_notifications`,
+`mark_project_notification_read`, `archive_project_notification` and the matching preference
+tools name one project the key may read, because the personal inbox spans every project its
+owner can read.
 
 ### Confirmation and secret handling
 

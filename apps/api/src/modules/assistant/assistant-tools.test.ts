@@ -65,6 +65,10 @@ describe('assistant tools', () => {
             'mark_published',
             'retry_failed',
             'delete_draft',
+            'approve_publication_request',
+            'reject_publication_request',
+            'create_review_link',
+            'revoke_review_link',
         ])
         expect(assistantKeyCapabilities).toContain('publication:delete')
         expect(assistantKeyCapabilities).not.toContain('publication:permanently_delete')
@@ -1086,6 +1090,51 @@ describe('create_draft structure (GH #147)', () => {
         expect(result).toContain('X takes no first comment here: the reply is the last thread')
         expect(result).toContain('Y: the draft exists')
         expect(result).toContain('do not create the post again')
+    })
+
+    test('reads the notification inbox and marks notices read', async () => {
+        const { api, calls } = fakeApi({
+            'GET /api/projects': projects,
+            'GET /api/notifications': () => ({
+                status: 200,
+                body: {
+                    notifications: [
+                        {
+                            id: 'n1',
+                            kind: 'publication_failed',
+                            title: 'Newsletter failed',
+                            body: 'The channel refused the post.',
+                            projectId: 'p1',
+                            readAt: null,
+                            archivedAt: null,
+                            createdAt: now,
+                            context: { projectName: 'Launch' },
+                        },
+                    ],
+                    unreadCount: 1,
+                    totalUnreadCount: 3,
+                    nextCursor: null,
+                },
+            }),
+            'POST /api/notifications/n1/read': () => ({ status: 200, body: {} }),
+        })
+        const listed = await tool('list_notifications').run({ project: 'p1', limit: 5 }, api)
+        expect(listed).toContain('n1 | failed | Launch | unread')
+        expect(listed).toContain('Newsletter failed')
+        expect(listed).toContain('1 unread here and 3 in every project')
+        expect(calls[1]!.path).toBe('/api/notifications?limit=5&projectId=p1')
+
+        const marked = await tool('mark_notifications_read').run(
+            { notifications: ['n1', 'gone'] },
+            api
+        )
+        expect(marked).toContain('Marked 1 read.')
+        expect(marked).toContain('gone is no longer in the inbox')
+        expect(calls.at(-1)).toEqual({
+            method: 'POST',
+            path: '/api/notifications/gone/read',
+            body: undefined,
+        })
     })
 })
 

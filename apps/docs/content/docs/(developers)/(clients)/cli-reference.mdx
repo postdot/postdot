@@ -650,6 +650,28 @@ first. `--status` keeps `all`, `unreplied` or `replied`; `--limit` accepts 1 to
 100 and `--offset` skips that many. The reply itself goes through
 `publications comments reply`, like any other comment.
 
+### Read your notifications
+
+```sh
+postdot notifications list --project "$PROJECT_ID" --limit 20
+postdot notifications unread
+postdot notifications read "$NOTIFICATION_ID"
+postdot notifications archive "$NOTIFICATION_ID" --project "$PROJECT_ID"
+postdot notifications preferences --project "$PROJECT_ID"
+postdot notifications set-preference publication_failed off
+```
+
+`notifications list` reads the inbox newest first and `unread` keeps only what is still
+unread. `--all` includes archived notices, `--limit` takes 1 to 100 and the cursor a page
+returns goes back in `--before`. `--project` reads that project's inbox, which is also the
+only inbox a key limited to some projects may read. `read` and `archive` take the notice id,
+and `--project` sends them through the project route. `preferences` lists the in-app toggles
+per kind of notice and `set-preference <kind> <on|off>` changes one, for your own inbox or,
+with `--project`, for that project. The kinds are `publication_published`,
+`publication_failed`, `webhook_paused`, `publication_ambiguous`, `approval_waiting`,
+`manual_due` and `client_review_decided`. API keys need `notifications:read`, and
+`notifications:write` to mark a notice read or archive it.
+
 ## Output and failures
 
 With `--json`, success writes the API JSON to stdout. Failure writes one

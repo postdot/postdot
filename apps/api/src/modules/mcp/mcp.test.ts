@@ -476,6 +476,34 @@ describe('MCP endpoint', () => {
             expect(tools.find(item => item.name === 'list_webhook_deliveries')?.capability).toBe(
                 'webhook:manage'
             )
+
+            // The notification inbox: the key owner's own notices, per project for a key
+            // limited to some projects, and a write needs its confirmation.
+            for (const noticeRead of [
+                'list_user_notifications',
+                'list_user_notification_preferences',
+                'list_project_notifications',
+                'list_project_notification_preferences',
+            ]) {
+                const tool = tools.find(item => item.name === noticeRead)
+                expect(tool?.capability).toBe('notifications:read')
+                expect(tool?.annotations.readOnlyHint).toBe(true)
+            }
+            for (const noticeWrite of [
+                'mark_user_notification_read',
+                'archive_user_notification',
+                'update_user_notification_preference',
+                'mark_project_notification_read',
+                'archive_project_notification',
+                'update_project_notification_preference',
+            ]) {
+                const tool = tools.find(item => item.name === noticeWrite)
+                expect(tool?.capability).toBe('notifications:write')
+                expect(tool?.requiresConfirmation({})).toBe(true)
+            }
+            expect(
+                tools.find(item => item.name === 'list_project_notifications')?.inputSchema
+            ).toMatchObject({ required: expect.arrayContaining(['projectId']) })
         } finally {
             await closeTestDatabase(database)
         }

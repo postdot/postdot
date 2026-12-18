@@ -43,13 +43,26 @@ const personalMemoryToolNames: readonly string[] = [
 ]
 
 /**
- * Tools a shared conversation never offers: personal memory, browser and web. Workspace client
- * tools stay out too: clients belong to the workspace, outside the project set a shared turn is
- * confined to, and the short-lived author key only answers /api/projects paths anyway.
+ * The notification inbox is addressed to one person. A shared audience may not read another
+ * participant's notices, and a shared turn may not mark them read on their behalf. The
+ * notification-inbox block renders the same personal inbox, so it stays out too.
+ */
+const personalInboxToolNames: readonly string[] = [
+    'list_notifications',
+    'mark_notifications_read',
+    'show_notifications',
+]
+
+/**
+ * Tools a shared conversation never offers: personal memory, the personal inbox, workspace
+ * clients, browser and web. Client tools stay out because clients belong to the workspace,
+ * outside the project set a shared turn is confined to, and the short-lived author key only
+ * answers /api/projects paths anyway.
  */
 export const sharedExcludedToolNames: ReadonlySet<string> = new Set([
     ...sharedAssistantExcludedToolGroups.flatMap(group => excludedByGroup[group].names),
     ...personalMemoryToolNames,
+    ...personalInboxToolNames,
     'list_clients',
     'create_client',
     'rename_client',

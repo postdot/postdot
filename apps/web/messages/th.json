@@ -5738,5 +5738,14 @@
     "signatures_save_error": "บันทึกลายเซ็นไม่สำเร็จ",
     "signatures_full": "โปรเจกต์มีลายเซ็นครบจำนวนสูงสุดแล้ว",
     "signatures_changed": "ลายเซ็นเปลี่ยนแปลงที่อื่น อ่านใหม่",
-    "signatures_insert": "แทรกลายเซ็น"
+    "signatures_insert": "แทรกลายเซ็น",
+    "assistant_action_notifications_list": "อ่านการแจ้งเตือน",
+    "assistant_action_mark_notifications_read": "ทำเครื่องหมายว่าอ่านการแจ้งเตือนแล้ว",
+    "assistant_action_approval_requests_list": "อ่านคำขออนุมัติ",
+    "assistant_action_submit_for_approval": "ขออนุมัติ",
+    "assistant_action_approve_publication_request": "อนุมัติการเผยแพร่",
+    "assistant_action_reject_publication_request": "ปฏิเสธการเผยแพร่",
+    "assistant_action_list_review_links": "อ่านลิงก์ตรวจทาน",
+    "assistant_action_create_review_link": "แชร์เพื่อตรวจทาน",
+    "assistant_action_revoke_review_link": "ปิดลิงก์ตรวจทาน"
 }

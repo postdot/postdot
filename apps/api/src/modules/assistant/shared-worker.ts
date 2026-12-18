@@ -52,6 +52,7 @@ const effectCapabilities = [
     'publication:manage',
     'publication:dispatch',
     'publication:delete',
+    'publication:approve',
     'conversation:approve',
 ] as const
 /** What the short-lived author key holds: the assistant's tool capabilities, never memory. */

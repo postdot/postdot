@@ -92,6 +92,15 @@ const actionLabels: Record<string, () => string> = {
     rename_client: m.assistant_action_rename_client_label,
     delete_client: m.assistant_action_delete_client_label,
     assign_client: m.assistant_action_assign_client_label,
+    list_notifications: m.assistant_action_notifications_list,
+    mark_notifications_read: m.assistant_action_mark_notifications_read,
+    list_approval_requests: m.assistant_action_approval_requests_list,
+    submit_for_approval: m.assistant_action_submit_for_approval,
+    approve_publication_request: m.assistant_action_approve_publication_request,
+    reject_publication_request: m.assistant_action_reject_publication_request,
+    list_review_links: m.assistant_action_list_review_links,
+    create_review_link: m.assistant_action_create_review_link,
+    revoke_review_link: m.assistant_action_revoke_review_link,
     browser_submit: m.assistant_action_browser_submit,
     browser_click: m.assistant_action_browser_click,
     browser_press: m.assistant_action_browser_press,
@@ -116,6 +125,9 @@ const readTools = new Set([
     'list_channel_sets',
     'list_signatures',
     'list_clients',
+    'list_notifications',
+    'list_approval_requests',
+    'list_review_links',
 ])
 
 async function post(path: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') {

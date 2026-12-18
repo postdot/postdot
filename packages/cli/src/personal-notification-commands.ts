@@ -1,6 +1,6 @@
 import type { Command } from 'commander'
 
-import { CliError, connection, output, result, type Options } from './context'
+import { CliError, connection, output, positiveInteger, result, type Options } from './context'
 import { resolveOptionalSecret } from './secret-input'
 
 const channels = ['email', 'ntfy', 'telegram', 'mobile'] as const
@@ -9,6 +9,36 @@ const configChannels = ['ntfy', 'telegram'] as const
 type ConfigChannel = (typeof configChannels)[number]
 const events = ['approval_waiting', 'publication_failed', 'manual_due'] as const
 type EventKind = (typeof events)[number]
+
+/** Every kind of notice the inbox shows, in the API vocabulary. */
+const inboxKinds = [
+    'publication_published',
+    'publication_failed',
+    'webhook_paused',
+    'publication_ambiguous',
+    'approval_waiting',
+    'manual_due',
+    'client_review_decided',
+] as const
+type InboxKind = (typeof inboxKinds)[number]
+
+/** Short words for the terminal, one per kind; the JSON keeps the API name. */
+const kindWords: Record<InboxKind, string> = {
+    publication_published: 'published',
+    publication_failed: 'failed',
+    webhook_paused: 'webhook paused',
+    publication_ambiguous: 'needs review',
+    approval_waiting: 'approval waiting',
+    manual_due: 'due by hand',
+    client_review_decided: 'client review',
+}
+
+function parseKind(value: string): InboxKind {
+    if (!(inboxKinds as readonly string[]).includes(value)) {
+        throw new CliError(`Kind must be one of ${inboxKinds.join(', ')}.`, 'invalid_input', 2)
+    }
+    return value as InboxKind
+}
 
 function parseChannel(value: string): Channel {
     if (!(channels as readonly string[]).includes(value)) {
@@ -54,14 +84,196 @@ async function secretValue(options: SecretOptions): Promise<string | undefined> 
     return secret.value
 }
 
+interface InboxOptions extends Options {
+    readonly project?: string
+    readonly all?: boolean
+    readonly limit?: number
+    readonly before?: string
+}
+
+interface InboxNotice {
+    readonly id: string
+    readonly kind: InboxKind
+    readonly title: string
+    readonly projectId: string | null
+    readonly readAt: number | null
+    readonly archivedAt: number | null
+    readonly createdAt: number
+    readonly context?: { readonly projectName?: string } | null
+}
+
+interface InboxPage {
+    readonly notifications: readonly InboxNotice[]
+    readonly unreadCount: number
+    readonly totalUnreadCount: number
+    readonly nextCursor: string | null
+}
+
+/**
+ * The inbox as the person reads it in Studio: the personal one by default, or the one
+ * project's when `--project` is given. A key limited to some projects may only use the
+ * project-qualified route, so `--project` is what makes those commands work for it.
+ */
+async function readInbox(options: InboxOptions): Promise<InboxPage> {
+    const client = connection(options)
+    const query = {
+        ...(options.all === true ? { view: 'all' as const } : {}),
+        ...(options.limit === undefined ? {} : { limit: options.limit }),
+        ...(options.before === undefined ? {} : { before: options.before }),
+    }
+    return (
+        options.project === undefined
+            ? await result(client.api.notifications.get({ query }))
+            : await result(
+                  client.api.projects({ projectId: options.project }).notifications.get({ query })
+              )
+    ) as InboxPage
+}
+
+const noticeState = (notice: InboxNotice) =>
+    notice.archivedAt !== null ? 'archived' : notice.readAt === null ? 'unread' : 'read'
+
+/** One line per notice, so a terminal reads like the Studio inbox panel. */
+function summarizeInbox(page: InboxPage, onlyUnread: boolean): string {
+    const notices = onlyUnread
+        ? page.notifications.filter(notice => notice.readAt === null && notice.archivedAt === null)
+        : page.notifications
+    if (notices.length === 0) return onlyUnread ? 'Nothing unread.' : 'No notices.'
+    const header = `${page.notifications.length} notices, ${page.totalUnreadCount} unread in total.`
+    const rows = notices.map(notice => {
+        const time = new Date(notice.createdAt).toISOString().slice(0, 16).replace('T', ' ')
+        const project = notice.context?.projectName ?? notice.projectId ?? 'installation'
+        const kind = kindWords[notice.kind] ?? notice.kind
+        return `${time}  ${project}  ${kind}  [${noticeState(notice)}]  ${notice.title}`
+    })
+    const next =
+        page.nextCursor === null
+            ? ''
+            : `\nMore notices follow. Repeat with --before ${page.nextCursor}.`
+    return [header, ...rows].join('\n') + next
+}
+
 /**
  * Personal notification settings: the caller's own alert routing to e-mail,
- * ntfy or Telegram. Secrets are write-only; the API never returns them.
+ * ntfy or Telegram, and the inbox those alerts point at. Secrets are
+ * write-only; the API never returns them.
  */
 export function registerPersonalNotificationCommands(program: Command) {
     const notifications = program
         .command('notifications')
-        .description('Choose which events alert you by e-mail, ntfy or Telegram.')
+        .description('Read your notification inbox and choose which events alert you.')
+
+    notifications
+        .command('list')
+        .description('Read your notification inbox, newest first.')
+        .option('--project <id>', 'Only notices about this project')
+        .option('--all', 'Include archived notices')
+        .option('--limit <count>', 'Notices per page, 1 to 100', positiveInteger)
+        .option('--before <cursor>', 'Continue after the cursor the previous page returned')
+        .addHelpText(
+            'after',
+            '\nExamples:\n  postdot notifications list --project proj-1\n  postdot notifications list --all --limit 20 --json'
+        )
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<InboxOptions>()
+            const page = await readInbox(options)
+            output(page, summarizeInbox(page, false), options)
+        })
+
+    notifications
+        .command('unread')
+        .description('Read only what is still unread in your inbox.')
+        .option('--project <id>', 'Only notices about this project')
+        .option('--limit <count>', 'Notices per page, 1 to 100', positiveInteger)
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<InboxOptions>()
+            const page = await readInbox(options)
+            output(page, summarizeInbox(page, true), options)
+        })
+
+    notifications
+        .command('read <notificationId>')
+        .description('Mark one notice read.')
+        .option('--project <id>', 'The project the notice belongs to')
+        .action(async (notificationId: string, _local, command: Command) => {
+            const options = command.optsWithGlobals<InboxOptions>()
+            const client = connection(options)
+            const body =
+                options.project === undefined
+                    ? await result(client.api.notifications({ notificationId }).read.post())
+                    : await result(
+                          client.api
+                              .projects({ projectId: options.project })
+                              .notifications({ notificationId })
+                              .read.post()
+                      )
+            output(body, `Marked ${notificationId} read.`, options)
+        })
+
+    notifications
+        .command('archive <notificationId>')
+        .description('Move one notice out of the inbox.')
+        .option('--project <id>', 'The project the notice belongs to')
+        .action(async (notificationId: string, _local, command: Command) => {
+            const options = command.optsWithGlobals<InboxOptions>()
+            const client = connection(options)
+            const body =
+                options.project === undefined
+                    ? await result(client.api.notifications({ notificationId }).archive.post())
+                    : await result(
+                          client.api
+                              .projects({ projectId: options.project })
+                              .notifications({ notificationId })
+                              .archive.post()
+                      )
+            output(body, `Archived ${notificationId}.`, options)
+        })
+
+    notifications
+        .command('preferences')
+        .description('Show which kinds of notices appear in the inbox.')
+        .option('--project <id>', 'Read this project’s inbox instead of your own')
+        .action(async (_local, command: Command) => {
+            const options = command.optsWithGlobals<InboxOptions>()
+            const client = connection(options)
+            const body =
+                options.project === undefined
+                    ? await result(client.api['notification-preferences'].get())
+                    : await result(
+                          client.api
+                              .projects({ projectId: options.project })
+                              ['notification-preferences'].get()
+                      )
+            const lines = body.preferences.map(
+                preference => `${preference.kind}\t${preference.inAppEnabled ? 'on' : 'off'}`
+            )
+            output(body, lines.join('\n'), options)
+        })
+
+    notifications
+        .command('set-preference <kind> <state>')
+        .description(`Turn one kind of inbox notice on or off. Kinds: ${inboxKinds.join(', ')}.`)
+        .option('--project <id>', 'Change this project’s inbox instead of your own')
+        .action(async (kind: string, state: string, _local, command: Command) => {
+            const options = command.optsWithGlobals<InboxOptions>()
+            const client = connection(options)
+            const parsed = parseKind(kind)
+            const enabled = parseEnabled(state)
+            const body =
+                options.project === undefined
+                    ? await result(
+                          client.api['notification-preferences']({ kind: parsed }).patch({
+                              inAppEnabled: enabled,
+                          })
+                      )
+                    : await result(
+                          client.api
+                              .projects({ projectId: options.project })
+                              ['notification-preferences']({ kind: parsed })
+                              .patch({ inAppEnabled: enabled })
+                      )
+            output(body, `${parsed} in the inbox is ${body.inAppEnabled ? 'on' : 'off'}.`, options)
+        })
 
     notifications
         .command('settings')

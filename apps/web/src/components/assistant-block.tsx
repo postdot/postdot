@@ -542,8 +542,8 @@ export function AnalyticsOverviewView({
 }
 
 /**
- * The latest notifications with links. Notifications are session-only, so the tool stores no
- * selection: this reads the inbox live with the person's session, like the header panel does.
+ * The latest notifications with links. The tool stores no selection: this reads the inbox live
+ * with the person's session, like the header panel does.
  */
 function NotificationInboxBlock({
     block,

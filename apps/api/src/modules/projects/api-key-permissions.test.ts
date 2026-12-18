@@ -372,6 +372,28 @@ describe('user API-key capability policy', () => {
         ['PUT', '/api/user/notification-settings/channels/ntfy', 'notifications:write'],
         ['DELETE', '/api/user/notification-settings/channels/telegram', 'notifications:write'],
         ['POST', '/api/user/notification-settings/channels/email/test', 'notifications:write'],
+        ['GET', '/api/notifications', 'notifications:read'],
+        ['POST', '/api/notifications/notification-1/read', 'notifications:write'],
+        ['POST', '/api/notifications/notification-1/archive', 'notifications:write'],
+        ['GET', '/api/notification-preferences', 'notifications:read'],
+        ['PATCH', '/api/notification-preferences/publication_failed', 'notifications:write'],
+        ['GET', '/api/projects/project-1/notifications', 'notifications:read'],
+        [
+            'POST',
+            '/api/projects/project-1/notifications/notification-1/read',
+            'notifications:write',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/notifications/notification-1/archive',
+            'notifications:write',
+        ],
+        ['GET', '/api/projects/project-1/notification-preferences', 'notifications:read'],
+        [
+            'PATCH',
+            '/api/projects/project-1/notification-preferences/publication_failed',
+            'notifications:write',
+        ],
         ['GET', '/api/user/push-devices', 'notifications:read'],
         ['POST', '/api/user/push-devices', 'notifications:write'],
         ['DELETE', '/api/user/push-devices/device-1', 'notifications:write'],
@@ -396,7 +418,7 @@ describe('user API-key capability policy', () => {
         ['GET', '/api/projects/project-1/browser/stream'],
         ['POST', '/api/projects/project-1/browser/control'],
         ['GET', '/api/projects/project-1/browser/audit'],
-        ['GET', '/api/projects/project-1/notifications'],
+        ['GET', '/api/notifications/events'],
         ['GET', '/api/projects/project-1/events'],
         ['GET', '/api/projects/project-1/audit-events'],
         ['POST', '/api/projects/project-1/channels/channel-1/publisher/x/connect'],
@@ -467,6 +489,16 @@ describe('user API-key capability policy', () => {
         expect(
             canApiKeyAccessRequest('GET', '/api/workspaces/ws-1/channels', null, projectScoped)
         ).toBe(true)
+        // A limited key reads the inbox of the projects it holds, never the personal one.
+        expect(
+            canApiKeyAccessRequest(
+                'GET',
+                '/api/projects/project-1/notifications',
+                null,
+                projectScoped
+            )
+        ).toBe(true)
+        expect(canApiKeyAccessRequest('GET', '/api/notifications', null, projectScoped)).toBe(false)
 
         expect(canApiKeyAccessRequest('GET', '/api/access/members', null, projectScoped)).toBe(
             false
