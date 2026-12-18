@@ -17,6 +17,7 @@ import {
     TooltipTrigger,
 } from '@postdot/ui/components/tooltip'
 import { cn } from '@postdot/ui/lib/utils'
+import { ChatDotsIcon } from '@solar-icons/react/linear/chat-dots'
 import { CheckIcon } from '@solar-icons/react/linear/check'
 import { ClipboardCheckIcon } from '@solar-icons/react/linear/clipboard-check'
 import { CopyIcon } from '@solar-icons/react/linear/copy'
@@ -58,6 +59,7 @@ import {
 } from '@/lib/date-time'
 import { formatNumber } from '@/lib/format'
 import { useLanguage } from '@/lib/i18n'
+import { formatMessageNumber } from '@/lib/message-number'
 import { publicationIdentityLabel, shortExcerpt } from '@/lib/publication-identity'
 import {
     canEditPublication,
@@ -672,6 +674,18 @@ const AgendaRow = memo(function AgendaRow({
                             confirmed: confirmProgress.confirmed,
                             total: confirmProgress.total,
                         })}
+                    </span>
+                ) : null}
+                {lead.unresolvedCommentCount > 0 ? (
+                    <span
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+                        aria-label={m.post_comment_unresolved_count({
+                            count: lead.unresolvedCommentCount,
+                        })}>
+                        <ChatDotsIcon aria-hidden="true" className="size-3.5" />
+                        <span aria-hidden="true" className="tabular-nums">
+                            {formatMessageNumber(lead.unresolvedCommentCount, locale)}
+                        </span>
                     </span>
                 ) : null}
                 {rowState === null || !attentionRowStates.has(rowState) ? null : (
