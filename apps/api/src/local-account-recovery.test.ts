@@ -12,6 +12,7 @@ import {
     createEventJournalStore,
     runMigrations,
 } from '@postdot/db'
+import { writeMigratedSqliteDatabase } from '@postdot/db/testing'
 
 import {
     runLocalAccountPasswordRecovery,
@@ -87,8 +88,8 @@ describe('local account recovery command', () => {
         const databaseFilename = join(directory, 'postdot.sqlite')
         const originalPassword = 'original-password-123'
         const recoveredPassword = 'recovered-password-456'
+        await writeMigratedSqliteDatabase(databaseFilename)
         const initialDatabase = createDatabase(databaseFilename)
-        await runMigrations(initialDatabase)
         const auth = createAuth(initialDatabase, {
             baseURL,
             secret,
@@ -175,8 +176,8 @@ describe('local account recovery command', () => {
     it('stops before requesting credentials when the database confirmation is wrong', async () => {
         const directory = await mkdtemp(join(tmpdir(), 'postdot-local-account-recovery-'))
         const databaseFilename = join(directory, 'postdot.sqlite')
+        await writeMigratedSqliteDatabase(databaseFilename)
         const database = createDatabase(databaseFilename)
-        await runMigrations(database)
         closeDatabase(database)
         let promptCount = 0
 
@@ -277,8 +278,8 @@ describe('local account recovery command', () => {
         const databaseFilename = join(directory, 'postdot.sqlite')
         const password = 'correct-horse-battery-staple'
         const email = 'locked-out@postdot.local'
+        await writeMigratedSqliteDatabase(databaseFilename)
         const initialDatabase = createDatabase(databaseFilename)
-        await runMigrations(initialDatabase)
         const access = createAccessStore(initialDatabase)
         const auth = createAuth(initialDatabase, { baseURL, secret, access })
 

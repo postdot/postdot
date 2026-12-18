@@ -4,8 +4,8 @@
  *
  * Every test still gets its own disposable PostgreSQL database cloned from the
  * migrated template (`packages/db/src/testing.ts`), so running packages and
- * shards concurrently preserves full test isolation while utilizing all runner
- * cores.
+ * shards concurrently preserves full test isolation while leaving one core to
+ * the server on the same runner.
  */
 
 import { spawn } from 'node:child_process'
@@ -206,7 +206,12 @@ export interface CliOptions {
 
 export function parseArguments(argv: readonly string[]): CliOptions {
     let scope: PostgresCiScope = 'full'
-    let concurrency = Math.min(4, Math.max(1, availableParallelism()))
+    // The PostgreSQL server, its template clones and the test tasks share one
+    // runner. Giving the tasks every core leaves the database nothing, and the
+    // heaviest tests crossed the five second budget: local account recovery
+    // took 895 ms in the SQLite job and over 5.2 s here. One core stays free
+    // for the server.
+    let concurrency = Math.min(4, Math.max(1, availableParallelism() - 1))
     let shouldStartPostgres = false
     for (let index = 0; index < argv.length; index += 1) {
         const argument = argv[index]!

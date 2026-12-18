@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises'
+
 import type { ChannelProfileDefinition } from '@postdot/core'
 
 import {
@@ -233,6 +235,18 @@ async function buildSqliteTemplate(): Promise<Uint8Array> {
     } finally {
         closeDatabase(database)
     }
+}
+
+/**
+ * Test fixture: writes a migrated SQLite database to `filename` from the same
+ * process-local template `openTestDatabase` deserializes. A command that takes
+ * a database path (recovery, bootstrap) opens a fresh file and would otherwise
+ * pay the whole migration chain: about a third of a second here, and enough on
+ * a loaded CI runner to put a one second test over its budget. The bytes are a
+ * complete database image, so opening the file needs no migration step.
+ */
+export async function writeMigratedSqliteDatabase(filename: string): Promise<void> {
+    await writeFile(filename, await sqliteTemplate())
 }
 
 async function openEngineDatabase(): Promise<TestDatabase> {

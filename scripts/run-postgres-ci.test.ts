@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { availableParallelism } from 'node:os'
 import { resolve } from 'node:path'
 
 import {
@@ -56,6 +57,12 @@ describe('PostgreSQL CI runner planning', () => {
                 'scripts/multi-instance.test.ts',
                 'scripts/profile-transfer.test.ts',
             ])
+        )
+    })
+
+    test('leaves one core to the PostgreSQL server when choosing the default concurrency', () => {
+        expect(parseArguments([]).concurrency).toBe(
+            Math.min(4, Math.max(1, availableParallelism() - 1))
         )
     })
 
