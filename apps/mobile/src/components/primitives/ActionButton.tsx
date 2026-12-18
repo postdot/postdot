@@ -123,6 +123,8 @@ export function ActionButton({
             <Text
                 numberOfLines={numberOfLines}
                 ellipsizeMode="tail"
+                adjustsFontSizeToFit={numberOfLines === 1}
+                minimumFontScale={0.8}
                 style={{
                     color: palette.foreground,
                     fontFamily: fontFor(500, locale),

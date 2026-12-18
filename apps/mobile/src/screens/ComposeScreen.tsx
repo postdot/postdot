@@ -327,6 +327,8 @@ export function ComposeScreen({
     const projectSignatures = signatures.data ?? []
     const defaultSignatureText = projectSignatures.find(item => item.isDefault)?.text
     const [signaturesOpen, setSignaturesOpen] = useState(false)
+    const [tagsOpen, setTagsOpen] = useState(false)
+    const [setsOpen, setSetsOpen] = useState(false)
     const [bodySelection, setBodySelection] = useState<
         { readonly start: number; readonly end: number } | undefined
     >(undefined)
@@ -1312,6 +1314,47 @@ export function ComposeScreen({
                 })}>
                 <SolarIcon name="pen" color={theme.ink} size={20} />
             </Pressable>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('compose_tags_label')}
+                accessibilityState={{
+                    disabled: busy,
+                    selected: effectiveSelectedTagIds.length > 0,
+                }}
+                disabled={busy}
+                hitSlop={6}
+                onPress={() => setTagsOpen(true)}
+                style={({ pressed }) => ({
+                    ...toolbarButtonStyle,
+                    borderColor: effectiveSelectedTagIds.length > 0 ? theme.action : theme.border,
+                    backgroundColor:
+                        effectiveSelectedTagIds.length > 0 ? theme.selected : theme.background,
+                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                })}>
+                <SolarIcon name="tag" color={theme.ink} size={20} />
+            </Pressable>
+            {editing ? null : (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('compose_sets_label')}
+                    accessibilityState={{
+                        disabled: busy || (channelSets.data?.length ?? 0) === 0,
+                    }}
+                    disabled={busy || (channelSets.data?.length ?? 0) === 0}
+                    hitSlop={6}
+                    onPress={() => setSetsOpen(true)}
+                    style={({ pressed }) => ({
+                        ...toolbarButtonStyle,
+                        opacity:
+                            busy || (channelSets.data?.length ?? 0) === 0
+                                ? 0.45
+                                : pressed
+                                  ? 0.75
+                                  : 1,
+                    })}>
+                    <SolarIcon name="folder" color={theme.ink} size={20} />
+                </Pressable>
+            )}
             <Text
                 accessibilityLabel={counterText}
                 style={{
@@ -1336,7 +1379,8 @@ export function ComposeScreen({
                 disabled={submitDisabled}
                 loading={busy}
                 onPress={() => void submit(primaryAction)}
-                numberOfLines={2}
+                fontSize={15}
+                numberOfLines={1}
                 style={{
                     minHeight: 44,
                     paddingHorizontal: 16,
@@ -1457,74 +1501,6 @@ export function ComposeScreen({
                                 }}>
                                 {t('channels_label')}
                             </Text>
-                            {!editing && (channelSets.data?.length ?? 0) > 0 ? (
-                                <View style={{ gap: 8 }}>
-                                    <Text
-                                        style={{
-                                            color: theme.muted,
-                                            fontFamily: fontFor(400, locale),
-                                            fontSize: 13,
-                                        }}>
-                                        {t('compose_sets_label')}
-                                    </Text>
-                                    <ScrollView
-                                        horizontal
-                                        showsHorizontalScrollIndicator={false}
-                                        style={{ marginHorizontal: -16 }}
-                                        contentContainerStyle={{
-                                            gap: 8,
-                                            paddingHorizontal: 16,
-                                            alignItems: 'center',
-                                        }}>
-                                        {(channelSets.data ?? []).map(set => {
-                                            const setChannelIds = channelIdsForSet(
-                                                set,
-                                                (channels ?? []).map(channel => channel.id)
-                                            )
-                                            return (
-                                                <Pressable
-                                                    key={set.id}
-                                                    accessibilityRole="button"
-                                                    accessibilityLabel={set.name}
-                                                    disabled={setChannelIds.length === 0 || busy}
-                                                    onPress={() => {
-                                                        nativeHaptic(() => Haptics.selectionAsync())
-                                                        setSelected(current => {
-                                                            const next = new Set(current)
-                                                            for (const id of setChannelIds)
-                                                                next.add(id)
-                                                            return next
-                                                        })
-                                                    }}
-                                                    style={({ pressed }) => ({
-                                                        minHeight: 36,
-                                                        justifyContent: 'center',
-                                                        paddingHorizontal: 12,
-                                                        borderWidth: 1,
-                                                        borderColor: theme.border,
-                                                        borderRadius: RADIUS_SM,
-                                                        opacity:
-                                                            setChannelIds.length === 0
-                                                                ? 0.4
-                                                                : pressed
-                                                                  ? 0.7
-                                                                  : 1,
-                                                    })}>
-                                                    <Text
-                                                        style={{
-                                                            color: theme.ink,
-                                                            fontFamily: fontFor(400, locale),
-                                                            fontSize: 13,
-                                                            ...contentTextStyle(set.name),
-                                                        }}>
-                                                        {set.name}
-                                                    </Text>
-                                                </Pressable>
-                                            )
-                                        })}
-                                    </ScrollView>
-                                </View>
-                            ) : null}
                             {catalog.isLoading ? <LoadingRow label={t('common_loading')} /> : null}
                             <ScrollView
                                 horizontal
@@ -1586,128 +1562,6 @@ export function ComposeScreen({
                                     )
                                 })}
                             </ScrollView>
-                        </View>
-
-                        <View style={{ gap: 8 }}>
-                            <Text
-                                style={{
-                                    color: theme.muted,
-                                    fontFamily: fontFor(400, locale),
-                                    fontSize: 13,
-                                }}>
-                                {t('compose_tags_label')}
-                            </Text>
-                            {projectTags.length === 0 ? (
-                                <Text
-                                    style={{
-                                        color: theme.muted,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 13,
-                                    }}>
-                                    {t('compose_tags_empty')}
-                                </Text>
-                            ) : (
-                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                                    {projectTags
-                                        .filter(
-                                            tag =>
-                                                tag.archivedAt === null ||
-                                                effectiveSelectedTagIds.includes(tag.id)
-                                        )
-                                        .map(tag => {
-                                            const checked = effectiveSelectedTagIds.includes(tag.id)
-                                            return (
-                                                <Pressable
-                                                    key={tag.id}
-                                                    accessibilityRole="checkbox"
-                                                    accessibilityLabel={tag.name}
-                                                    accessibilityState={{ checked }}
-                                                    disabled={busy}
-                                                    onPress={() => toggleTag(tag.id)}
-                                                    style={({ pressed }) => ({
-                                                        minHeight: 36,
-                                                        justifyContent: 'center',
-                                                        paddingHorizontal: 12,
-                                                        borderWidth: 1,
-                                                        borderColor: checked
-                                                            ? theme.accent
-                                                            : theme.border,
-                                                        borderRadius: RADIUS_SM,
-                                                        opacity: pressed ? 0.7 : 1,
-                                                    })}>
-                                                    <Text
-                                                        style={{
-                                                            color: checked
-                                                                ? theme.ink
-                                                                : theme.muted,
-                                                            fontFamily: fontFor(
-                                                                checked ? 500 : 400,
-                                                                locale
-                                                            ),
-                                                            fontSize: 13,
-                                                            ...contentTextStyle(tag.name),
-                                                        }}>
-                                                        {tag.name}
-                                                    </Text>
-                                                </Pressable>
-                                            )
-                                        })}
-                                </View>
-                            )}
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 8,
-                                }}>
-                                <TextInput
-                                    accessibilityLabel={t('compose_tags_name_placeholder')}
-                                    value={tagDraftName}
-                                    onChangeText={setTagDraftName}
-                                    placeholder={t('compose_tags_name_placeholder')}
-                                    placeholderTextColor={theme.muted}
-                                    autoCapitalize="words"
-                                    autoCorrect={false}
-                                    editable={!busy && !creatingTag}
-                                    style={{
-                                        flex: 1,
-                                        minHeight: 44,
-                                        paddingHorizontal: 10,
-                                        color: theme.ink,
-                                        fontFamily: fontFor(400, locale),
-                                        fontSize: 15,
-                                        backgroundColor: theme.recessed,
-                                        borderRadius: RADIUS_SM,
-                                        ...contentTextStyle(
-                                            tagDraftName.length > 0
-                                                ? tagDraftName
-                                                : t('compose_tags_name_placeholder')
-                                        ),
-                                    }}
-                                />
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={t('compose_tags_create')}
-                                    disabled={
-                                        busy || creatingTag || tagDraftName.trim().length === 0
-                                    }
-                                    onPress={() => void createTagFromDraft()}
-                                    style={({ pressed }) => ({
-                                        minHeight: 44,
-                                        justifyContent: 'center',
-                                        paddingHorizontal: 12,
-                                        opacity: pressed ? 0.7 : 1,
-                                    })}>
-                                    <Text
-                                        style={{
-                                            color: theme.accent,
-                                            fontFamily: fontFor(500, locale),
-                                            fontSize: 15,
-                                        }}>
-                                        {t('compose_tags_create')}
-                                    </Text>
-                                </Pressable>
-                            </View>
                         </View>
 
                         <View style={{ gap: 12 }}>
@@ -2262,6 +2116,158 @@ export function ComposeScreen({
                         </Pressable>
                     ))
                 )}
+            </BottomSheet>
+
+            <BottomSheet
+                visible={tagsOpen}
+                onClose={() => setTagsOpen(false)}
+                title={t('compose_tags_label')}>
+                <View style={{ gap: 16 }}>
+                    {projectTags.length === 0 ? (
+                        <Text
+                            style={{
+                                color: theme.muted,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 13,
+                            }}>
+                            {t('compose_tags_empty')}
+                        </Text>
+                    ) : (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                            {projectTags
+                                .filter(
+                                    tag =>
+                                        tag.archivedAt === null ||
+                                        effectiveSelectedTagIds.includes(tag.id)
+                                )
+                                .map(tag => {
+                                    const checked = effectiveSelectedTagIds.includes(tag.id)
+                                    return (
+                                        <Pressable
+                                            key={tag.id}
+                                            accessibilityRole="checkbox"
+                                            accessibilityLabel={tag.name}
+                                            accessibilityState={{ checked }}
+                                            disabled={busy}
+                                            onPress={() => toggleTag(tag.id)}
+                                            style={({ pressed }) => ({
+                                                minHeight: 36,
+                                                justifyContent: 'center',
+                                                paddingHorizontal: 12,
+                                                borderWidth: 1,
+                                                borderColor: checked ? theme.accent : theme.border,
+                                                borderRadius: RADIUS_SM,
+                                                opacity: pressed ? 0.7 : 1,
+                                            })}>
+                                            <Text
+                                                style={{
+                                                    color: checked ? theme.ink : theme.muted,
+                                                    fontFamily: fontFor(
+                                                        checked ? 500 : 400,
+                                                        locale
+                                                    ),
+                                                    fontSize: 13,
+                                                    ...contentTextStyle(tag.name),
+                                                }}>
+                                                {tag.name}
+                                            </Text>
+                                        </Pressable>
+                                    )
+                                })}
+                        </View>
+                    )}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <TextInput
+                            accessibilityLabel={t('compose_tags_name_placeholder')}
+                            value={tagDraftName}
+                            onChangeText={setTagDraftName}
+                            placeholder={t('compose_tags_name_placeholder')}
+                            placeholderTextColor={theme.muted}
+                            autoCapitalize="words"
+                            autoCorrect={false}
+                            editable={!busy && !creatingTag}
+                            style={{
+                                flex: 1,
+                                minHeight: 44,
+                                paddingHorizontal: 10,
+                                color: theme.ink,
+                                fontFamily: fontFor(400, locale),
+                                fontSize: 15,
+                                backgroundColor: theme.recessed,
+                                borderRadius: RADIUS_SM,
+                                ...contentTextStyle(
+                                    tagDraftName.length > 0
+                                        ? tagDraftName
+                                        : t('compose_tags_name_placeholder')
+                                ),
+                            }}
+                        />
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('compose_tags_create')}
+                            disabled={busy || creatingTag || tagDraftName.trim().length === 0}
+                            onPress={() => void createTagFromDraft()}
+                            style={({ pressed }) => ({
+                                minHeight: 44,
+                                justifyContent: 'center',
+                                paddingHorizontal: 12,
+                                opacity: pressed ? 0.7 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: theme.accent,
+                                    fontFamily: fontFor(500, locale),
+                                    fontSize: 15,
+                                }}>
+                                {t('compose_tags_create')}
+                            </Text>
+                        </Pressable>
+                    </View>
+                </View>
+            </BottomSheet>
+
+            <BottomSheet
+                visible={setsOpen}
+                onClose={() => setSetsOpen(false)}
+                title={t('compose_sets_label')}>
+                {(channelSets.data ?? []).map(set => {
+                    const setChannelIds = channelIdsForSet(
+                        set,
+                        (channels ?? []).map(channel => channel.id)
+                    )
+                    return (
+                        <Pressable
+                            key={set.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={set.name}
+                            disabled={setChannelIds.length === 0 || busy}
+                            onPress={() => {
+                                nativeHaptic(() => Haptics.selectionAsync())
+                                setSelected(current => {
+                                    const next = new Set(current)
+                                    for (const id of setChannelIds) next.add(id)
+                                    return next
+                                })
+                                setSetsOpen(false)
+                            }}
+                            style={({ pressed }) => ({
+                                minHeight: 44,
+                                justifyContent: 'center',
+                                paddingVertical: 8,
+                                opacity: setChannelIds.length === 0 ? 0.4 : pressed ? 0.75 : 1,
+                            })}>
+                            <Text
+                                style={{
+                                    color: theme.ink,
+                                    fontFamily: fontFor(400, locale),
+                                    fontSize: 15,
+                                    ...contentTextStyle(set.name),
+                                }}>
+                                {set.name}
+                            </Text>
+                        </Pressable>
+                    )
+                })}
             </BottomSheet>
 
             <MediaLibraryPickerSheet
