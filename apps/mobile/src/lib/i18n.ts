@@ -391,6 +391,17 @@ const en = {
     search_load_failed: 'Search could not be loaded.',
     search_kind_post: 'Post',
     search_kind_channel: 'Channel',
+    search_section_posts: 'Posts',
+    compose_edit: 'Edit post',
+    compose_save_changes: 'Save changes',
+    compose_changed_elsewhere: 'This post changed elsewhere. Reload to see the latest version.',
+    notifications_title: 'Notifications',
+    notifications_load_failed: 'Notifications could not be loaded.',
+    notifications_push_unavailable:
+        'Push notifications need a store build with push provisioned. This build cannot receive them yet.',
+    notifications_approval_waiting: 'Waiting for approval',
+    notifications_publication_failed: 'Failed publications',
+    notifications_weekly_digest: 'Weekly digest',
 } as const
 
 type Catalog = { readonly [Key in keyof typeof en]: string }
@@ -716,6 +727,18 @@ const fr: Catalog = {
     search_load_failed: 'La recherche n’a pas pu être chargée.',
     search_kind_post: 'Post',
     search_kind_channel: 'Canal',
+    search_section_posts: 'Publications',
+    compose_edit: 'Modifier le post',
+    compose_save_changes: 'Enregistrer les modifications',
+    compose_changed_elsewhere:
+        'Ce post a été modifié ailleurs. Rechargez pour voir la dernière version.',
+    notifications_title: 'Notifications',
+    notifications_load_failed: 'Les notifications n’ont pas pu être chargées.',
+    notifications_push_unavailable:
+        'Les notifications push requièrent une version du store avec le push configuré. Cette version ne peut pas encore les recevoir.',
+    notifications_approval_waiting: 'En attente d’approbation',
+    notifications_publication_failed: 'Publications en échec',
+    notifications_weekly_digest: 'Résumé hebdomadaire',
 }
 
 const de: Catalog = {
@@ -1047,6 +1070,18 @@ const de: Catalog = {
     search_load_failed: 'Die Suche konnte nicht geladen werden.',
     search_kind_post: 'Post',
     search_kind_channel: 'Kanal',
+    search_section_posts: 'Beiträge',
+    compose_edit: 'Post bearbeiten',
+    compose_save_changes: 'Änderungen speichern',
+    compose_changed_elsewhere:
+        'Dieser Post wurde andernorts geändert. Laden Sie ihn neu, um die neueste Version zu sehen.',
+    notifications_title: 'Benachrichtigungen',
+    notifications_load_failed: 'Die Benachrichtigungen konnten nicht geladen werden.',
+    notifications_push_unavailable:
+        'Push-Benachrichtigungen brauchen eine Store-Version mit eingerichtetem Push. Diese Version kann sie noch nicht empfangen.',
+    notifications_approval_waiting: 'Freigabe ausstehend',
+    notifications_publication_failed: 'Fehlgeschlagene Veröffentlichungen',
+    notifications_weekly_digest: 'Wochenübersicht',
 }
 
 const es: Catalog = {
@@ -1368,6 +1403,18 @@ const es: Catalog = {
     search_load_failed: 'No se pudo cargar la búsqueda.',
     search_kind_post: 'Post',
     search_kind_channel: 'Canal',
+    search_section_posts: 'Publicaciones',
+    compose_edit: 'Editar post',
+    compose_save_changes: 'Guardar cambios',
+    compose_changed_elsewhere:
+        'Este post cambió en otro lugar. Recarga para ver la versión más reciente.',
+    notifications_title: 'Notificaciones',
+    notifications_load_failed: 'No se pudieron cargar las notificaciones.',
+    notifications_push_unavailable:
+        'Las notificaciones push necesitan una versión de tienda con push configurado. Esta versión aún no puede recibirlas.',
+    notifications_approval_waiting: 'Esperando aprobación',
+    notifications_publication_failed: 'Publicaciones fallidas',
+    notifications_weekly_digest: 'Resumen semanal',
 }
 
 const it: Catalog = {
@@ -1689,6 +1736,18 @@ const it: Catalog = {
     search_load_failed: 'Impossibile caricare la ricerca.',
     search_kind_post: 'Post',
     search_kind_channel: 'Canale',
+    search_section_posts: 'Pubblicazioni',
+    compose_edit: 'Modifica post',
+    compose_save_changes: 'Salva le modifiche',
+    compose_changed_elsewhere:
+        'Questo post è stato modificato altrove. Ricarica per vedere la versione più recente.',
+    notifications_title: 'Notifiche',
+    notifications_load_failed: 'Impossibile caricare le notifiche.',
+    notifications_push_unavailable:
+        'Le notifiche push richiedono una versione dallo store con push configurato. Questa versione non può ancora riceverle.',
+    notifications_approval_waiting: 'In attesa di approvazione',
+    notifications_publication_failed: 'Pubblicazioni non riuscite',
+    notifications_weekly_digest: 'Riepilogo settimanale',
 }
 
 const pt: Catalog = {
@@ -2008,6 +2067,18 @@ const pt: Catalog = {
     search_load_failed: 'Não foi possível carregar a pesquisa.',
     search_kind_post: 'Post',
     search_kind_channel: 'Canal',
+    search_section_posts: 'Publicações',
+    compose_edit: 'Editar post',
+    compose_save_changes: 'Salvar alterações',
+    compose_changed_elsewhere:
+        'Este post mudou em outro lugar. Recarregue para ver a versão mais recente.',
+    notifications_title: 'Notificações',
+    notifications_load_failed: 'Não foi possível carregar as notificações.',
+    notifications_push_unavailable:
+        'As notificações push precisam de uma versão da loja com push configurado. Esta versão ainda não pode recebê-las.',
+    notifications_approval_waiting: 'Aguardando aprovação',
+    notifications_publication_failed: 'Publicações com falha',
+    notifications_weekly_digest: 'Resumo semanal',
 }
 
 const ptPt: Catalog = {
@@ -2327,6 +2398,18 @@ const ptPt: Catalog = {
     search_load_failed: 'Não foi possível carregar a pesquisa.',
     search_kind_post: 'Post',
     search_kind_channel: 'Canal',
+    search_section_posts: 'Publicações',
+    compose_edit: 'Editar publicação',
+    compose_save_changes: 'Guardar alterações',
+    compose_changed_elsewhere:
+        'Esta publicação foi alterada noutro local. Recarregue para ver a versão mais recente.',
+    notifications_title: 'Notificações',
+    notifications_load_failed: 'Não foi possível carregar as notificações.',
+    notifications_push_unavailable:
+        'As notificações push exigem uma versão da loja com o push configurado. Esta versão ainda não as pode receber.',
+    notifications_approval_waiting: 'A aguardar aprovação',
+    notifications_publication_failed: 'Publicações falhadas',
+    notifications_weekly_digest: 'Resumo semanal',
 }
 
 const nl: Catalog = {
@@ -2646,6 +2729,18 @@ const nl: Catalog = {
     search_load_failed: 'De zoekopdracht kon niet worden geladen.',
     search_kind_post: 'Bericht',
     search_kind_channel: 'Kanaal',
+    search_section_posts: 'Berichten',
+    compose_edit: 'Post bewerken',
+    compose_save_changes: 'Wijzigingen opslaan',
+    compose_changed_elsewhere:
+        'Deze post is elders gewijzigd. Herlaad om de nieuwste versie te zien.',
+    notifications_title: 'Meldingen',
+    notifications_load_failed: 'De meldingen konden niet worden geladen.',
+    notifications_push_unavailable:
+        'Pushmeldingen vereisen een storeversie met ingestelde push. Deze versie kan ze nog niet ontvangen.',
+    notifications_approval_waiting: 'Wacht op goedkeuring',
+    notifications_publication_failed: 'Mislukte publicaties',
+    notifications_weekly_digest: 'Weekoverzicht',
 }
 
 const pl: Catalog = {
@@ -2965,6 +3060,18 @@ const pl: Catalog = {
     search_load_failed: 'Nie udało się wczytać wyszukiwania.',
     search_kind_post: 'Post',
     search_kind_channel: 'Kanał',
+    search_section_posts: 'Posty',
+    compose_edit: 'Edytuj post',
+    compose_save_changes: 'Zapisz zmiany',
+    compose_changed_elsewhere:
+        'Ten post został zmieniony w innym miejscu. Przeładuj, aby zobaczyć najnowszą wersję.',
+    notifications_title: 'Powiadomienia',
+    notifications_load_failed: 'Nie udało się wczytać powiadomień.',
+    notifications_push_unavailable:
+        'Powiadomienia push wymagają wersji ze sklepu z skonfigurowanym push. Ta wersja nie może ich jeszcze odbierać.',
+    notifications_approval_waiting: 'Oczekujące na akceptację',
+    notifications_publication_failed: 'Nieudane publikacje',
+    notifications_weekly_digest: 'Cotygodniowe podsumowanie',
 }
 
 const ja: Catalog = {
@@ -3285,6 +3392,18 @@ const ja: Catalog = {
     search_load_failed: '検索を読み込めませんでした。',
     search_kind_post: '投稿',
     search_kind_channel: 'チャンネル',
+    search_section_posts: '投稿',
+    compose_edit: '投稿を編集',
+    compose_save_changes: '変更を保存',
+    compose_changed_elsewhere:
+        'この投稿は別の場所で変更されました。最新の内容を表示するには再読み込みしてください。',
+    notifications_title: '通知',
+    notifications_load_failed: '通知を読み込めませんでした。',
+    notifications_push_unavailable:
+        'プッシュ通知にはプッシュが設定されたストア版が必要です。このビルドではまだ受け取れません。',
+    notifications_approval_waiting: '承認待ち',
+    notifications_publication_failed: '失敗した公開',
+    notifications_weekly_digest: '週次ダイジェスト',
 }
 
 const zh: Catalog = {
@@ -3589,6 +3708,16 @@ const zh: Catalog = {
     search_load_failed: '无法加载搜索结果。',
     search_kind_post: '帖子',
     search_kind_channel: '频道',
+    search_section_posts: '帖子',
+    compose_edit: '编辑帖子',
+    compose_save_changes: '保存更改',
+    compose_changed_elsewhere: '此帖子已在其他地方更改。请重新加载以查看最新版本。',
+    notifications_title: '通知',
+    notifications_load_failed: '无法加载通知。',
+    notifications_push_unavailable: '推送通知需要已配置推送的商店版本。此版本尚无法接收。',
+    notifications_approval_waiting: '等待批准',
+    notifications_publication_failed: '发布失败',
+    notifications_weekly_digest: '每周摘要',
 }
 
 const ko: Catalog = {
@@ -3903,6 +4032,18 @@ const ko: Catalog = {
     search_load_failed: '검색 결과를 불러오지 못했습니다.',
     search_kind_post: '게시물',
     search_kind_channel: '채널',
+    search_section_posts: '게시물',
+    compose_edit: '게시물 편집',
+    compose_save_changes: '변경 사항 저장',
+    compose_changed_elsewhere:
+        '이 게시물이 다른 곳에서 변경되었습니다. 최신 버전을 보려면 다시 불러오세요.',
+    notifications_title: '알림',
+    notifications_load_failed: '알림을 불러오지 못했습니다.',
+    notifications_push_unavailable:
+        '푸시 알림에는 푸시가 구성된 스토어 버전이 필요합니다. 이 빌드에서는 아직 받을 수 없습니다.',
+    notifications_approval_waiting: '승인 대기 중',
+    notifications_publication_failed: '실패한 게시물',
+    notifications_weekly_digest: '주간 요약',
 }
 
 const id: Catalog = {
@@ -4220,6 +4361,18 @@ const id: Catalog = {
     search_load_failed: 'Pencarian tidak dapat dimuat.',
     search_kind_post: 'Postingan',
     search_kind_channel: 'Saluran',
+    search_section_posts: 'Postingan',
+    compose_edit: 'Edit postingan',
+    compose_save_changes: 'Simpan perubahan',
+    compose_changed_elsewhere:
+        'Postingan ini berubah di tempat lain. Muat ulang untuk melihat versi terbaru.',
+    notifications_title: 'Notifikasi',
+    notifications_load_failed: 'Notifikasi tidak dapat dimuat.',
+    notifications_push_unavailable:
+        'Notifikasi push memerlukan versi toko dengan push terkonfigurasi. Versi ini belum dapat menerimanya.',
+    notifications_approval_waiting: 'Menunggu persetujuan',
+    notifications_publication_failed: 'Publikasi gagal',
+    notifications_weekly_digest: 'Ringkasan mingguan',
 }
 
 const ru: Catalog = {
@@ -4538,6 +4691,18 @@ const ru: Catalog = {
     search_load_failed: 'Не удалось загрузить поиск.',
     search_kind_post: 'Пост',
     search_kind_channel: 'Канал',
+    search_section_posts: 'Посты',
+    compose_edit: 'Изменить пост',
+    compose_save_changes: 'Сохранить изменения',
+    compose_changed_elsewhere:
+        'Этот пост был изменён в другом месте. Перезагрузите, чтобы увидеть последнюю версию.',
+    notifications_title: 'Уведомления',
+    notifications_load_failed: 'Не удалось загрузить уведомления.',
+    notifications_push_unavailable:
+        'Для push-уведомлений нужна версия из магазина с настроенным push. Эта сборка пока не может их получать.',
+    notifications_approval_waiting: 'Ожидает одобрения',
+    notifications_publication_failed: 'Неудавшиеся публикации',
+    notifications_weekly_digest: 'Еженедельная сводка',
 }
 
 const tr: Catalog = {
@@ -4856,6 +5021,18 @@ const tr: Catalog = {
     search_load_failed: 'Arama yüklenemedi.',
     search_kind_post: 'Gönderi',
     search_kind_channel: 'Kanal',
+    search_section_posts: 'Gönderiler',
+    compose_edit: 'Gönderiyi düzenle',
+    compose_save_changes: 'Değişiklikleri kaydet',
+    compose_changed_elsewhere:
+        'Bu gönderi başka bir yerde değişti. En son sürümü görmek için yeniden yükleyin.',
+    notifications_title: 'Bildirimler',
+    notifications_load_failed: 'Bildirimler yüklenemedi.',
+    notifications_push_unavailable:
+        'Push bildirimleri, push yapılandırılmış bir mağaza sürümü gerektirir. Bu sürüm henüz alamıyor.',
+    notifications_approval_waiting: 'Onay bekleniyor',
+    notifications_publication_failed: 'Başarısız yayınlar',
+    notifications_weekly_digest: 'Haftalık özet',
 }
 
 const vi: Catalog = {
@@ -5171,6 +5348,18 @@ const vi: Catalog = {
     search_load_failed: 'Không tải được tìm kiếm.',
     search_kind_post: 'Bài viết',
     search_kind_channel: 'Kênh',
+    search_section_posts: 'Bài viết',
+    compose_edit: 'Chỉnh sửa bài viết',
+    compose_save_changes: 'Lưu thay đổi',
+    compose_changed_elsewhere:
+        'Bài viết này đã được thay đổi ở nơi khác. Hãy tải lại để xem phiên bản mới nhất.',
+    notifications_title: 'Thông báo',
+    notifications_load_failed: 'Không tải được thông báo.',
+    notifications_push_unavailable:
+        'Thông báo đẩy cần bản cửa hàng đã cấu hình đẩy. Bản dựng này chưa nhận được.',
+    notifications_approval_waiting: 'Đang chờ phê duyệt',
+    notifications_publication_failed: 'Bài đăng thất bại',
+    notifications_weekly_digest: 'Bản tin hàng tuần',
 }
 
 const th: Catalog = {
@@ -5472,6 +5661,16 @@ const th: Catalog = {
     search_load_failed: 'โหลดการค้นหาไม่ได้',
     search_kind_post: 'โพสต์',
     search_kind_channel: 'ช่อง',
+    search_section_posts: 'โพสต์',
+    compose_edit: 'แก้ไขโพสต์',
+    compose_save_changes: 'บันทึกการเปลี่ยนแปลง',
+    compose_changed_elsewhere: 'โพสต์นี้ถูกเปลี่ยนแปลงที่อื่น โหลดใหม่เพื่อดูเวอร์ชันล่าสุด',
+    notifications_title: 'การแจ้งเตือน',
+    notifications_load_failed: 'โหลดการแจ้งเตือนไม่ได้',
+    notifications_push_unavailable: 'การแจ้งเตือนแบบพุชต้องใช้เวอร์ชันจากสโตร์ที่ตั้งค่าพุชไว้ บิลด์นี้ยังรับไม่ได้',
+    notifications_approval_waiting: 'รอการอนุมัติ',
+    notifications_publication_failed: 'การเผยแพร่ที่ล้มเหลว',
+    notifications_weekly_digest: 'สรุปรายสัปดาห์',
 }
 
 const hi: Catalog = {
@@ -5783,6 +5982,17 @@ const hi: Catalog = {
     search_load_failed: 'खोज लोड नहीं हो सकी।',
     search_kind_post: 'पोस्ट',
     search_kind_channel: 'चैनल',
+    search_section_posts: 'पोस्ट',
+    compose_edit: 'पोस्ट संपादित करें',
+    compose_save_changes: 'परिवर्तन सहेजें',
+    compose_changed_elsewhere: 'यह पोस्ट कहीं और बदला गया है। नवीनतम संस्करण देखने के लिए पुनः लोड करें।',
+    notifications_title: 'सूचनाएँ',
+    notifications_load_failed: 'सूचनाएँ लोड नहीं हो सकीं।',
+    notifications_push_unavailable:
+        'पुश सूचनाओं के लिए पुश कॉन्फ़िगर किया हुआ स्टोर संस्करण चाहिए। यह संस्करण अभी उन्हें प्राप्त नहीं कर सकता।',
+    notifications_approval_waiting: 'अनुमोदन की प्रतीक्षा',
+    notifications_publication_failed: 'विफल प्रकाशन',
+    notifications_weekly_digest: 'साप्ताहिक सारांश',
 }
 
 const ar: Catalog = {
@@ -6094,6 +6304,17 @@ const ar: Catalog = {
     search_load_failed: 'تعذّر تحميل البحث.',
     search_kind_post: 'منشور',
     search_kind_channel: 'قناة',
+    search_section_posts: 'المنشورات',
+    compose_edit: 'تحرير المنشور',
+    compose_save_changes: 'حفظ التغييرات',
+    compose_changed_elsewhere: 'تم تغيير هذا المنشور في مكان آخر. أعد التحميل لعرض أحدث إصدار.',
+    notifications_title: 'الإشعارات',
+    notifications_load_failed: 'تعذّر تحميل الإشعارات.',
+    notifications_push_unavailable:
+        'تحتاج إشعارات الدفع إلى إصدار متجر مُعدّ للدفع. لا يستطيع هذا الإصدار تلقّيها بعد.',
+    notifications_approval_waiting: 'بانتظار الموافقة',
+    notifications_publication_failed: 'المنشورات الفاشلة',
+    notifications_weekly_digest: 'الملخص الأسبوعي',
 }
 
 const fa: Catalog = {
@@ -6410,6 +6631,18 @@ const fa: Catalog = {
     search_load_failed: 'بارگیری جستجو ممکن نشد.',
     search_kind_post: 'پست',
     search_kind_channel: 'کانال',
+    search_section_posts: 'پست‌ها',
+    compose_edit: 'ویرایش پست',
+    compose_save_changes: 'ذخیرهٔ تغییرات',
+    compose_changed_elsewhere:
+        'این پست در جای دیگری تغییر کرده است. برای دیدن تازه‌ترین نسخه، دوباره بارگیری کنید.',
+    notifications_title: 'اعلان‌ها',
+    notifications_load_failed: 'بارگیری اعلان‌ها ممکن نشد.',
+    notifications_push_unavailable:
+        'اعلان‌های فشاری به نسخهٔ فروشگاهی با پیکربندی فشار نیاز دارند. این نسخه هنوز نمی‌تواند آن‌ها را دریافت کند.',
+    notifications_approval_waiting: 'در انتظار تأیید',
+    notifications_publication_failed: 'انتشارهای ناموفق',
+    notifications_weekly_digest: 'خلاصهٔ هفتگی',
 }
 
 const ur: Catalog = {
@@ -6725,6 +6958,18 @@ const ur: Catalog = {
     search_load_failed: 'تلاش لوڈ نہیں ہو سکی۔',
     search_kind_post: 'پوسٹ',
     search_kind_channel: 'چینل',
+    search_section_posts: 'پوسٹس',
+    compose_edit: 'پوسٹ میں ترمیم کریں',
+    compose_save_changes: 'تبدیلیاں محفوظ کریں',
+    compose_changed_elsewhere:
+        'یہ پوسٹ کسی اور جگہ تبدیل ہوئی ہے۔ تازہ ترین ورژن دیکھنے کے لیے دوبارہ لوڈ کریں۔',
+    notifications_title: 'اطلاعات',
+    notifications_load_failed: 'اطلاعات لوڈ نہیں ہو سکیں۔',
+    notifications_push_unavailable:
+        'پش اطلاعات کے لیے پش ترتیب شدہ اسٹور ورژن درکار ہے۔ یہ ورژن ابھی وصول نہیں کر سکتا۔',
+    notifications_approval_waiting: 'منظوری کا انتظار',
+    notifications_publication_failed: 'ناکام اشاعتیں',
+    notifications_weekly_digest: 'ہفتہ وار خلاصہ',
 }
 
 /* cspell:enable */
