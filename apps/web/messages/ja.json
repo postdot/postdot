@@ -3330,11 +3330,12 @@
         {
             "declarations": [
                 "input count",
+                "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [],
+            "selectors": ["countPlural"],
             "match": {
-                "": "{c}件の投稿から"
+                "countPlural=other": "{c}件の投稿から"
             }
         }
     ],

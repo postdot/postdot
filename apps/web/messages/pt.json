@@ -3200,6 +3200,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "de {c} publicação",
+                "countPlural=many": "de {c} publicações",
                 "countPlural=other": "de {c} publicações"
             }
         }

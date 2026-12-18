@@ -3331,11 +3331,13 @@
         {
             "declarations": [
                 "input count",
+                "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [],
+            "selectors": ["countPlural"],
             "match": {
-                "": "{c} gönderiden"
+                "countPlural=one": "{c} gönderiden",
+                "countPlural=other": "{c} gönderiden"
             }
         }
     ],

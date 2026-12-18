@@ -3330,11 +3330,12 @@
         {
             "declarations": [
                 "input count",
+                "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [],
+            "selectors": ["countPlural"],
             "match": {
-                "": "来自 {c} 篇帖子"
+                "countPlural=other": "来自 {c} 篇帖子"
             }
         }
     ],

@@ -3330,11 +3330,12 @@
         {
             "declarations": [
                 "input count",
+                "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [],
+            "selectors": ["countPlural"],
             "match": {
-                "": "từ {c} bài đăng"
+                "countPlural=other": "từ {c} bài đăng"
             }
         }
     ],

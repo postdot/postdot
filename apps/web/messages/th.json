@@ -3330,11 +3330,12 @@
         {
             "declarations": [
                 "input count",
+                "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [],
+            "selectors": ["countPlural"],
             "match": {
-                "": "จาก {c} โพสต์"
+                "countPlural=other": "จาก {c} โพสต์"
             }
         }
     ],

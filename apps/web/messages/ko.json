@@ -3330,11 +3330,12 @@
         {
             "declarations": [
                 "input count",
+                "local countPlural = count: plural",
                 "local c = count: number numberingSystem=latn"
             ],
-            "selectors": [],
+            "selectors": ["countPlural"],
             "match": {
-                "": "게시물 {c}개 기준"
+                "countPlural=other": "게시물 {c}개 기준"
             }
         }
     ],

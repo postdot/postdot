@@ -3402,6 +3402,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "da {c} post",
+                "countPlural=many": "da {c} post",
                 "countPlural=other": "da {c} post"
             }
         }

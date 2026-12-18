@@ -3402,6 +3402,7 @@
             "selectors": ["countPlural"],
             "match": {
                 "countPlural=one": "sur {c} publication",
+                "countPlural=many": "sur {c} publications",
                 "countPlural=other": "sur {c} publications"
             }
         }

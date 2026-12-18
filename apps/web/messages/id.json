@@ -3335,7 +3335,6 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=one": "dari {c} postingan",
                 "countPlural=other": "dari {c} postingan"
             }
         }

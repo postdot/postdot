@@ -11,12 +11,26 @@ const bestTimeSlotSchema = Type.Object({
     sampleSize: Type.Integer({ minimum: 1 }),
 })
 
-const bestTimeResponseSchema = Type.Object({
-    timeZone: Type.String({ minLength: 1 }),
-    status: Type.Union([Type.Literal('ok'), Type.Literal('insufficient')]),
-    sampleSize: Type.Integer({ minimum: 0 }),
-    slots: Type.Array(bestTimeSlotSchema),
-})
+export interface ChannelBestTimeResponse {
+    readonly timeZone: string
+    readonly status: 'ok' | 'insufficient'
+    readonly sampleSize: number
+    readonly slots: readonly {
+        readonly weekday: number
+        readonly hour: number
+        readonly score: number
+        readonly sampleSize: number
+    }[]
+}
+
+const bestTimeResponseSchema = Type.Unsafe<ChannelBestTimeResponse>(
+    Type.Object({
+        timeZone: Type.String({ minLength: 1 }),
+        status: Type.Union([Type.Literal('ok'), Type.Literal('insufficient')]),
+        sampleSize: Type.Integer({ minimum: 0 }),
+        slots: Type.Array(bestTimeSlotSchema),
+    })
+)
 
 export function registerBestTimeRoutes<const Routes extends Record<string, unknown>>(
     app: AuthenticatedElysia<Routes>,
@@ -56,12 +70,13 @@ export function registerBestTimeRoutes<const Routes extends Record<string, unkno
                     error: { code: 'not_found', message: 'Project or channel not found' },
                 })
             }
-            return {
+            const body: ChannelBestTimeResponse = {
                 timeZone: result.timeZone,
                 status: result.result.status,
                 sampleSize: result.result.sampleSize,
                 slots: result.result.status === 'ok' ? result.result.slots : [],
             }
+            return body
         }
     )
 }
