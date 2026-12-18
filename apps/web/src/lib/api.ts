@@ -2584,7 +2584,7 @@ export const api = {
     async listTrendingGifs(input: { page?: number }, signal?: AbortSignal) {
         return unwrap(
             await client.api.gif.trending.get({
-                query: input.page === undefined ? {} : { page: String(input.page) },
+                query: input.page === undefined ? {} : { page: input.page },
                 fetch: { signal },
             })
         )

@@ -5779,10 +5779,10 @@
     "gif_settings_load_failed": "De instelling van de GIF-kiezer kon niet worden gelezen.",
     "publication_gif_tab": "GIF",
     "publication_gif_open": "GIF-kiezer openen",
-    "publication_gif_search": "GIF's zoeken",
+    "publication_gif_search": "GIF’s zoeken",
     "publication_gif_empty": "Geen GIF gevonden",
     "publication_gif_load_failed": "Klipy antwoordde niet. Probeer het opnieuw.",
     "publication_gif_insert": "GIF invoegen",
-    "publication_gif_caption": "GIF's van {provider}",
+    "publication_gif_caption": "GIF’s van {provider}",
     "publication_gif_more": "Meer"
 }

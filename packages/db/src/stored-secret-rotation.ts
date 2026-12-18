@@ -167,6 +167,7 @@ export const storedSecretGroups: readonly StoredSecretGroup[] = [
     settings('assistant', 'assistant-configuration'),
     settings('transcription', 'transcription-configuration'),
     settings('web_search', 'web-search-configuration', 'web-search'),
+    settings('gif', 'gif-configuration'),
     {
         table: 'assistant_provider_connections',
         domain: 'postdot.installation-assistant',
