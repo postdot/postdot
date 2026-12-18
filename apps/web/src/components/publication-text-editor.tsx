@@ -165,6 +165,7 @@ export function PublicationTextEditor({
             <Textarea
                 {...props}
                 ref={textarea}
+                dir="auto"
                 disabled={disabled}
                 value={value}
                 onChange={event => onValueChange(event.target.value)}

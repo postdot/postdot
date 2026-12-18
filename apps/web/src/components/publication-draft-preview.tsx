@@ -328,6 +328,7 @@ export function PublicationDraftPreview({
                     ) : (
                         <p
                             data-publication-preview-content="true"
+                            dir="auto"
                             className={`${preview.showTitle && preview.title !== '' ? 'mt-3' : ''} whitespace-pre-wrap break-words text-sm ${professional ? 'leading-5' : 'leading-6'}`}>
                             {definition?.preview.captionAuthor ? (
                                 <span className="me-1.5 font-semibold">{authorName}</span>
@@ -481,7 +482,9 @@ export function PublicationDraftPreview({
                                             number: formatMessageNumber(index + 2),
                                         })}
                                         text={copyable ? reply.text : undefined}>
-                                        <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
+                                        <p
+                                            dir="auto"
+                                            className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-6">
                                             {foldedText(reply.text)}
                                         </p>
                                     </CopyableText>
