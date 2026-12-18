@@ -797,7 +797,7 @@ export function MediaViewer({
                                 <div
                                     key={currentAsset.asset.id}
                                     ref={slideRef}
-                                    data-media-viewer-slide={reduceMotion ? undefined : 'true'}
+                                    data-media-viewer-slide="true"
                                     style={
                                         {
                                             '--media-viewer-slide-from':
