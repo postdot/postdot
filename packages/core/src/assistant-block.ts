@@ -14,6 +14,10 @@ export const assistantHistoryProvider = Type.Union([
     Type.Literal('bluesky'),
     Type.Literal('mastodon'),
     Type.Literal('devto'),
+    Type.Literal('facebook'),
+    Type.Literal('instagram'),
+    Type.Literal('x'),
+    Type.Literal('linkedin'),
 ])
 
 // Store the selection made by the tool; Studio reads the selected records with live access.
@@ -91,6 +95,29 @@ export const assistantBlockSchema = Type.Union([
             { minItems: 1, maxItems: 10 }
         ),
     }),
+    // The project's channels; Studio reads them live with the person's access.
+    Type.Object({
+        kind: Type.Literal('channel-list'),
+        projectId: id,
+        channelIds: Type.Array(id, { maxItems: 50, uniqueItems: true }),
+        more: Type.Boolean(),
+    }),
+    // The same delivery projection the Performance page shows: key numbers and a daily bar
+    // series. Studio reads the report live for the stored period.
+    Type.Object({
+        kind: Type.Literal('analytics-overview'),
+        projectId: id,
+        timeZone: Type.String({ minLength: 1, maxLength: 100 }),
+        days: Type.Union([Type.Literal(7), Type.Literal(30), Type.Literal(90)]),
+        channelId: Type.Optional(id),
+    }),
+    // The person's notification inbox. Notifications stay session-only, so the tool stores no
+    // selection: Studio reads the latest items live with the person's session.
+    Type.Object({
+        kind: Type.Literal('notification-inbox'),
+        projectId: Type.Optional(id),
+        limit: Type.Integer({ minimum: 1, maximum: 10 }),
+    }),
 ])
 
 export type AssistantBlock = Static<typeof assistantBlockSchema>
@@ -105,4 +132,7 @@ export const assistantDisplayToolNames = [
     'show_calendar',
     'show_performance',
     'show_choices',
+    'show_channels',
+    'show_analytics',
+    'show_notifications',
 ] as const

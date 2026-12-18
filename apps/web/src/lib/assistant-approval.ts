@@ -107,6 +107,37 @@ export function loadApprovalDetails(approval: ApprovalRequest): ApprovalDetails 
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
             break
         }
+        case 'create_tag':
+        case 'rename_tag':
+        case 'archive_tag':
+            canApprove = targets.length > 0
+            path = 'tags'
+            break
+        case 'assign_tags':
+            canApprove = targets.length > 0
+            path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'
+            break
+        case 'create_channel_set':
+        case 'rename_channel_set':
+        case 'delete_channel_set':
+        case 'create_signature':
+        case 'edit_signature':
+        case 'delete_signature':
+            canApprove = targets.length > 0
+            path = 'channels'
+            break
+        case 'create_client':
+        case 'rename_client':
+        case 'delete_client':
+            canApprove = targets.length > 0
+            // Clients belong to the workspace; the pinned project's settings show its client.
+            path = 'settings'
+            break
+        case 'assign_client':
+            // Clearing a client pins no target row; the project and the label carry the review.
+            canApprove = true
+            path = 'settings'
+            break
         default:
             canApprove = targets.length > 0
             path = targets.length === 1 ? `publications/${targets[0]!.id}` : 'queue'

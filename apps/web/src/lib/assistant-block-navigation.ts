@@ -43,6 +43,15 @@ export function assistantBlockHref(block: AssistantBlock): string | undefined {
                 from: block.from?.toString(),
                 to: block.to?.toString(),
             })
+        case 'channel-list':
+            return assistantProjectPath(block.projectId, 'channels')
+        case 'analytics-overview':
+            return assistantProjectPath(block.projectId, 'performance', {
+                days: String(block.days),
+                deliveryChannel: block.channelId,
+            })
+        case 'notification-inbox':
+            return undefined
         case 'choices':
         case 'web-sources':
             return undefined
