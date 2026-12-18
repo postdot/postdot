@@ -5987,6 +5987,6 @@
     "channel_gif_label": "Скачивать и заново загружать GIF",
     "channel_gif_description": "Разрешает этому каналу скачивать GIF из редактора и загружать его на платформу. По умолчанию выключено.",
     "channel_gif_warning": "Включение может противоречить условиям Klipy. Как владелец ключа вы принимаете их.",
-    "publication_gif_omitted_note": "Опубликовано без GIF.",
-    "publication_gif_omitted_opt_in_note": "Опубликовано без GIF: этот канал не включил эту возможность."
+    "publication_gif_omitted_note": "GIF пропущен в этом канале.",
+    "publication_gif_omitted_opt_in_note": "GIF пропущен в этом канале: этот канал не включил эту возможность."
 }

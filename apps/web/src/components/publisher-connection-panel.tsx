@@ -1,3 +1,4 @@
+import { gifUploadSupported } from '@postdot/core'
 import { Button, buttonVariants } from '@postdot/ui/components/button'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { Link } from '@tanstack/react-router'

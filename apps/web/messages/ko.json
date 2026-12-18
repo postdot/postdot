@@ -5784,6 +5784,6 @@
     "channel_gif_label": "GIF 다운로드 후 다시 업로드",
     "channel_gif_description": "이 채널이 작성기에서 GIF를 내려받아 플랫폼에 다시 업로드하도록 허용합니다. 기본값은 꺼짐입니다.",
     "channel_gif_warning": "이를 켜면 Klipy 약관과 충돌할 수 있습니다. 키 보유자로서 귀하가 약관을 수락합니다.",
-    "publication_gif_omitted_note": "GIF 없이 게시되었습니다.",
-    "publication_gif_omitted_opt_in_note": "GIF 없이 게시되었습니다: 이 채널은 옵션을 켜지 않았습니다."
+    "publication_gif_omitted_note": "이 채널에서는 GIF를 넣지 않았습니다.",
+    "publication_gif_omitted_opt_in_note": "이 채널에서는 GIF를 넣지 않았습니다: 이 채널은 옵션을 켜지 않았습니다."
 }

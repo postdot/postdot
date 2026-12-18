@@ -27,7 +27,7 @@ function recordingStore() {
     const calls: string[] = []
     return {
         calls,
-        report: async (reason: 'reupload_failed') => {
+        report: async (reason: 'reupload_failed' | 'attachment_conflict') => {
             calls.push(reason)
         },
     }

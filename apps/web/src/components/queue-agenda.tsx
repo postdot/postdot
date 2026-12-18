@@ -88,6 +88,11 @@ const PublicationReviewLinkDialog = lazy(() =>
     }))
 )
 
+// Same reason as the review dialog: the omission note is rare, and its text rides with it.
+const QueueGifNote = lazy(() =>
+    import('@/components/queue-gif-note').then(module => ({ default: module.QueueGifNote }))
+)
+
 /** A post can be shared for review while it has not gone out. */
 const shareableForReview = new Set(['draft', 'planned', 'scheduled', 'ready', 'failed'])
 
@@ -120,24 +125,10 @@ export interface QueueAgendaActions {
  * on hover, on focus, and for every row once something is selected.
  */
 /**
- * The GIF decision the API attaches to a publication summary.
- *
- * The generated client type lags a schema field until the next generation run, so the read is
- * typed here rather than cast at each use.
+ * The GIF decision the API attaches to a publication summary. The generated client type lags a
+ * schema field until the next generation run, so the read is typed here.
  */
-function publicationGif(publication: { readonly gif?: unknown }): {
-    readonly delivery: string
-    readonly omittedReason: string | null
-} | null {
-    const gif = publication.gif
-    if (typeof gif !== 'object' || gif === null) return null
-    const value = gif as { delivery?: unknown; omittedReason?: unknown }
-    if (typeof value.delivery !== 'string') return null
-    return {
-        delivery: value.delivery,
-        omittedReason: typeof value.omittedReason === 'string' ? value.omittedReason : null,
-    }
-}
+type PublicationGif = { readonly delivery?: string; readonly omittedReason?: string | null }
 
 export function QueueAgenda({
     actions,
@@ -478,9 +469,10 @@ const AgendaRow = memo(function AgendaRow({
     )
     const rowState = queueRowState(item.publications, duePublicationIds)
     // A channel that published without the post's GIF says so here, where its result is read.
-    const rowGifOmitted = item.publications
-        .map(publication => publicationGif(publication))
-        .find(gif => gif?.delivery === 'omitted')
+    const rowGifOmitted =
+        item.publications
+            .map(publication => (publication as { readonly gif?: PublicationGif | null }).gif)
+            .find(gif => gif?.delivery === 'omitted') ?? null
     // A post row holds several channels: the newest decision speaks for the row,
     // and a channel row has exactly one to speak for itself.
     const rowReview = latestClientReview(
@@ -667,14 +659,10 @@ const AgendaRow = memo(function AgendaRow({
                         <TooltipContent>{m.queue_browser_signed_out()}</TooltipContent>
                     </Tooltip>
                 ) : null}
-                {rowGifOmitted === undefined ? null : (
-                    <span
-                        data-queue-gif-omitted="true"
-                        className="truncate text-xs text-muted-foreground">
-                        {rowGifOmitted.omittedReason === 'reupload_not_enabled'
-                            ? m.publication_gif_omitted_opt_in_note()
-                            : m.publication_gif_omitted_note()}
-                    </span>
+                {rowGifOmitted === null ? null : (
+                    <Suspense fallback={null}>
+                        <QueueGifNote reason={rowGifOmitted.omittedReason ?? null} />
+                    </Suspense>
                 )}
                 {rowState === 'planned' && showsConfirmProgress(confirmProgress) ? (
                     <span

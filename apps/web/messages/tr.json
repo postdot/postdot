@@ -5789,6 +5789,6 @@
     "channel_gif_label": "GIF’leri indir ve yeniden yükle",
     "channel_gif_description": "Bu kanalın düzenleyiciden bir GIF indirip platforma yeniden yüklemesine izin verir. Varsayılan olarak kapalı.",
     "channel_gif_warning": "Bunu açmak Klipy koşullarıyla çelişebilir. Anahtarın sahibi olarak bu koşulları kabul edersiniz.",
-    "publication_gif_omitted_note": "GIF olmadan yayımlandı.",
-    "publication_gif_omitted_opt_in_note": "GIF olmadan yayımlandı: bu kanal seçeneği açmadı."
+    "publication_gif_omitted_note": "GIF bu kanalda atlandı.",
+    "publication_gif_omitted_opt_in_note": "GIF bu kanalda atlandı: bu kanal seçeneği açmadı."
 }

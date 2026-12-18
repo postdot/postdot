@@ -5791,6 +5791,6 @@
     "channel_gif_label": "GIFs herunterladen und erneut hochladen",
     "channel_gif_description": "Erlaubt diesem Kanal, ein GIF aus dem Editor herunterzuladen und erneut bei der Plattform hochzuladen. Standardmäßig aus.",
     "channel_gif_warning": "Das Einschalten kann den Bedingungen von Klipy widersprechen. Als Inhaber des Schlüssels akzeptieren Sie diese.",
-    "publication_gif_omitted_note": "Ohne das GIF veröffentlicht.",
-    "publication_gif_omitted_opt_in_note": "Ohne das GIF veröffentlicht: Dieser Kanal hat die Option nicht aktiviert."
+    "publication_gif_omitted_note": "GIF für diesen Kanal weggelassen.",
+    "publication_gif_omitted_opt_in_note": "GIF für diesen Kanal weggelassen: Dieser Kanal hat die Option nicht aktiviert."
 }

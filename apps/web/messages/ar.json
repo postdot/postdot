@@ -6185,6 +6185,6 @@
     "channel_gif_label": "تنزيل ملفات GIF وإعادة رفعها",
     "channel_gif_description": "يتيح لهذه القناة تنزيل ملف GIF من المحرر وإعادة رفعه إلى المنصة. معطّل افتراضيًا.",
     "channel_gif_warning": "قد يتعارض تشغيل هذا الخيار مع شروط Klipy. بصفتك مالك المفتاح، فإنك تقبلها.",
-    "publication_gif_omitted_note": "نُشر بدون ملف GIF.",
-    "publication_gif_omitted_opt_in_note": "نُشر بدون ملف GIF: لم تُفعّل هذه القناة الخيار."
+    "publication_gif_omitted_note": "لم يُضمّن ملف GIF في هذه القناة.",
+    "publication_gif_omitted_opt_in_note": "لم يُضمّن ملف GIF في هذه القناة: لم تُفعّل هذه القناة الخيار."
 }

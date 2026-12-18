@@ -28,7 +28,6 @@ import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
-import { PublicationGifPicker } from '@/components/publication-gif-picker'
 import { PublicationTagPicker } from '@/components/publication-tag-picker'
 import {
     PublicationChannelSettings,

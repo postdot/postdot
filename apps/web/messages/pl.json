@@ -5987,6 +5987,6 @@
     "channel_gif_label": "Pobieraj i ponownie przesyłaj GIF-y",
     "channel_gif_description": "Pozwala temu kanałowi pobrać GIF z edytora i przesłać go ponownie na platformę. Domyślnie wyłączone.",
     "channel_gif_warning": "Włączenie tej opcji może być sprzeczne z warunkami Klipy. Jako właściciel klucza akceptujesz je.",
-    "publication_gif_omitted_note": "Opublikowano bez GIF-u.",
-    "publication_gif_omitted_opt_in_note": "Opublikowano bez GIF-u: ten kanał nie włączył tej opcji."
+    "publication_gif_omitted_note": "GIF pominięty w tym kanale.",
+    "publication_gif_omitted_opt_in_note": "GIF pominięty w tym kanale: ten kanał nie włączył tej opcji."
 }

@@ -5888,6 +5888,6 @@
     "channel_gif_label": "Télécharger et renvoyer les GIF",
     "channel_gif_description": "Autorise ce canal à télécharger un GIF depuis le compositeur et à le renvoyer à la plateforme. Désactivé par défaut.",
     "channel_gif_warning": "Activer cette option peut entrer en conflit avec les conditions de Klipy. En tant que titulaire de la clé, vous les acceptez.",
-    "publication_gif_omitted_note": "Publié sans le GIF.",
-    "publication_gif_omitted_opt_in_note": "Publié sans le GIF : ce canal n’a pas activé l’option."
+    "publication_gif_omitted_note": "GIF laissé de côté pour ce canal.",
+    "publication_gif_omitted_opt_in_note": "GIF laissé de côté pour ce canal : ce canal n’a pas activé l’option."
 }

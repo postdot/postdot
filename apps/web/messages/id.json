@@ -5784,6 +5784,6 @@
     "channel_gif_label": "Unduh dan unggah ulang GIF",
     "channel_gif_description": "Izinkan kanal ini mengunduh GIF dari komposer dan mengunggahnya kembali ke platform. Nonaktif secara bawaan.",
     "channel_gif_warning": "Mengaktifkannya dapat bertentangan dengan ketentuan Klipy. Sebagai pemegang kunci, Anda menerimanya.",
-    "publication_gif_omitted_note": "Diterbitkan tanpa GIF.",
-    "publication_gif_omitted_opt_in_note": "Diterbitkan tanpa GIF: kanal ini belum mengaktifkan opsinya."
+    "publication_gif_omitted_note": "GIF dilewati di kanal ini.",
+    "publication_gif_omitted_opt_in_note": "GIF dilewati di kanal ini: kanal ini belum mengaktifkan opsinya."
 }

@@ -5789,6 +5789,6 @@
     "channel_gif_label": "Download and re-upload GIFs",
     "channel_gif_description": "Let this channel download a GIF from the composer and upload it to the platform. Off by default.",
     "channel_gif_warning": "Turning this on may conflict with the Klipy terms. As the key holder, you accept them.",
-    "publication_gif_omitted_note": "Published without the GIF.",
-    "publication_gif_omitted_opt_in_note": "Published without the GIF: this channel has not opted in."
+    "publication_gif_omitted_note": "GIF left out for this channel.",
+    "publication_gif_omitted_opt_in_note": "GIF left out for this channel: it has not opted in."
 }

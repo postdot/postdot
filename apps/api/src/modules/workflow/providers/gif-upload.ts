@@ -20,7 +20,7 @@ export function gifUploadAllowed(gif: ProviderGifInput, limits: GifPlatformLimit
 
 /** The file shape a provider's media upload takes, streamed from memory. */
 export function gifUploadFile(gif: ProviderGifInput): {
-    readonly bytes: Uint8Array
+    readonly bytes: Uint8Array<ArrayBuffer>
     readonly contentType: string
     readonly filename: string
     readonly accessibilityText: string
