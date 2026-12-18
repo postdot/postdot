@@ -683,11 +683,39 @@ interface PushDevicesRoute {
     }
 }
 
+export type PersonalNotificationEventKind =
+    | 'approval_waiting'
+    | 'publication_failed'
+    | 'manual_due'
+    | 'weekly_digest'
+
+export interface PersonalNotificationPreferenceRow {
+    readonly eventKind: PersonalNotificationEventKind
+    readonly channel: string
+    readonly enabled: boolean
+}
+
+/** The signed-in user's personal notification settings (session reads only). */
+export interface PersonalNotificationSettings {
+    readonly preferences: readonly PersonalNotificationPreferenceRow[]
+    readonly channels: readonly { readonly channel: string; readonly configured: boolean }[]
+}
+
 export interface PostdotClient {
     readonly api: {
         readonly projects: ProjectsRoute
         readonly user: {
             readonly 'push-devices': PushDevicesRoute
+            readonly 'notification-settings': {
+                get(args?: ReadOptions): Promise<TreatyResult<PersonalNotificationSettings>>
+                readonly preferences: {
+                    patch(body: {
+                        readonly eventKind: PersonalNotificationEventKind
+                        readonly channel: string
+                        readonly enabled: boolean
+                    }): Promise<TreatyResult<unknown>>
+                }
+            }
         }
         readonly assistant: {
             readonly shared: {

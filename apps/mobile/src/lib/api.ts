@@ -3,6 +3,8 @@ import {
     type Channel,
     type MediaListOptions,
     type MediaListPage,
+    type PersonalNotificationEventKind,
+    type PersonalNotificationSettings,
     type MediaReference,
     type PostdotClient,
     type Project,
@@ -1121,6 +1123,28 @@ export function mediaContentSource(
         uri: `${serverUrl}/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/content`,
         headers: { ...authHeaders(credentials) },
     }
+}
+
+/** The signed-in user's personal notification settings (session reads only). */
+export async function getPersonalNotificationSettings(
+    client: PostdotClient,
+    signal?: AbortSignal
+): Promise<PersonalNotificationSettings> {
+    return withReadSignal(signal, async () =>
+        unwrap(await client.api.user['notification-settings'].get(readOptions(signal)))
+    )
+}
+
+/** Set one personal notification preference for one channel. */
+export async function setPersonalNotificationPreference(
+    client: PostdotClient,
+    input: {
+        readonly eventKind: PersonalNotificationEventKind
+        readonly channel: string
+        readonly enabled: boolean
+    }
+): Promise<unknown> {
+    return unwrap(await client.api.user['notification-settings'].preferences.patch(input))
 }
 
 /** The shared source of one post with its publications, for the composer edit load. */
