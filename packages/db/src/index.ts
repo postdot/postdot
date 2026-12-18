@@ -520,6 +520,7 @@ export {
 } from './assistant-memory-store'
 export {
     createOAuthStore,
+    registeredClientIdPrefix,
     type OAuthAccessTokenContext,
     type OAuthAuthorizationRequestRecord,
     type OAuthClientRecord,

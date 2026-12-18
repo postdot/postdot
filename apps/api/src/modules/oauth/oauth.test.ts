@@ -16,6 +16,7 @@ import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { createApp } from '../../app'
 import { createAssistantSettingsService } from '../assistant/settings'
 import { createPublisherRuntime } from '../publishers/runtime'
+import { createClientMetadataResolver } from './client-metadata-document'
 import { sha256Hex } from './crypto'
 
 const baseURL = 'http://localhost:3000'
@@ -26,6 +27,26 @@ const verifier = `verifier-${'a'.repeat(50)}`
 
 function challengeFor(value: string): string {
     return createHash('sha256').update(value, 'ascii').digest('base64url')
+}
+
+const clientDocumentUrl = 'https://client.example.com/oauth/client-metadata.json'
+
+/** A resolver whose fetch answers one document, so the flow runs without a network. */
+function documentResolver() {
+    return createClientMetadataResolver({
+        fetch: (async () =>
+            new Response(
+                JSON.stringify({
+                    client_id: clientDocumentUrl,
+                    client_name: 'Claude',
+                    redirect_uris: [redirectUri],
+                    token_endpoint_auth_method: 'none',
+                    grant_types: ['authorization_code', 'refresh_token'],
+                    response_types: ['code'],
+                }),
+                { status: 200, headers: { 'content-type': 'application/json' } }
+            )) as unknown as typeof fetch,
+    })
 }
 
 async function createFixture() {
@@ -63,6 +84,7 @@ async function createFixture() {
             origin: baseURL,
             conversations: false,
         },
+        oauthClientMetadata: documentResolver(),
     })
     return { app, database }
 }
@@ -222,6 +244,142 @@ async function completeCodeFlow(fixture: Awaited<ReturnType<typeof setup>>) {
 }
 
 describe('OAuth agent sign-in', () => {
+    it('signs in a client that presents a metadata document URL instead of registering', async () => {
+        const fixture = await setup()
+        try {
+            const authorizeResponse = await authorize(fixture.app, clientDocumentUrl, {
+                scope: 'project:read publication:manage offline_access',
+            })
+            expect(authorizeResponse.status).toBe(302)
+            const requestId =
+                new URL(authorizeResponse.headers.get('location') ?? '').searchParams.get(
+                    'request_id'
+                ) ?? ''
+            expect(requestId.length).toBeGreaterThan(0)
+
+            // The consent screen names the client from its own document.
+            const detail = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/authorize/${requestId}`, {
+                    headers: {
+                        cookie: `${fixture.cookie}; ${bindingCookieOf(authorizeResponse)}`,
+                    },
+                })
+            )
+            expect(detail.status).toBe(200)
+            expect(((await detail.json()) as { clientName: string }).clientName).toBe('Claude')
+
+            const approved = await approveConsent(
+                fixture,
+                requestId,
+                {
+                    projectIds: [fixture.project],
+                    capabilities: ['project:read', 'publication:manage'],
+                },
+                bindingCookieOf(authorizeResponse)
+            )
+            expect(approved.status).toBe(200)
+            const { redirectTo } = (await approved.json()) as { redirectTo: string }
+            const code = new URL(redirectTo).searchParams.get('code') ?? ''
+
+            const tokenResponse = await tokenRequest(fixture.app, {
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: redirectUri,
+                code_verifier: verifier,
+                client_id: clientDocumentUrl,
+            })
+            expect(tokenResponse.status).toBe(200)
+            const tokens = (await tokenResponse.json()) as { access_token: string }
+            expect(await listToolsWithToken(fixture.app, tokens.access_token)).not.toBeNull()
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('registers a client by hand for the providers that need an exact redirect', async () => {
+        const fixture = await setup()
+        try {
+            const created = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', cookie: fixture.cookie },
+                    body: JSON.stringify({
+                        name: 'Gemini Enterprise',
+                        redirectUris: ['https://vertexaisearch.cloud.google.com/oauth-redirect'],
+                        tokenEndpointAuthMethod: 'client_secret_post',
+                    }),
+                })
+            )
+            expect(created.status).toBe(201)
+            const body = (await created.json()) as {
+                client: { clientId: string; name: string }
+                clientSecret: string
+            }
+            expect(body.client.name).toBe('Gemini Enterprise')
+            expect(body.clientSecret.length).toBeGreaterThan(0)
+
+            const listed = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients`, {
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            expect(listed.status).toBe(200)
+            const clients = ((await listed.json()) as { clients: { clientId: string }[] }).clients
+            expect(clients.map(client => client.clientId)).toContain(body.client.clientId)
+
+            // The registered client authenticates with its secret and gets a code.
+            const authorizeResponse = await authorize(fixture.app, body.client.clientId, {
+                redirect: 'https://vertexaisearch.cloud.google.com/oauth-redirect',
+                scope: 'project:read offline_access',
+            })
+            expect(authorizeResponse.status).toBe(302)
+            const requestId =
+                new URL(authorizeResponse.headers.get('location') ?? '').searchParams.get(
+                    'request_id'
+                ) ?? ''
+            const approved = await approveConsent(
+                fixture,
+                requestId,
+                { projectIds: [fixture.project], capabilities: ['project:read'] },
+                bindingCookieOf(authorizeResponse)
+            )
+            expect(approved.status).toBe(200)
+            const { redirectTo } = (await approved.json()) as { redirectTo: string }
+            const code = new URL(redirectTo).searchParams.get('code') ?? ''
+            const exchanged = await tokenRequest(fixture.app, {
+                grant_type: 'authorization_code',
+                code,
+                redirect_uri: 'https://vertexaisearch.cloud.google.com/oauth-redirect',
+                code_verifier: verifier,
+                client_id: body.client.clientId,
+                client_secret: body.clientSecret,
+            })
+            expect(exchanged.status).toBe(200)
+
+            const removed = await fixture.app.handle(
+                new Request(`${baseURL}/api/oauth/clients/${body.client.clientId}`, {
+                    method: 'DELETE',
+                    headers: { cookie: fixture.cookie },
+                })
+            )
+            expect(removed.status).toBe(200)
+            expect(((await removed.json()) as { ok: boolean }).ok).toBe(true)
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
+    it('refuses a client document it cannot vouch for', async () => {
+        const fixture = await setup()
+        try {
+            const unknown = await authorize(fixture.app, 'https://nowhere.example.com/meta.json')
+            expect(unknown.status).toBe(400)
+            expect(((await unknown.json()) as { error: string }).error).toBe('invalid_client')
+        } finally {
+            await closeTestDatabase(fixture.database)
+        }
+    })
+
     it('discovers metadata from the MCP URL and completes the code flow with rotation and reuse revocation', async () => {
         const fixture = await setup()
         try {

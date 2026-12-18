@@ -90,6 +90,8 @@ import { registerLabsRoutes } from '../labs'
 import { registerMediaRoutes } from '../media/routes'
 import type { MediaUrlImporter } from '../media/url-import'
 import { createAgentTokenAuthenticator } from '../oauth/authentication'
+import type { ClientMetadataResolver } from '../oauth/client-metadata-document'
+import { registerOAuthClientRoutes } from '../oauth/client-routes'
 import { registerOAuthConsentRoutes } from '../oauth/consent-routes'
 import { registerProviderApplicationRoutes } from '../publishers/application-config-routes'
 import { registerProviderSetupRoutes } from '../publishers/provider-setup-routes'
@@ -299,6 +301,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly oauthIssuer?: string
     /** HMAC secret for the OAuth browser-binding cookie. */
     readonly oauthCookieSecret?: string
+    /** Client ID Metadata Document resolver shared with the OAuth routes. */
+    readonly oauthClientMetadata?: ClientMetadataResolver
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
@@ -578,9 +582,19 @@ export function createProjectModule(input: ProjectModuleOptions) {
         ...(options.oauthCookieSecret === undefined
             ? {}
             : { cookieSecret: options.oauthCookieSecret }),
+        ...(options.oauthClientMetadata === undefined
+            ? {}
+            : { clientMetadata: options.oauthClientMetadata }),
+    })
+    // Registered clients are an operator action, so they sit beside the consent
+    // API and inherit its session-only authentication.
+    const oauthClientRoutes = registerOAuthClientRoutes(oauthConsentRoutes, {
+        store: options.oauth ?? createOAuthStore(options.database),
+        access: options.access,
+        now: options.now,
     })
     const workspaceRoutes = registerWorkspaceRoutes(
-        oauthConsentRoutes,
+        oauthClientRoutes,
         options.auth,
         options.access,
         options.resourceLifecycle,

@@ -194,6 +194,10 @@ import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
 import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
+import {
+    createClientMetadataResolver,
+    type ClientMetadataResolver,
+} from './modules/oauth/client-metadata-document'
 import { createOAuthRoutes } from './modules/oauth/routes'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
 import { createProjectBrowserAccessGate } from './modules/projects/browser-access'
@@ -441,6 +445,8 @@ export interface PostdotAppOptions {
     readonly oauthIssuer?: string
     /** HMAC secret for the OAuth browser-binding cookie; defaults to the auth secret. */
     readonly oauthCookieSecret?: string
+    /** Resolves Client ID Metadata Documents; a real one is built when absent. */
+    readonly oauthClientMetadata?: ClientMetadataResolver
     /** Persists the first-run checklist dismissal and derives its steps. */
     readonly onboardingChecklist?: OnboardingChecklistStore
     /** Runs at a key's first authenticated call, for live connection confirmation. */
@@ -1213,6 +1219,7 @@ export function createApp({
     oauth,
     oauthIssuer,
     oauthCookieSecret,
+    oauthClientMetadata: injectedClientMetadata,
     projectOverviews,
     onboardingChecklist,
     onApiKeyFirstUse,
@@ -1240,6 +1247,7 @@ export function createApp({
 }: PostdotAppOptions) {
     const resolvedOAuth = oauth ?? createOAuthStore(database)
     const oauthSecurity = resolveOAuthSecurity(auth, oauthIssuer, oauthCookieSecret)
+    const oauthClientMetadata = injectedClientMetadata ?? createClientMetadataResolver()
     const lifecycle = createResourceLifecycleStore(database)
     const assistantSettingsService = assistant?.settings
     const resolvedLabsSettings =
@@ -1566,6 +1574,7 @@ export function createApp({
         oauth: resolvedOAuth,
         oauthIssuer: oauthSecurity.issuer,
         oauthCookieSecret: oauthSecurity.cookieSecret,
+        oauthClientMetadata,
         projectOverviews,
         onboardingChecklist,
         onApiKeyFirstUse,
@@ -1604,6 +1613,7 @@ export function createApp({
                 ...(oauthSecurity.issuer === undefined ? {} : { issuer: oauthSecurity.issuer }),
                 cookieSecret: oauthSecurity.cookieSecret,
                 ...(accountOrigins?.[0] === undefined ? {} : { webOrigin: accountOrigins[0] }),
+                clientMetadata: oauthClientMetadata,
             })
         )
         .use(

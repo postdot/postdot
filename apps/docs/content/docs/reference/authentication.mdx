@@ -39,6 +39,38 @@ create a new request. Each account can have up to five active connections for
 the same OAuth client. If a new connection is refused at that limit, revoke
 one under **Settings > API keys > Connected agents** and retry.
 
+### How a client identifies itself
+
+Three ways, in the order a client tries them:
+
+- A metadata document at the client's own HTTPS address. The client sends that
+  address as its client ID and Postdot reads its name and callback from it. The
+  address must use HTTPS, must not redirect, and must answer within five seconds
+  and under 64 KB. No registration is needed.
+- Dynamic registration. The client asks Postdot for a client ID at
+  `/oauth/register`. Nothing to do on your side either.
+- A client registered by hand. Some clients need their exact callback URL on
+  file before they connect, and cannot register themselves: Gemini Enterprise
+  and Gemini Team are the common case, and an identity provider configured with
+  one fixed redirect URL is another.
+
+For the third case, an installation administrator registers the client and gets
+its secret once:
+
+```bash
+curl -sS https://postdot.example.com/api/oauth/clients \
+  --cookie "$POSTDOT_COOKIE" \
+  -H 'content-type: application/json' \
+  -d '{"name":"Gemini Enterprise",
+       "redirectUris":["https://vertexaisearch.cloud.google.com/oauth-redirect"],
+       "tokenEndpointAuthMethod":"client_secret_post"}'
+```
+
+`GET /api/oauth/clients` lists the clients registered this way, and
+`DELETE /api/oauth/clients/{clientId}` revokes the client and every connection
+it made. The secret never appears again after the response that created it.
+`tokenEndpointAuthMethod` is `none` for a public client, which needs no secret.
+
 ## Use an API key
 
 Create a key in Studio under **Settings**, then **API keys**. Select the projects

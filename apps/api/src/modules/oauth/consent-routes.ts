@@ -4,6 +4,7 @@ import { Type } from 'typebox'
 import type { AuthenticatedElysia } from '../../plugins/auth'
 import type { PostdotApiKeyCapability } from '../projects/api-key-permissions'
 import { capabilitiesWithinProjectRoles } from '../projects/authorization'
+import { createClientLookup, type ClientMetadataResolver } from './client-metadata-document'
 import {
     normalizeUserCode,
     oauthBrowserCookieName,
@@ -83,6 +84,8 @@ export interface OAuthConsentRoutesOptions {
     readonly issuer?: string
     /** HMAC secret for the browser-binding cookie set at `/oauth/authorize`. */
     readonly cookieSecret?: string
+    /** Client ID Metadata Documents, so a document client shows its own name. */
+    readonly clientMetadata?: ClientMetadataResolver
 }
 
 const maxActiveGrantsPerClient = 5
@@ -115,6 +118,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
 ) {
     const { store, access } = options
     const now = options.now ?? Date.now
+    const lookupClient = createClientLookup(store, options.clientMetadata)
 
     const validateDecision = async (input: {
         readonly userId: string
@@ -243,7 +247,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                         },
                     })
                 }
-                const client = await store.getClient(request.clientId)
+                const client = await lookupClient(request.clientId)
                 if (client === null) {
                     return status(404, {
                         error: {
@@ -301,7 +305,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                         },
                     })
                 }
-                const client = await store.getClient(pending.clientId)
+                const client = await lookupClient(pending.clientId)
                 if (client === null) {
                     return status(404, {
                         error: {
