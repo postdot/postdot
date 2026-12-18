@@ -15,8 +15,7 @@
     background: var(--color-fd-secondary);
     color: var(--color-fd-foreground);
     cursor: pointer;
-    font:
-        500 13px/1 var(--font-sans);
+    font: 500 13px/1 var(--font-sans);
     flex-shrink: 0;
     transition: background-color 0.15s;
 }

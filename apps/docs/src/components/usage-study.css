@@ -1010,8 +1010,7 @@
     stroke-width: 1;
 }
 .usage-workflow-art text {
-    font:
-        11px var(--font-sans);
+    font: 11px var(--font-sans);
     fill: currentColor;
 }
 .dark .usage-workflow-art {
