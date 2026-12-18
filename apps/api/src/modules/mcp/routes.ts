@@ -233,9 +233,10 @@ export function createMcpRoutes(options: McpRoutesOptions) {
             for (const message of messages) replies.push(await handleMcpMessage(message, context))
             const bodies = replies.flatMap(reply => (reply.kind === 'response' ? [reply.body] : []))
             if (bodies.length === 0) return new Response(null, { status: 202 })
-            const status =
-                replies.find(reply => reply.kind === 'response' && reply.status !== undefined)
-                    ?.status ?? 200
+            const [firstStatus] = replies.flatMap(reply =>
+                reply.kind === 'response' && reply.status !== undefined ? [reply.status] : []
+            )
+            const status = firstStatus ?? 200
             return Response.json(Array.isArray(payload) ? bodies : bodies[0], { status })
         })
         .get('/mcp', hidden(), () =>
