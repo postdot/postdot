@@ -191,17 +191,24 @@ agent no longer needs it.
 Postdot exposes only tools allowed by the connection's capabilities and your current account
 roles. Project-scoped keys cannot manage workspaces or installation settings.
 
-| Area                       | Examples                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| Workspaces and access      | Manage workspaces, projects, members, teams, and invitations                                     |
-| Channels and connections   | Read channels and connections, manage non-OAuth credentials and channel profiles                 |
-| Posts and publications     | Create drafts, edit and schedule work, publish, retry, or resolve an uncertain result            |
-| Tags, media, and analytics | Manage tags and media, read saved metrics, or request supported refreshes                        |
-| Installation               | Manage API keys, members, email, recovery, and provider applications with the required authority |
-| Notifications              | Read the inbox, mark a notice read or archived, and choose which kinds of notices appear         |
+| Area                        | Examples                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| Workspaces and access       | Manage workspaces, projects, members, teams, and invitations                                     |
+| Channels and connections    | Read channels and connections, manage non-OAuth credentials and channel profiles                 |
+| Posts and publications      | Create drafts, edit and schedule work, publish, retry, or resolve an uncertain result            |
+| Tags, media, and analytics  | Manage tags and media, read saved metrics, or request supported refreshes                        |
+| Installation                | Manage API keys, members, email, recovery, and provider applications with the required authority |
+| Notifications               | Read the inbox, mark a notice read or archived, and choose which kinds of notices appear         |
+| Import, export, and history | Download the import template or the project export as CSV, and read the project audit events     |
 
 Use the tool schemas for each operation's exact arguments, permissions, external effects, and
 confirmation requirement.
+
+`export_project_publications_csv` and `download_post_import_template_csv` return the
+document itself as text, not JSON: hand it to the person as a file and let them edit
+the template rows before `import_project_posts_csv`. `list_project_audit_events` is a
+read-only history, newest first, capped at 100 events per call; the same bound applies
+to a key limited to some projects, which reads the history of those projects only.
 
 The notification inbox is the key owner's own. `list_user_notifications` returns their notices
 with the unread counts, and `mark_user_notification_read` with `archive_user_notification`
