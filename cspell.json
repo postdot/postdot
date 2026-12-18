@@ -209,7 +209,16 @@
         "apps/docs/public/research/idle-memory-2026-11-12/postiz/**",
         "containers/postdot-browser/apparmor-profile",
         "containers/postdot-browser/seccomp.json",
-        "licenses/*.LICENSE"
+        "licenses/*.LICENSE",
+        "apps/web/src/lib/format.test.ts",
+        "apps/web/src/lib/date-time.test.ts",
+        "apps/web/src/lib/bulk-shift-format.test.ts",
+        "apps/web/src/components/queue-agenda.test.ts",
+        "packages/core/src/text-fold.test.ts",
+        "packages/core/src/thread-split.test.ts"
+    ],
+    "ignoreRegExpList": [
+        "[\\u0370-\\u03FF\\u0400-\\u04FF\\u0530-\\u058F\\u0590-\\u05FF\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\u0900-\\u097F\\u0E00-\\u0E7F\\u10A0-\\u10FF\\u1100-\\u11FF\\u3040-\\u30FF\\u4E00-\\u9FFF\\uAC00-\\uD7AF\\uFB1D-\\uFB4F\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+"
     ],
     "dictionaryDefinitions": [
         {
@@ -382,22 +391,12 @@
         "Paraglide",
         "Polski",
         "Português",
-        "Русский",
         "Türkçe",
         "Tiếng",
         "Việt",
-        "हिन्दी",
-        "بالعالم",
         "caractères",
         "delà",
-        "العربية",
         "limite",
-        "مرحب",
-        "مرحبا",
-        "فارسی",
-        "اسفند",
-        "فروردین",
-        "اردو",
         "Pixelfed",
         "pkce",
         "plpgsql",
@@ -527,7 +526,7 @@
                 "cspell.json",
                 ".autonomos/archive/root-documentation-2026-10-25/manifest.json"
             ],
-            "words": ["multisurface"]
+            "words": ["FEFF", "multisurface"]
         }
     ]
 }

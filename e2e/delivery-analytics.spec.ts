@@ -89,6 +89,7 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
+    await expect(dashboard).toBeVisible()
     await expect(dashboard.locator('[data-delivery-counter="published"]')).toHaveText('2')
     await expect(dashboard.locator('[data-delivery-counter="failed"]')).toHaveCount(0)
     await expect(dashboard.locator('[data-delivery-counter="ambiguous"]')).toHaveCount(0)
