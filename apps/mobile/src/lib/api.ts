@@ -29,6 +29,7 @@ import {
     stripImageMetadataBytes,
     type StrippableImageFormat,
 } from './media-metadata'
+import type { SearchResultItem } from './search'
 
 /**
  * One pending approval request as the list endpoint sends it: the request
@@ -1032,6 +1033,28 @@ export async function stopSharedTurn(
 ): Promise<unknown> {
     return unwrap(
         await client.api.assistant.shared.conversations({ conversationId }).stop.post({ position })
+    )
+}
+
+/**
+ * Content search across the caller's projects, publications included
+ * (`references`), the same endpoint the Studio palette searches. People
+ * stay out of the phone results.
+ */
+export async function searchPostdot(
+    client: PostdotClient,
+    query: string,
+    signal?: AbortSignal
+): Promise<readonly SearchResultItem[]> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.search.get({
+                    query: { q: query, references: true },
+                    ...readOptions(signal),
+                })
+            ).results
     )
 }
 

@@ -27,6 +27,7 @@ export type IconName =
     | 'plus'
     | 'chat'
     | 'chart'
+    | 'magnifier'
 
 interface IconGlyph {
     readonly paths?: readonly string[]
@@ -162,6 +163,10 @@ const glyphs: Record<IconName, IconGlyph> = {
             'M15 22V5C15 3.58579 15 2.87868 14.5607 2.43934C14.1213 2 13.4142 2 12 2C10.5858 2 9.87868 2 9.43934 2.43934C9 2.87868 9 3.58579 9 5V22',
             'M9 22V9.5C9 8.67157 8.32843 8 7.5 8H4.5C3.67157 8 3 8.67157 3 9.5V22',
         ],
+    },
+    magnifier: {
+        paths: ['M18.2168 18.2178L21.9994 22.0004'],
+        circles: [{ cx: 11.5, cy: 11.5, r: 9.5 }],
     },
 }
 
