@@ -911,10 +911,11 @@ export function requiredApiKeyCapability(
             return 'publication:approve'
         }
         // Sharing a post with an outside reviewer delegates that post's decision,
-        // so it stays inside the same ceiling as editing the post.
+        // so creating a link sits under the same ceiling as deciding the request.
+        // Revoking only withdraws a share and stays inside the editing ceiling.
         if (detail[1] === 'review-links') {
             if (detail.length === 2 && normalizedMethod === 'GET') return 'project:read'
-            if (detail.length === 2 && normalizedMethod === 'POST') return 'publication:manage'
+            if (detail.length === 2 && normalizedMethod === 'POST') return 'publication:approve'
             if (detail.length === 3 && normalizedMethod === 'DELETE') return 'publication:manage'
             return null
         }
