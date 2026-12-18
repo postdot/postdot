@@ -97,7 +97,9 @@ export function resolveHorizontalSwipe(input: {
     const direction: HorizontalSwipeDirection = offsetX < 0 ? 'next' : 'previous'
     if (direction === 'next' && !hasNext) return null
     if (direction === 'previous' && !hasPrevious) return null
-    if (Math.sign(velocityX) !== Math.sign(offsetX)) return null
+    // A held-still release has no velocity; distance alone decides then. A
+    // release velocity against the travel means the pointer threw back.
+    if (velocityX !== 0 && Math.sign(velocityX) !== Math.sign(offsetX)) return null
 
     const distance = Math.abs(offsetX)
     const velocity = Math.abs(velocityX)

@@ -98,6 +98,10 @@ describe('horizontal swipe resolution', () => {
         expect(resolveHorizontalSwipe({ ...stage, offsetX: -40, velocityX: -400 })).toBe('next')
     })
 
+    test('a held-still release still navigates on distance alone', () => {
+        expect(resolveHorizontalSwipe({ ...stage, offsetX: -300, velocityX: 0 })).toBe('next')
+    })
+
     test('velocity against the travel cancels the swipe', () => {
         expect(resolveHorizontalSwipe({ ...stage, offsetX: -300, velocityX: 500 })).toBeNull()
     })

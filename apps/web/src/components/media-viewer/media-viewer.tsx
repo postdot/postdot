@@ -398,6 +398,7 @@ export function MediaViewer({
 
     function clearSlideStyles(slide: HTMLElement) {
         slide.style.transform = ''
+        slide.style.opacity = ''
         slide.style.animation = ''
         slide.style.willChange = ''
     }
@@ -428,8 +429,11 @@ export function MediaViewer({
         animateSlide(
             slide,
             [
-                { transform: slide.style.transform || 'translate3d(0, 0, 0)' },
-                { transform: 'translate3d(0, 0, 0)' },
+                {
+                    transform: slide.style.transform || 'translate3d(0, 0, 0)',
+                    opacity: slide.style.opacity || 1,
+                },
+                { transform: 'translate3d(0, 0, 0)', opacity: 1 },
             ],
             durationMs,
             step
@@ -511,6 +515,8 @@ export function MediaViewer({
             drag.lastOffsetY = travelY
             const effectiveY = travelY > 0 ? travelY : rubberBandOffset(travelY, drag.stageHeight)
             slide.style.transform = `translate3d(0, ${effectiveY}px, 0) scale(${verticalDismissScale(travelY, drag.stageHeight)})`
+            slide.style.opacity =
+                travelY > 0 ? String(1 - 0.35 * clampProgress(travelY / drag.stageHeight)) : ''
             return
         }
 
