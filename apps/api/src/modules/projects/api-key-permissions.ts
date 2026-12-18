@@ -715,6 +715,8 @@ export function requiredApiKeyCapability(
                 : normalizedMethod === 'PUT'
                   ? 'channel:manage'
                   : null
+        if (detail[1] === 'best-time' && detail.length === 2 && normalizedMethod === 'GET')
+            return 'project:read'
         if (detail[1] === 'sharing' && detail.length === 2) {
             return normalizedMethod === 'GET' ? 'project:read' : null
         }

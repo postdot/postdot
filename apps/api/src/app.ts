@@ -39,6 +39,7 @@ import { createPersonalNotificationStore } from '@postdot/db'
 import {
     createManualStore,
     createAnalyticsStore,
+    createBestTimeStore,
     createEventJournalStore,
     createIdentityImageStore,
     createInstallationErrorReportingStore,
@@ -755,6 +756,7 @@ function createDomainApp({
             emailAvailable: false,
         }
     const analyticsStore = analytics ?? createAnalyticsStore(database)
+    const bestTimeStore = createBestTimeStore(database, { now: manualStoreOptions?.now })
     const providerAnalyticsStore = providerAnalytics ?? createProviderAnalyticsStore(database)
     const taxonomyStore =
         taxonomy ??
@@ -1028,6 +1030,7 @@ function createDomainApp({
                 diagnosticsReport: resolvedDiagnosticsReport,
                 notifications: notificationStore,
                 analytics: analyticsStore,
+                bestTime: bestTimeStore,
                 publicationComments: createPublicationCommentStore(database),
                 database,
                 providerAnalytics: providerAnalyticsStore,

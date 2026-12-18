@@ -3345,6 +3345,24 @@
     "slots_add_time_short": "Saat ekle",
     "composer_next_free_slot_button": "Sonraki boş zaman dilimi",
     "composer_no_free_slot_hint": "Önümüzdeki sekiz haftanın tüm yayın zaman dilimleri dolu.",
+    "composer_best_time_label": "Sıklıkla iyi sonuç verir:",
+    "composer_best_time_empty": "Saat önermek için henüz yeterli veri yok.",
+    "composer_best_time_set_label": "{time} kullan",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} gönderiden",
+                "countPlural=other": "{c} gönderiden"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "Buradaki gönderiler genellikle {times} civarında iyi sonuç verir.",
     "publication_recurrence_title": "Otomatik tekrarla (Evergreen)",
     "publication_recurrence_every_label": "Şu aralıkla tekrarla",
     "publication_recurrence_days": "gün",

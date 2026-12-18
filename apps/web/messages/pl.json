@@ -3475,6 +3475,26 @@
     "slots_add_time_short": "Dodaj godzinę",
     "composer_next_free_slot_button": "Następny wolny termin",
     "composer_no_free_slot_hint": "Wszystkie terminy z kolejnych ośmiu tygodni są zajęte.",
+    "composer_best_time_label": "Często działa dobrze:",
+    "composer_best_time_empty": "Za mało danych, aby zasugerować godzinę.",
+    "composer_best_time_set_label": "Użyj {time}",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "z {c} posta",
+                "countPlural=few": "z {c} postów",
+                "countPlural=many": "z {c} postów",
+                "countPlural=other": "z {c} posta"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "Posty tutaj często działają dobrze około {times}.",
     "publication_recurrence_title": "Powtarzaj automatycznie (evergreen)",
     "publication_recurrence_every_label": "Powtarzaj co",
     "publication_recurrence_days": "dni",

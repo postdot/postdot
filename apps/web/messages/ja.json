@@ -3344,6 +3344,23 @@
     "slots_add_time_short": "時刻を追加",
     "composer_next_free_slot_button": "次の空き枠",
     "composer_no_free_slot_hint": "今後8週間の投稿枠はすべて埋まっています。",
+    "composer_best_time_label": "よく反応がある時間:",
+    "composer_best_time_empty": "時間を提案するだけのデータがまだありません。",
+    "composer_best_time_set_label": "{time}を使用",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "{c}件の投稿から"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "ここでの投稿は{times}頃に反応が良い傾向があります。",
     "publication_recurrence_title": "自動で繰り返す（エバーグリーン）",
     "publication_recurrence_every_label": "繰り返し間隔",
     "publication_recurrence_days": "日",

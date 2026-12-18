@@ -16,6 +16,9 @@ export const composerSlotQueryKey = (projectId: string, channelIds: readonly str
 export const composerCadenceQueryKey = (projectId: string, channelId: string) =>
     ['channel-cadence', projectId, channelId] as const
 
+export const composerBestTimeQueryKey = (projectId: string, channelId: string) =>
+    ['channel-best-time', projectId, channelId] as const
+
 /** The channels a set of drafts posts to, in one stable order for a shared cache key. */
 export function composerChannelIds(targets: readonly { readonly channelId: string }[]): string[] {
     return [...new Set(targets.map(target => target.channelId))].sort()

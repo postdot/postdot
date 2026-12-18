@@ -81,6 +81,13 @@ export type {
     ReadEventJournalInput,
 } from './event-journal-store'
 export { createAnalyticsStore } from './analytics-store'
+export { createBestTimeStore } from './best-time-store'
+export type {
+    BestTimeStore,
+    BestTimeStoreOptions,
+    ChannelBestTime,
+    ChannelBestTimeInput,
+} from './best-time-store'
 export type {
     AnalyticsBucketDimension,
     AnalyticsBucketMetrics,
