@@ -429,7 +429,12 @@ async function main(): Promise<void> {
         ]
 
         const results: CaseResult[] = []
+        const exclude = (flagValue(args, '--exclude') ?? '')
+            .split(',')
+            .map(value => value.trim())
+            .filter(value => value.length > 0)
         for (const testCase of cases) {
+            if (exclude.some(prefix => testCase.name.startsWith(prefix))) continue
             // The first call of a case is its cold sample: cold prepared
             // statements and page cache for that statement shape.
             const cold = await testCase.run()
