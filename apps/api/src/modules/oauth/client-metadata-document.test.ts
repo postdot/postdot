@@ -143,6 +143,48 @@ describe('client ID metadata documents', () => {
         }
     })
 
+    it('reads the documents Claude publishes and refuses the one ChatGPT publishes', () => {
+        // Both documents were read from the clients on 2026-12-18. ChatGPT asks for a
+        // confidential client, so it cannot use a document here and registers instead.
+        const chatgpt = {
+            client_id: 'https://chatgpt.com/oauth/client.json',
+            client_uri: 'https://chatgpt.com/',
+            redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+            client_name: 'ChatGPT',
+            token_endpoint_auth_method: 'private_key_jwt',
+            token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+            grant_types: [
+                'authorization_code',
+                'refresh_token',
+                'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            ],
+            response_types: ['code'],
+        }
+        const refused = readClientMetadataDocument(chatgpt, chatgpt.client_id)
+        expect(refused.ok).toBe(false)
+        if (!refused.ok) expect(refused.reason).toBe('confidential_client')
+
+        const claudeCode = {
+            client_id: 'https://claude.ai/oauth/claude-code-client-metadata',
+            client_name: 'Claude Code',
+            client_uri: 'https://claude.ai',
+            redirect_uris: ['http://localhost/callback', 'http://127.0.0.1/callback'],
+            grant_types: ['authorization_code', 'refresh_token'],
+            response_types: ['code'],
+            application_type: 'native',
+            token_endpoint_auth_method: 'none',
+        }
+        const accepted = readClientMetadataDocument(claudeCode, claudeCode.client_id)
+        expect(accepted.ok).toBe(true)
+        if (accepted.ok) {
+            expect(accepted.client.clientName).toBe('Claude Code')
+            expect(accepted.client.redirectUris).toEqual([
+                'http://localhost/callback',
+                'http://127.0.0.1/callback',
+            ])
+        }
+    })
+
     it('accepts loopback redirects but never a fragment or a scheme downgrade', () => {
         expect(isAllowedRedirectUri('http://127.0.0.1:4118/callback')).toBe(true)
         expect(isAllowedRedirectUri('http://localhost/callback')).toBe(true)

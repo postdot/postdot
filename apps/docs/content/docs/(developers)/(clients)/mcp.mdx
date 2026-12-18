@@ -108,6 +108,10 @@ agent no longer needs it.
         OAuth authentication. Then select **Create as a plugin** and approve
         the connection in the browser window that opens. No key to copy.
 
+        This needs Postdot 0.9.0 or later. On an older release the connection
+        stops before the consent screen with `invalid_client_metadata: That
+        client name is reserved`; update the installation.
+
         Paste this to ChatGPT:
 
         ```text
@@ -126,6 +130,10 @@ agent no longer needs it.
            sign in to Postdot and approve the projects and actions shown. Older
            setups can still choose **API key**, paste the key, and set **Send as**
            to **Authorization: Bearer**.
+
+           OAuth needs Postdot 0.9.0 or later. On an older release Claude's
+           registration is refused with `invalid_client_metadata: That client
+           name is reserved`; update the installation.
         4. Choose **Add**, then connect the connector in a conversation from **+**, then
            **Connectors**.
 

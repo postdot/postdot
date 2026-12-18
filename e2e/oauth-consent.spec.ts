@@ -91,8 +91,7 @@ test('publishing starts off even when the client requests it, and the redirect h
     )
     await expect(page.getByRole('heading', { name: new RegExp(clientName) })).toBeVisible()
     // The name a client declares never stands alone: the screen says where it comes from.
-    await expect(page.getByTestId('oauth-consent-name-source')).toBeVisible()
-    await expect(page.getByText(/localhost:9999/)).toBeVisible()
+    await expect(page.getByTestId('oauth-consent-name-source')).toContainText('localhost:9999')
     const publishSwitch = page.getByRole('switch', { name: /publish/iu })
     await expect(publishSwitch).toHaveAttribute('aria-checked', 'false')
 })

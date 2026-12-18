@@ -7,7 +7,12 @@ import * as m from '@/paraglide/messages.js'
 
 import { ConsentClientIdentity } from './oauth-consent-panel'
 
-function render(props: { clientName: string; clientHost: string | null; selfDeclared: boolean }) {
+function render(props: {
+    clientName: string
+    clientHost: string | null
+    redirectUriHost: string | null
+    selfDeclared: boolean
+}) {
     return renderToStaticMarkup(
         <LanguageProvider>
             <ConsentClientIdentity {...props} />
@@ -19,6 +24,7 @@ test('a client named by its document shows the host it published beside the name
     const html = render({
         clientName: 'Claude',
         clientHost: 'claude.ai',
+        redirectUriHost: 'claude.ai',
         selfDeclared: true,
     })
     expect(html).toContain('Claude')
@@ -31,16 +37,32 @@ test('a document that names itself after another product still shows its own hos
     const html = render({
         clientName: 'ChatGPT',
         clientHost: 'not-openai.example',
+        redirectUriHost: 'not-openai.example',
         selfDeclared: true,
     })
     expect(html).toContain('not-openai.example')
     expect(html).toContain(m.oauth_consent_name_self_declared_label())
 })
 
-test('a client registered by the installation shows its name without a document host', () => {
+test('a client that registered itself shows the host it sends the browser back to', () => {
+    // Dynamic registration is the path ChatGPT takes, and its name is not a fact
+    // the installation can check. The redirect host is.
+    const html = render({
+        clientName: 'ChatGPT',
+        clientHost: null,
+        redirectUriHost: 'chatgpt.com',
+        selfDeclared: true,
+    })
+    expect(html).toContain('ChatGPT')
+    expect(html).toContain('chatgpt.com')
+    expect(html).toContain(m.oauth_consent_name_self_declared_label())
+})
+
+test('a client registered by the installation shows its name without a source host', () => {
     const html = render({
         clientName: 'Gemini Enterprise',
         clientHost: null,
+        redirectUriHost: null,
         selfDeclared: false,
     })
     expect(html).toContain('Gemini Enterprise')
