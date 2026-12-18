@@ -500,7 +500,9 @@ export function ComposeScreen({
                 void listMediaPage(client, projectId, { limit: 100 })
                     .then(page => {
                         if (!live) return
-                        const names = new Map(page.items.map(item => [item.id, item.fileName]))
+                        const names = new Map(
+                            page.media.map(item => [item.asset.id, item.asset.originalFilename])
+                        )
                         setLibraryMedia(current =>
                             current.map(item => ({
                                 ...item,
@@ -823,12 +825,13 @@ export function ComposeScreen({
             for (const [index, file] of media.entries()) {
                 setUploadStatus({ current: index + 1, total: media.length })
                 uploaded.push(
-                    await uploadPickedMedia({
-                        connection,
+                    await uploadPickedMedia(
+                        connection.serverUrl,
+                        client,
+                        connection.credentials,
                         projectId,
-                        file,
-                        requestId: uploadRequestId(file, index),
-                    })
+                        file
+                    )
                 )
             }
             uploading = false

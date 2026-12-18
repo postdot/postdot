@@ -105,8 +105,8 @@ export interface PublicationEditorState {
     readonly profile: unknown
     readonly draft: {
         readonly content: Readonly<Record<string, unknown>>
-        readonly revision: number
-        readonly sourceRevision: number
+        readonly revision?: number
+        readonly sourceRevision?: number
     }
     readonly selectedTarget: { readonly content: Readonly<Record<string, unknown>> } | null
 }
