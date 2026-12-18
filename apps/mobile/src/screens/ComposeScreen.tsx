@@ -43,6 +43,7 @@ import {
     isTimeoutError,
     listChannels,
     MobileApiError,
+    mediaThumbnailSource,
     uploadPickedMedia,
     type CadenceConflictError,
     type CreateIntent,
@@ -78,6 +79,11 @@ import {
     mediaPermissionDeniedKey,
     removePickedMediaAt,
 } from '../lib/media-attachments'
+import {
+    libraryAttachmentIds,
+    removeLibraryAttachment,
+    type LibraryAttachment,
+} from '../lib/media-library'
 import { invalidateProjectQueries, isQueryCanceled, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
 import { draftStorage, tokenStorage } from '../lib/storage'
@@ -87,8 +93,10 @@ import {
     getBodyTextConstraint,
     type BodyTextConstraint,
 } from '../lib/text-constraints'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
+import { MediaLibraryPickerSheet } from './MediaScreen'
 
 type ScheduleMode = 'now' | 'later'
 
@@ -155,6 +163,8 @@ export function ComposeScreen({
     const [scheduleOpen, setScheduleOpen] = useState(false)
     const [draftCivil, setDraftCivil] = useState(civil)
     const [media, setMedia] = useState<readonly PickedMediaFile[]>([])
+    const [libraryMedia, setLibraryMedia] = useState<readonly LibraryAttachment[]>([])
+    const [libraryOpen, setLibraryOpen] = useState(false)
     const [uploadStatus, setUploadStatus] = useState<{
         readonly current: number
         readonly total: number
@@ -268,6 +278,7 @@ export function ComposeScreen({
                     setShowTitle(loadedDraft.showTitle)
                     setText(loadedDraft.text)
                     setMedia(loadedDraft.media)
+                    setLibraryMedia(loadedDraft.libraryMedia ?? [])
                     if (loadedDraft.mode === 'later' && loadedDraft.civil !== null) {
                         setMode('later')
                         setCivil(loadedDraft.civil)
@@ -276,6 +287,7 @@ export function ComposeScreen({
                         title: loadedDraft.title,
                         text: loadedDraft.text,
                         media: loadedDraft.media,
+                        libraryMedia: loadedDraft.libraryMedia ?? [],
                         channelIds: loadedDraft.channelIds,
                         mode: loadedDraft.mode,
                         civil: loadedDraft.civil ?? initialSchedule.civil,
@@ -378,8 +390,21 @@ export function ComposeScreen({
             mode,
             civil,
             media,
+            libraryMedia,
         })
-    }, [draftLoaded, draftScope, done, title, showTitle, text, selected, mode, civil, media])
+    }, [
+        draftLoaded,
+        draftScope,
+        done,
+        title,
+        showTitle,
+        text,
+        selected,
+        mode,
+        civil,
+        media,
+        libraryMedia,
+    ])
 
     // A pending debounced write must not die with the process: flush it when
     // the app leaves the foreground (kill-and-reopen keeps the last edit).
@@ -394,6 +419,7 @@ export function ComposeScreen({
         title,
         text,
         media,
+        libraryMedia,
         channelIds: selected,
         mode,
         civil,
@@ -430,6 +456,7 @@ export function ComposeScreen({
         setShowTitle(false)
         setText('')
         setMedia([])
+        setLibraryMedia([])
         setMode(initialSchedule.mode)
         setCivil(initialSchedule.civil)
         setSelected(new Set(preselectSeedRef.current))
@@ -437,6 +464,7 @@ export function ComposeScreen({
             title: '',
             text: '',
             media: [],
+            libraryMedia: [],
             channelIds: preselectSeedRef.current,
             mode: initialSchedule.mode,
             civil: initialSchedule.civil,
@@ -611,6 +639,7 @@ export function ComposeScreen({
             setTitle('')
             setShowTitle(false)
             setMedia([])
+            setLibraryMedia([])
             return true
         } catch (caught) {
             if (isAuthenticationError(caught)) {
@@ -688,6 +717,7 @@ export function ComposeScreen({
                     )
                 )
             }
+            assetIds.push(...libraryAttachmentIds(libraryMedia))
             uploading = false
             await attemptCreate(intent, assetIds)
         } catch (caught) {
@@ -798,6 +828,19 @@ export function ComposeScreen({
                     opacity: busy ? 0.45 : pressed ? 0.75 : 1,
                 })}>
                 <SolarIcon name="gallery" color={theme.ink} size={20} />
+            </Pressable>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('media_from_library')}
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                hitSlop={6}
+                onPress={() => setLibraryOpen(true)}
+                style={({ pressed }) => ({
+                    ...toolbarButtonStyle,
+                    opacity: busy ? 0.45 : pressed ? 0.75 : 1,
+                })}>
+                <SolarIcon name="layers" color={theme.ink} size={20} />
             </Pressable>
             <Pressable
                 accessibilityRole="button"
@@ -1041,6 +1084,9 @@ export function ComposeScreen({
                                         fontSize: 20,
                                         minHeight: 44,
                                         paddingVertical: 4,
+                                        ...contentTextStyle(
+                                            title.length > 0 ? title : t('compose_title_label')
+                                        ),
                                     }}
                                 />
                             ) : null}
@@ -1062,6 +1108,9 @@ export function ComposeScreen({
                                     minHeight: 168,
                                     textAlignVertical: 'top',
                                     paddingVertical: 4,
+                                    ...contentTextStyle(
+                                        text.length > 0 ? text : t('compose_placeholder_text')
+                                    ),
                                 }}
                             />
                             <View
@@ -1106,7 +1155,7 @@ export function ComposeScreen({
                             </View>
                         </View>
 
-                        {media.length > 0 ? (
+                        {media.length > 0 || libraryMedia.length > 0 ? (
                             <View style={{ gap: 8 }}>
                                 <ScrollView
                                     horizontal
@@ -1214,6 +1263,102 @@ export function ComposeScreen({
                                         )
                                     })}
                                 </ScrollView>
+                                {libraryMedia.length > 0 ? (
+                                    <ScrollView
+                                        horizontal
+                                        showsHorizontalScrollIndicator={false}
+                                        contentContainerStyle={{ gap: 10, paddingEnd: 4 }}>
+                                        {libraryMedia.map(attachment => {
+                                            const isVideo = isVideoPickedMedia({
+                                                uri: '',
+                                                fileName: attachment.fileName,
+                                            })
+                                            const source =
+                                                connection !== null && projectId !== null
+                                                    ? mediaThumbnailSource(
+                                                          connection.serverUrl,
+                                                          connection.credentials,
+                                                          projectId,
+                                                          attachment.assetId
+                                                      )
+                                                    : null
+                                            return (
+                                                <View
+                                                    key={attachment.assetId}
+                                                    style={{
+                                                        width: MEDIA_THUMB_SIZE,
+                                                        height: MEDIA_THUMB_SIZE,
+                                                        borderRadius: RADIUS_SM,
+                                                        borderCurve: 'continuous',
+                                                        borderWidth: 1,
+                                                        borderColor: theme.border,
+                                                        backgroundColor: theme.recessed,
+                                                        overflow: 'hidden',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                    }}>
+                                                    {isVideo || source === null ? (
+                                                        <SolarIcon
+                                                            name="gallery"
+                                                            color={theme.muted}
+                                                            size={28}
+                                                        />
+                                                    ) : (
+                                                        <Image
+                                                            source={source}
+                                                            accessibilityLabel={attachment.fileName}
+                                                            cachePolicy="memory-disk"
+                                                            contentFit="cover"
+                                                            style={{
+                                                                width: MEDIA_THUMB_SIZE,
+                                                                height: MEDIA_THUMB_SIZE,
+                                                            }}
+                                                        />
+                                                    )}
+                                                    <Pressable
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel={t('media_remove')}
+                                                        disabled={busy}
+                                                        hitSlop={4}
+                                                        onPress={() =>
+                                                            setLibraryMedia(current =>
+                                                                removeLibraryAttachment(
+                                                                    current,
+                                                                    attachment.assetId
+                                                                )
+                                                            )
+                                                        }
+                                                        style={({
+                                                            pressed,
+                                                        }: {
+                                                            pressed: boolean
+                                                        }) => ({
+                                                            position: 'absolute',
+                                                            top: 5,
+                                                            end: 5,
+                                                            width: 40,
+                                                            height: 40,
+                                                            borderRadius: RADIUS_SM,
+                                                            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            opacity: busy
+                                                                ? 0.45
+                                                                : pressed
+                                                                  ? 0.8
+                                                                  : 1,
+                                                        })}>
+                                                        <SolarIcon
+                                                            name="close"
+                                                            color="#ffffff"
+                                                            size={16}
+                                                        />
+                                                    </Pressable>
+                                                </View>
+                                            )
+                                        })}
+                                    </ScrollView>
+                                ) : null}
                                 {uploadStatus !== null ? (
                                     <View style={{ gap: 6 }}>
                                         <View
@@ -1402,6 +1547,13 @@ export function ComposeScreen({
                     />
                 </View>
             </BottomSheet>
+
+            <MediaLibraryPickerSheet
+                visible={libraryOpen}
+                onClose={() => setLibraryOpen(false)}
+                initialSelection={libraryMedia}
+                onConfirm={selection => setLibraryMedia(selection)}
+            />
         </Screen>
     )
 }

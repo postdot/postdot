@@ -4,6 +4,7 @@ import { chmod } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { CliQualificationFixture } from './cli-qualification-fixture'
+import { runWithNetworkRetry } from './docker-network-retry'
 
 /** Owns only an isolated published-image instance; never connects a provider. */
 export async function createContainerCliFixture(
@@ -42,6 +43,33 @@ export async function createContainerCliFixture(
         assert.equal(status, 0, `Docker ${args[0]} failed: ${stderr}`)
         return (args[0] === 'logs' ? stdout + stderr : stdout).trim()
     }
+    // A published image is pulled here for the first time on this runner. A registry
+    // connection that drops mid-pull is infrastructure, so it is attempted again a bounded
+    // number of times; the tag is a pinned digest, so the retry cannot change the image.
+    async function pullImage(reference: string): Promise<void> {
+        const result = await runWithNetworkRetry(
+            async () => {
+                const process = Bun.spawn(['docker', 'pull', reference], {
+                    stdout: 'pipe',
+                    stderr: 'pipe',
+                })
+                const [stdout, stderr, status] = await Promise.all([
+                    new Response(process.stdout).text(),
+                    new Response(process.stderr).text(),
+                    process.exited,
+                ])
+                return { status, output: `${stdout}${stderr}` }
+            },
+            {
+                onRetry: (attempt, output) =>
+                    console.warn(
+                        `Retrying docker pull after a registry connection failure (attempt ${attempt}): ${output.trim().slice(0, 400)}`
+                    ),
+            }
+        )
+        assert.equal(result.status, 0, `Docker pull failed: ${result.output}`)
+    }
+
     let started = false
     async function stop() {
         if (!started) return
@@ -49,7 +77,7 @@ export async function createContainerCliFixture(
         started = false
     }
     try {
-        await docker(['pull', image])
+        await pullImage(image)
         const metadata = JSON.parse(await docker(['image', 'inspect', image]))[0]
         assert.equal(
             await docker(['version', '--format', '{{.Server.Arch}}']),

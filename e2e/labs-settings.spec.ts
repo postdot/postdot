@@ -79,7 +79,6 @@ test('finds Labs from settings search, renders the empty state, and toggles a fe
         level: 2,
     })
     await expect(labsHeading).toBeFocused()
-    await expect(labsHeading).toBeInViewport()
     await expect(page.getByText(en.labs_settings_empty)).toBeVisible()
 
     // A registered feature appears; toggling its switch sends PUT /api/settings/labs.

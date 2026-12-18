@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
+import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 
 /**
@@ -89,8 +90,11 @@ export function TextField({
                     minHeight: 52,
                     fontFamily: fontFor(400, locale),
                     fontSize: 16,
-                    writingDirection: ltr ? 'ltr' : undefined,
-                    textAlign: ltr ? 'left' : undefined,
+                    // Content direction follows the typed text (or its
+                    // placeholder while empty); explicit ltr fields stay put.
+                    ...(ltr
+                        ? { writingDirection: 'ltr' as const, textAlign: 'left' as const }
+                        : contentTextStyle(value.length > 0 ? value : placeholder)),
                 }}
             />
             {error !== undefined ? (

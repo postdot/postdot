@@ -107,6 +107,14 @@ export interface PublicationSummaryPageOptions {
     readonly from?: number | null
     /** Exclusive UTC timestamp upper bound for scheduled publications. */
     readonly to?: number | null
+    /**
+     * Whether the page carries the summary counts of the whole filtered set.
+     * Default true. Cursor pages of a traversal read the same filtered set as
+     * the first page, so a client that already holds the first page's summary
+     * (queue Load more, calendar month traversal) passes false and skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    readonly includeSummary?: boolean
 }
 
 export type PublicationListState = Extract<
@@ -242,7 +250,8 @@ interface PublicationSummaryCountsRow {
 export interface PublicationSummaryPage {
     readonly publications: PublicationSummary[]
     readonly nextCursor: string | null
-    readonly summary: PublicationSummaryCounts
+    /** Null when the read skipped the counts (includeSummary false). */
+    readonly summary: PublicationSummaryCounts | null
 }
 
 export interface PublicationReadStoreHandle {
@@ -251,6 +260,11 @@ export interface PublicationReadStoreHandle {
         projectId: string,
         publicationId: string
     ) => Promise<WorkingDraftRow | null>
+    /** The same editor state, without a member to authorize first (review links). */
+    readonly loadPublicationEditorState: (
+        projectId: string,
+        publicationId: string
+    ) => Promise<PublicationEditorState | null>
 }
 
 export function createPublicationReadStore(
@@ -1147,41 +1161,47 @@ export function createPublicationReadStore(
                 const row = detailRowsById.get(id)
                 return row === undefined ? [] : [row]
             })
-            const countsRow = await listPublicationSummaryCountsStatement.get(
-                normalizedProjectId,
-                tagIdsJson,
-                from,
-                to,
-                channelId,
-                postId
-            )
-            if (countsRow === null) {
+            const includeSummary = pageOptions.includeSummary !== false
+            const countsRow = includeSummary
+                ? await listPublicationSummaryCountsStatement.get(
+                      normalizedProjectId,
+                      tagIdsJson,
+                      from,
+                      to,
+                      channelId,
+                      postId
+                  )
+                : null
+            if (includeSummary && countsRow === null) {
                 throw new DomainInvariantError(
                     'invalid_input',
                     `Publication summary counts are unavailable for project ${normalizedProjectId}`
                 )
             }
-            const summary: PublicationSummaryCounts = {
-                total: countsRow.total,
-                manual: countsRow.manual,
-                automatic: countsRow.automatic,
-                scheduled: countsRow.scheduled,
-                planned: countsRow.planned,
-                draft: countsRow.draft,
-                published: countsRow.published,
-                cancelled: countsRow.cancelled,
-                posts: {
-                    total: countsRow.postsTotal,
-                    active: countsRow.postsActive,
-                    manual: countsRow.postsManual,
-                    automatic: countsRow.postsAutomatic,
-                    scheduled: countsRow.postsScheduled,
-                    planned: countsRow.postsPlanned,
-                    draft: countsRow.postsDraft,
-                    published: countsRow.postsPublished,
-                    cancelled: countsRow.postsCancelled,
-                },
-            }
+            const summary: PublicationSummaryCounts | null =
+                countsRow === null
+                    ? null
+                    : {
+                          total: countsRow.total,
+                          manual: countsRow.manual,
+                          automatic: countsRow.automatic,
+                          scheduled: countsRow.scheduled,
+                          planned: countsRow.planned,
+                          draft: countsRow.draft,
+                          published: countsRow.published,
+                          cancelled: countsRow.cancelled,
+                          posts: {
+                              total: countsRow.postsTotal,
+                              active: countsRow.postsActive,
+                              manual: countsRow.postsManual,
+                              automatic: countsRow.postsAutomatic,
+                              scheduled: countsRow.postsScheduled,
+                              planned: countsRow.postsPlanned,
+                              draft: countsRow.postsDraft,
+                              published: countsRow.postsPublished,
+                              cancelled: countsRow.postsCancelled,
+                          },
+                      }
             const hasMore = rows.length > limit
             const pageRows = rows.slice(0, limit)
             const lastRow = hasMore ? pageRows.at(-1) : undefined
@@ -1270,8 +1290,117 @@ export function createPublicationReadStore(
             }))
         }, 'deferred')
 
+    /**
+     * The publication state a preview renders, without asking who is looking.
+     *
+     * Editors read it through `getPublicationEditorState`, which proves the reader is a
+     * member first. A shared review link renders the same state for one publication, so
+     * the reviewer and the editor describe the same content.
+     */
+    const loadEditorState = async (
+        projectId: string,
+        publicationId: string
+    ): Promise<PublicationEditorState | null> =>
+        database.sql.transaction(async () => {
+            const normalizedProjectId = requireNonBlank(projectId, 'projectId')
+            const normalizedPublicationId = requireNonBlank(publicationId, 'publicationId')
+            const publicationRow = await options.loadPublication(
+                normalizedProjectId,
+                normalizedPublicationId
+            )
+            const draftRow = await loadWorkingDraft(normalizedProjectId, normalizedPublicationId)
+            if (publicationRow === null || draftRow === null) return null
+
+            const postRow = await loadPostStatement.get(normalizedProjectId, publicationRow.postId)
+            const channelRow = await options.loadChannel(
+                normalizedProjectId,
+                publicationRow.channelId
+            )
+            const profileRow = await options.loadProfile(
+                normalizedProjectId,
+                draftRow.profileVersionId
+            )
+            if (
+                postRow === null ||
+                channelRow === null ||
+                profileRow === null ||
+                profileRow.channelId !== channelRow.id
+            ) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    `Publication ${normalizedPublicationId} has incomplete editor state`
+                )
+            }
+
+            const selectedTarget =
+                publicationRow.targetRevisionId === null
+                    ? null
+                    : await loadTargetRevisionStatement.get(
+                          normalizedProjectId,
+                          publicationRow.targetRevisionId,
+                          normalizedPublicationId
+                      )
+            if (publicationRow.targetRevisionId !== null && selectedTarget === null) {
+                throw new DomainInvariantError(
+                    'invalid_input',
+                    `Publication ${normalizedPublicationId} points to a missing target revision`
+                )
+            }
+
+            return {
+                remoteEditContent:
+                    publicationRow.state === 'published'
+                        ? (
+                              await createPublicationRemoteEditStore(database).readLatest(
+                                  normalizedProjectId,
+                                  normalizedPublicationId
+                              )
+                          )?.content
+                        : undefined,
+                threadMessages: await createPublicationThreadStore(database).listPublication(
+                    normalizedProjectId,
+                    normalizedPublicationId
+                ),
+                publication: toPublication(publicationRow),
+                post: toPost(postRow),
+                channel: toChannel(channelRow),
+                profile: toProfileVersion(profileRow),
+                draft: toWorkingDraft(draftRow),
+                movement: await readPublicationMovement(
+                    database,
+                    toPublication(publicationRow),
+                    (options.now ?? Date.now)()
+                ),
+                adoptionCount:
+                    (
+                        await sql
+                            .statement<{ count: number }, [string, string]>(
+                                'select count(*) as count from publication_draft_adoptions where project_id = ?1 and publication_id = ?2'
+                            )
+                            .get(normalizedProjectId, normalizedPublicationId)
+                    )?.count ?? 0,
+                selectedTargetProfile:
+                    selectedTarget === null
+                        ? null
+                        : await (async () => {
+                              const owned = await options.loadProfile(
+                                  normalizedProjectId,
+                                  selectedTarget.profileVersionId
+                              )
+                              if (owned === null)
+                                  throw new DomainInvariantError(
+                                      'invalid_input',
+                                      'Selected target profile unavailable'
+                                  )
+                              return toProfileVersion(owned)
+                          })(),
+                selectedTarget: selectedTarget === null ? null : toTargetRevision(selectedTarget),
+            }
+        }, 'deferred')
+
     return {
         loadWorkingDraft,
+        loadPublicationEditorState: loadEditorState,
         api: {
             async getPublicationWorkingDraft(
                 projectId: string,
@@ -1309,105 +1438,7 @@ export function createPublicationReadStore(
                     ) {
                         return null
                     }
-
-                    const publicationRow = await options.loadPublication(
-                        normalizedProjectId,
-                        normalizedPublicationId
-                    )
-                    const draftRow = await loadWorkingDraft(
-                        normalizedProjectId,
-                        normalizedPublicationId
-                    )
-                    if (publicationRow === null || draftRow === null) return null
-
-                    const postRow = await loadPostStatement.get(
-                        normalizedProjectId,
-                        publicationRow.postId
-                    )
-                    const channelRow = await options.loadChannel(
-                        normalizedProjectId,
-                        publicationRow.channelId
-                    )
-                    const profileRow = await options.loadProfile(
-                        normalizedProjectId,
-                        draftRow.profileVersionId
-                    )
-                    if (
-                        postRow === null ||
-                        channelRow === null ||
-                        profileRow === null ||
-                        profileRow.channelId !== channelRow.id
-                    ) {
-                        throw new DomainInvariantError(
-                            'invalid_input',
-                            `Publication ${normalizedPublicationId} has incomplete editor state`
-                        )
-                    }
-
-                    const selectedTarget =
-                        publicationRow.targetRevisionId === null
-                            ? null
-                            : await loadTargetRevisionStatement.get(
-                                  normalizedProjectId,
-                                  publicationRow.targetRevisionId,
-                                  normalizedPublicationId
-                              )
-                    if (publicationRow.targetRevisionId !== null && selectedTarget === null) {
-                        throw new DomainInvariantError(
-                            'invalid_input',
-                            `Publication ${normalizedPublicationId} points to a missing target revision`
-                        )
-                    }
-
-                    return {
-                        remoteEditContent:
-                            publicationRow.state === 'published'
-                                ? (
-                                      await createPublicationRemoteEditStore(database).readLatest(
-                                          normalizedProjectId,
-                                          normalizedPublicationId
-                                      )
-                                  )?.content
-                                : undefined,
-                        threadMessages: await createPublicationThreadStore(
-                            database
-                        ).listPublication(normalizedProjectId, normalizedPublicationId),
-                        publication: toPublication(publicationRow),
-                        post: toPost(postRow),
-                        channel: toChannel(channelRow),
-                        profile: toProfileVersion(profileRow),
-                        draft: toWorkingDraft(draftRow),
-                        movement: await readPublicationMovement(
-                            database,
-                            toPublication(publicationRow),
-                            (options.now ?? Date.now)()
-                        ),
-                        adoptionCount:
-                            (
-                                await sql
-                                    .statement<{ count: number }, [string, string]>(
-                                        'select count(*) as count from publication_draft_adoptions where project_id = ?1 and publication_id = ?2'
-                                    )
-                                    .get(normalizedProjectId, normalizedPublicationId)
-                            )?.count ?? 0,
-                        selectedTargetProfile:
-                            selectedTarget === null
-                                ? null
-                                : await (async () => {
-                                      const owned = await options.loadProfile(
-                                          normalizedProjectId,
-                                          selectedTarget.profileVersionId
-                                      )
-                                      if (owned === null)
-                                          throw new DomainInvariantError(
-                                              'invalid_input',
-                                              'Selected target profile unavailable'
-                                          )
-                                      return toProfileVersion(owned)
-                                  })(),
-                        selectedTarget:
-                            selectedTarget === null ? null : toTargetRevision(selectedTarget),
-                    }
+                    return await loadEditorState(normalizedProjectId, normalizedPublicationId)
                 }, 'deferred')
             },
 

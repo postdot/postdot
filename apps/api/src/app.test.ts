@@ -1875,6 +1875,10 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/guidelines',
                 '/api/projects/{projectId}/guidelines/{guidelineId}',
                 '/api/settings/assistant/guideline-limits',
+                '/api/projects/{projectId}/channel-sets',
+                '/api/projects/{projectId}/channel-sets/{setId}',
+                '/api/projects/{projectId}/signatures',
+                '/api/projects/{projectId}/signatures/{signatureId}',
                 '/api/search',
                 '/api/projects/{projectId}/membership',
                 '/api/projects/{projectId}/members',
@@ -2012,6 +2016,8 @@ describe('Postdot API', () => {
                 '/api/projects/{projectId}/publications/{publicationId}/retry',
                 '/api/projects/{projectId}/publications/{publicationId}/reconcile',
                 '/api/projects/{projectId}/publications/{publicationId}/remove-remote',
+                '/api/projects/{projectId}/publications/{publicationId}/review-links',
+                '/api/projects/{projectId}/publications/{publicationId}/review-links/{reviewLinkId}',
                 '/api/projects/{projectId}/publications/{publicationId}/edit-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/pin-remote',
                 '/api/projects/{projectId}/publications/{publicationId}/engagement-remote',
@@ -3546,7 +3552,7 @@ describe('Postdot API', () => {
                     refreshToken: 'provider-refresh-token-must-not-leak',
                     providerResponse: 'provider-response-must-not-leak',
                 },
-                occurredAt: now,
+                occurredAt: Date.now() - 120_000,
             })
 
             const unauthenticatedResponse = await app.handle(
@@ -3554,6 +3560,10 @@ describe('Postdot API', () => {
             )
             expect(unauthenticatedResponse.status).toBe(401)
 
+            // A connection without a resume cursor replays only the recent
+            // window: this event is older than the window, so the opening
+            // comment arrives and no history is replayed. The window delivery
+            // itself is covered by the cursor-less window test below.
             const firstResponse = await jsonRequest(
                 app,
                 `/api/projects/${projectId}/events`,
@@ -3561,25 +3571,37 @@ describe('Postdot API', () => {
             )
             expect(firstResponse.status).toBe(200)
             expect(firstResponse.headers.get('content-type')).toContain('text/event-stream')
-            const firstChunk = await readStreamChunk(firstResponse)
-            expect(firstChunk.text).toContain(`id: ${first.cursor}`)
-            expect(firstChunk.text).toContain(`"projectId":"${projectId}"`)
-            expect(firstChunk.text).toContain('"type":"publication.execution.failed"')
-            expect(firstChunk.text).toContain('"payload":{}')
-            expect(firstChunk.text).not.toContain('provider-access-token-must-not-leak')
-            expect(firstChunk.text).not.toContain('provider-refresh-token-must-not-leak')
-            expect(firstChunk.text).not.toContain('provider-response-must-not-leak')
-            expect(firstChunk.text).not.toContain(actor.id)
+            const firstReader = firstResponse.body?.getReader()
+            expect(firstReader).toBeDefined()
+            if (firstReader === undefined) throw new Error('The response body is not readable')
+            const opening = await firstReader.read()
+            expect(new TextDecoder().decode(opening.value)).toBe(': connected\n\n')
+            // No event frame follows: the only event is older than the window.
+            const idle = await Promise.race([
+                firstReader.read(),
+                new Promise<null>(resolve => setTimeout(() => resolve(null), 2_000)),
+            ])
+            if (idle !== null) {
+                expect(new TextDecoder().decode(idle.value)).not.toContain('event:')
+            }
+            await firstReader.cancel()
 
             const globalResponse = await jsonRequest(app, '/api/notifications/events', cookie)
             expect(globalResponse.status).toBe(200)
             expect(globalResponse.headers.get('content-type')).toContain('text/event-stream')
-            const globalChunk = await readStreamChunk(globalResponse)
-            expect(globalChunk.text).toContain(`event: user.update`)
-            expect(globalChunk.text).toContain(`id: ${first.cursor}`)
-            expect(globalChunk.text).toContain(`"projectId":"${projectId}"`)
-            expect(globalChunk.text).not.toContain('provider-access-token-must-not-leak')
-            expect(globalChunk.text).not.toContain(actor.id)
+            const globalReader = globalResponse.body?.getReader()
+            expect(globalReader).toBeDefined()
+            if (globalReader === undefined) throw new Error('The response body is not readable')
+            const globalOpening = await globalReader.read()
+            expect(new TextDecoder().decode(globalOpening.value)).toBe(': connected\n\n')
+            const globalIdle = await Promise.race([
+                globalReader.read(),
+                new Promise<null>(resolve => setTimeout(() => resolve(null), 2_000)),
+            ])
+            if (globalIdle !== null) {
+                expect(new TextDecoder().decode(globalIdle.value)).not.toContain('event:')
+            }
+            await globalReader.cancel()
 
             const second = await journal.append({
                 id: 'realtime-api-event-2',
@@ -3588,7 +3610,11 @@ describe('Postdot API', () => {
                 name: 'publication.execution.succeeded',
                 version: 1,
                 subject: { type: 'publication', id: 'publication-2' },
-                payload: { providerResponse: 'another-sensitive-response' },
+                payload: {
+                    accessToken: 'provider-access-token-must-not-leak',
+                    refreshToken: 'provider-refresh-token-must-not-leak',
+                    providerResponse: 'another-sensitive-response',
+                },
                 occurredAt: now + 1,
             })
             const replayResponse = await jsonRequest(
@@ -3601,7 +3627,11 @@ describe('Postdot API', () => {
             const replayChunk = await readStreamChunk(replayResponse)
             expect(replayChunk.text).toContain(`id: ${second.cursor}`)
             expect(replayChunk.text).not.toContain(`id: ${first.cursor}`)
+            expect(replayChunk.text).toContain('"payload":{}')
+            expect(replayChunk.text).not.toContain('provider-access-token-must-not-leak')
+            expect(replayChunk.text).not.toContain('provider-refresh-token-must-not-leak')
             expect(replayChunk.text).not.toContain('another-sensitive-response')
+            expect(replayChunk.text).not.toContain(actor.id)
 
             const invalidCursorResponse = await jsonRequest(
                 app,
@@ -3662,6 +3692,66 @@ describe('Postdot API', () => {
                 tokenBody.token
             )
             expect(bearerResponse.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('delivers events written just before a cursor-less connect and skips events older than the replay window', async () => {
+        const { app, database } = await createFixture()
+
+        try {
+            const cookie = await signUp(app, 'realtime-window@postdot.local')
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Realtime window project' }),
+            })
+            expect(projectResponse.status).toBe(201)
+            const project = (await projectResponse.json()) as { project: { id: string } }
+            const projectId = project.project.id
+            const actor = await database.sql
+                .statement<{ id: string }, [string]>(
+                    `select id from actors where project_id = ?1 and kind = 'human'`
+                )
+                .get(projectId)
+            if (actor === null) throw new Error('The test human actor is missing')
+
+            const journal = createEventJournalStore(database)
+            const oldEvent = await journal.append({
+                id: 'realtime-window-old',
+                projectId,
+                actorId: actor.id,
+                name: 'publication.execution.failed',
+                version: 1,
+                subject: { type: 'publication', id: 'publication-old' },
+                payload: {},
+                occurredAt: Date.now() - 120_000,
+            })
+            const recentEvent = await journal.append({
+                id: 'realtime-window-recent',
+                projectId,
+                actorId: actor.id,
+                name: 'publication.execution.failed',
+                version: 1,
+                subject: { type: 'publication', id: 'publication-recent' },
+                payload: {},
+                occurredAt: Date.now(),
+            })
+
+            // A cursor-less connect replays the recent window on both streams:
+            // the event written just before the connect is delivered, the event
+            // older than the window is not.
+            const projectChunk = await readStreamChunk(
+                await jsonRequest(app, `/api/projects/${projectId}/events`, cookie)
+            )
+            expect(projectChunk.text).toContain(`id: ${recentEvent.cursor}`)
+            expect(projectChunk.text).not.toContain(`id: ${oldEvent.cursor}`)
+
+            const userChunk = await readStreamChunk(
+                await jsonRequest(app, '/api/notifications/events', cookie)
+            )
+            expect(userChunk.text).toContain(`id: ${recentEvent.cursor}`)
+            expect(userChunk.text).not.toContain(`id: ${oldEvent.cursor}`)
         } finally {
             await closeTestDatabase(database)
         }

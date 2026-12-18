@@ -83,7 +83,7 @@ const profile: ChannelProfileDefinition = {
 }
 
 /** Small deterministic PRNG (mulberry32); the seed is the whole contract. */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
     let state = seed >>> 0
     return () => {
         state = (state + 0x6d2b79f5) | 0
@@ -94,19 +94,19 @@ function mulberry32(seed: number): () => number {
     }
 }
 
-function pad(index: number, width: number): string {
+export function pad(index: number, width: number): string {
     return String(index).padStart(width, '0')
 }
 
 /** UUID-shaped deterministic id: production ids are random UUIDs, and id order must not correlate with creation order. */
-function perfId(rng: () => number): string {
+export function perfId(rng: () => number): string {
     const hex = (count: number) =>
         Array.from({ length: count }, () => Math.floor(rng() * 16).toString(16)).join('')
     return `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`
 }
 
 /** Multi-row inserts in chunks of 50 rows, inside the caller's transaction. */
-async function insertMany(
+export async function insertMany(
     database: DatabaseHandle,
     table: string,
     columns: readonly string[],
@@ -129,9 +129,9 @@ async function insertMany(
     }
 }
 
-type Row = (string | number | null)[]
+export type Row = (string | number | null)[]
 
-const words = [
+export const words = [
     'harbor',
     'garden',
     'market',
@@ -150,7 +150,7 @@ const words = [
     'voyage',
 ] as const
 
-function textFor(rng: () => number, index: number): string {
+export function textFor(rng: () => number, index: number): string {
     const first = words[Math.floor(rng() * words.length)]!
     const second = words[Math.floor(rng() * words.length)]!
     return `Field notes ${index}: the ${first} by the ${second} kept a steady record through the season, with careful counts of every arrival and departure.`

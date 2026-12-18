@@ -111,6 +111,7 @@ export function BlueskyConnectionDialog({
                                 {m.provider_handle()}
                             </FieldLabel>
                             <Input
+                                dir="ltr"
                                 disabled={disabled || submitting}
                                 id={`bluesky-handle-${channel.id}`}
                                 autoFocus

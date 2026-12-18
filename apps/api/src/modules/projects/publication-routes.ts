@@ -586,6 +586,7 @@ export function registerPublicationRoutes<const Routes extends Record<string, un
                         postId: query.postId,
                         filter: parsePublicationTagFilter(query.tagIds),
                         from: query.from,
+                        includeSummary: query.includeSummary,
                         limit: query.limit,
                         sort: query.sort,
                         state: query.state,

@@ -60,8 +60,12 @@ export function editorExtensions(profile: EditorProfile) {
             strike: rich ? {} : false,
             code: rich ? {} : false,
             codeBlock: rich ? {} : false,
-            blockquote: rich ? {} : false,
-            heading: article ? { levels: [2, 3] } : false,
+            // Post content reads in its own direction, not the interface locale's: every
+            // block takes dir="auto", so Latin text stays LTR on an RTL page and Arabic
+            // text stays RTL on an LTR page.
+            paragraph: { HTMLAttributes: { dir: 'auto' } },
+            blockquote: rich ? { HTMLAttributes: { dir: 'auto' } } : false,
+            heading: article ? { levels: [2, 3], HTMLAttributes: { dir: 'auto' } } : false,
             bulletList: article ? {} : false,
             orderedList: article ? {} : false,
             listItem: article ? {} : false,

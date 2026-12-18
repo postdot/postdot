@@ -213,6 +213,8 @@ export function findWrappedSolarIcons(file: string, source: string): WrappedSola
         if (glyphName === undefined || circles === undefined) continue
         // A clock face is round; Solar ships no bare clock glyph.
         if (glyphName === 'clock') continue
+        // A magnifier lens is round; Solar ships no bare magnifier glyph.
+        if (glyphName === 'magnifier') continue
         for (const radius of circles.matchAll(/r\s*:\s*(\d+(?:\.\d+)?)/g)) {
             if (Number(radius[1]) >= 9) {
                 reportHandCopied(glyphName, match.index)

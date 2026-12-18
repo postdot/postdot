@@ -11,20 +11,20 @@ const pendingBar = '[data-route-pending="true"]'
 test('a slow route chunk shows the pending bar, marks main busy, then clears', async ({ page }) => {
     await createAuthenticatedProject(page, { navigateToOverview: true })
 
-    // Hold the first Queue script module back so the navigation commit waits
-    // on it; later modules in its import graph pass straight through.
-    let held = false
+    // Hold every Queue script module back until the test releases it, so the
+    // navigation commit waits on that release. The pending state is proven while
+    // the hold is still up: the commit replaces <main>, and the busy attribute
+    // belongs to the old region, so asserting it afterwards races the commit.
+    let releaseHold = () => {}
+    const hold = new Promise<void>(resolve => {
+        releaseHold = resolve
+    })
     await page.route('**/*', async route => {
         const url = new URL(route.request().url())
-        if (
-            held ||
-            route.request().resourceType() !== 'script' ||
-            !url.pathname.includes('queue')
-        ) {
+        if (route.request().resourceType() !== 'script' || !url.pathname.includes('queue')) {
             return route.continue()
         }
-        held = true
-        await new Promise(resolve => setTimeout(resolve, 2_500))
+        await hold
         try {
             await route.continue()
         } catch {
@@ -38,8 +38,9 @@ test('a slow route chunk shows the pending bar, marks main busy, then clears', a
 
     await expect(page.locator(pendingBar)).toBeVisible()
     await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
-    await expect(page).toHaveURL(/\/queue$/)
 
+    releaseHold()
+    await expect(page).toHaveURL(/\/queue$/)
     await expect(page.locator(pendingBar)).toHaveCount(0)
     await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false')
     await expect(page.getByRole('link', { name: 'Queue', exact: true })).toHaveAttribute(

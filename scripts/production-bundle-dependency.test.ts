@@ -82,6 +82,13 @@ describe('production bundle dependency guard', () => {
                 const ready = await fetch(`${baseURL}/ready`)
                 expect(ready.status).toBe(200)
 
+                // The public review page's faces ride beside the entry, so the
+                // image carries them without a second copy step.
+                const font = await fetch(`${baseURL}/review/fonts/host-grotesk.woff2`)
+                expect(font.status).toBe(200)
+                expect(font.headers.get('content-type')).toBe('font/woff2')
+                expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(1024)
+
                 // A body that does not satisfy the route schema must be
                 // rejected by the request validation, not by a route that
                 // failed to compile.
@@ -120,9 +127,10 @@ describe('production bundle dependency guard', () => {
 /**
  * Picks the served entry out of a build's outputs. Files the bundle reads at
  * run time ride along beside the entry, the way the image copies the whole
- * bundle directory: native addons as `.node`, and the SVG renderer's
- * WebAssembly module as `.wasm`. Anything else beside the entry is a defect:
- * the image carries bundles and assets, not unbundled modules.
+ * bundle directory: native addons as `.node`, the SVG renderer's WebAssembly
+ * module as `.wasm`, and the public review page's font files as `.woff2`.
+ * Anything else beside the entry is a defect: the image carries bundles and
+ * assets, not unbundled modules.
  */
 function selectBundleEntryPath(
     outputs: readonly { readonly path: string; readonly kind: string }[]
@@ -135,7 +143,11 @@ function selectBundleEntryPath(
     }
     for (const output of outputs) {
         if (output.kind === 'entry-point') continue
-        if (!output.path.endsWith('.node') && !output.path.endsWith('.wasm')) {
+        if (
+            !output.path.endsWith('.node') &&
+            !output.path.endsWith('.wasm') &&
+            !output.path.endsWith('.woff2')
+        ) {
             throw new Error(
                 `The production bundle produced an unexpected output beside the entry: ${output.path}`
             )

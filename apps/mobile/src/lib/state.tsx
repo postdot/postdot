@@ -89,6 +89,8 @@ interface AppState {
     /** Calm one-line notice for a deep link that cannot open, or null. */
     readonly deepLinkNotice: MessageKey | null
     readonly clearPendingPublication: () => void
+    /** Asks the Queue to open one publication, switching project first when needed. */
+    readonly openPublication: (projectId: string, publicationId: string) => void
     readonly setDeepLinkNotice: (key: MessageKey | null) => void
     /** Validates an incoming link path/URL and keeps its target for sign-in. */
     readonly captureDeepLink: (url: string) => void
@@ -464,6 +466,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         setPendingPublication(null)
     }, [])
 
+    const openPublication = useCallback(
+        (nextProjectId: string, publicationId: string) => {
+            if (nextProjectId !== projectId) void setProjectId(nextProjectId)
+            setPendingPublication({ projectId: nextProjectId, publicationId })
+        },
+        [projectId, setProjectId]
+    )
+
     const setDeepLinkNotice = useCallback((key: MessageKey | null) => {
         setDeepLinkNoticeState(key)
     }, [])
@@ -521,6 +531,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             pendingPublication,
             deepLinkNotice,
             clearPendingPublication,
+            openPublication,
             setDeepLinkNotice,
             captureDeepLink,
             t: (key: MessageKey) => translate(locale, key),
@@ -553,6 +564,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
             theme,
             themePreference,
             clearPendingPublication,
+            openPublication,
             setDeepLinkNotice,
             captureDeepLink,
         ]

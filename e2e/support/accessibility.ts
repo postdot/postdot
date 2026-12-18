@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 
 import PlaywrightAxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 let cachedAxeSource: string | undefined
 
@@ -168,3 +168,19 @@ export class AxeBuilder extends PlaywrightAxeBuilder {
 }
 
 export default AxeBuilder
+
+/**
+ * Asserts the page has no accessibility violations, naming the rules that failed. A rule id
+ * with its first target is what a triage needs; the deep diff of forty node objects is not.
+ */
+export async function expectNoAccessibilityViolations(page: Page): Promise<void> {
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(
+        violations.map(
+            violation =>
+                `${violation.id} (${violation.nodes.length} node(s)) at ${String(
+                    violation.nodes[0]?.target ?? 'an unnamed target'
+                )}`
+        )
+    ).toEqual([])
+}

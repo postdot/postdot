@@ -7,3 +7,9 @@ declare module '*.wasm' {
     const assetPath: string
     export default assetPath
 }
+
+/** The Studio's faces, served by the api for the public review page. */
+declare module '*.woff2' {
+    const assetPath: string
+    export default assetPath
+}

@@ -113,6 +113,244 @@ export interface PublicationApprovalRequest {
     readonly proposedScheduledAt: number
 }
 
+/** One inbox comment, newest first across the project's publications. */
+export interface ProjectInboxComment {
+    readonly id: string
+    readonly publicationId: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly provider: string
+    readonly authorName: string | null
+    readonly authorHandle: string | null
+    readonly body: string
+    readonly publishedAt: number
+    readonly replied: boolean
+    readonly replyCount: number
+    readonly parentPublicationSnippet: string
+    readonly canReply: boolean
+}
+
+export interface ProjectInboxPage {
+    readonly comments: readonly ProjectInboxComment[]
+    readonly total: number
+    readonly unrepliedCount: number
+    readonly nextOffset: number | null
+}
+
+export interface SendPublicationReplyBody {
+    readonly requestId: string
+    readonly parentUri: string
+    readonly text: string
+}
+
+export interface ProjectAnalyticsDimension {
+    readonly channelId: string | null
+    readonly channelName: string | null
+    readonly provider: string
+    readonly deliveryMode: 'manual' | 'automatic' | 'unknown'
+    readonly count: number
+}
+
+export interface ProjectAnalyticsBucketMetrics {
+    readonly publicationsCreated: number
+    readonly publicationsPublished: number
+    readonly publicationsFailed: number
+    readonly publicationsAmbiguous: number
+    readonly publicationLifecycleTransitions: number
+    readonly executionClaimed: number
+    readonly executionAttempts: number
+    readonly executionSucceeded: number
+    readonly executionFailed: number
+    readonly executionRetryable: number
+    readonly executionAmbiguous: number
+    readonly executionClaimRecoveries: number
+    readonly executionAmbiguityRecoveries: number
+    readonly executionCancelled: number
+}
+
+/** The project analytics projection the Performance glance reads. */
+export interface ProjectAnalytics {
+    readonly range: { readonly from: number; readonly to: number }
+    readonly projectTimeZone: string
+    readonly historical: {
+        readonly publications: {
+            readonly published: number
+            readonly failed: number
+            readonly ambiguous: number
+            readonly byDimension: {
+                readonly published: readonly ProjectAnalyticsDimension[]
+                readonly failed: readonly ProjectAnalyticsDimension[]
+                readonly ambiguous: readonly ProjectAnalyticsDimension[]
+            }
+        }
+        readonly retries: { readonly scheduled: number }
+        readonly buckets: readonly {
+            readonly bucketDate: string
+            readonly metrics: ProjectAnalyticsBucketMetrics
+        }[]
+    }
+    readonly coverage: {
+        readonly skippedFactCount: number
+        readonly dataQuality: {
+            readonly unknownEventVersions: number
+            readonly unsupportedFacts: number
+            readonly invalidMetadata: number
+            readonly missingLifecycleState: number
+            readonly missingAttemptMetadata: number
+        }
+    }
+}
+
+export type MediaAssetState =
+    | 'reserved'
+    | 'stored'
+    | 'inspecting'
+    | 'ready'
+    | 'failed'
+    | 'deletion_requested'
+    | 'deleted'
+
+export interface MediaAsset {
+    readonly id: string
+    readonly projectId: string
+    readonly originalFilename: string
+    readonly defaultAccessibilityText: string | null
+    readonly state: MediaAssetState
+    readonly failureCode: string | null
+    readonly failureMessage: string | null
+}
+
+export interface MediaRepresentation {
+    readonly id: string
+    readonly kind: 'original' | 'derived'
+    readonly state: MediaAssetState
+    readonly family: 'image' | 'video' | 'audio' | 'document' | null
+    readonly byteSize: number | null
+    readonly width: number | null
+    readonly height: number | null
+    readonly processorId: string | null
+    readonly processorVersion: string | null
+    readonly recipeJson: string | null
+}
+
+export interface MediaReference {
+    readonly asset: MediaAsset
+    readonly representations: readonly MediaRepresentation[]
+}
+
+export interface MediaListPage {
+    readonly media: readonly MediaReference[]
+    readonly nextCursor: string | null
+    readonly total: number
+}
+
+export interface MediaListOptions {
+    readonly cursor?: string
+    readonly limit?: number
+    readonly view?: 'library' | 'trash'
+    readonly search?: string
+    readonly sort?: 'newest' | 'oldest' | 'name_asc' | 'name_desc' | 'largest' | 'smallest'
+    readonly family?: 'all' | 'image' | 'video' | 'audio' | 'document'
+    readonly date?: 'all' | 'last_24_hours' | 'last_7_days' | 'last_30_days'
+}
+
+/** One shared Assistant conversation as the list routes print it. */
+export type SharedAssistantScope =
+    | { readonly kind: 'project'; readonly projectId: string }
+    | { readonly kind: 'channel'; readonly projectId: string; readonly channelId: string }
+    | { readonly kind: 'cross_project'; readonly projectIds: readonly string[] }
+    | { readonly kind: 'private' }
+
+export interface SharedAssistantListedConversation {
+    readonly id: string
+    readonly title: string
+    readonly createdByName: string
+    readonly model: string
+    readonly revision: number
+    readonly state: 'active' | 'archived'
+    readonly scope: SharedAssistantScope
+    readonly createdAt: number
+    readonly updatedAt: number
+    readonly lastActivityAt: number
+    readonly archivedAt: number | null
+    readonly joined: boolean
+}
+
+export interface SharedAssistantConversation extends SharedAssistantListedConversation {
+    readonly connectionId: string
+    readonly reasoningLevel: string | null
+    readonly permissions: {
+        readonly write: boolean
+        readonly approve: boolean
+        readonly manage: boolean
+        readonly restore: boolean
+        readonly delete: boolean
+    }
+}
+
+export interface SharedAssistantMessage {
+    readonly position: number
+    readonly id: string
+    readonly role: 'user' | 'assistant'
+    readonly content: string
+    readonly createdAt: number
+    readonly author: {
+        readonly userId: string | null
+        readonly name: string
+    } | null
+    readonly replyToMessageId: string | null
+    readonly incomplete: boolean
+    readonly needsReview: boolean
+}
+
+export interface SharedAssistantTurnAuthor {
+    readonly position: number
+    readonly authorId: string | null
+    readonly authorName: string
+}
+
+export interface SharedAssistantApprovalCard {
+    readonly position: number
+    readonly callId: string
+    readonly tool: string
+    readonly expiresAt: number
+    readonly keyAuthored: boolean
+    readonly snapshot: string | null
+}
+
+export interface SharedAssistantTurnStatus {
+    readonly running: SharedAssistantTurnAuthor | null
+    readonly queued: readonly SharedAssistantTurnAuthor[]
+    readonly approvals: readonly SharedAssistantApprovalCard[]
+    readonly cursor: number
+}
+
+export interface CreateSharedAssistantConversationBody {
+    readonly title: string
+    readonly connectionId?: string
+    readonly model?: string
+    readonly reasoningLevel?: string | null
+    readonly projectId?: string
+    readonly channelId?: string
+    readonly projectIds?: readonly string[]
+}
+
+export interface SendSharedAssistantMessageBody {
+    readonly sendId: string
+    readonly content: string
+}
+
+/** One content row of GET /api/search, as the phone requests it (references included). */
+export interface ContentSearchResult {
+    readonly kind: 'post' | 'channel' | 'project' | 'media' | 'publication'
+    readonly id: string
+    readonly projectId: string
+    readonly projectName: string
+    readonly title: string
+    readonly description: string
+    readonly contentType?: string | null
+}
+
 interface TreatyResult<Data> {
     readonly data: Data | null
     readonly error: unknown
@@ -125,6 +363,7 @@ export interface PostdotClientOptions {
     readonly credentials?: RequestCredentials
     readonly redirect?: RequestRedirect
     readonly fetcher?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+    readonly parseDate?: boolean
 }
 
 export interface ApproveRequestBody {
@@ -188,6 +427,7 @@ interface ProjectPublicationsRoute {
             readonly query?: {
                 readonly limit?: number
                 readonly sort?: PublicationSort
+                readonly state?: PublicationState
                 readonly cursor?: string
                 readonly from?: number
                 readonly to?: number
@@ -222,6 +462,11 @@ interface ProjectPublicationsRoute {
         readonly retry: {
             post(body: RetryPublicationBody): Promise<TreatyResult<unknown>>
         }
+        readonly comments: {
+            readonly replies: {
+                post(body: SendPublicationReplyBody): Promise<TreatyResult<unknown>>
+            }
+        }
     }
     readonly schedule: {
         patch(body: ReschedulePublicationsBody): Promise<TreatyResult<unknown>>
@@ -233,6 +478,56 @@ interface ProjectPublicationsRoute {
         get(
             args?: ReadOptions
         ): Promise<TreatyResult<{ readonly requests: readonly PublicationApprovalRequest[] }>>
+    }
+}
+
+interface SharedConversationsRoute {
+    get(
+        args?: {
+            readonly query?: {
+                readonly project?: string
+                readonly channel?: string
+                readonly archived?: boolean
+            }
+        } & ReadOptions
+    ): Promise<
+        TreatyResult<{ readonly conversations: readonly SharedAssistantListedConversation[] }>
+    >
+    post(
+        body: CreateSharedAssistantConversationBody
+    ): Promise<TreatyResult<{ readonly conversation: SharedAssistantConversation }>>
+    (args: { readonly conversationId: string }): {
+        get(args?: ReadOptions): Promise<
+            TreatyResult<{
+                readonly conversation: SharedAssistantConversation
+                readonly status: SharedAssistantTurnStatus
+                readonly canStopOthers: boolean
+                readonly participants: readonly {
+                    readonly id: string
+                    readonly name: string
+                    readonly image: string | null
+                }[]
+            }>
+        >
+        readonly messages: {
+            get(args?: { readonly query?: { readonly after?: number } } & ReadOptions): Promise<
+                TreatyResult<{
+                    readonly messages: readonly SharedAssistantMessage[]
+                    readonly cursor: number
+                }>
+            >
+            post(
+                body: SendSharedAssistantMessageBody
+            ): Promise<TreatyResult<{ readonly messageId: string; readonly position: number }>>
+        }
+        readonly status: {
+            get(args?: ReadOptions): Promise<TreatyResult<SharedAssistantTurnStatus>>
+        }
+        readonly stop: {
+            post(body: {
+                readonly position: number
+            }): Promise<TreatyResult<{ readonly stopped: true }>>
+        }
     }
 }
 
@@ -248,10 +543,49 @@ interface ProjectRoute {
         }
     }
     readonly publications: ProjectPublicationsRoute
+    readonly inbox: {
+        get(
+            args?: {
+                readonly query?: {
+                    readonly channelId?: string
+                    readonly status?: 'all' | 'unreplied' | 'replied'
+                    readonly q?: string
+                    readonly limit?: number
+                    readonly offset?: number
+                }
+            } & ReadOptions
+        ): Promise<TreatyResult<ProjectInboxPage>>
+    }
+    readonly analytics: {
+        get(
+            args?: {
+                readonly query?: {
+                    readonly days?: number
+                    readonly from?: number
+                    readonly to?: number
+                    readonly channelId?: string
+                }
+            } & ReadOptions
+        ): Promise<TreatyResult<ProjectAnalytics>>
+    }
+    readonly assistant: {
+        readonly shared: {
+            readonly conversations: {
+                get(args?: ReadOptions): Promise<
+                    TreatyResult<{
+                        readonly conversations: readonly SharedAssistantListedConversation[]
+                    }>
+                >
+            }
+        }
+    }
     readonly posts: {
         post(body: CreatePostBody): Promise<TreatyResult<unknown>>
     }
     readonly media: {
+        get(
+            args?: { readonly query?: MediaListOptions } & ReadOptions
+        ): Promise<TreatyResult<MediaListPage>>
         readonly 'upload-policy': {
             get(): Promise<
                 TreatyResult<{
@@ -309,6 +643,23 @@ export interface PostdotClient {
         readonly projects: ProjectsRoute
         readonly user: {
             readonly 'push-devices': PushDevicesRoute
+        }
+        readonly assistant: {
+            readonly shared: {
+                readonly conversations: SharedConversationsRoute
+            }
+        }
+        readonly search: {
+            get(
+                args: {
+                    readonly query: {
+                        readonly q: string
+                        readonly references?: boolean
+                        readonly kind?: 'person' | 'content'
+                        readonly projectId?: string
+                    }
+                } & ReadOptions
+            ): Promise<TreatyResult<{ readonly results: readonly ContentSearchResult[] }>>
         }
     }
 }

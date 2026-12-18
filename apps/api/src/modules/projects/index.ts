@@ -111,6 +111,8 @@ import { registerChannelProfilePresetRoutes } from './channel-profile-preset-rou
 import { registerChannelProfileRoutes } from './channel-profile-routes'
 import { registerChannelRoutes } from './channel-routes'
 import { registerClientRoutes } from './client-routes'
+import { registerProjectChannelSetRoutes } from './channel-set-routes'
+import type { ProjectChannelSetService } from './channel-sets'
 import { registerProjectGuidelineRoutes } from './guideline-routes'
 import type { ProjectGuidelineService } from './guidelines'
 import { registerProjectInboxRoutes } from './inbox-routes'
@@ -138,6 +140,7 @@ import { registerPublicationRemoteRemovalRoutes } from './publication-remote-rem
 import type { PublicationRemoteRemovalService } from './publication-remote-removal-service'
 import { registerPublicationRepliesRoutes } from './publication-replies-routes'
 import type { PublicationRepliesService } from './publication-replies-service'
+import { registerPublicationReviewLinkRoutes } from './publication-review-link-routes'
 import { registerPublicationRoutes } from './publication-routes'
 import { registerPublisherRoutes } from './publisher-routes'
 import { registerRealtimeRoutes } from './realtime-routes'
@@ -145,6 +148,8 @@ import type { ProjectRealtimeHub, UserRealtimeHub } from './realtime-runtime'
 import { registerResourceLifecycleRoutes } from './resource-lifecycle-routes'
 import { registerProjectRoutes } from './routes'
 import { registerSearchRoutes } from './search-routes'
+import { registerProjectSignatureRoutes } from './signature-routes'
+import type { ProjectSignatureService } from './signatures'
 import { registerTaxonomyRoutes } from './taxonomy-routes'
 import type { ManualStore, PublisherRuntime } from './types'
 import { registerWebhookRoutes } from './webhook-routes'
@@ -215,6 +220,11 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly mediaUrlImporter?: MediaUrlImporter
     readonly logger?: Logger
     readonly onWorkScheduled?: () => void
+    /**
+     * The installation's public address, the one its emails link to. Review
+     * links are handed out as absolute addresses built from it.
+     */
+    readonly reviewLinkOrigin?: string
     readonly now?: () => number
     readonly access: AccessStore
     readonly securitySettings: InstallationSecuritySettingsStore
@@ -242,6 +252,8 @@ export interface ProjectModuleOptions extends ProjectProviderOptions {
     readonly transcriptionSettings?: TranscriptionSettingsService
     readonly webSearch?: WebSearchAdministration
     readonly guidelines: ProjectGuidelineService
+    readonly channelSets: ProjectChannelSetService
+    readonly signatures: ProjectSignatureService
     readonly assistantMemory?: AssistantMemoryService
     readonly assistantSearch?: AssistantSearchStore
     readonly sharedAssistant?: SharedAssistantStores
@@ -404,11 +416,28 @@ export function createProjectModule(input: ProjectModuleOptions) {
                 }
                 return true
             }
-            const guidelinePath = `/api/projects/${encodeURIComponent(projectId)}/guidelines`
-            if (requestPath === guidelinePath || requestPath.startsWith(`${guidelinePath}/`)) {
-                return requestContext?.method === 'GET'
-                    ? options.guidelines.canRead(userId, projectId)
-                    : options.guidelines.canManage(userId, projectId)
+            // Project-scoped lists a workspace manager reaches without a project grant: the
+            // service's own read and manage rules decide, exactly like the guidelines.
+            const managedPaths = [
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/guidelines`,
+                    service: options.guidelines,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/channel-sets`,
+                    service: options.channelSets,
+                },
+                {
+                    path: `/api/projects/${encodeURIComponent(projectId)}/signatures`,
+                    service: options.signatures,
+                },
+            ]
+            for (const { path, service } of managedPaths) {
+                if (requestPath === path || requestPath.startsWith(`${path}/`)) {
+                    return requestContext?.method === 'GET'
+                        ? service.canRead(userId, projectId)
+                        : service.canManage(userId, projectId)
+                }
             }
             if (!isProjectAccessPath(projectId, requestPath)) return false
             const workspaceId = await options.access.getProjectWorkspaceId(projectId)
@@ -595,14 +624,20 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.now
     )
     const searchRoutes = registerSearchRoutes(
-        registerProjectGuidelineRoutes(
-            onboardingChecklistRoutes,
-            options.guidelines,
-            options.access,
-            async (userId, id) =>
-                options.sharedAssistant !== undefined &&
-                (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
-                (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+        registerProjectSignatureRoutes(
+            registerProjectChannelSetRoutes(
+                registerProjectGuidelineRoutes(
+                    onboardingChecklistRoutes,
+                    options.guidelines,
+                    options.access,
+                    async (userId, id) =>
+                        options.sharedAssistant !== undefined &&
+                        (await options.labsSettings.isEnabled('shared-assistant-conversations')) &&
+                        (await options.sharedAssistant.conversations.read({ userId }, id)) !== null
+                ),
+                options.channelSets
+            ),
+            options.signatures
         ),
         options.manualStore,
         options.access,
@@ -678,17 +713,22 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.trashSettings,
         { onWorkScheduled: options.onWorkScheduled }
     )
-    const publicationRoutes = registerPublicationRemoteRemovalRoutes(
-        registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
-            quotes: createQuoteValidation(options.manualStore, options.publisher),
-            onWorkScheduled: options.onWorkScheduled,
-            projectChanges: options.projectChanges,
-            firstComments: options.publicationFirstComments,
-        }),
-        {
-            remoteRemoval: options.publicationRemoteRemoval,
-            access: options.access,
-        }
+    const publicationRoutes = registerPublicationReviewLinkRoutes(
+        registerPublicationRemoteRemovalRoutes(
+            registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
+                quotes: createQuoteValidation(options.manualStore, options.publisher),
+                onWorkScheduled: options.onWorkScheduled,
+                projectChanges: options.projectChanges,
+                firstComments: options.publicationFirstComments,
+            }),
+            {
+                remoteRemoval: options.publicationRemoteRemoval,
+                access: options.access,
+            }
+        ),
+        options.manualStore,
+        options.access,
+        options.reviewLinkOrigin === undefined ? {} : { publicOrigin: options.reviewLinkOrigin }
     )
     const editRoutes = registerPublicationRemoteEditRoutes(
         publicationRoutes,

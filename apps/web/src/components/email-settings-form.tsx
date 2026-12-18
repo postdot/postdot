@@ -158,6 +158,7 @@ function EmailSettingsFields({
                                     <Field>
                                         <FieldLabel htmlFor="smtp-host">{m.smtp_host()}</FieldLabel>
                                         <Input
+                                            dir="ltr"
                                             id="smtp-host"
                                             value={form.host}
                                             onChange={event => update({ host: event.target.value })}

@@ -137,10 +137,18 @@ export function PublicationChannelRail({
     )
 }
 
+export interface ComposerChannelSet {
+    readonly id: string
+    readonly name: string
+    /** What one click on the set selects; archived channels are already skipped. */
+    readonly activeChannelIds: readonly string[]
+}
+
 export interface PublicationChannelTabsProps {
     readonly createChannel?: ReactNode
     readonly activeTabId: string
     readonly channels: readonly ChannelListItem[]
+    readonly channelSets?: readonly ComposerChannelSet[]
     readonly defaultDeliveryMode: DeliveryMode
     readonly defaultScheduledAt: string
     readonly disabled: boolean
@@ -158,6 +166,7 @@ export function PublicationChannelTabs({
     createChannel,
     activeTabId,
     channels,
+    channelSets,
     defaultDeliveryMode,
     defaultScheduledAt,
     disabled,
@@ -180,6 +189,7 @@ export function PublicationChannelTabs({
     const pendingFocus = useRef<{ channelId: string; selected: boolean } | null>(null)
     function addChannel(channelId: string) {
         const channel = channels.find(item => item.id === channelId)
+        if (channel === undefined) return
         if (targets.some(target => target.channelId === channelId)) return
         const deliveryMode = supportsAutomaticDelivery(channel) ? defaultDeliveryMode : 'manual'
         const nextTarget = {
@@ -189,6 +199,11 @@ export function PublicationChannelTabs({
         }
         pendingFocus.current = { channelId, selected: true }
         onChange(current => [...current.filter(target => target.channelId !== ''), nextTarget])
+    }
+
+    /** One click on a set adds every channel it still selects; the person can then adjust. */
+    function applySet(set: ComposerChannelSet) {
+        for (const channelId of set.activeChannelIds) addChannel(channelId)
     }
 
     function removeChannel(target: PublicationTargetDraft) {
@@ -320,11 +335,35 @@ export function PublicationChannelTabs({
                         )
                     })}
                 </div>
-                {availableChannels.length > 0 || createChannel !== undefined ? (
+                {availableChannels.length > 0 ||
+                createChannel !== undefined ||
+                (channelSets !== undefined && channelSets.length > 0) ? (
                     <div
                         className="flex min-w-0 flex-wrap items-center gap-2"
                         role="group"
                         aria-label={m.publication_new_destinations()}>
+                        {channelSets?.map(set => (
+                            <div key={set.id} className="min-w-0 shrink-0">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    disabled={
+                                        disabled || readOnly || set.activeChannelIds.length === 0
+                                    }
+                                    data-channel-set={set.id}
+                                    aria-label={m.channel_set_apply({ name: set.name })}
+                                    onClick={() => applySet(set)}
+                                    className="h-8 max-w-56 gap-1.5 rounded-full border border-dashed border-border ps-2.5 pe-2.5 text-xs text-muted-foreground hover:border-solid hover:bg-surface-control-hover hover:text-foreground">
+                                    <LayersMinimalisticIcon
+                                        aria-hidden="true"
+                                        className="size-3.5 shrink-0"
+                                    />
+                                    <span className="min-w-0 truncate" dir="auto">
+                                        {set.name}
+                                    </span>
+                                </Button>
+                            </div>
+                        ))}
                         {availableChannels.map(channel => (
                             <div
                                 key={channel.id}

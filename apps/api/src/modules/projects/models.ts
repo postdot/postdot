@@ -172,6 +172,27 @@ export const pendingPublicationApprovalRequestSchema = Type.Object({
     requestedByCaller: Type.Boolean(),
     canDecide: Type.Boolean(),
 })
+/**
+ * A shared review link as an editor sees it: who it is for, how long it lives and
+ * what came back. The token itself never leaves the creation response.
+ */
+export const publicationReviewLinkSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    projectId: Type.String({ minLength: 1 }),
+    publicationId: Type.String({ minLength: 1 }),
+    requestId: Type.String({ minLength: 1 }),
+    reviewerName: Type.String({ minLength: 1 }),
+    reviewerEmail: Type.Union([Type.String(), Type.Null()]),
+    expiresAt: Type.Integer({ minimum: 0 }),
+    draftRevision: Type.Integer({ minimum: 1 }),
+    state: Type.Enum(['active', 'decided', 'revoked', 'expired']),
+    decision: Type.Union([Type.Enum(['approved', 'changes_requested']), Type.Null()]),
+    comment: Type.Union([Type.String(), Type.Null()]),
+    decidedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    revokedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+})
+
 export const publicationApprovalRequestsResponseSchema = Type.Object({
     requests: Type.Array(pendingPublicationApprovalRequestSchema),
     /**
@@ -718,87 +739,94 @@ export const publicationSummarySchema = Type.Unsafe<PublicationSummary>(
     ])
 )
 
+const publicationSummaryCountsSchema = Type.Object({
+    total: Type.Integer({
+        minimum: 0,
+        description: 'Publications in the filtered set.',
+    }),
+    manual: Type.Integer({
+        minimum: 0,
+        description: 'Publications delivered by hand in the filtered set.',
+    }),
+    automatic: Type.Integer({
+        minimum: 0,
+        description: 'Publications delivered automatically in the filtered set.',
+    }),
+    scheduled: Type.Integer({
+        minimum: 0,
+        description: 'Scheduled publications in the filtered set.',
+    }),
+    planned: Type.Integer({
+        minimum: 0,
+        description: 'Planned publications in the filtered set.',
+    }),
+    draft: Type.Integer({
+        minimum: 0,
+        description: 'Draft publications in the filtered set.',
+    }),
+    published: Type.Integer({
+        minimum: 0,
+        description: 'Published publications in the filtered set.',
+    }),
+    cancelled: Type.Integer({
+        minimum: 0,
+        description: 'Cancelled publications in the filtered set.',
+    }),
+    posts: Type.Object(
+        {
+            total: Type.Integer({
+                minimum: 0,
+                description: 'Posts touched by the filtered set.',
+            }),
+            active: Type.Integer({
+                minimum: 0,
+                description: 'Posts with at least one publication that is not cancelled.',
+            }),
+            manual: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a by-hand publication.',
+            }),
+            automatic: Type.Integer({
+                minimum: 0,
+                description: 'Posts with an automatic publication.',
+            }),
+            scheduled: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a scheduled publication.',
+            }),
+            planned: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a planned publication.',
+            }),
+            draft: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a draft publication.',
+            }),
+            published: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a published publication.',
+            }),
+            cancelled: Type.Integer({
+                minimum: 0,
+                description: 'Posts with a cancelled publication.',
+            }),
+        },
+        {
+            description:
+                'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
+        }
+    ),
+})
+
 export const publicationSummaryPageSchema = Type.Object({
     publications: Type.Array(publicationSummarySchema),
     nextCursor: Type.Union([Type.String({ minLength: 1, maxLength: 1_024 }), Type.Null()]),
-    summary: Type.Object({
-        total: Type.Integer({
-            minimum: 0,
-            description: 'Publications in the filtered set.',
+    summary: Type.Union([
+        publicationSummaryCountsSchema,
+        Type.Null({
+            description: 'Null when the read skipped the counts (includeSummary=false).',
         }),
-        manual: Type.Integer({
-            minimum: 0,
-            description: 'Publications delivered by hand in the filtered set.',
-        }),
-        automatic: Type.Integer({
-            minimum: 0,
-            description: 'Publications delivered automatically in the filtered set.',
-        }),
-        scheduled: Type.Integer({
-            minimum: 0,
-            description: 'Scheduled publications in the filtered set.',
-        }),
-        planned: Type.Integer({
-            minimum: 0,
-            description: 'Planned publications in the filtered set.',
-        }),
-        draft: Type.Integer({
-            minimum: 0,
-            description: 'Draft publications in the filtered set.',
-        }),
-        published: Type.Integer({
-            minimum: 0,
-            description: 'Published publications in the filtered set.',
-        }),
-        cancelled: Type.Integer({
-            minimum: 0,
-            description: 'Cancelled publications in the filtered set.',
-        }),
-        posts: Type.Object(
-            {
-                total: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts touched by the filtered set.',
-                }),
-                active: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with at least one publication that is not cancelled.',
-                }),
-                manual: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a by-hand publication.',
-                }),
-                automatic: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with an automatic publication.',
-                }),
-                scheduled: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a scheduled publication.',
-                }),
-                planned: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a planned publication.',
-                }),
-                draft: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a draft publication.',
-                }),
-                published: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a published publication.',
-                }),
-                cancelled: Type.Integer({
-                    minimum: 0,
-                    description: 'Posts with a cancelled publication.',
-                }),
-            },
-            {
-                description:
-                    'The same buckets counted in posts: a post fanned out to several channels counts once per bucket it touches.',
-            }
-        ),
-    }),
+    ]),
 })
 
 export const deleteDraftPublicationResponseSchema = Type.Object({
@@ -957,6 +985,14 @@ export const publicationListQuery = Type.Object({
     ),
     from: Type.Optional(Type.Integer({ minimum: 0 })),
     to: Type.Optional(Type.Integer({ minimum: 0 })),
+    /**
+     * Default true. False skips the summary counts of the whole filtered set
+     * and answers `summary: null`; cursor pages of a traversal read the same
+     * filtered set as the first page, so a client that already holds the first
+     * page's summary (queue Load more, calendar month traversal) skips the
+     * counts read, which scans the whole filtered set on every page.
+     */
+    includeSummary: Type.Optional(Type.Boolean()),
 })
 
 export type PublicationListQuery = Static<typeof publicationListQuery>

@@ -598,6 +598,22 @@ export function requiredApiKeyCapability(
         return null
     }
 
+    if (resource === 'channel-sets') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'channel:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'channel:manage'
+        return null
+    }
+
+    if (resource === 'signatures') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'project:read'
+        if (detail.length === 0 && normalizedMethod === 'POST') return 'project:manage'
+        if (detail.length === 1 && ['PATCH', 'DELETE'].includes(normalizedMethod))
+            return 'project:manage'
+        return null
+    }
+
     if (resource === 'website') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
     }
@@ -893,6 +909,14 @@ export function requiredApiKeyCapability(
             normalizedMethod === 'POST'
         ) {
             return 'publication:approve'
+        }
+        // Sharing a post with an outside reviewer delegates that post's decision,
+        // so it stays inside the same ceiling as editing the post.
+        if (detail[1] === 'review-links') {
+            if (detail.length === 2 && normalizedMethod === 'GET') return 'project:read'
+            if (detail.length === 2 && normalizedMethod === 'POST') return 'publication:manage'
+            if (detail.length === 3 && normalizedMethod === 'DELETE') return 'publication:manage'
+            return null
         }
         if (
             detail.length === 1 &&

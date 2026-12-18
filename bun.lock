@@ -84,6 +84,7 @@
         "@postdot/telegram": "workspace:*",
         "@postdot/threads": "workspace:*",
         "@postdot/tiktok": "workspace:*",
+        "@postdot/ui": "workspace:*",
         "@postdot/wordpress": "workspace:*",
         "@postdot/x": "workspace:*",
         "@postdot/youtube": "workspace:*",

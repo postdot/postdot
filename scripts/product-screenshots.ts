@@ -323,6 +323,8 @@ const composeText =
 
 interface Installation {
     readonly webOrigin: string
+    /** The disposable installation database, for demo-only data seeding. */
+    readonly databaseFile: string
     stop(): Promise<void>
 }
 
@@ -409,7 +411,7 @@ export async function startInstallation(): Promise<Installation> {
         await stop()
         throw error
     }
-    return { webOrigin: runtime.webOrigin, stop }
+    return { webOrigin: runtime.webOrigin, databaseFile: runtime.databaseFile, stop }
 }
 
 async function waitForUrl(url: string, timeoutMs: number): Promise<void> {

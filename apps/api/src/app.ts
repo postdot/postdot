@@ -21,6 +21,8 @@ import {
     type AssistantSearchStore,
     createAssistantMemoryStore,
     createProjectGuidelineStore,
+    createProjectChannelSetStore,
+    createProjectSignatureStore,
     createResourceLifecycleStore,
     createSharedAssistantApprovalStore,
     createSharedAssistantConversationStore,
@@ -198,6 +200,10 @@ import type { ProjectBrowserAccessGate } from './modules/projects/browser-access
 import { createBrowserSessionQueue } from './modules/projects/browser-queue'
 import type { BrowserSessionQueue } from './modules/projects/browser-queue'
 import {
+    createProjectChannelSetService,
+    type ProjectChannelSetService,
+} from './modules/projects/channel-sets'
+import {
     createProjectGuidelineService,
     type ProjectGuidelineService,
 } from './modules/projects/guidelines'
@@ -223,7 +229,12 @@ import {
     type PublicationRepliesService,
 } from './modules/projects/publication-replies-service'
 import type { ProjectRealtimeHub, UserRealtimeHub } from './modules/projects/realtime-runtime'
+import {
+    createProjectSignatureService,
+    type ProjectSignatureService,
+} from './modules/projects/signatures'
 import type { PublisherRuntime } from './modules/publishers/runtime'
+import { createReviewPageRoutes } from './modules/review/routes'
 import type { OidcSettingsService } from './modules/sign-in/oidc-settings'
 import { createUpdateStatusReader, type UpdateStatusReader } from './modules/updates/release-check'
 import type { UsagePulseService } from './modules/usage-telemetry/pulse'
@@ -583,12 +594,16 @@ function createDomainApp({
     assistantMemory,
     assistantSearch,
     guidelines,
+    channelSets,
+    signatures,
     sharedAssistantWake,
 }: PostdotAppOptions & {
     readonly browserReadiness: () => Promise<BrowserReadiness>
     assistantState?: () => Promise<AssistantDiagnosticsState>
     assistantRelay?: AssistantRelay
     guidelines: ProjectGuidelineService
+    channelSets: ProjectChannelSetService
+    signatures: ProjectSignatureService
     assistantMemory?: AssistantMemoryService
     assistantSearch?: AssistantSearchStore
     /** Asks the shared Assistant worker to poll now; owned by the caller that starts it. */
@@ -929,9 +944,23 @@ function createDomainApp({
             })
         )
         .use(
+            createReviewPageRoutes({
+                manualStore,
+                ...(mediaPublicDelivery === undefined
+                    ? {}
+                    : { mediaDelivery: mediaPublicDelivery }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
+            })
+        )
+        .use(
             createProjectModule({
+                ...(accountOrigins?.[0] === undefined
+                    ? {}
+                    : { reviewLinkOrigin: accountOrigins[0] }),
                 resourceLifecycle: createResourceLifecycleStore(database),
                 guidelines,
+                channelSets,
+                signatures,
                 auth,
                 emailAlerts,
                 personalNotifications: resolvedPersonalNotifications,
@@ -1251,6 +1280,18 @@ export function createApp({
         active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
         onChange: event => console.info(`[postdot-project-guidelines] ${JSON.stringify(event)}`),
     })
+    const channelSets = createProjectChannelSetService({
+        store: createProjectChannelSetStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
+    const signatures = createProjectSignatureService({
+        store: createProjectSignatureStore(database),
+        access: assistantAccess,
+        context: memoryStore,
+        active: async projectId => (await lifecycle.projectState(projectId)) === 'active',
+    })
     const assistantSearch = createAssistantSearchStore(database)
     const assistantMemory = createAssistantMemoryService({
         eraseConversationSearch: assistantSearch.erase,
@@ -1475,6 +1516,8 @@ export function createApp({
         assistantMemory,
         ...(assistant === undefined ? {} : { assistantSearch }),
         guidelines,
+        channelSets,
+        signatures,
         notifications,
         emailAlerts,
         personalNotifications,

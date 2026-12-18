@@ -1990,6 +1990,9 @@ export const api = {
             ...(options.state === undefined ? {} : { state: options.state }),
             ...(options.from === undefined ? {} : { from: options.from }),
             ...(options.to === undefined ? {} : { to: options.to }),
+            ...(options.includeSummary === undefined
+                ? {}
+                : { includeSummary: options.includeSummary }),
         }
         return unwrap(
             await client.api.projects({ projectId }).publications.get({
@@ -2020,6 +2023,42 @@ export const api = {
                     .publications({ publicationId })
                     ['approval-request'].approve.post({ ...body, cadenceConfirmation })
             )
+        )
+    },
+
+    async listPublicationReviewLinks(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links'].get()
+        )
+    },
+
+    async createPublicationReviewLink(
+        projectId: string,
+        publicationId: string,
+        body: WebApiRequests['createPublicationReviewLink']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links'].post(body)
+        )
+    },
+
+    async revokePublicationReviewLink(
+        projectId: string,
+        publicationId: string,
+        reviewLinkId: string
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links']({ reviewLinkId })
+                .delete()
         )
     },
 

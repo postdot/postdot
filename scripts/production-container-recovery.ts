@@ -5,6 +5,7 @@ import { chmod, mkdtemp, mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+import { runWithNetworkRetry } from './docker-network-retry'
 import { verifyProductionDashboard } from './production-web-assets'
 
 const repositoryRoot = resolve(import.meta.dir, '..')
@@ -80,6 +81,35 @@ function runDocker(args: readonly string[]): string {
     }
 
     return result.stdout.trim()
+}
+
+/**
+ * Builds the production image, retrying a bounded number of times when the base image
+ * pull dropped on the registry. A real build failure keeps its single attempt.
+ */
+async function buildProductionImage(imageTag: string): Promise<void> {
+    const result = await runWithNetworkRetry(
+        async () => {
+            const attempt = spawnSync('docker', ['build', '--tag', imageTag, '.'], {
+                cwd: repositoryRoot,
+                encoding: 'utf8',
+                maxBuffer: 32 * 1024 * 1024,
+            })
+            if (attempt.error !== undefined) throw attempt.error
+            return {
+                status: attempt.status ?? 1,
+                output: `${attempt.stderr}${attempt.stdout}`,
+            }
+        },
+        {
+            onRetry: (attempt, output) =>
+                console.warn(
+                    `Retrying the image build after a registry connection failure (attempt ${attempt}): ${output.trim().slice(0, 400)}`
+                ),
+        }
+    )
+
+    if (result.status !== 0) throw new Error(`Docker build failed: ${result.output.trim()}`)
 }
 
 async function waitForReadiness(port: number): Promise<void> {
@@ -743,7 +773,7 @@ try {
     await prepareContainerWritableDirectory(sourceData)
     await prepareContainerWritableDirectory(backupDirectory)
     if (suppliedImage === undefined) {
-        runDocker(['build', '--tag', imageTag, '.'])
+        await buildProductionImage(imageTag)
         imageBuilt = true
     } else {
         runDocker(['image', 'inspect', imageTag])
