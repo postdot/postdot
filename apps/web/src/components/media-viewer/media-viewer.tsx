@@ -56,6 +56,7 @@ import {
     remainingSlideDurationMs,
     resolveHorizontalSwipe,
     resolveVerticalDismiss,
+    thumbnailTravelTarget,
     MEDIA_VIEWER_SLIDE_DURATION_MS,
 } from './media-viewer-gesture'
 import { MediaViewerThumbnails } from './media-viewer-thumbnails'
@@ -428,11 +429,17 @@ export function MediaViewer({
 
     const selectAsset = useCallback(
         (nextAsset: MediaReference) => {
-            const nextIndex = gallery.findIndex(
-                candidate => candidate.asset.id === nextAsset.asset.id
+            if (closingRef.current) return
+            // The destination is the asset the user clicked, not the neighbour
+            // in the click direction: a non-adjacent thumbnail is several slots
+            // away, and a direction-only travel would open the adjacent asset.
+            const target = thumbnailTravelTarget(
+                gallery.map(candidate => candidate.asset.id),
+                assetIndex,
+                nextAsset.asset.id
             )
-            if (nextIndex < 0 || nextIndex === assetIndex || closingRef.current) return
-            travelTo(nextIndex > assetIndex ? 1 : -1, false)
+            if (target === null) return
+            travelTo(target.direction, false, gallery[target.index] ?? null)
         },
         [assetIndex, gallery, travelTo]
     )

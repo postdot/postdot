@@ -2,6 +2,8 @@ import { MotionLazy, SPRINGS, animate, m, useMotionValue } from '@postdot/ui/mot
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
+import { prepareSettleClone } from './publication-calendar-settle-clone'
+
 export interface CalendarSettleFlight {
     /** The rect the drag carry clone held at release. */
     readonly fromRect: DOMRect
@@ -43,16 +45,7 @@ function SettleGhost({ flight, onDone }: PublicationCalendarSettleProps) {
     useLayoutEffect(() => {
         const host = hostRef.current
         if (host === null) return
-        const clone = flight.content.cloneNode(true) as HTMLElement
-        // The clone is inert decoration: no keys (selectors must not match
-        // it), no focus, no pointer events.
-        clone.removeAttribute('data-event-key')
-        clone.removeAttribute('data-event-id')
-        clone.removeAttribute('data-slot')
-        clone.setAttribute('aria-hidden', 'true')
-        clone.style.width = '100%'
-        clone.style.height = '100%'
-        clone.style.pointerEvents = 'none'
+        const clone = prepareSettleClone(flight.content)
         host.appendChild(clone)
         return () => {
             clone.remove()

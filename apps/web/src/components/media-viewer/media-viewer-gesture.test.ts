@@ -5,6 +5,7 @@ import {
     remainingSlideDurationMs,
     resolveHorizontalSwipe,
     resolveVerticalDismiss,
+    thumbnailTravelTarget,
 } from './media-viewer-gesture'
 
 const stage = { stageWidth: 1000, stageHeight: 800, hasNext: true, hasPrevious: true }
@@ -88,5 +89,26 @@ describe('release timing', () => {
         expect(remainingSlideDurationMs(0)).toBe(280)
         expect(remainingSlideDurationMs(0.5)).toBe(140)
         expect(remainingSlideDurationMs(1)).toBe(120)
+    })
+})
+
+describe('thumbnail travel target', () => {
+    const ids = ['a', 'b', 'c', 'd']
+
+    test('a non-adjacent thumbnail travels to the selected asset, not the neighbour', () => {
+        // From the first asset, clicking the fourth must target index 3; a
+        // direction-only travel would stop at the adjacent index 1.
+        expect(thumbnailTravelTarget(ids, 0, 'd')).toEqual({ index: 3, direction: 1 })
+        expect(thumbnailTravelTarget(ids, 0, 'c')).toEqual({ index: 2, direction: 1 })
+    })
+
+    test('backward selection keeps the selected asset as the destination', () => {
+        expect(thumbnailTravelTarget(ids, 3, 'a')).toEqual({ index: 0, direction: -1 })
+        expect(thumbnailTravelTarget(ids, 2, 'a')).toEqual({ index: 0, direction: -1 })
+    })
+
+    test('the current asset and unknown ids do not travel', () => {
+        expect(thumbnailTravelTarget(ids, 1, 'b')).toBeNull()
+        expect(thumbnailTravelTarget(ids, 1, 'zz')).toBeNull()
     })
 })

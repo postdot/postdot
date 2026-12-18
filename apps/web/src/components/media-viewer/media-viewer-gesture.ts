@@ -85,3 +85,20 @@ export function remainingSlideDurationMs(
     const remaining = Math.round((1 - clampProgress(progress)) * fullMs)
     return Math.min(fullMs, Math.max(120, remaining))
 }
+
+/**
+ * A thumbnail click travels to the asset the user selected, not to the
+ * neighbour in the click direction: with three or more assets a non-adjacent
+ * thumbnail is several slots away, and a direction-only travel would open the
+ * adjacent asset instead. Returns the selected index and the travel direction,
+ * or null when the selection is unknown or already current.
+ */
+export function thumbnailTravelTarget(
+    assetIds: readonly string[],
+    currentIndex: number,
+    selectedId: string
+): { index: number; direction: 1 | -1 } | null {
+    const index = assetIds.indexOf(selectedId)
+    if (index < 0 || index === currentIndex) return null
+    return { index, direction: index > currentIndex ? 1 : -1 }
+}
