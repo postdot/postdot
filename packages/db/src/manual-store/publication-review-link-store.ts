@@ -17,6 +17,7 @@ import {
 
 import type { DatabaseHandle } from '../client'
 import type { PublicationEditorState } from '../manual-store'
+import type { ProjectMemberApprovalPolicy } from './project-approval-policy'
 import type {
     ApprovePublicationRequestInput,
     DecidePublicationApprovalRequestInput,
@@ -26,11 +27,11 @@ import type { ActorRow } from './rows'
 /**
  * Review links: one post, one external reviewer, one decision.
  *
- * An editor shares a link from a pending approval request. The reviewer opens it
- * without an account, sees the publication through the same editor state the
- * Studio preview renders, and either approves it or asks for changes with a
- * comment. Only a hash of the token is stored, so a copy of the database cannot
- * be replayed as a working link.
+ * A member who could decide a pending approval request shares a link from it.
+ * The reviewer opens it without an account, sees the publication through the
+ * same editor state the Studio preview renders, and either approves it or asks
+ * for changes with a comment. Only a hash of the token is stored, so a copy of
+ * the database cannot be replayed as a working link.
  *
  * A link is usable while it has not expired, was not revoked, has not decided,
  * and its request still waits unchanged. The request's draft revision at
@@ -118,6 +119,10 @@ export interface PublicationReviewLinkStoreOptions {
     readonly now: () => number
     readonly createId: () => string
     readonly loadActor: (projectId: string, subjectId: string) => Promise<ActorRow | null>
+    readonly loadApprovalPolicy: (
+        projectId: string,
+        userId: string
+    ) => Promise<ProjectMemberApprovalPolicy>
     readonly loadPublicationEditorState: (
         projectId: string,
         publicationId: string
@@ -166,6 +171,7 @@ interface ReviewLinkRequestRow {
     readonly state: PublicationApprovalRequest['state']
     readonly draftRevision: number
     readonly proposedScheduledAt: number
+    readonly requestedByActorId: string
 }
 
 interface ReviewLinkProjectRow {
@@ -329,7 +335,8 @@ export function createPublicationReviewLinkStore(
                publication_id as publicationId,
                state,
                draft_revision as draftRevision,
-               proposed_scheduled_at as proposedScheduledAt
+               proposed_scheduled_at as proposedScheduledAt,
+               requested_by_actor_id as requestedByActorId
         from publication_approval_requests
         where project_id = ?1
           and id = ?2
@@ -553,6 +560,25 @@ export function createPublicationReviewLinkStore(
                     request.state !== 'pending'
                 ) {
                     return null
+                }
+                // A link delegates the request's decision, and whoever creates it
+                // holds the token, so only a member who could decide the request
+                // may create one. The decision itself lands as the reviewer actor,
+                // which no policy check would ever refuse: the submitter could
+                // approve their own post, and a member without approval rights
+                // could mint an approval the project refused them.
+                if (request.requestedByActorId === actor.id) {
+                    throw new DomainInvariantError(
+                        'self_approval_forbidden',
+                        'The member who submitted an approval request cannot share it for a decision'
+                    )
+                }
+                const policy = await options.loadApprovalPolicy(projectId, subjectId)
+                if (!policy.canApprove) {
+                    throw new DomainInvariantError(
+                        'approval_not_allowed',
+                        'Your project membership does not include approval rights'
+                    )
                 }
                 const createdAt = requireTimestamp(options.now(), 'now')
                 const expiresInDays = normalizeExpiryDays(input.expiresInDays)

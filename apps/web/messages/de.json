@@ -3365,6 +3365,24 @@
     "slots_add_time_short": "Zeit hinzufügen",
     "composer_next_free_slot_button": "Nächstes freies Zeitfenster",
     "composer_no_free_slot_hint": "Alle Zeitfenster der nächsten acht Wochen sind belegt.",
+    "composer_best_time_label": "Läuft oft gut:",
+    "composer_best_time_empty": "Noch nicht genug Daten für einen Zeitvorschlag.",
+    "composer_best_time_set_label": "{time} verwenden",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "aus {c} Beitrag",
+                "countPlural=other": "aus {c} Beiträgen"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "Beiträge hier laufen oft gut gegen {times}.",
     "publication_recurrence_title": "Automatisch wiederholen (Evergreen)",
     "publication_recurrence_every_label": "Wiederholen alle",
     "publication_recurrence_days": "Tage",

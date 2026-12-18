@@ -3364,6 +3364,24 @@
     "slots_add_time_short": "وقت شامل کریں",
     "composer_next_free_slot_button": "اگلی خالی جگہ",
     "composer_no_free_slot_hint": "اگلے آٹھ ہفتوں کی تمام اشاعت کی جگہیں بھر چکی ہیں۔",
+    "composer_best_time_label": "اکثر اچھی کارکردگی:",
+    "composer_best_time_empty": "وقت تجویز کرنے کے لیے ابھی کافی ڈیٹا نہیں ہے۔",
+    "composer_best_time_set_label": "{time} استعمال کریں",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "{c} پوسٹ سے",
+                "countPlural=other": "{c} پوسٹس سے"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "یہاں کی پوسٹس اکثر {times} کے آس پاس اچھی کارکردگی دکھاتی ہیں۔",
     "publication_recurrence_title": "خودکار تکرار (Evergreen)",
     "publication_recurrence_every_label": "تکرار کا وقفہ",
     "publication_recurrence_days": "دن",

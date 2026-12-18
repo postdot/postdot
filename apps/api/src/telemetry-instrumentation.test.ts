@@ -59,6 +59,8 @@ describe('HTTP server spans', () => {
             return { error: 'unavailable' }
         })
         .get('/api/media/public/:token', () => 'media')
+        .get('/review/:token', () => 'review')
+        .get('/review/fonts/:file', () => 'font')
         .get('/health', () => 'ok')
 
     test('names the span after the route template and records no query string', async () => {
@@ -95,6 +97,20 @@ describe('HTTP server spans', () => {
                 /invite-secret|reset-secret/
             )
         }
+    })
+
+    test('redacts a review link token from server spans but keeps the font path', async () => {
+        const token = 'review-link-secret-token-43-characters-xy'
+        spans.reset()
+        await app.handle(new Request(`http://postdot.test/review/${token}`))
+        const [span] = spans.getFinishedSpans()
+        expect(String(span?.attributes['url.path'])).toBe('/review/:token')
+        expect(JSON.stringify([span?.name, span?.attributes])).not.toContain(token)
+
+        spans.reset()
+        await app.handle(new Request('http://postdot.test/review/fonts/host-grotesk.woff2'))
+        const [fontSpan] = spans.getFinishedSpans()
+        expect(String(fontSpan?.attributes['url.path'])).toBe('/review/fonts/host-grotesk.woff2')
     })
 
     test('keeps the suffix after a redacted path token', () => {

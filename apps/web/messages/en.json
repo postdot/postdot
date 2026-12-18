@@ -3364,6 +3364,24 @@
     "slots_add_time_short": "Add time",
     "composer_next_free_slot_button": "Next free slot",
     "composer_no_free_slot_hint": "Every posting slot in the next eight weeks is taken.",
+    "composer_best_time_label": "Often does well:",
+    "composer_best_time_empty": "Not enough data yet to suggest a time.",
+    "composer_best_time_set_label": "Use {time}",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "from {c} post",
+                "countPlural=other": "from {c} posts"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "Posts here often do well around {times}.",
     "publication_recurrence_title": "Repeat automatically (Evergreen)",
     "publication_recurrence_every_label": "Repeat every",
     "publication_recurrence_days": "days",

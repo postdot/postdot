@@ -915,7 +915,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'createPublicationReviewLink',
         confirm: true,
         guidance:
-            'Shares one pending approval request with a person outside the project through an expiring link. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision lands on the request.',
+            'Shares one pending approval request with a person outside the project through an expiring link. Only a member who could decide the request may share it: the member who submitted it and a member whose grant carries no approval right are refused. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision lands on the request.',
     },
     {
         operationId: 'revokePublicationReviewLink',
@@ -1066,6 +1066,7 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     // Analytics
     ...providerAnalyticsReadTools,
     { operationId: 'getProjectAnalytics' },
+    { operationId: 'getChannelBestTime' },
     ...providerAnalyticsDetailTools,
 
     // Webhooks

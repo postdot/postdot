@@ -3162,6 +3162,24 @@
     "slots_add_time_short": "Tijd toevoegen",
     "composer_next_free_slot_button": "Volgend vrij tijdslot",
     "composer_no_free_slot_hint": "Alle tijdslots van de komende acht weken zijn bezet.",
+    "composer_best_time_label": "Doet het vaak goed:",
+    "composer_best_time_empty": "Nog niet genoeg gegevens om een tijd voor te stellen.",
+    "composer_best_time_set_label": "Gebruik {time}",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "van {c} post",
+                "countPlural=other": "van {c} posts"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "Posts hier doen het vaak goed rond {times}.",
     "publication_recurrence_title": "Automatisch herhalen (evergreen)",
     "publication_recurrence_every_label": "Herhaal elke",
     "publication_recurrence_days": "dagen",

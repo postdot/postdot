@@ -398,7 +398,7 @@ export function registerPublicationOperations(program: Command) {
             commandAt(
                 program,
                 'publications review-links create',
-                'Share a pending approval request with a reviewer outside the project.'
+                'Share a pending approval request with a reviewer outside the project. Only a member who could decide the request may share it.'
             )
         )
         requireConfirmation(command)

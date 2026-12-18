@@ -2073,6 +2073,7 @@ describe('Postdot API', () => {
                 '/api/user/push-devices/{deviceId}',
                 '/api/instance/push-identity/rotate',
                 '/api/projects/{projectId}/analytics',
+                '/api/projects/{projectId}/channels/{channelId}/best-time',
                 '/api/projects/{projectId}/analytics/provider/bluesky',
                 '/api/projects/{projectId}/analytics/provider/bluesky/latest',
                 '/api/projects/{projectId}/analytics/provider/bluesky/collect',

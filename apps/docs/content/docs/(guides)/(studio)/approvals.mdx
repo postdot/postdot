@@ -23,9 +23,12 @@ and links to **People**.
 
 ## Share a waiting post with a reviewer
 
-The reviewer does not need a Postdot account. From a waiting request, choose
-**Share for review**, enter the reviewer's name, optionally their email for your
-own reference, and pick how long the link lives: one day, one week or one month.
+The reviewer does not need a Postdot account. Sharing delegates the request's
+decision, so only a member who could decide the request sees **Share for
+review**: never the member who submitted it, and never a member whose grant
+carries no approval right. From a waiting request you may decide, choose **Share
+for review**, enter the reviewer's name, optionally their email for your own
+reference, and pick how long the link lives: one day, one week or one month.
 The dialog shows the link once, ready to copy, and lists every link already shared
 for that post with its reviewer, expiry and state. The address is built from the
 public address of your installation, the same one your notification emails link
@@ -65,8 +68,10 @@ and the API rate limits link lookups.
 The same three operations exist outside Studio. `createPublicationReviewLink`
 returns the token, its path and the full address once, `listPublicationReviewLinks`
 lists the links of a publication, and `revokePublicationReviewLink` turns one off. An
-API key needs `publication:manage` to create or revoke a link, and `project:read`
-to list them.
+API key needs `publication:approve` to create a link, `publication:manage` to revoke
+one, and `project:read` to list them. Creating a link under a member who submitted
+the request or whose grant carries no approval right is refused, exactly like
+deciding it directly.
 
 ```bash
 postdot publications review-links create --project <id> \

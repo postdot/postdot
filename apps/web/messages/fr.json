@@ -3429,6 +3429,25 @@
     "slots_add_time_short": "Ajouter une heure",
     "composer_next_free_slot_button": "Prochain créneau libre",
     "composer_no_free_slot_hint": "Tous les créneaux des huit prochaines semaines sont pris.",
+    "composer_best_time_label": "Fonctionne souvent bien :",
+    "composer_best_time_empty": "Pas encore assez de données pour suggérer une heure.",
+    "composer_best_time_set_label": "Utiliser {time}",
+    "composer_best_time_note": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "sur {c} publication",
+                "countPlural=many": "sur {c} publications",
+                "countPlural=other": "sur {c} publications"
+            }
+        }
+    ],
+    "cadence_best_time_hint": "Les publications ici fonctionnent souvent bien vers {times}.",
     "publication_recurrence_title": "Répéter automatiquement (evergreen)",
     "publication_recurrence_every_label": "Répéter tous les",
     "publication_recurrence_days": "jours",
