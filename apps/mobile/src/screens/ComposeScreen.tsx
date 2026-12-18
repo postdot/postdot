@@ -93,6 +93,7 @@ import {
     getBodyTextConstraint,
     type BodyTextConstraint,
 } from '../lib/text-constraints'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { MediaLibraryPickerSheet } from './MediaScreen'
@@ -1083,6 +1084,9 @@ export function ComposeScreen({
                                         fontSize: 20,
                                         minHeight: 44,
                                         paddingVertical: 4,
+                                        ...contentTextStyle(
+                                            title.length > 0 ? title : t('compose_title_label')
+                                        ),
                                     }}
                                 />
                             ) : null}
@@ -1104,6 +1108,9 @@ export function ComposeScreen({
                                     minHeight: 168,
                                     textAlignVertical: 'top',
                                     paddingVertical: 4,
+                                    ...contentTextStyle(
+                                        text.length > 0 ? text : t('compose_placeholder_text')
+                                    ),
                                 }}
                             />
                             <View

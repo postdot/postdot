@@ -25,6 +25,7 @@ import {
     type CivilDateTime,
 } from '../lib/dates'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { SolarIcon, type IconName } from './Icon'
 
@@ -254,6 +255,7 @@ export function TextField({
                     fontFamily: fontFor(400, locale),
                     fontSize: 15,
                     textAlignVertical: multiline ? 'top' : 'center',
+                    ...contentTextStyle(value.length > 0 ? value : placeholder),
                 }}
             />
             {error !== undefined ? (
@@ -460,6 +462,7 @@ export function ConfirmSubject({
                     color: theme.ink,
                     fontFamily: fontFor(600, locale),
                     fontSize: 15,
+                    ...contentTextStyle(title),
                 }}>
                 {title}
             </Text>

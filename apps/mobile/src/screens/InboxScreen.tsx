@@ -34,6 +34,7 @@ import {
 import { channelVersionText } from '../lib/publication-detail'
 import { queryCache, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 
@@ -254,6 +255,7 @@ export function InboxScreen() {
                                 color: theme.muted,
                                 fontFamily: fontFor(500, locale),
                                 fontSize: 12,
+                                ...contentTextStyle(comment.channelName),
                             }}>
                             {comment.channelName}
                         </Text>
@@ -265,6 +267,7 @@ export function InboxScreen() {
                                     color: theme.ink,
                                     fontFamily: fontFor(comment.replied ? 500 : 600, locale),
                                     fontSize: 13,
+                                    ...contentTextStyle(author),
                                 }}>
                                 {author}
                             </Text>
@@ -297,6 +300,7 @@ export function InboxScreen() {
                             fontFamily: fontFor(comment.replied ? 400 : 600, locale),
                             fontSize: 15,
                             lineHeight: 20,
+                            ...contentTextStyle(comment.body),
                         }}>
                         {comment.body}
                     </Text>
@@ -308,6 +312,7 @@ export function InboxScreen() {
                                 color: theme.muted,
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 13,
+                                ...contentTextStyle(comment.parentPublicationSnippet),
                             }}>
                             {comment.parentPublicationSnippet}
                         </Text>
@@ -605,6 +610,7 @@ function CommentDetailSheet({
                                 color: theme.ink,
                                 fontFamily: fontFor(600, locale),
                                 fontSize: 15,
+                                ...contentTextStyle(author),
                             }}>
                             {author}
                         </Text>
@@ -625,6 +631,7 @@ function CommentDetailSheet({
                             fontFamily: fontFor(400, locale),
                             fontSize: 16,
                             lineHeight: 22,
+                            ...contentTextStyle(comment.body),
                         }}>
                         {comment.body}
                     </Text>
@@ -661,6 +668,9 @@ function CommentDetailSheet({
                             borderRadius: RADIUS_SM,
                             padding: 12,
                             overflow: 'hidden',
+                            ...contentTextStyle(
+                                publicationText ?? comment.parentPublicationSnippet
+                            ),
                         }}>
                         {publicationText ?? comment.parentPublicationSnippet}
                     </Text>
@@ -714,6 +724,11 @@ function CommentDetailSheet({
                                     minHeight: 72,
                                     textAlignVertical: 'top',
                                     paddingVertical: 8,
+                                    ...contentTextStyle(
+                                        replyText.length > 0
+                                            ? replyText
+                                            : t('inbox_reply_placeholder')
+                                    ),
                                 }}
                             />
                         </View>

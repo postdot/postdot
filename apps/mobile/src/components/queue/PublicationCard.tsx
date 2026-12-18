@@ -15,6 +15,7 @@ import { localizedPublicationFailure } from '../../lib/publication-failure'
 import { deliveredAt, type QueuePublication } from '../../lib/queue'
 import { SHOWCASE_ENABLED } from '../../lib/showcase'
 import { useApp } from '../../lib/state'
+import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../../lib/theme'
 import { ChannelAvatar } from '../brand/ChannelAvatar'
 import { showcaseMediaSource } from '../brand/showcase-media'
@@ -166,6 +167,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 color: theme.muted,
                                 fontFamily: fontFor(500, locale),
                                 fontSize: 12,
+                                ...contentTextStyle(item.channelName),
                             }}>
                             {item.channelName}
                         </Text>
@@ -202,6 +204,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 fontFamily: fontFor(600, locale),
                                 fontSize: 15,
                                 lineHeight: 20,
+                                ...contentTextStyle(headline),
                             }}>
                             {headline}
                         </Text>
@@ -214,6 +217,7 @@ export const PublicationCard = memo(function PublicationCard({
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 13,
                                 lineHeight: 18,
+                                ...contentTextStyle(detail),
                             }}>
                             {detail}
                         </Text>

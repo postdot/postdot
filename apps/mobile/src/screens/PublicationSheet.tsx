@@ -69,6 +69,7 @@ import { invalidateProjectQueries, isQueryCanceled } from '../lib/query-cache'
 import { deliveredAt, type QueuePublication } from '../lib/queue'
 import { SHOWCASE_ENABLED } from '../lib/showcase'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 
 const stateKeys: Record<string, MessageKey> = {
@@ -610,6 +611,7 @@ export function PublicationSheet({
                                 color: theme.ink,
                                 fontFamily: fontFor(600, locale),
                                 fontSize: 17,
+                                ...contentTextStyle(channelName),
                             }}>
                             {channelName}
                         </Text>
@@ -688,6 +690,7 @@ export function PublicationSheet({
                                 color: theme.accent,
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 14,
+                                ...contentTextStyle(item.externalUrl),
                             }}>
                             {item.externalUrl}
                         </Text>
@@ -699,6 +702,7 @@ export function PublicationSheet({
                             color: theme.muted,
                             fontFamily: fontFor(400, locale),
                             fontSize: 14,
+                            ...contentTextStyle(item.externalUrl),
                         }}>
                         {item.externalUrl}
                     </Text>
@@ -751,6 +755,7 @@ export function PublicationSheet({
                                             color: theme.ink,
                                             fontFamily: fontFor(600, locale),
                                             fontSize: 15,
+                                            ...contentTextStyle(text.headline),
                                         }}>
                                         {text.headline}
                                     </Text>
@@ -763,6 +768,7 @@ export function PublicationSheet({
                                             fontFamily: fontFor(400, locale),
                                             fontSize: 15,
                                             lineHeight: 21,
+                                            ...contentTextStyle(text.body),
                                         }}>
                                         {text.body}
                                     </Text>

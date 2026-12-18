@@ -28,6 +28,7 @@ import {
 } from '../lib/performance'
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_MD } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
@@ -414,6 +415,11 @@ export function PerformanceScreen() {
                                                     color: theme.ink,
                                                     fontFamily: fontFor(500, locale),
                                                     fontSize: 14,
+                                                    ...contentTextStyle(
+                                                        destination.name ??
+                                                            destination.provider ??
+                                                            ''
+                                                    ),
                                                 }}>
                                                 {destination.name ?? destination.provider ?? ''}
                                             </Text>

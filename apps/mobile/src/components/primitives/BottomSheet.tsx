@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { useApp } from '../../lib/state'
+import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor, RADIUS_SHEET } from '../../lib/theme'
 import { sheetDragOffset, sheetSpring, shouldDismissSheet } from './sheet-dismiss'
 
@@ -287,6 +288,7 @@ export function BottomSheet({
                                             fontFamily: fontFor(600, locale),
                                             fontSize: 17,
                                             marginTop: 10,
+                                            ...contentTextStyle(title),
                                         }}>
                                         {title}
                                     </Text>
