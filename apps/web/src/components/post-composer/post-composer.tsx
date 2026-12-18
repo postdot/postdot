@@ -12,6 +12,7 @@ import { Input } from '@postdot/ui/components/input'
 import { cn } from '@postdot/ui/lib/utils'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
+import { useQuery } from '@tanstack/react-query'
 import {
     lazy,
     Suspense,
@@ -27,6 +28,7 @@ import { DashboardFormField } from '@/components/dashboard-form-field'
 import { MediaAttachmentPicker } from '@/components/media-attachment-picker'
 import { PublicationComposer } from '@/components/publication-composer'
 import { PublicationDraftPreview } from '@/components/publication-draft-preview'
+import { PublicationGifPicker } from '@/components/publication-gif-picker'
 import { PublicationTagPicker } from '@/components/publication-tag-picker'
 import {
     PublicationChannelSettings,
@@ -36,7 +38,7 @@ import {
 } from '@/components/publication-target-list'
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
-import { type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
+import { api, type ChannelListItem, type MediaReference, type PublisherConnection } from '@/lib/api'
 import {
     type ComposerBodyConstraint,
     strictestTextMeasure,
@@ -197,6 +199,18 @@ export function PostComposer({
         publicationTargets.filter(target => target.locked).map(target => target.id)
     )
     const [mediaToolbar, setMediaToolbar] = useState<HTMLDivElement | null>(null)
+    // The GIF tab appears only where an administrator saved a Klipy key and turned the picker
+    // on. When it is off, nothing renders and the availability read is all that happens.
+    const gifAvailability = useQuery({
+        queryKey: ['gif-picker-availability'],
+        queryFn: () => api.getGifAvailability(),
+        staleTime: 60_000,
+    })
+    const gifPickerEnabled = gifAvailability.data?.enabled === true
+    function insertGifLink(gif: { readonly url: string }) {
+        const separator = activeText.trim() === '' ? '' : ' '
+        editActiveText(`${activeText}${separator}${gif.url}`)
+    }
     const [availableMedia, setAvailableMedia] = useState<MediaReference[]>([])
     const [scheduleDetailsOpen, setScheduleDetailsOpen] = useState(() =>
         publicationTargets.some(
@@ -701,6 +715,12 @@ export function PostComposer({
                                     onError={onError}
                                     disabled={mediaDisabled || contentReadOnly}
                                     readOnly={mediaReadOnly || contentReadOnly}
+                                />
+                                <PublicationGifPicker
+                                    disabled={mediaDisabled || contentReadOnly}
+                                    enabled={gifPickerEnabled}
+                                    triggerContainer={mediaToolbar}
+                                    onInsert={insertGifLink}
                                 />
                                 {activeContentTarget && channelContinuation
                                     ? channelContinuation(activeContentTarget)

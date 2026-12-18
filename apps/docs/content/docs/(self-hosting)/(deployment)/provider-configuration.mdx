@@ -126,6 +126,62 @@ For local development, `docker-compose.dev.yml` starts a Mailpit relay on
 templates are owned by the `@postdot/email` workspace package; the API owns only
 the SMTP transport and deployment configuration.
 
+## Optional GIF picker
+
+The composer can offer a GIF tab backed by your own Klipy account. It ships off
+and Postdot bundles no key, so each installation registers its own.
+
+<Steps>
+<Step>
+
+### Register a Klipy key
+
+Create a Klipy account and take its API key. Whoever registers the key accepts
+the Klipy terms, so the account that owns it is the party bound by them, not the
+people who publish.
+
+</Step>
+<Step>
+
+### Store the key
+
+Open **Settings**, **General** and fill in the **GIF picker** section, or use the
+same setting elsewhere: `PUT /api/settings/gif` on the API, `saveGifSettings` in
+MCP, `postdot settings gif key` in the CLI. The key is stored encrypted beside
+the other installation secrets, and no surface returns it.
+
+</Step>
+<Step>
+
+### Turn it on
+
+Save the key, then turn the switch on. The tab appears in the composer for
+everyone who can write a post. `postdot settings gif disable` turns it off and
+keeps the key.
+
+</Step>
+</Steps>
+
+What Postdot does with it: search and trending requests go from your server to
+Klipy with your key, and results are provider addresses only. The browser loads
+the images from Klipy. Postdot stores no search results and no media. Choosing a
+GIF writes its link into the post text, which is what Klipy's terms allow and
+what Bluesky and Discord animate.
+
+What Postdot does not do: it never downloads a Klipy GIF, never re-hosts one, and
+never keeps a copy beyond the request that produced it. Klipy's terms do not
+cover re-hosting under a standard integration, so the upload path that other
+clients take on platforms needing a file is deliberately absent. On X, Telegram,
+Mastodon, LinkedIn and Threads the link shows as a preview card, not an
+animation.
+
+**The risk is yours, as the key holder.** Klipy can revoke a key it believes
+breaks its terms. Keep the key to yourself, do not share it across installations,
+and turn the picker off if you would rather not carry that.
+
+Supply a key before you turn the setting on; the API refuses the pair the other
+way round. Unless an administrator saves settings, nothing reaches Klipy.
+
 ## Bluesky / AT Protocol
 
 Postdot supports two OAuth deployment profiles:

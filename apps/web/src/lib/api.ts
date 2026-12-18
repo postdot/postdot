@@ -2560,6 +2560,36 @@ export const api = {
         )
     },
 
+    async getGifSettings() {
+        return unwrap(await client.api.settings.gif.get())
+    },
+
+    async saveGifSettings(input: { enabled: boolean; apiKey?: string | null }) {
+        return unwrap(await client.api.settings.gif.put(input))
+    },
+
+    async getGifAvailability() {
+        return unwrap(await client.api.gif.availability.get())
+    },
+
+    async searchGifs(input: { query?: string; page?: number }, signal?: AbortSignal) {
+        return unwrap(
+            await client.api.gif.search.get({
+                query: input.query === undefined ? {} : { query: input.query },
+                fetch: { signal },
+            })
+        )
+    },
+
+    async listTrendingGifs(input: { page?: number }, signal?: AbortSignal) {
+        return unwrap(
+            await client.api.gif.trending.get({
+                query: input.page === undefined ? {} : { page: String(input.page) },
+                fetch: { signal },
+            })
+        )
+    },
+
     async deleteDraftPublication(projectId: string, publicationId: string) {
         return unwrap(
             await client.api.projects({ projectId }).publications({ publicationId }).delete()

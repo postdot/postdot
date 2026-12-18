@@ -183,6 +183,8 @@ import {
     type DiagnosticsReportService,
 } from './modules/diagnostics/report'
 import type { EmailSettingsService } from './modules/email/settings'
+import type { KlipyClient } from './modules/gif/klipy'
+import type { GifSettingsService } from './modules/gif/settings'
 import { createHealthRoutes, type HealthRoutesOptions } from './modules/health/routes'
 import {
     createIdentityImageResolver,
@@ -377,6 +379,10 @@ export interface PostdotAppOptions {
     /** Experimental Labs switches; environment variables only seed initial values. */
     readonly errorReporting?: InstallationErrorReportingStore
     readonly labsSettings?: InstallationLabsSettingsStore
+    /** The GIF picker's key and switch; absent in minimal test apps, which serve no GIF routes. */
+    readonly gifSettings?: GifSettingsService
+    /** Replaces the Klipy client in tests, so no request leaves the machine. */
+    readonly gifClient?: (apiKey: string) => KlipyClient
     /** Whether this server asks GitHub for a newer release; seeded from the environment. */
     readonly updateSettings?: InstallationUpdateSettingsStore
     /** The newest release this server checked for; built from `updateSettings` when absent. */
@@ -522,6 +528,8 @@ function createDomainApp({
     trashSettings,
     errorReporting,
     labsSettings,
+    gifSettings,
+    gifClient,
     updateSettings,
     updateStatus,
     usageTelemetry,
@@ -1032,6 +1040,8 @@ function createDomainApp({
                     createInstallationLabsSettingsStore(database, {
                         now: manualStoreOptions?.now,
                     }),
+                ...(gifSettings === undefined ? {} : { gifSettings }),
+                ...(gifClient === undefined ? {} : { gifClient }),
                 updateSettings: updateSettingsStore,
                 updateStatus: updateStatusReader,
                 ...(usageTelemetry === undefined ? {} : { usageTelemetry }),
@@ -1178,6 +1188,8 @@ export function createApp({
     trashSettings,
     errorReporting,
     labsSettings,
+    gifSettings,
+    gifClient,
     updateSettings,
     updateStatus,
     usageTelemetry,
