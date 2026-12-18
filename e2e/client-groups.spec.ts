@@ -39,7 +39,5 @@ test('assigns a client in project settings and filters the switcher by it', asyn
     await page.getByRole('combobox', { name: en.nav_select_project, exact: true }).click()
     await expect(page.getByText('North Pier', { exact: true })).toBeVisible()
     await page.getByLabel(en.nav_search_project, { exact: true }).fill('North Pier')
-    await expect(
-        page.getByRole('option', { name: /Harbor Journal/ }).first()
-    ).toBeVisible()
+    await expect(page.getByRole('option', { name: /Harbor Journal/ }).first()).toBeVisible()
 })
