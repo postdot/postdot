@@ -113,7 +113,10 @@ the weekday times a channel usually posts, and scheduling can take the next
 free slot that fits every chosen channel instead of a time you calculate by
 hand. The composer and calendar also read a best-time hint scored from the
 channel's own published posts and their engagement (at least 20 measured
-posts over 180 days, or it says there is not enough data yet). Dragging a
+posts over 180 days, or it says there is not enough data yet). With several
+channels selected, the hint now says to select one channel when at least one
+of them has a hint to show. In French, the button that saves a planned post
+now names the state it saves. Dragging a
 post on the calendar previews the new time, any cadence limit it would break
 and the slot hint before the drop lands, and published posts refuse the drag
 with the reason. Moving one occurrence of a recurring post asks whether only
@@ -144,7 +147,8 @@ frame, and name what will not publish before you schedule. A channel preview
 shows the feed's own media and link card instead of a generic stand-in.
 Named channel sets apply a saved group of a project's channels in one click
 and skip any channel no longer attached, and project signatures insert
-reusable text such as hashtags or a sign-off, with one default per project.
+reusable text such as hashtags or a sign-off, with one default per project,
+including when you edit a post that already exists.
 Bulk edit changes tags, channels or times across many posts at once and
 shows the diff before it applies, refusing each post it cannot move with its
 reason. A post sent to several channels now leads with its first project
@@ -156,7 +160,9 @@ Each message of a thread can carry its own media, in Studio, through the API
 and MCP, and through the mobile composer. A long post can also split into a
 thread from the composer instead of by hand. The worker publishes each
 message with its own attachments, and media pinned before this release keeps
-its meaning: it belongs to the first message.
+its meaning: it belongs to the first message. Media cards truncate long file
+names in the middle, so the part that tells two files apart stays visible,
+and the full name shows on hover.
 
 ### Notifications and the weekly digest
 
