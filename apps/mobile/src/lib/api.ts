@@ -17,6 +17,8 @@ import {
     type SavePostCompositionBody,
     type SourcePost,
     type ProjectAnalytics,
+    type BestTimeResponse,
+    type ProviderAnalyticsPage,
     type ProjectInboxComment,
     type ProjectInboxPage,
     type SendPublicationReplyBody,
@@ -37,6 +39,7 @@ import {
     type StrippableImageFormat,
 } from './media-metadata'
 import type { SearchResultItem } from './search'
+import type { ProjectPostPolicy, TrashedPost } from './trash'
 
 /**
  * One pending approval request as the list endpoint sends it: the request
@@ -714,6 +717,42 @@ export async function listChannelSets(
     )
 }
 
+/** The project trash: deleted posts, who deleted them, and the retention window. */
+export async function listTrashedPosts(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<{ readonly posts: readonly TrashedPost[]; readonly retentionDays: number }> {
+    return withReadSignal(signal, async () =>
+        unwrap(await client.api.projects({ projectId }).trash.posts.get(readOptions(signal)))
+    )
+}
+
+/** Who may delete, remove published channels and purge here, for the trash actions. */
+export async function getProjectPostPolicy(
+    client: PostdotClient,
+    projectId: string,
+    signal?: AbortSignal
+): Promise<ProjectPostPolicy> {
+    return withReadSignal(
+        signal,
+        async () =>
+            unwrap(
+                await client.api.projects({ projectId }).policy.get(readOptions(signal))
+            ) as ProjectPostPolicy
+    )
+}
+
+/** Bring a trashed post back as it was. */
+export async function restorePost(client: PostdotClient, projectId: string, postId: string) {
+    unwrap(await client.api.projects({ projectId }).posts({ postId }).restore.post({}))
+}
+
+/** Delete a trashed post permanently, media included. The server allows the owner only. */
+export async function purgePost(client: PostdotClient, projectId: string, postId: string) {
+    unwrap(await client.api.projects({ projectId }).posts({ postId }).purge.post({}))
+}
+
 /** Every project tag (archived included, so names the queue already carries resolve). */
 export async function listProjectTags(
     client: PostdotClient,
@@ -762,6 +801,7 @@ export interface PublicationsPage {
 }
 
 export interface ListPublicationsOptions {
+    readonly channelId?: string
     readonly limit?: number
     readonly sort?: PublicationSortValue
     readonly state?: PublicationSummary['state']
@@ -834,11 +874,80 @@ export async function listPublicationsPage(
                     sort: options.sort ?? 'queue',
                     ...(options.cursor === undefined ? {} : { cursor: options.cursor }),
                     ...(options.state === undefined ? {} : { state: options.state }),
+                    ...(options.channelId === undefined ? {} : { channelId: options.channelId }),
                     ...(options.from === undefined ? {} : { from: options.from }),
                     ...(options.to === undefined ? {} : { to: options.to }),
                     ...(options.includeSummary === undefined
                         ? {}
                         : { includeSummary: options.includeSummary }),
+                },
+                ...readOptions(options.signal),
+            })
+        )
+    )
+}
+
+/** The best-time hint for one channel: ranked weekday and hour slots, or the honest insufficient line. */
+export async function getChannelBestTime(
+    client: PostdotClient,
+    projectId: string,
+    channelId: string,
+    signal?: AbortSignal
+): Promise<BestTimeResponse> {
+    return withReadSignal(signal, async () =>
+        unwrap(
+            await client.api
+                .projects({ projectId })
+                .channels({ channelId })
+                ['best-time'].get(readOptions(signal))
+        )
+    )
+}
+
+/** Turn evergreen repetition on or off for one publication, with its interval and run cap. */
+export async function setPublicationRecurrence(
+    client: PostdotClient,
+    projectId: string,
+    publicationId: string,
+    body: {
+        readonly enabled: boolean
+        readonly intervalDays?: number
+        readonly maxRuns?: number | null
+    }
+) {
+    unwrap(
+        await client.api
+            .projects({ projectId })
+            .publications({ publicationId })
+            .recurrence.put(body)
+    )
+}
+
+/** One provider's analytics observations for a publication (the assistant chart block). */
+export async function listProviderAnalytics(
+    client: PostdotClient,
+    projectId: string,
+    provider: string,
+    options: {
+        readonly postdotEntityId: string
+        readonly metricName: string
+        readonly from?: number
+        readonly to?: number
+        readonly limit?: number
+        readonly signal?: AbortSignal
+    }
+): Promise<ProviderAnalyticsPage> {
+    return withReadSignal(options.signal, async () =>
+        unwrap(
+            await client.api.projects({ projectId }).analytics.provider[provider].get({
+                query: {
+                    subjectType: 'content',
+                    postdotEntityType: 'publication',
+                    postdotEntityId: options.postdotEntityId,
+                    metricName: options.metricName,
+                    ...(options.from === undefined ? {} : { from: options.from }),
+                    ...(options.to === undefined ? {} : { to: options.to }),
+                    limit: options.limit ?? 100,
                 },
                 ...readOptions(options.signal),
             })
@@ -959,7 +1068,7 @@ export async function rejectRequest(
 }
 
 /** One inbox page and its comments, as the Studio inbox reads them. */
-export type { ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
+export type { BestTimeResponse, ProjectAnalytics, ProjectInboxComment, ProjectInboxPage }
 
 export interface ListProjectInboxOptions {
     readonly status?: 'all' | 'unreplied' | 'replied'

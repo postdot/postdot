@@ -94,6 +94,12 @@ export interface PublicationEditorState {
         readonly publishedAt: number | null
         readonly externalUrl: string | null
         readonly errorMessage: string | null
+        readonly recurrence?: {
+            readonly intervalDays: number
+            readonly maxRuns: number | null
+            readonly runCount: number
+            readonly active: boolean
+        } | null
     }
     readonly post: {
         readonly title: string | null
@@ -497,6 +503,13 @@ interface ProjectPublicationsRoute {
                 args?: ReadOptions
             ): Promise<TreatyResult<{ readonly editor: PublicationEditorState }>>
         }
+        readonly recurrence: {
+            put(body: {
+                readonly enabled: boolean
+                readonly intervalDays?: number
+                readonly maxRuns?: number | null
+            }): Promise<TreatyResult<unknown>>
+        }
         readonly publish: {
             post(body: PublishManualBody): Promise<TreatyResult<unknown>>
             readonly undo: {
@@ -594,10 +607,71 @@ export interface ProjectChannelSet {
     readonly activeChannelIds: readonly string[]
 }
 
+export interface BestTimeSlot {
+    readonly weekday: number
+    readonly hour: number
+    readonly score: number
+    readonly sampleSize: number
+}
+
+export interface BestTimeResponse {
+    readonly timeZone: string
+    readonly status: 'ok' | 'insufficient'
+    readonly sampleSize: number
+    readonly slots: readonly BestTimeSlot[]
+}
+
+export interface ProviderAnalyticsObservation {
+    readonly id: string
+    readonly metricName: string
+    readonly value: number | null
+    readonly unit: string
+    readonly observedAt: number | null
+    readonly fetchedAt: number
+}
+
+export interface ProviderAnalyticsPage {
+    readonly observations: readonly ProviderAnalyticsObservation[]
+    readonly nextCursor?: string | null
+}
+
 export interface ProjectSignature {
     readonly id: string
     readonly text: string
     readonly isDefault: boolean
+}
+
+export interface TrashedPostPublication {
+    readonly id: string
+    readonly channelId: string
+    readonly channelName: string
+    readonly state: string
+    readonly deliveryMode: string
+    readonly scheduledAt: number | null
+    readonly publishedAt: number | null
+    readonly externalUrl: string | null
+}
+
+export interface TrashedPost {
+    readonly id: string
+    readonly projectId: string
+    readonly title: string | null
+    readonly sourceExcerpt: string | null
+    readonly createdAt: number
+    readonly deletedAt: number
+    readonly purgeAt: number
+    readonly deletedBy: { readonly id: string; readonly displayName: string } | null
+    readonly publications: readonly TrashedPostPublication[]
+}
+
+export interface ProjectPostPolicy {
+    readonly policy: { readonly editorsCanRemovePublishedPosts: boolean }
+    readonly permissions: {
+        readonly canDeletePosts: boolean
+        readonly canRemovePublishedPosts: boolean
+        readonly canPurgePosts: boolean
+        readonly canChangePolicy: boolean
+    }
 }
 
 interface ProjectRoute {
@@ -633,6 +707,9 @@ interface ProjectRoute {
                     args?: ReadOptions
                 ): Promise<TreatyResult<{ readonly active: { readonly profile: unknown } }>>
             }
+            readonly 'best-time': {
+                get(args?: ReadOptions): Promise<TreatyResult<BestTimeResponse>>
+            }
         }
     }
     readonly publications: ProjectPublicationsRoute
@@ -650,6 +727,24 @@ interface ProjectRoute {
         ): Promise<TreatyResult<ProjectInboxPage>>
     }
     readonly analytics: {
+        readonly provider: {
+            readonly [provider: string]: {
+                get(
+                    args?: {
+                        readonly query?: {
+                            readonly subjectType?: string
+                            readonly postdotEntityType?: string
+                            readonly postdotEntityId?: string
+                            readonly metricName?: string
+                            readonly from?: number
+                            readonly to?: number
+                            readonly limit?: number
+                            readonly cursor?: string
+                        }
+                    } & ReadOptions
+                ): Promise<TreatyResult<ProviderAnalyticsPage>>
+            }
+        }
         get(
             args?: {
                 readonly query?: {
@@ -672,6 +767,19 @@ interface ProjectRoute {
             }
         }
     }
+    readonly trash: {
+        readonly posts: {
+            get(args?: ReadOptions): Promise<
+                TreatyResult<{
+                    readonly posts: readonly TrashedPost[]
+                    readonly retentionDays: number
+                }>
+            >
+        }
+    }
+    readonly policy: {
+        get(args?: ReadOptions): Promise<TreatyResult<ProjectPostPolicy>>
+    }
     readonly posts: {
         post(body: CreatePostBody): Promise<
             TreatyResult<{
@@ -690,6 +798,12 @@ interface ProjectRoute {
             >
             readonly composition: {
                 put(body: SavePostCompositionBody): Promise<TreatyResult<unknown>>
+            }
+            readonly restore: {
+                post(body: Record<string, never>): Promise<TreatyResult<unknown>>
+            }
+            readonly purge: {
+                post(body: Record<string, never>): Promise<TreatyResult<unknown>>
             }
         }
     }

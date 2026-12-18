@@ -83,6 +83,7 @@ function RootLayout() {
                 <Stack.Screen name="assistant/index" />
                 <Stack.Screen name="assistant/[conversationId]" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="trash" />
             </Stack>
             <PublicationDeepLinkGate />
             <StatusBar style={dark ? 'light' : 'dark'} />

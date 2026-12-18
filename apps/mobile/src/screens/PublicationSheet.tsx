@@ -21,6 +21,7 @@ import { SolarIcon } from '../components/Icon'
 import { ActionButton } from '../components/primitives/ActionButton'
 import { BottomSheet } from '../components/primitives/BottomSheet'
 import { TextField } from '../components/primitives/TextField'
+import { RecurrencePanel } from '../components/recurrence-panel'
 import {
     CadenceConfirm,
     ConfirmSubject,
@@ -805,6 +806,12 @@ export function PublicationSheet({
 
                 {actionError !== null ? <ErrorBanner message={t(actionError)} /> : null}
                 {listRefreshFailed ? <ErrorBanner message={t('pub_list_refresh_failed')} /> : null}
+                {editor !== null ? (
+                    <RecurrencePanel
+                        publication={editor.publication}
+                        onSaved={() => void refreshAfterAction(true)}
+                    />
+                ) : null}
                 {notice !== null ? (
                     <View style={{ gap: 8 }}>
                         <Text

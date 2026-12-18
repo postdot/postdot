@@ -45,6 +45,8 @@ export interface SharedMessage {
     readonly id: string
     readonly role: 'user' | 'assistant'
     readonly content: string
+    /** Rich display blocks validated server-side; absent on plain answers. */
+    readonly blocks?: readonly unknown[]
     readonly createdAt: number
     readonly author: {
         readonly userId: string | null
