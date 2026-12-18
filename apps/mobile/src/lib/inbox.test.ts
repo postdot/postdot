@@ -39,7 +39,7 @@ describe('inbox shaping', () => {
     })
 
     it('labels the author by display name, then handle, then nothing', () => {
-        expect(inboxAuthorLabel(comment({ authorName: 'Raima' }))).toBe('Raima')
+        expect(inboxAuthorLabel(comment({ authorName: 'Ada' }))).toBe('Ada')
         expect(inboxAuthorLabel(comment())).toBe('reader.test')
         expect(inboxAuthorLabel(comment({ authorHandle: null }))).toBeNull()
     })
