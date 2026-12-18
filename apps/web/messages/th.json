@@ -1954,7 +1954,7 @@
     "api_keys_never_used": "ยังไม่เคยใช้",
     "api_keys_last_used": "ใช้ล่าสุด {date}",
     "api_keys_origin_quick_start": "คีย์เริ่มต้นอย่างรวดเร็ว",
-    "oauth_consent_unverified": "ไคลเอนต์ที่ยังไม่ยืนยัน",
+    "oauth_consent_name_self_declared_label": "ชื่อที่ไคลเอนต์ระบุเอง",
     "oauth_consent_redirect_host": "หลังอนุมัติ ระบบจะพาคุณกลับไปที่ {host}",
     "oauth_consent_resource_api": "การเชื่อมต่อนี้ใช้ API ของ Postdot ได้ทั้งหมด ไม่ใช่แค่เครื่องมือ MCP",
     "oauth_consent_done_title": "อนุมัติการเชื่อมต่อแล้ว",

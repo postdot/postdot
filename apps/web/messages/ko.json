@@ -1954,7 +1954,7 @@
     "api_keys_never_used": "사용한 적 없음",
     "api_keys_last_used": "마지막 사용 {date}",
     "api_keys_origin_quick_start": "빠른 시작 키",
-    "oauth_consent_unverified": "확인되지 않은 클라이언트",
+    "oauth_consent_name_self_declared_label": "클라이언트가 밝힌 이름",
     "oauth_consent_redirect_host": "승인하면 {host}로 돌아갑니다.",
     "oauth_consent_resource_api": "이 연결은 MCP 도구뿐 아니라 Postdot API 전체를 사용할 수 있습니다.",
     "oauth_consent_done_title": "연결 승인됨",

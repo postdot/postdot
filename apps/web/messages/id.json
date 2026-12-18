@@ -1954,7 +1954,7 @@
     "api_keys_never_used": "Belum pernah dipakai",
     "api_keys_last_used": "Terakhir dipakai {date}",
     "api_keys_origin_quick_start": "Kunci mulai cepat",
-    "oauth_consent_unverified": "Klien belum terverifikasi",
+    "oauth_consent_name_self_declared_label": "Nama yang diklaim klien",
     "oauth_consent_redirect_host": "Setelah Anda menyetujui, Anda dikembalikan ke {host}.",
     "oauth_consent_resource_api": "Koneksi ini bisa memakai API Postdot sepenuhnya, bukan hanya alat MCP.",
     "oauth_consent_done_title": "Koneksi disetujui",

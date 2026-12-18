@@ -44,6 +44,42 @@ export function OAuthPageShell({ children }: { readonly children: ReactNode }) {
     )
 }
 
+/**
+ * The client as the screen names it. A client may call itself anything, so the name
+ * never stands alone: it carries the host of the document it published when the
+ * client identifies itself with a URL, and a marker that the name is its own claim
+ * rather than something the installation verified.
+ */
+export function ConsentClientIdentity({
+    clientName,
+    clientHost,
+    selfDeclared,
+}: {
+    readonly clientName: string
+    readonly clientHost: string | null
+    readonly selfDeclared: boolean
+}) {
+    return (
+        <>
+            <h1 className="text-lg font-semibold">
+                {m.oauth_consent_title({ client: clientName })}
+            </h1>
+            {clientHost === null && !selfDeclared ? null : (
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    {clientHost === null ? null : (
+                        <span className="font-mono text-foreground">{clientHost}</span>
+                    )}
+                    {selfDeclared ? (
+                        <span className="inline-flex rounded-sm border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+                            {m.oauth_consent_name_self_declared_label()}
+                        </span>
+                    ) : null}
+                </div>
+            )}
+        </>
+    )
+}
+
 type PanelState = 'loading' | 'unavailable' | 'ready' | 'done' | 'denied'
 
 /**
@@ -231,9 +267,11 @@ export function OAuthConsentPanel({
     )
     return (
         <section className="rounded-md border bg-surface-raised p-6">
-            <h1 className="text-lg font-semibold">
-                {m.oauth_consent_title({ client: detail.clientName })}
-            </h1>
+            <ConsentClientIdentity
+                clientName={detail.clientName}
+                clientHost={detail.clientHost}
+                selfDeclared={detail.unverified}
+            />
             <p className="mt-2 text-sm text-muted-foreground">
                 {m.oauth_consent_description({ client: detail.clientName })}{' '}
                 {m.oauth_consent_revoke_hint()}{' '}
@@ -245,20 +283,9 @@ export function OAuthConsentPanel({
                 .
             </p>
             <div className="mt-3 grid gap-1.5 text-sm text-muted-foreground">
-                {detail.unverified || detail.redirectUriHost !== null ? (
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {detail.unverified ? (
-                            <span className="inline-flex rounded-sm border px-1.5 py-0.5 text-xs font-medium">
-                                {m.oauth_consent_unverified()}
-                            </span>
-                        ) : null}
-                        {detail.redirectUriHost !== null ? (
-                            <span>
-                                {m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}
-                            </span>
-                        ) : null}
-                    </p>
-                ) : null}
+                {detail.redirectUriHost === null ? null : (
+                    <p>{m.oauth_consent_redirect_host({ host: detail.redirectUriHost })}</p>
+                )}
                 {!detail.resource.endsWith('/mcp') ? <p>{m.oauth_consent_resource_api()}</p> : null}
             </div>
 

@@ -2055,7 +2055,7 @@
     "api_keys_never_used": "Nigdy nie używany",
     "api_keys_last_used": "Ostatnio używany {date}",
     "api_keys_origin_quick_start": "Klucz szybkiego startu",
-    "oauth_consent_unverified": "Niezweryfikowany klient",
+    "oauth_consent_name_self_declared_label": "Nazwa podana przez klienta",
     "oauth_consent_redirect_host": "Po zatwierdzeniu zostaniesz odesłany z powrotem do {host}.",
     "oauth_consent_resource_api": "To połączenie może korzystać z pełnego API Postdot, a nie tylko z narzędzi MCP.",
     "oauth_consent_done_title": "Połączenie zatwierdzone",

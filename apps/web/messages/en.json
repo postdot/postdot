@@ -1957,7 +1957,7 @@
     "api_keys_never_used": "Never used",
     "api_keys_last_used": "Last used {date}",
     "api_keys_origin_quick_start": "Quick start key",
-    "oauth_consent_unverified": "Unverified client",
+    "oauth_consent_name_self_declared_label": "Self-declared name",
     "oauth_consent_redirect_host": "After you approve, you will be sent back to {host}.",
     "oauth_consent_resource_api": "This connection can use the full Postdot API, not only MCP tools.",
     "oauth_consent_done_title": "Connection approved",
