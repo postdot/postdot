@@ -360,11 +360,33 @@ const fixtures = [
         },
     ],
     [
-        ['projects', 'create', '--confirm', '--name', 'test-name'],
+        ['projects', 'create', '--confirm', '--name', 'test-name', '--client-id', 'test-clientId'],
         'POST /api/projects',
         {},
         {
             name: 'test-name',
+            clientId: 'test-clientId',
+        },
+    ],
+    [
+        [
+            'publications',
+            'schedule',
+            '--project',
+            'test-projectId',
+            '--publications',
+            'test-one',
+            '--at',
+            '123',
+            '--recurrence-scope',
+            'occurrence',
+        ],
+        'PATCH /api/projects/test-projectId/publications/schedule',
+        {},
+        {
+            publicationIds: ['test-one'],
+            scheduledAt: 123,
+            recurrenceScope: 'occurrence',
         },
     ],
     [

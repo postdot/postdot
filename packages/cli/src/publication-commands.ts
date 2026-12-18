@@ -608,6 +608,12 @@ export function registerPublicationCommands(program: Command) {
                     nonnegativeInteger
                 )
                 .option('--expected-user <id>', 'Require the current key owner identifier')
+                .addOption(
+                    new Option(
+                        '--recurrence-scope <scope>',
+                        'For a recurring publication: move only this occurrence, or this and the following ones'
+                    ).choices(['occurrence', 'following'])
+                )
                 .option(
                     '--cadence-confirmation <value>',
                     'Explicit confirmation returned by a cadence conflict'
@@ -621,6 +627,7 @@ export function registerPublicationCommands(program: Command) {
                     expectedUser?: string
                     expectedPublicationUpdatedAt?: number
                     timesFile?: string
+                    recurrenceScope?: 'occurrence' | 'following'
                 }
             >()
             const { client, projectId } = projectConnection(options)
@@ -638,6 +645,7 @@ export function registerPublicationCommands(program: Command) {
                                       ? undefined
                                       : await readJsonObject(options.timesFile),
                               cadenceConfirmation: options.cadenceConfirmation,
+                              recurrenceScope: options.recurrenceScope,
                           })
                       )
                     : await result(route.cancel.patch({ publicationIds: options.publications }))

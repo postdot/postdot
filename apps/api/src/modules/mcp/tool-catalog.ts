@@ -113,10 +113,15 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'getUpdateSettings' },
     {
+        operationId: 'getUpdateStatus',
+        guidance:
+            'Returns the newest stable release the server checked, or null when the check is off, GitHub is unreachable, or the answer is not a release Studio can announce.',
+    },
+    {
         operationId: 'saveUpdateSettings',
         confirm: true,
         guidance:
-            'Turns the update notice on or off for the installation. When it is on, an administrator browser asks GitHub for the latest stable release once a day; the server never asks.',
+            'Turns the update notice on or off for the installation. When it is on, the server asks GitHub for the latest stable release at most once every twelve hours and caches the answer.',
     },
     { operationId: 'getTrashSettings' },
     {
