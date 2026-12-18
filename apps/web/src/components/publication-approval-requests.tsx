@@ -270,12 +270,6 @@ function PublicationApprovalRequestRow({
                                 ? m.approval_requests_waiting_message()
                                 : m.approval_requests_waiting_hint()}
                         </p>
-                        <PublicationReviewLinkAction
-                            projectId={projectId}
-                            publicationId={request.publicationId}
-                            requestId={request.id}
-                            timeZone={timeZone}
-                        />
                         {request.requestedByCaller && otherApproverCount === 0 ? (
                             <p className="text-xs text-muted-foreground">
                                 {m.approval_requests_other_approver_note()}{' '}
