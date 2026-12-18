@@ -1,24 +1,24 @@
-import { searchBlueskyActorsTypeahead } from '@postdot/bluesky'
 import type { CustomHttpFetcher } from '@postdot/custom-http'
 import type { AccessStore, createManualStore, PublisherConnection } from '@postdot/db'
-import {
-    listMastodonCustomEmoji,
-    normalizeMastodonInstanceOrigin,
-    searchMastodonAccounts,
-} from '@postdot/mastodon'
-import { listMisskeyCustomEmoji, normalizeMisskeySiteUrl } from '@postdot/misskey'
 import { Type } from 'typebox'
 
 import type { AuthenticatedElysia, PostdotAuthenticationMethod } from '../../plugins/auth'
+import type {
+    ComposerConnectionTarget,
+    ComposerEmojiItem,
+    ComposerReadContext,
+} from '../../providers/composer-contract'
+import { composerReads } from '../../providers/registry'
 import type { PublisherRuntime } from '../publishers/runtime'
 import { canAccessProjectRole } from './authorization'
 import { errorResponse } from './models'
 
 /**
  * Composer reads that ask a channel's own connection about its server: the custom
- * emoji the instance accepts and the accounts a mention can complete. Every
- * outbound call runs through the fetcher the server wires with the outbound
- * network policy, never from the browser.
+ * emoji the server accepts and the accounts a mention can complete. Every outbound
+ * call runs through the fetcher the server wires with the outbound network policy,
+ * never from the browser. Which servers can answer what stays with the provider
+ * modules behind the neutral registry lookup, so this file names no provider.
  */
 
 /** Emoji lists run larger than the shared 64 KiB cap on big servers; still bounded. */
@@ -27,14 +27,8 @@ export const COMPOSER_MAX_RESPONSE_BYTES = 1_048_576
 /** Custom emoji change rarely; a server re-reads at most this often per origin. */
 export const COMPOSER_EMOJI_TTL_MS = 6 * 60 * 60 * 1_000
 
-/** Bounded per-origin cache so a busy instance cannot grow memory without limit. */
+/** Bounded per-origin cache so a busy server cannot grow memory without limit. */
 export const COMPOSER_EMOJI_CACHE_ENTRIES = 128
-
-const emojiProviders = ['mastodon', 'misskey', 'pixelfed'] as const
-const mentionProviders = ['mastodon', 'pixelfed', 'bluesky'] as const
-
-type EmojiProvider = (typeof emojiProviders)[number]
-type MentionProvider = (typeof mentionProviders)[number]
 
 const channelParams = Type.Object({
     projectId: Type.String({ minLength: 1 }),
@@ -42,7 +36,7 @@ const channelParams = Type.Object({
 })
 
 const composerEmojiSchema = Type.Object({
-    provider: Type.Union(emojiProviders.map(provider => Type.Literal(provider))),
+    provider: Type.String({ minLength: 1 }),
     instance: Type.String({ minLength: 1 }),
     emojis: Type.Array(
         Type.Object({
@@ -60,7 +54,7 @@ const composerMentionsQuery = Type.Object({
 })
 
 const composerMentionsSchema = Type.Object({
-    provider: Type.Union(mentionProviders.map(provider => Type.Literal(provider))),
+    provider: Type.String({ minLength: 1 }),
     suggestions: Type.Array(
         Type.Object({
             id: Type.String({ minLength: 1 }),
@@ -70,6 +64,35 @@ const composerMentionsSchema = Type.Object({
         })
     ),
 })
+
+const channelNotFoundResponse = () =>
+    ({
+        error: { code: 'not_found', message: 'Channel not found' },
+    }) as const
+
+const emojiUnavailableResponse = () =>
+    ({
+        error: {
+            code: 'provider_unavailable',
+            message: 'The server emoji list could not be read',
+        },
+    }) as const
+
+const mentionUnavailableResponse = () =>
+    ({
+        error: {
+            code: 'provider_unavailable',
+            message: 'The account search could not be read',
+        },
+    }) as const
+
+const mentionNotConnectedResponse = () =>
+    ({
+        error: {
+            code: 'not_connected',
+            message: 'The channel connection cannot search accounts',
+        },
+    }) as const
 
 interface ResolvedChannel {
     readonly provider: string
@@ -90,7 +113,7 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
     const now = options.now ?? Date.now
     const emojiCache = new Map<
         string,
-        { readonly expiresAt: number; readonly emojis: readonly ComposerEmojiItem[] }
+        { readonly expiresAt: number; readonly emojis: ComposerEmojiItem[] }
     >()
 
     async function resolveChannel(
@@ -112,7 +135,9 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
         }
         const channels = await options.channels.listChannels(projectId, userId)
         const channel = channels?.find(candidate => candidate.id === channelId)
-        if (channel === undefined || channel.execution.kind !== 'built_in') return null
+        if (channel === undefined) return null
+        const execution = channel.execution
+        if (execution.kind !== 'built_in') return null
         const connections = await publisher.publisherStore.listPublisherConnections(
             projectId,
             userId
@@ -121,21 +146,28 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
             candidate =>
                 candidate.channelId === channelId &&
                 candidate.state === 'active' &&
-                candidate.kind === channel.execution.contractId &&
-                candidate.providerId === channel.execution.contractId
+                candidate.kind === execution.contractId &&
+                candidate.providerId === execution.contractId
         )
         if (connection === undefined) return null
-        return { provider: channel.execution.contractId, connection }
+        return { provider: execution.contractId, connection }
     }
 
-    function connectionOrigin(connection: PublisherConnection): string | null {
-        if (connection.endpointUrl === null) return null
-        try {
-            return connection.kind === 'misskey'
-                ? normalizeMisskeySiteUrl(connection.endpointUrl)
-                : normalizeMastodonInstanceOrigin(connection.endpointUrl)
-        } catch {
-            return null
+    function readContext(): ComposerReadContext {
+        return {
+            publisher,
+            fetcher: options.composerFetcher ?? globalThis.fetch,
+        }
+    }
+
+    function connectionTarget(
+        projectId: string,
+        connection: PublisherConnection
+    ): ComposerConnectionTarget {
+        return {
+            projectId,
+            credentialId: connection.credentialId,
+            endpointUrl: connection.endpointUrl,
         }
     }
 
@@ -149,6 +181,7 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
                     200: composerEmojiSchema,
                     400: errorResponse,
                     401: errorResponse,
+                    403: errorResponse,
                     404: errorResponse,
                     502: errorResponse,
                 },
@@ -165,85 +198,39 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
                     user.id,
                     authMethod
                 )
-                if (
-                    resolved === null ||
-                    !emojiProviders.includes(resolved.provider as EmojiProvider)
-                ) {
-                    return status(404, {
-                        error: { code: 'not_found', message: 'Channel not found' },
-                    })
+                const emoji =
+                    resolved === null ? undefined : composerReads(resolved.provider)?.emoji
+                if (resolved === null || emoji === undefined) {
+                    return status(404, channelNotFoundResponse())
                 }
-                const provider = resolved.provider as EmojiProvider
-                const origin = connectionOrigin(resolved.connection)
+                const target = connectionTarget(params.projectId, resolved.connection)
+                const origin = emoji.origin(target.endpointUrl)
                 if (origin === null) {
-                    return status(404, {
-                        error: { code: 'not_found', message: 'Channel not found' },
-                    })
+                    return status(404, channelNotFoundResponse())
                 }
-                const cacheKey = `${provider}:${origin}`
+                const cacheKey = `${resolved.provider}:${origin}`
                 const cached = emojiCache.get(cacheKey)
                 if (cached !== undefined && cached.expiresAt > now()) {
                     return {
-                        provider,
+                        provider: resolved.provider,
                         instance: new URL(origin).host,
                         emojis: cached.emojis,
                     }
                 }
-
-                const fetcher = options.composerFetcher ?? globalThis.fetch
-                let emojis: readonly ComposerEmojiItem[]
-                if (provider === 'misskey') {
-                    const result = await listMisskeyCustomEmoji({
-                        siteUrl: origin,
-                        fetcher,
-                    })
-                    if (result.kind !== 'success') {
-                        return status(502, {
-                            error: {
-                                code: 'provider_unavailable',
-                                message: 'The server emoji list could not be read',
-                            },
-                        })
-                    }
-                    emojis = result.emojis.map(emoji => ({
-                        shortcode: emoji.name,
-                        imageUrl: emoji.imageUrl,
-                        staticImageUrl: emoji.imageUrl,
-                        category: emoji.category,
-                    }))
-                } else {
-                    const secrets =
-                        await publisher.credentialStore.resolvePublisherCredentialSecrets(
-                            params.projectId,
-                            resolved.connection.credentialId
-                        )
-                    const result = await listMastodonCustomEmoji({
-                        baseUrl: origin,
-                        ...(secrets === null ? {} : { accessToken: secrets.accessToken }),
-                        fetcher,
-                    })
-                    if (result.kind !== 'success') {
-                        return status(502, {
-                            error: {
-                                code: 'provider_unavailable',
-                                message: 'The server emoji list could not be read',
-                            },
-                        })
-                    }
-                    emojis = result.emojis.map(emoji => ({
-                        shortcode: emoji.shortcode,
-                        imageUrl: emoji.imageUrl,
-                        staticImageUrl: emoji.staticImageUrl,
-                        category: emoji.category,
-                    }))
+                const emojis = await emoji.list(target, readContext(), origin)
+                if (emojis === null) {
+                    return status(502, emojiUnavailableResponse())
                 }
-
                 if (emojiCache.size >= COMPOSER_EMOJI_CACHE_ENTRIES) {
                     const oldest = emojiCache.keys().next().value
                     if (oldest !== undefined) emojiCache.delete(oldest)
                 }
                 emojiCache.set(cacheKey, { expiresAt: now() + COMPOSER_EMOJI_TTL_MS, emojis })
-                return { provider, instance: new URL(origin).host, emojis }
+                return {
+                    provider: resolved.provider,
+                    instance: new URL(origin).host,
+                    emojis,
+                }
             }
         )
         .get(
@@ -256,6 +243,7 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
                     200: composerMentionsSchema,
                     400: errorResponse,
                     401: errorResponse,
+                    403: errorResponse,
                     404: errorResponse,
                     422: errorResponse,
                     502: errorResponse,
@@ -273,84 +261,23 @@ export function registerChannelComposerRoutes<const Routes extends Record<string
                     user.id,
                     authMethod
                 )
-                if (
-                    resolved === null ||
-                    !mentionProviders.includes(resolved.provider as MentionProvider)
-                ) {
-                    return status(404, {
-                        error: { code: 'not_found', message: 'Channel not found' },
-                    })
+                const mentions =
+                    resolved === null ? undefined : composerReads(resolved.provider)?.mentions
+                if (resolved === null || mentions === undefined) {
+                    return status(404, channelNotFoundResponse())
                 }
-                const provider = resolved.provider as MentionProvider
-                const fetcher = options.composerFetcher ?? globalThis.fetch
-                if (provider === 'bluesky') {
-                    const result = await searchBlueskyActorsTypeahead({
-                        query: query.q,
-                        ...(query.limit === undefined ? {} : { limit: query.limit }),
-                        fetcher,
-                    })
-                    if (result.kind !== 'success') {
-                        return status(502, {
-                            error: {
-                                code: 'provider_unavailable',
-                                message: 'The account search could not be read',
-                            },
-                        })
-                    }
-                    return {
-                        provider,
-                        suggestions: result.actors.map(actor => ({
-                            id: actor.did,
-                            handle: actor.handle,
-                            displayName: actor.displayName,
-                            avatarUrl: actor.avatarUrl,
-                        })),
-                    }
-                }
-                const origin = connectionOrigin(resolved.connection)
-                const secrets = await publisher.credentialStore.resolvePublisherCredentialSecrets(
-                    params.projectId,
-                    resolved.connection.credentialId
+                const result = await mentions.search(
+                    connectionTarget(params.projectId, resolved.connection),
+                    readContext(),
+                    { q: query.q, limit: query.limit }
                 )
-                if (origin === null || secrets === null) {
-                    return status(422, {
-                        error: {
-                            code: 'not_connected',
-                            message: 'The channel connection cannot search accounts',
-                        },
-                    })
+                if (result.kind === 'not_connected') {
+                    return status(422, mentionNotConnectedResponse())
                 }
-                const result = await searchMastodonAccounts({
-                    baseUrl: origin,
-                    accessToken: secrets.accessToken,
-                    query: query.q,
-                    ...(query.limit === undefined ? {} : { limit: query.limit }),
-                    fetcher,
-                })
-                if (result.kind !== 'success') {
-                    return status(502, {
-                        error: {
-                            code: 'provider_unavailable',
-                            message: 'The account search could not be read',
-                        },
-                    })
+                if (result.kind === 'unavailable') {
+                    return status(502, mentionUnavailableResponse())
                 }
-                return {
-                    provider,
-                    suggestions: result.accounts.map(account => ({
-                        id: account.id,
-                        handle: account.acct,
-                        displayName: account.displayName,
-                        avatarUrl: account.avatarUrl,
-                    })),
-                }
+                return { provider: resolved.provider, suggestions: result.suggestions }
             }
         )
-}
-
-interface ComposerEmojiItem {
-    readonly shortcode: string
-    readonly imageUrl: string
-    readonly staticImageUrl: string
-    readonly category: string | null
 }

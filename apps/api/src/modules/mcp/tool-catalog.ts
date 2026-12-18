@@ -725,13 +725,13 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
         operationId: 'listChannelComposerEmoji',
         openWorld: true,
         guidance:
-            "Reads the custom emoji a channel's own server accepts in post text, through the server connection. Mastodon, Pleroma, Akkoma, Pixelfed and Misskey channels only.",
+            "Reads the custom emoji a channel's own server accepts in post text, through the server connection. Channels whose server exposes a compatible emoji list only; others answer not found.",
     },
     {
         operationId: 'listChannelComposerMentions',
         openWorld: true,
         guidance:
-            "Suggests accounts a mention can complete on a channel's own server, through the server connection. Mastodon, Pixelfed and Bluesky channels only; q needs at least two characters.",
+            "Suggests accounts a mention can complete on a channel's own server, through the server connection. Channels whose server exposes a compatible account search only; q needs at least two characters.",
     },
     {
         operationId: 'createProjectChannel',

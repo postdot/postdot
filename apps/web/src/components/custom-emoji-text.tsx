@@ -22,7 +22,6 @@ export function CustomEmojiText({ text }: { readonly text: string }) {
                         key={index}
                         src={segment.imageUrl}
                         alt={segment.shortcode}
-                        title={`:${segment.shortcode}:`}
                         className="inline-block max-h-5 max-w-5 align-text-bottom object-contain"
                     />
                 )

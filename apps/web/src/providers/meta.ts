@@ -4,9 +4,11 @@ import type { ProviderDefinition } from './contract'
 
 /**
  * The identity fields list surfaces need for every built-in provider: its name,
- * its profile label and its editor kind. Queue, calendar and media rows render
- * channel marks and labels without loading the full provider definitions, which
- * carry connection forms, previews and analytics readers for fewer surfaces.
+ * its profile label, its editor kind and the composer reads its server offers.
+ * Queue, calendar and media rows render channel marks and labels without loading
+ * the full provider definitions, which carry connection forms, previews and
+ * analytics readers for fewer surfaces. The composer flags mirror the reads the
+ * API registry serves for the same provider.
  * `registry.test.ts` asserts this table stays in step with the definitions.
  */
 export interface ProviderMeta {
@@ -15,6 +17,10 @@ export interface ProviderMeta {
     readonly suggestedName?: string
     readonly profileLabel: ProviderDefinition['profileLabel']
     readonly editor: ProviderDefinition['editor']
+    /** The channel's server accepts custom emoji shortcodes in post text. */
+    readonly composerEmoji?: boolean
+    /** The channel's server suggests accounts for mention autocomplete. */
+    readonly composerMentions?: boolean
 }
 
 export const providerMetaTable: readonly ProviderMeta[] = [
@@ -31,6 +37,7 @@ export const providerMetaTable: readonly ProviderMeta[] = [
         suggestedName: 'Bluesky',
         profileLabel: () => m.channel_bluesky_profile(),
         editor: 'plain',
+        composerMentions: true,
     },
     {
         id: 'mastodon',
@@ -38,6 +45,8 @@ export const providerMetaTable: readonly ProviderMeta[] = [
         suggestedName: 'Mastodon',
         profileLabel: () => m.channel_mastodon_profile(),
         editor: 'plain',
+        composerEmoji: true,
+        composerMentions: true,
     },
     {
         id: 'misskey',
@@ -45,6 +54,7 @@ export const providerMetaTable: readonly ProviderMeta[] = [
         suggestedName: 'Misskey',
         profileLabel: () => m.channel_misskey_profile(),
         editor: 'plain',
+        composerEmoji: true,
     },
     {
         id: 'pixelfed',
@@ -52,6 +62,8 @@ export const providerMetaTable: readonly ProviderMeta[] = [
         suggestedName: 'Pixelfed',
         profileLabel: () => m.channel_pixelfed_profile(),
         editor: 'plain',
+        composerEmoji: true,
+        composerMentions: true,
     },
     {
         id: 'reddit',
@@ -212,4 +224,18 @@ export function providerMetaForExecution(
     execution: { readonly kind?: string; readonly contractId?: string } | undefined
 ): ProviderMeta | undefined {
     return execution?.kind === 'built_in' ? metaById.get(execution.contractId ?? '') : undefined
+}
+
+/** Whether the channel's server accepts custom emoji shortcodes in post text. */
+export function providerComposerEmoji(
+    execution: { readonly kind?: string; readonly contractId?: string } | undefined
+): boolean {
+    return providerMetaForExecution(execution)?.composerEmoji === true
+}
+
+/** Whether the channel's server suggests accounts for mention autocomplete. */
+export function providerComposerMentions(
+    execution: { readonly kind?: string; readonly contractId?: string } | undefined
+): boolean {
+    return providerMetaForExecution(execution)?.composerMentions === true
 }

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { createAuth } from '@postdot/auth'
 import { blueskyChannelProfile } from '@postdot/bluesky'
+import type { ChannelProfileDefinition } from '@postdot/core'
 import { createAccessStore, createManualStore } from '@postdot/db'
 import { closeTestDatabase, openTestDatabase } from '@postdot/db/testing'
 import { mastodonChannelProfile } from '@postdot/mastodon'
@@ -82,7 +83,7 @@ async function fixture() {
 
     async function connectChannel(
         name: string,
-        profile: unknown,
+        profile: ChannelProfileDefinition,
         providerId: string,
         endpointUrl: string
     ) {

@@ -9,7 +9,7 @@ export interface ComposerEmojiItem {
 }
 
 export interface ChannelComposerEmoji {
-    readonly provider: 'mastodon' | 'misskey' | 'pixelfed'
+    readonly provider: string
     /** The server host name, which labels the set in the picker. */
     readonly instance: string
     readonly emojis: readonly ComposerEmojiItem[]
@@ -24,7 +24,7 @@ export interface ComposerMentionSuggestion {
 }
 
 export interface ChannelComposerMentions {
-    readonly provider: 'mastodon' | 'pixelfed' | 'bluesky'
+    readonly provider: string
     readonly suggestions: readonly ComposerMentionSuggestion[]
 }
 

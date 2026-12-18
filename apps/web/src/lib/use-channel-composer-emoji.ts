@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import type { ChannelListItem } from '@/lib/api'
@@ -8,6 +8,7 @@ import {
     type ComposerMentionSuggestion,
 } from '@/lib/channel-composer'
 import { registerCustomEmojiImages } from '@/lib/custom-emoji-registry'
+import { providerComposerEmoji, providerComposerMentions } from '@/providers/meta'
 
 /** One selected channel's custom emoji set, labeled by its server host. */
 export interface ChannelCustomEmojiSet {
@@ -17,24 +18,14 @@ export interface ChannelCustomEmojiSet {
     readonly emojis: readonly ComposerEmojiItem[]
 }
 
-/** The built-in providers whose servers accept custom emoji in post text. */
-export const customEmojiProviderIds = ['mastodon', 'misskey', 'pixelfed'] as const
-
-/** The built-in providers whose servers can suggest mention accounts. */
-export const mentionProviderIds = ['mastodon', 'pixelfed', 'bluesky'] as const
-
+/** Whether the channel's server accepts custom emoji shortcodes in post text. */
 export function isCustomEmojiChannel(channel: Pick<ChannelListItem, 'execution'>): boolean {
-    return (
-        channel.execution.kind === 'built_in' &&
-        customEmojiProviderIds.includes(channel.execution.contractId as 'mastodon')
-    )
+    return providerComposerEmoji(channel.execution)
 }
 
+/** Whether the channel's server suggests accounts for mention autocomplete. */
 export function isMentionChannel(channel: Pick<ChannelListItem, 'execution'>): boolean {
-    return (
-        channel.execution.kind === 'built_in' &&
-        mentionProviderIds.includes(channel.execution.contractId as 'mastodon')
-    )
+    return providerComposerMentions(channel.execution)
 }
 
 /** Matches the server cache: a server re-reads an origin at most every six hours. */
@@ -91,7 +82,8 @@ export const mentionDebounceMs = 250
 /**
  * Mention suggestions for one channel, debounced. A query under two characters
  * clears immediately instead of waiting out the debounce, so deleting back
- * never leaves a stale list open.
+ * never leaves a stale list open. The hook deliberately avoids the query client:
+ * the editors that render it also mount outside the app shell, with no provider.
  */
 export function useMentionSuggestions(
     projectId: string,
@@ -111,25 +103,31 @@ export function useMentionSuggestions(
         return () => clearTimeout(timer)
     }, [trimmed, searchable, debounced])
     const activeQuery = searchable ? debounced : ''
-    const result = useQuery({
-        queryKey: [
-            'project',
-            projectId,
-            'channel-composer-mentions',
-            channelId,
-            activeQuery,
-        ] as const,
-        queryFn: () => channelComposerApi.listMentions(projectId, channelId ?? '', activeQuery),
-        enabled: channelId !== null && activeQuery.length >= 2,
-        staleTime: 30_000,
-        retry: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
+    const [result, setResult] = useState<MentionSuggestions>({
+        suggestions: [],
+        pending: false,
+        settled: false,
     })
-    return {
-        suggestions: result.data?.suggestions ?? [],
-        pending: channelId !== null && activeQuery.length >= 2 && result.isPending,
-        settled:
-            channelId !== null && activeQuery.length >= 2 && !result.isPending && result.isSuccess,
-    }
+    useEffect(() => {
+        if (channelId === null || activeQuery.length < 2) {
+            setResult({ suggestions: [], pending: false, settled: false })
+            return
+        }
+        let cancelled = false
+        setResult(previous => ({ ...previous, pending: true, settled: false }))
+        channelComposerApi
+            .listMentions(projectId, channelId, activeQuery)
+            .then(response => {
+                if (cancelled) return
+                setResult({ suggestions: response.suggestions, pending: false, settled: true })
+            })
+            .catch(() => {
+                if (cancelled) return
+                setResult({ suggestions: [], pending: false, settled: false })
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [projectId, channelId, activeQuery])
+    return result
 }

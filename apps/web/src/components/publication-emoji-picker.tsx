@@ -110,7 +110,6 @@ function CustomEmojiPanel({
                                             key={emoji.shortcode}
                                             type="button"
                                             aria-label={inserted}
-                                            title={inserted}
                                             disabled={inserted.length > remainingCharacters}
                                             onClick={() => onSelect(inserted)}
                                             className="flex size-9 items-center justify-center rounded-md disabled:opacity-30 hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-primary">
@@ -169,20 +168,20 @@ export default function PublicationEmojiPicker({
                         {m.publication_emoji_standard_tab()}
                     </button>
                     {customSets.map(set => (
-                        <button
-                            key={set.channelId}
-                            type="button"
-                            role="tab"
-                            aria-selected={activeSet?.channelId === set.channelId}
-                            title={set.channelName}
-                            onClick={() => setActiveTab(set.channelId)}
-                            className={`shrink-0 rounded-md px-2 py-1 text-sm ${
-                                activeSet?.channelId === set.channelId
-                                    ? 'bg-accent text-foreground'
-                                    : 'text-muted-foreground hover:bg-accent'
-                            }`}>
-                            {set.instance}
-                        </button>
+                        <ActionTooltip key={set.channelId} label={set.channelName}>
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={activeSet?.channelId === set.channelId}
+                                onClick={() => setActiveTab(set.channelId)}
+                                className={`shrink-0 rounded-md px-2 py-1 text-sm ${
+                                    activeSet?.channelId === set.channelId
+                                        ? 'bg-accent text-foreground'
+                                        : 'text-muted-foreground hover:bg-accent'
+                                }`}>
+                                {set.instance}
+                            </button>
+                        </ActionTooltip>
                     ))}
                 </div>
             ) : null}
