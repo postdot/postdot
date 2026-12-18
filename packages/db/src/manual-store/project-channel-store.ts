@@ -39,6 +39,8 @@ export interface CreateProjectInput {
     /** The workspace is the user-facing access boundary and owns attached channel resources. */
     readonly workspaceId: string
     readonly timeZone?: string
+    /** Optional workspace client label; the caller has checked it belongs to the workspace. */
+    readonly clientId?: string | null
 }
 
 export interface UpdateProjectTimeZoneInput {
@@ -78,6 +80,7 @@ export function createProjectChannelStore(
                time_zone as timeZone,
                workspace_id as workspaceId,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                website_url as websiteUrl,
                image_url as imageUrl,
                image_source as imageSource,
@@ -107,6 +110,7 @@ export function createProjectChannelStore(
                projects.time_zone as timeZone,
                projects.workspace_id as workspaceId,
                projects.primary_category_id as primaryCategoryId,
+               projects.client_id as clientId,
                projects.website_url as websiteUrl,
                projects.image_url as imageUrl,
                projects.image_source as imageSource,
@@ -125,6 +129,7 @@ export function createProjectChannelStore(
                projects.time_zone as timeZone,
                projects.workspace_id as workspaceId,
                projects.primary_category_id as primaryCategoryId,
+               projects.client_id as clientId,
                projects.website_url as websiteUrl,
                projects.image_url as imageUrl,
                projects.image_source as imageSource,
@@ -171,16 +176,24 @@ export function createProjectChannelStore(
     `)
     const insertProjectStatement = sql.statement<
         void,
-        [id: string, name: string, timeZone: string, workspaceId: string | null, now: number]
+        [
+            id: string,
+            name: string,
+            timeZone: string,
+            workspaceId: string | null,
+            clientId: string | null,
+            now: number,
+        ]
     >(`
         insert into projects (
             id,
             name,
             time_zone,
             workspace_id,
+            client_id,
             created_at,
             updated_at
-        ) values (?1, ?2, ?3, ?4, ?5, ?5)
+        ) values (?1, ?2, ?3, ?4, ?5, ?6, ?6)
     `)
     const updateProjectTimeZoneStatement = sql.statement<
         { readonly changes: number },
@@ -263,6 +276,7 @@ export function createProjectChannelStore(
                 project.name,
                 project.timeZone,
                 input.workspaceId,
+                input.clientId ?? null,
                 timestamp
             )
             await insertActorStatement.run(
@@ -293,7 +307,7 @@ export function createProjectChannelStore(
                 timestamp
             )
 
-            return { project, actor }
+            return { project: { ...project, clientId: input.clientId ?? null }, actor }
         }
     )
 

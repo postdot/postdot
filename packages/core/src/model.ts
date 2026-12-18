@@ -62,6 +62,8 @@ export interface Project extends Entity {
     readonly timeZone: ProjectTimeZone
     readonly workspaceId: string | null
     readonly primaryCategoryId: string | null
+    /** The workspace client this project is labelled with, when one is assigned. */
+    readonly clientId: string | null
     readonly websiteUrl?: string | null
     readonly imageUrl?: string | null
     readonly imageSource?: IdentityImageSource | null
@@ -221,6 +223,7 @@ export function createProject(
         timeZone: requireProjectTimeZone(input.timeZone),
         workspaceId: requireNonBlank(input.workspaceId, 'workspaceId'),
         primaryCategoryId: null,
+        clientId: null,
         websiteUrl: null,
         imageUrl: null,
         imageSource: null,

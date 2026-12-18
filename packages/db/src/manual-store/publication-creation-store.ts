@@ -108,6 +108,7 @@ export function createPublicationCreationStore(
                name,
                time_zone as timeZone,
                primary_category_id as primaryCategoryId,
+               client_id as clientId,
                created_at as createdAt,
                updated_at as updatedAt
         from projects
