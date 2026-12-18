@@ -5833,5 +5833,9 @@
     "meme_duplicate": "تکثیر لایه",
     "media_source_blank_meme_label": "بوم میم خالی",
     "media_source_blank_meme_description": "به جای عکس، از یک رنگ یکدست شروع کنید.",
-    "meme_edit_text": "ویرایش متن"
+    "meme_edit_text": "ویرایش متن",
+    "meme_empty_hint": "برای شروع متن یا تصویر اضافه کنید",
+    "meme_save_png_label": "ذخیره به صورت PNG",
+    "meme_save_jpeg_label": "ذخیره به صورت JPEG",
+    "meme_font_meme_label": "میم"
 }

@@ -5828,5 +5828,9 @@
     "meme_duplicate": "Nhân đôi lớp",
     "media_source_blank_meme_label": "Canvas meme trống",
     "media_source_blank_meme_description": "Bắt đầu từ màu đặc thay vì ảnh chụp.",
-    "meme_edit_text": "Chỉnh sửa văn bản"
+    "meme_edit_text": "Chỉnh sửa văn bản",
+    "meme_empty_hint": "Thêm văn bản hoặc hình ảnh để bắt đầu",
+    "meme_save_png_label": "Lưu dưới dạng PNG",
+    "meme_save_jpeg_label": "Lưu dưới dạng JPEG",
+    "meme_font_meme_label": "Meme"
 }

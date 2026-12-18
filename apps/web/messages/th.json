@@ -5828,5 +5828,9 @@
     "meme_duplicate": "ทำสำเนาเลเยอร์",
     "media_source_blank_meme_label": "แคนวาสมีมเปล่า",
     "media_source_blank_meme_description": "เริ่มจากสีพื้นตันแทนรูปภาพ",
-    "meme_edit_text": "แก้ไขข้อความ"
+    "meme_edit_text": "แก้ไขข้อความ",
+    "meme_empty_hint": "เพิ่มข้อความหรือรูปภาพเพื่อเริ่มต้น",
+    "meme_save_png_label": "บันทึกเป็น PNG",
+    "meme_save_jpeg_label": "บันทึกเป็น JPEG",
+    "meme_font_meme_label": "มีม"
 }

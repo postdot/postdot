@@ -5833,5 +5833,9 @@
     "meme_duplicate": "Duplicate layer",
     "media_source_blank_meme_label": "Blank meme canvas",
     "media_source_blank_meme_description": "Start from a solid color instead of a photo.",
-    "meme_edit_text": "Edit text"
+    "meme_edit_text": "Edit text",
+    "meme_empty_hint": "Add text or an image to begin",
+    "meme_save_png_label": "Save as PNG",
+    "meme_save_jpeg_label": "Save as JPEG",
+    "meme_font_meme_label": "Meme"
 }

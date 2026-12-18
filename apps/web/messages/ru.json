@@ -6031,5 +6031,9 @@
     "meme_duplicate": "Дублировать слой",
     "media_source_blank_meme_label": "Пустой холст мема",
     "media_source_blank_meme_description": "Начните с одноцветного фона вместо фотографии.",
-    "meme_edit_text": "Редактировать текст"
+    "meme_edit_text": "Редактировать текст",
+    "meme_empty_hint": "Добавьте текст или изображение, чтобы начать",
+    "meme_save_png_label": "Сохранить как PNG",
+    "meme_save_jpeg_label": "Сохранить как JPEG",
+    "meme_font_meme_label": "Мем"
 }

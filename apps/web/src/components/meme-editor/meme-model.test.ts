@@ -4,6 +4,7 @@ import {
     coverRect,
     createMemeTextLayer,
     memeDisplayText,
+    memeFontStyleForText,
     memeExportSize,
     memeLayerStrokeWidth,
     memeTextPreset,
@@ -74,7 +75,7 @@ describe('meme text presets', () => {
         const meme = memeTextPreset(layer, 'meme')
         expect(meme.stroke).toBe('#000000')
         expect(meme.fill).toBe('#ffffff')
-        expect(memeLayerStrokeWidth(meme)).toBe(7)
+        expect(memeLayerStrokeWidth(meme)).toBe(9)
         expect(memeDisplayText(meme)).toBe('HELLO WORLD')
         const plain = memeTextPreset(meme, 'plain')
         expect(plain.stroke).toBeNull()
@@ -84,6 +85,14 @@ describe('meme text presets', () => {
     it('keeps Arabic text unchanged by uppercase', () => {
         const layer = createMemeTextLayer({ text: 'مرحبا بالعالم', uppercase: true })
         expect(memeDisplayText(layer)).toBe('مرحبا بالعالم')
+    })
+
+    it('asks for the heavy weight when a meme caption is Arabic', () => {
+        const arabic = memeTextPreset(createMemeTextLayer({ text: 'مرحبا بالعالم' }), 'meme')
+        expect(arabic.face).toBe('meme')
+        expect(memeFontStyleForText(arabic)).toBe('800')
+        const latin = memeTextPreset(createMemeTextLayer({ text: 'HELLO' }), 'meme')
+        expect(memeFontStyleForText(latin)).toBe('400')
     })
 })
 

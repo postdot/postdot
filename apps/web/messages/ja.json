@@ -5828,5 +5828,9 @@
     "meme_duplicate": "レイヤーを複製",
     "media_source_blank_meme_label": "空白のミームキャンバス",
     "media_source_blank_meme_description": "写真ではなく単色から始めます。",
-    "meme_edit_text": "テキストを編集"
+    "meme_edit_text": "テキストを編集",
+    "meme_empty_hint": "テキストや画像を追加して始めましょう",
+    "meme_save_png_label": "PNGとして保存",
+    "meme_save_jpeg_label": "JPEGとして保存",
+    "meme_font_meme_label": "ミーム"
 }

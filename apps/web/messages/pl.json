@@ -6031,5 +6031,9 @@
     "meme_duplicate": "Duplikuj warstwę",
     "media_source_blank_meme_label": "Puste płótno mema",
     "media_source_blank_meme_description": "Zacznij od jednolitego koloru zamiast zdjęcia.",
-    "meme_edit_text": "Edytuj tekst"
+    "meme_edit_text": "Edytuj tekst",
+    "meme_empty_hint": "Dodaj tekst lub obraz, aby rozpocząć",
+    "meme_save_png_label": "Zapisz jako PNG",
+    "meme_save_jpeg_label": "Zapisz jako JPEG",
+    "meme_font_meme_label": "Meme"
 }

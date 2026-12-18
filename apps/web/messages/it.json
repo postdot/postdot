@@ -5932,5 +5932,9 @@
     "meme_duplicate": "Duplica livello",
     "media_source_blank_meme_label": "Tela meme vuota",
     "media_source_blank_meme_description": "Parti da un colore pieno invece che da una foto.",
-    "meme_edit_text": "Modifica testo"
+    "meme_edit_text": "Modifica testo",
+    "meme_empty_hint": "Aggiungi testo o un’immagine per iniziare",
+    "meme_save_png_label": "Salva come PNG",
+    "meme_save_jpeg_label": "Salva come JPEG",
+    "meme_font_meme_label": "Meme"
 }

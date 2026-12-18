@@ -5833,5 +5833,9 @@
     "meme_duplicate": "Laag dupliceren",
     "media_source_blank_meme_label": "Leeg meme-canvas",
     "media_source_blank_meme_description": "Begin met een effen kleur in plaats van een foto.",
-    "meme_edit_text": "Tekst bewerken"
+    "meme_edit_text": "Tekst bewerken",
+    "meme_empty_hint": "Voeg tekst of een afbeelding toe om te beginnen",
+    "meme_save_png_label": "Opslaan als PNG",
+    "meme_save_jpeg_label": "Opslaan als JPEG",
+    "meme_font_meme_label": "Meme"
 }

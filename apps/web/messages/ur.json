@@ -5833,5 +5833,9 @@
     "meme_duplicate": "پرت کی نقل بنائیں",
     "media_source_blank_meme_label": "خالی میم کینوس",
     "media_source_blank_meme_description": "تصویر کے بجائے ٹھوس رنگ سے شروع کریں۔",
-    "meme_edit_text": "متن میں ترمیم کریں"
+    "meme_edit_text": "متن میں ترمیم کریں",
+    "meme_empty_hint": "شروع کرنے کے لیے متن یا تصویر شامل کریں",
+    "meme_save_png_label": "PNG کے طور پر محفوظ کریں",
+    "meme_save_jpeg_label": "JPEG کے طور پر محفوظ کریں",
+    "meme_font_meme_label": "میم"
 }

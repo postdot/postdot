@@ -5828,5 +5828,9 @@
     "meme_duplicate": "Duplikat lapisan",
     "media_source_blank_meme_label": "Kanvas meme kosong",
     "media_source_blank_meme_description": "Mulai dari warna solid, bukan foto.",
-    "meme_edit_text": "Edit teks"
+    "meme_edit_text": "Edit teks",
+    "meme_empty_hint": "Tambahkan teks atau gambar untuk memulai",
+    "meme_save_png_label": "Simpan sebagai PNG",
+    "meme_save_jpeg_label": "Simpan sebagai JPEG",
+    "meme_font_meme_label": "Meme"
 }

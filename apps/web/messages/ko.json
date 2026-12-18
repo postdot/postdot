@@ -5828,5 +5828,9 @@
     "meme_duplicate": "레이어 복제",
     "media_source_blank_meme_label": "빈 밈 캔버스",
     "media_source_blank_meme_description": "사진 대신 단색에서 시작하세요.",
-    "meme_edit_text": "텍스트 편집"
+    "meme_edit_text": "텍스트 편집",
+    "meme_empty_hint": "텍스트나 이미지를 추가해 시작하세요",
+    "meme_save_png_label": "PNG로 저장",
+    "meme_save_jpeg_label": "JPEG로 저장",
+    "meme_font_meme_label": "밈"
 }

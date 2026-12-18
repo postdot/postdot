@@ -5932,5 +5932,9 @@
     "meme_duplicate": "Duplicar camada",
     "media_source_blank_meme_label": "Tela de meme em branco",
     "media_source_blank_meme_description": "Comece com uma cor sólida em vez de uma foto.",
-    "meme_edit_text": "Editar texto"
+    "meme_edit_text": "Editar texto",
+    "meme_empty_hint": "Adicione texto ou uma imagem para começar",
+    "meme_save_png_label": "Salvar como PNG",
+    "meme_save_jpeg_label": "Salvar como JPEG",
+    "meme_font_meme_label": "Meme"
 }

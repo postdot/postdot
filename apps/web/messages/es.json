@@ -5932,5 +5932,9 @@
     "meme_duplicate": "Duplicar capa",
     "media_source_blank_meme_label": "Lienzo de meme en blanco",
     "media_source_blank_meme_description": "Empieza con un color sólido en lugar de una foto.",
-    "meme_edit_text": "Editar texto"
+    "meme_edit_text": "Editar texto",
+    "meme_empty_hint": "Añade texto o una imagen para empezar",
+    "meme_save_png_label": "Guardar como PNG",
+    "meme_save_jpeg_label": "Guardar como JPEG",
+    "meme_font_meme_label": "Meme"
 }

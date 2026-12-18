@@ -14,6 +14,7 @@ import {
 import {
     coverRect,
     memeDisplayText,
+    memeFontStyleForText,
     memeLayerStrokeWidth,
     snapBox,
     wrapTextLines,
@@ -25,6 +26,7 @@ import {
 } from './meme-model'
 
 export const MEME_FONT_TOKENS: Record<MemeFontFamily, string> = {
+    meme: '--font-canvas-meme',
     display: '--font-canvas-display',
     body: '--font-canvas-body',
     arabic: '--font-canvas-arabic',
@@ -54,6 +56,7 @@ export function resolveMemeFontStacks(): Record<MemeFontFamily, string> {
     const styles = getComputedStyle(document.documentElement)
     const body = readFontToken(styles, '--font-body')
     return {
+        meme: readFontToken(styles, MEME_FONT_TOKENS.meme) || body,
         display: readFontToken(styles, MEME_FONT_TOKENS.display) || body,
         body:
             readFontToken(styles, MEME_FONT_TOKENS.body) ||
@@ -65,7 +68,18 @@ export function resolveMemeFontStacks(): Record<MemeFontFamily, string> {
 }
 
 export function memeFontCss(layer: MemeTextLayer, stacks: Record<MemeFontFamily, string>): string {
-    return `${layer.fontStyle} ${layer.fontSize}px ${stacks[layer.face]}`
+    return `${memeFontStyleForText(layer)} ${layer.fontSize}px ${stacks[layer.face]}`
+}
+
+export function memeTextHeight(
+    layer: MemeTextLayer,
+    stacks: Record<MemeFontFamily, string>,
+    measureText: (text: string, fontCss: string) => number
+): number {
+    const lines = wrapTextLines(memeDisplayText(layer), layer.width, text =>
+        measureText(text, memeFontCss(layer, stacks))
+    )
+    return Math.max(1, lines.length) * layer.fontSize * MEME_TEXT_LINE_HEIGHT
 }
 
 function useHtmlImage(url: string | null): HTMLImageElement | null {
@@ -194,10 +208,7 @@ export function MemeCanvas(props: MemeCanvasProps) {
     }, [selectedId, selectedNode, exporting, doc.layers])
 
     function textHeight(layer: MemeTextLayer): number {
-        const lines = wrapTextLines(memeDisplayText(layer), layer.width, text =>
-            measureText(text, memeFontCss(layer, fontStacks))
-        )
-        return Math.max(1, lines.length) * layer.fontSize * MEME_TEXT_LINE_HEIGHT
+        return memeTextHeight(layer, fontStacks, measureText)
     }
 
     function layerBox(layer: MemeLayer): {
@@ -411,12 +422,13 @@ export function MemeCanvas(props: MemeCanvasProps) {
                 <Transformer
                     ref={transformerRef}
                     borderStroke={accentColor}
-                    borderStrokeWidth={1 / scale}
+                    borderStrokeWidth={Math.min(2, 1 / scale)}
                     anchorStroke={accentColor}
                     anchorFill="#ffffff"
-                    anchorSize={Math.min(12, Math.max(6, 7 / scale))}
-                    anchorCornerRadius={2 / scale}
-                    rotateAnchorOffset={24 / scale}
+                    anchorSize={Math.min(9, Math.max(5, 6 / scale))}
+                    anchorCornerRadius={Math.min(9, Math.max(5, 6 / scale)) / 2}
+                    rotateAnchorOffset={16 / scale}
+                    rotateAnchorCursor="grab"
                     keepRatio={selectedLayer?.kind === 'image'}
                     enabledAnchors={
                         selectedLayer?.kind === 'image'
@@ -525,6 +537,14 @@ function TextLayerNode({
             height={Math.max(layer.fontSize, bandHeight)}
             rotation={layer.rotation}
             draggable
+            onMouseEnter={event => {
+                const stage = event.target.getStage()
+                if (stage) stage.container().style.cursor = 'grab'
+            }}
+            onMouseLeave={event => {
+                const stage = event.target.getStage()
+                if (stage) stage.container().style.cursor = ''
+            }}
             onClick={event => {
                 event.cancelBubble = true
                 onSelect(layer.id)
@@ -624,6 +644,14 @@ function ImageLayerNode({
             height={layer.height}
             rotation={layer.rotation}
             draggable
+            onMouseEnter={event => {
+                const stage = event.target.getStage()
+                if (stage) stage.container().style.cursor = 'grab'
+            }}
+            onMouseLeave={event => {
+                const stage = event.target.getStage()
+                if (stage) stage.container().style.cursor = ''
+            }}
             onClick={event => {
                 event.cancelBubble = true
                 onSelect(layer.id)

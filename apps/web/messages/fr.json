@@ -5932,5 +5932,9 @@
     "meme_duplicate": "Dupliquer le calque",
     "media_source_blank_meme_label": "Toile mème vierge",
     "media_source_blank_meme_description": "Partir d’une couleur unie plutôt que d’une photo.",
-    "meme_edit_text": "Modifier le texte"
+    "meme_edit_text": "Modifier le texte",
+    "meme_empty_hint": "Ajoutez un texte ou une image pour commencer",
+    "meme_save_png_label": "Enregistrer en PNG",
+    "meme_save_jpeg_label": "Enregistrer en JPEG",
+    "meme_font_meme_label": "Mème"
 }

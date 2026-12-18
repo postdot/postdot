@@ -15,13 +15,16 @@ import { DialogCloseLabel } from './dialog-close-label'
  * `max-w-*`, and the footer shares the panel's padding so its buttons line up
  * with the fields above them.
  */
-export type DialogSize = 'confirm' | 'form' | 'wide'
+export type DialogSize = 'confirm' | 'form' | 'wide' | 'editor'
 export type DialogPadding = 'default' | 'none'
 
 const dialogSizes: Record<DialogSize, string> = {
     confirm: 'sm:max-w-md',
     form: 'sm:max-w-2xl',
     wide: 'sm:max-w-5xl',
+    // Canvas editors take nearly the whole viewport; the panel height still
+    // comes from the caller, capped by the shared max-h in DialogContent.
+    editor: 'sm:max-w-[calc(100vw-2rem)]',
 }
 
 // The footer only needs to know whether the panel supplies the horizontal

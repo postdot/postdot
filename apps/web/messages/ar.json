@@ -6229,5 +6229,9 @@
     "meme_duplicate": "تكرار الطبقة",
     "media_source_blank_meme_label": "لوحة ميم فارغة",
     "media_source_blank_meme_description": "ابدأ من لون موحّد بدل صورة.",
-    "meme_edit_text": "تعديل النص"
+    "meme_edit_text": "تعديل النص",
+    "meme_empty_hint": "أضف نصا أو صورة للبدء",
+    "meme_save_png_label": "حفظ بصيغة PNG",
+    "meme_save_jpeg_label": "حفظ بصيغة JPEG",
+    "meme_font_meme_label": "ميم"
 }

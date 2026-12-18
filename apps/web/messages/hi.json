@@ -5833,5 +5833,9 @@
     "meme_duplicate": "परत दोहराएं",
     "media_source_blank_meme_label": "खाली मीम कैनवास",
     "media_source_blank_meme_description": "फ़ोटो के बजाय एक ठोस रंग से शुरू करें।",
-    "meme_edit_text": "पाठ संपादित करें"
+    "meme_edit_text": "पाठ संपादित करें",
+    "meme_empty_hint": "शुरू करने के लिए पाठ या चित्र जोड़ें",
+    "meme_save_png_label": "PNG के रूप में सहेजें",
+    "meme_save_jpeg_label": "JPEG के रूप में सहेजें",
+    "meme_font_meme_label": "मीम"
 }

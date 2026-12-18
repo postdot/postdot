@@ -5833,5 +5833,9 @@
     "meme_duplicate": "Katmanı çoğalt",
     "media_source_blank_meme_label": "Boş meme tuvali",
     "media_source_blank_meme_description": "Fotoğraf yerine düz bir renkle başlayın.",
-    "meme_edit_text": "Metni düzenle"
+    "meme_edit_text": "Metni düzenle",
+    "meme_empty_hint": "Başlamak için metin veya resim ekleyin",
+    "meme_save_png_label": "PNG olarak kaydet",
+    "meme_save_jpeg_label": "JPEG olarak kaydet",
+    "meme_font_meme_label": "Meme"
 }

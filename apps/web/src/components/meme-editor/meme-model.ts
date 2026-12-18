@@ -7,7 +7,7 @@ export const MEME_SNAP_THRESHOLD = 6
 
 export type MemeTextAlign = 'left' | 'center' | 'right'
 export type MemeTextStylePreset = 'meme' | 'plain'
-export type MemeFontFamily = 'display' | 'body' | 'arabic' | 'persian'
+export type MemeFontFamily = 'meme' | 'display' | 'body' | 'arabic' | 'persian'
 
 export interface MemeTextLayer {
     id: string
@@ -80,8 +80,8 @@ export function memeTextPreset(layer: MemeTextLayer, preset: MemeTextStylePreset
     if (preset === 'meme') {
         return {
             ...layer,
-            face: 'display',
-            fontStyle: '800 condensed',
+            face: 'meme',
+            fontStyle: '400',
             fill: '#ffffff',
             stroke: '#000000',
             align: 'center',
@@ -101,7 +101,22 @@ export function memeTextPreset(layer: MemeTextLayer, preset: MemeTextStylePreset
 }
 
 export function memeLayerStrokeWidth(layer: MemeTextLayer): number {
-    return layer.stroke ? Math.max(1, Math.round(layer.fontSize / 10)) : 0
+    return layer.stroke ? Math.max(1, Math.round(layer.fontSize / 8)) : 0
+}
+
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/u
+
+/**
+ * The meme face is Anton, which has no Arabic glyphs: Arabic captions fall
+ * through the stack to Noto Sans Arabic, so they ask for the heavy weight
+ * there instead of Anton's regular. Latin glyphs in the same string keep
+ * Anton at its only weight.
+ */
+export function memeFontStyleForText(layer: MemeTextLayer): string {
+    if (layer.face === 'meme' && ARABIC_SCRIPT.test(layer.text)) {
+        return layer.fontStyle.replace(/^400\b/u, '800')
+    }
+    return layer.fontStyle
 }
 
 export function memeDisplayText(layer: MemeTextLayer): string {
@@ -242,7 +257,7 @@ function stringOr(value: unknown, fallback: string): string {
 function parseTextLayer(value: Record<string, unknown>): MemeTextLayer | null {
     if (typeof value.id !== 'string' || !value.id) return null
     const faceCandidate = typeof value.face === 'string' ? value.face : value.fontFamily
-    const face: MemeFontFamily = ['display', 'body', 'arabic', 'persian'].includes(
+    const face: MemeFontFamily = ['meme', 'display', 'body', 'arabic', 'persian'].includes(
         faceCandidate as string
     )
         ? (faceCandidate as MemeFontFamily)

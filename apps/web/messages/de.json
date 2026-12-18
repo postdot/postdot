@@ -5835,5 +5835,9 @@
     "meme_duplicate": "Ebene duplizieren",
     "media_source_blank_meme_label": "Leere Meme-Fläche",
     "media_source_blank_meme_description": "Beginnen Sie mit einer Vollfarbe statt mit einem Foto.",
-    "meme_edit_text": "Text bearbeiten"
+    "meme_edit_text": "Text bearbeiten",
+    "meme_empty_hint": "Fügen Sie Text oder ein Bild hinzu",
+    "meme_save_png_label": "Als PNG speichern",
+    "meme_save_jpeg_label": "Als JPEG speichern",
+    "meme_font_meme_label": "Meme"
 }
