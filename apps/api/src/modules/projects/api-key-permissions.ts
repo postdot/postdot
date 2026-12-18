@@ -243,6 +243,27 @@ export function requiredApiKeyCapability(
         return normalizedMethod === 'GET' ? 'notifications:read' : 'notifications:write'
     }
 
+    // The notification inbox and its in-app preferences, for the key owner. Marking
+    // a notice read or archived is a write on their own inbox and nothing else.
+    if (segments[1] === 'notifications') {
+        if (segments.length === 2 && normalizedMethod === 'GET') return 'notifications:read'
+        if (
+            segments.length === 4 &&
+            (segments[3] === 'read' || segments[3] === 'archive') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'notifications:write'
+        }
+        // The live stream stays session-only like every other SSE route.
+        return null
+    }
+
+    if (segments[1] === 'notification-preferences') {
+        if (segments.length === 2 && normalizedMethod === 'GET') return 'notifications:read'
+        if (segments.length === 3 && normalizedMethod === 'PATCH') return 'notifications:write'
+        return null
+    }
+
     if (segments[1] === 'assistant') {
         if (segments.length === 3 && segments[2] === 'search' && normalizedMethod === 'GET')
             return 'conversation:read'
@@ -1018,6 +1039,25 @@ export function requiredApiKeyCapability(
         return detail.length === 0 && normalizedMethod === 'GET' ? 'project:read' : null
     }
 
+    // The project-qualified inbox a key limited to some projects can use.
+    if (resource === 'notifications') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'notifications:read'
+        if (
+            detail.length === 2 &&
+            (detail[1] === 'read' || detail[1] === 'archive') &&
+            normalizedMethod === 'POST'
+        ) {
+            return 'notifications:write'
+        }
+        return null
+    }
+
+    if (resource === 'notification-preferences') {
+        if (detail.length === 0 && normalizedMethod === 'GET') return 'notifications:read'
+        if (detail.length === 1 && normalizedMethod === 'PATCH') return 'notifications:write'
+        return null
+    }
+
     if (resource === 'media') {
         if (detail.length === 2 && detail[1] === 'permanent' && normalizedMethod === 'POST') {
             return 'media:permanently_delete'
@@ -1201,11 +1241,20 @@ export function canApiKeyAccessRequest(
             segments[0] === 'api' &&
             segments[1] === 'projects' &&
             segments[3] === 'assistant'
+        // A key limited to some projects reads the inbox of those projects only: the
+        // personal inbox and its preferences answer for every project the owner can read.
+        const projectQualifiedNotifications =
+            capabilityStatements[required][0] === 'notifications' &&
+            segments[0] === 'api' &&
+            segments[1] === 'projects' &&
+            (segments[3] === 'notifications' || segments[3] === 'notification-preferences')
         if (
             !projectQualifiedConversation &&
+            !projectQualifiedNotifications &&
             (required === 'instance:admin' ||
                 required === 'workspace:manage' ||
-                capabilityStatements[required][0] === 'conversation')
+                capabilityStatements[required][0] === 'conversation' ||
+                capabilityStatements[required][0] === 'notifications')
         )
             return false
         if (segments[0] === 'api' && segments[1] === 'workspaces' && segments.length >= 3) {
