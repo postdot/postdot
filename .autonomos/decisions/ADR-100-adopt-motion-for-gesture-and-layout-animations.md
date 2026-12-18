@@ -44,12 +44,12 @@ interactions, under these rules:
    chunk on mount and gate first flights on `useMotionFeaturesReady`, so a
    cold chunk degrades to a plain open instead of a stranded ghost.
 2. **Measured bundle cost** (gzip, `bun run measure:footprint` on the full
-   branch against origin/main): entry closure +88 B, queue closure +158 B,
-   overview closure +963 B. The queue static-closure budget rises by exactly
-   the measured +158 B and no other budget moves. The async domMax feature
-   chunk (≈28 kB gzip) loads after first paint and is not part of the initial
-   closures. domAnimation was measured too: drag and layout live in domMax
-   only, so domMax is required for the scoped interactions.
+   branch against origin/main 0f2a66282): entry closure +88 B, queue closure
+   +64 B, overview closure +908 B. The queue static-closure budget rises by
+   exactly the measured +64 B and no other budget moves. The async domMax
+   feature chunk (≈28 kB gzip) loads after first paint and is not part of the
+   initial closures. domAnimation was measured too: drag and layout live in
+   domMax only, so domMax is required for the scoped interactions.
 3. **Reduced motion.** Every spring collapses to an instant step under
    `prefers-reduced-motion: reduce` (centralized in
    `packages/ui/src/motion/springs.ts`); shared flights are skipped; layout
@@ -86,7 +86,7 @@ interactions, under these rules:
 - `motion` becomes a dependency of `packages/ui`, exported through
   `@postdot/ui/motion` and `@postdot/ui/motion/prefetch` so surfaces never
   import the heavy entry directly.
-- The queue static-closure budget carries the measured +158 B gzip; entry and
+- The queue static-closure budget carries the measured +64 B gzip; entry and
   overview stay within their existing budgets.
 - Reduced-motion behavior is centralized and tested through the shared springs
   module rather than repeated per component.
