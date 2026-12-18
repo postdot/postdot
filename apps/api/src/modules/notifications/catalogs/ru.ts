@@ -28,6 +28,11 @@ export const catalogRu: LocaleText = {
             genericBody: 'Клиент запросил правки.',
         },
     },
+    post_comment_mention: {
+        title: 'Упоминание в комментарии',
+        body: 'Вас упомянули в комментарии к {post} ({reviewer}).',
+        genericBody: 'Вас упомянули в комментарии.',
+    },
     actionLabel: 'Открыть публикацию',
     test: {
         title: 'Тестовый алерт Postdot',

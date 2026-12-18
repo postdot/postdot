@@ -28,6 +28,11 @@ export const catalogNl: LocaleText = {
             genericBody: 'Een klant vraagt om wijzigingen in een publicatie.',
         },
     },
+    post_comment_mention: {
+        title: 'Vermeld in een reactie',
+        body: '{reviewer} heeft je vermeld in een reactie op {post}.',
+        genericBody: 'Iemand heeft je vermeld in een reactie.',
+    },
     actionLabel: 'Publicatie openen',
     test: {
         title: 'Postdot testmelding',

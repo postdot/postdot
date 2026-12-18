@@ -28,6 +28,11 @@ export const catalogId: LocaleText = {
             genericBody: 'Klien meminta perubahan pada sebuah publikasi.',
         },
     },
+    post_comment_mention: {
+        title: 'Disebutkan dalam komentar',
+        body: '{reviewer} menyebut Anda dalam komentar di {post}.',
+        genericBody: 'Seseorang menyebut Anda dalam komentar.',
+    },
     actionLabel: 'Buka publikasi',
     test: {
         title: 'Peringatan uji Postdot',

@@ -28,6 +28,11 @@ export const catalogTr: LocaleText = {
             genericBody: 'Bir müşteri bir yayın için değişiklik istedi.',
         },
     },
+    post_comment_mention: {
+        title: 'Bir yorumda bahsedildiniz',
+        body: '{reviewer}, {post} hakkındaki bir yorumda sizden bahsetti.',
+        genericBody: 'Bir yorumda sizden bahsedildi.',
+    },
     actionLabel: 'Yayını aç',
     test: {
         title: 'Postdot test uyarısı',

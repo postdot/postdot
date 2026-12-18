@@ -61,6 +61,23 @@ export interface PublicationChannelRow extends ChannelRow {
     readonly publisherUpdatedAt: number | null
 }
 
+export interface PostCommentRow {
+    readonly id: string
+    readonly projectId: string
+    readonly postId: string
+    readonly publicationId: string | null
+    readonly authorActorId: string
+    readonly authorUserId: string | null
+    readonly reviewLinkId: string | null
+    readonly authorName: string
+    readonly body: string
+    readonly mentionUserIds: string
+    readonly resolvedAt: number | null
+    readonly resolvedByActorId: string | null
+    readonly createdAt: number
+    readonly updatedAt: number
+}
+
 export interface PublicationRow {
     readonly id: string
     readonly projectId: string

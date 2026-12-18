@@ -29,6 +29,11 @@ export const catalogDe: LocaleText = {
             genericBody: 'Ein Kunde bittet um Änderungen an einem Beitrag.',
         },
     },
+    post_comment_mention: {
+        title: 'In einem Kommentar erwähnt',
+        body: '{reviewer} hat Sie in einem Kommentar zu {post} erwähnt.',
+        genericBody: 'Jemand hat Sie in einem Kommentar erwähnt.',
+    },
     actionLabel: 'Veröffentlichung öffnen',
     test: {
         title: 'Postdot Testhinweis',

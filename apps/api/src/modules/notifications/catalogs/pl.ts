@@ -28,6 +28,11 @@ export const catalogPl: LocaleText = {
             genericBody: 'Klient poprosił o zmiany w publikacji.',
         },
     },
+    post_comment_mention: {
+        title: 'Wzmianka w komentarzu',
+        body: 'W komentarzu do {post} pojawiła się wzmianka od {reviewer}.',
+        genericBody: 'Pojawiła się wzmianka o Tobie w komentarzu.',
+    },
     actionLabel: 'Otwórz publikację',
     test: {
         title: 'Testowy alert Postdot',

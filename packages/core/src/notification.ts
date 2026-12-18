@@ -9,6 +9,7 @@ export const notificationKinds = [
     'approval_waiting',
     'manual_due',
     'client_review_decided',
+    'post_comment_mention',
 ] as const
 export type NotificationKind = (typeof notificationKinds)[number]
 
@@ -29,6 +30,7 @@ export const personalNotificationEventKinds = [
     'publication_failed',
     'manual_due',
     'client_review_decided',
+    'post_comment_mention',
     'weekly_digest',
 ] as const
 export type PersonalNotificationEventKind = (typeof personalNotificationEventKinds)[number]
@@ -192,10 +194,34 @@ export function webhookPausedNotificationHost(body: string): string | null {
     return webhookPausedBodyPattern.exec(body)?.[1] ?? null
 }
 
+export const POST_COMMENT_MENTION_NOTIFICATION_TITLE = 'Mentioned in a comment'
+export const postCommentMentionNotificationBody = 'Someone mentioned you in a comment on a post.'
+
+/** The user ids a comment creation mentioned; empty outside that event shape. */
+export function postCommentMentionUserIds(payload: Readonly<Record<string, unknown>>): string[] {
+    const value = payload.mentionUserIds
+    if (!Array.isArray(value)) return []
+    return value.filter(
+        (item): item is string => typeof item === 'string' && item.trim().length > 0
+    )
+}
+
 export function projectNotificationTemplate(
     event: DomainEvent
 ): ProjectNotificationTemplate | null {
     if (event.version !== 1) return null
+    if (event.subject.type === 'post_comment') {
+        // Only a creation that actually mentions someone notifies; resolving
+        // or editing a comment never does.
+        if (event.name !== 'post_comment.created') return null
+        if (postCommentMentionUserIds(event.payload).length === 0) return null
+        return {
+            kind: 'post_comment_mention',
+            severity: 'warning',
+            title: POST_COMMENT_MENTION_NOTIFICATION_TITLE,
+            body: postCommentMentionNotificationBody,
+        }
+    }
     if (event.subject.type === 'webhook_subscription') {
         if (event.name !== 'webhook.paused') return null
         const host = event.payload.host

@@ -28,6 +28,11 @@ export const catalogZh: LocaleText = {
             genericBody: '客户要求修改一篇帖子。',
         },
     },
+    post_comment_mention: {
+        title: '在评论中被提及',
+        body: '{reviewer} 在 {post} 的评论中提到了你。',
+        genericBody: '有人在评论中提到了你。',
+    },
     actionLabel: '打开帖子',
     test: {
         title: 'Postdot 测试提醒',

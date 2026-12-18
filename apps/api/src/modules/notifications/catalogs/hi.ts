@@ -28,6 +28,11 @@ export const catalogHi: LocaleText = {
             genericBody: 'ग्राहक ने एक प्रकाशन में बदलाव का अनुरोध किया।',
         },
     },
+    post_comment_mention: {
+        title: 'टिप्पणी में उल्लेख किया गया',
+        body: '{reviewer} ने {post} पर टिप्पणी में आपका उल्लेख किया।',
+        genericBody: 'किसी ने टिप्पणी में आपका उल्लेख किया।',
+    },
     actionLabel: 'पोस्ट खोलें',
     test: {
         title: 'Postdot परीक्षण अलर्ट',

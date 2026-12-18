@@ -28,6 +28,11 @@ export const catalogTh: LocaleText = {
             genericBody: 'ลูกค้าขอให้แก้ไขการเผยแพร่',
         },
     },
+    post_comment_mention: {
+        title: 'ถูกกล่าวถึงในความคิดเห็น',
+        body: '{reviewer} กล่าวถึงคุณในความคิดเห็นเกี่ยวกับ {post}',
+        genericBody: 'มีผู้กล่าวถึงคุณในความคิดเห็น',
+    },
     actionLabel: 'เปิดโพสต์',
     test: {
         title: 'การแจ้งเตือนทดสอบ Postdot',

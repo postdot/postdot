@@ -3,6 +3,7 @@ import {
     shortExcerpt,
     DomainInvariantError,
     notificationKinds,
+    postCommentMentionUserIds,
     projectNotificationTemplate,
     requireNonBlank,
     requireTimestamp,
@@ -502,11 +503,19 @@ export function createNotificationStore(
                     template.kind === 'client_review_decided'
                         ? await clientReviewActors(projectId, event.subject.id, event.payload)
                         : null
+                // A mention reaches only the members it names, never the author.
+                const mentionedUserIds =
+                    template.kind === 'post_comment_mention'
+                        ? new Set(postCommentMentionUserIds(event.payload))
+                        : null
                 for (const recipient of recipients) {
                     if (approvalRequesterId !== null && recipient.userId === approvalRequesterId)
                         continue
                     if (clientReviewActorIds !== null && !clientReviewActorIds.has(recipient.id))
                         continue
+                    if (mentionedUserIds !== null && !mentionedUserIds.has(recipient.userId))
+                        continue
+                    if (mentionedUserIds !== null && recipient.id === event.actorId) continue
                     const preference =
                         (await loadUserPreferenceStatement.get(recipient.userId, template.kind)) ??
                         (await loadPreferenceStatement.get(projectId, recipient.id, template.kind))

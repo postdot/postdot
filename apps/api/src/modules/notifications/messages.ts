@@ -50,6 +50,7 @@ export interface LocaleText {
     readonly publication_failed: KindText
     readonly manual_due: KindText
     readonly client_review_decided: ReviewDecisionText
+    readonly post_comment_mention: KindText
     readonly test: { readonly title: string; readonly body: string }
 }
 
