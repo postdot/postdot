@@ -8,7 +8,7 @@ import { useMemo } from 'react'
  * - crisp 500/40/1 -> 0.89, near no overshoot, settles in 200-300ms. Drag
  *   releases, snap-backs, reflows. Crisp, not floaty.
  * - glide 400/34/1 -> 0.85, about 1% overshoot. Viewer paging travel.
- * - sheet 380/40/1 -> 1.03, overdamped, no wobble. Side sheet travel.
+ * - sheet 380/40/1 -> 1.03, above critical damping, no wobble. Side sheet travel.
  */
 export const SPRINGS = {
     crisp: { type: 'spring', stiffness: 500, damping: 40, mass: 1 },

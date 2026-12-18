@@ -413,7 +413,7 @@ export function PublicationCalendar({
     // A dropped entry stays where it was dropped while the move is saved, instead of jumping
     // back until the refreshed list arrives.
     const [movedTimes, setMovedTimes] = useState<ReadonlyMap<string, number>>(new Map())
-    // M1: a committed drop settles into its slot instead of teleporting. The
+    // M1: a committed drop settles into its slot instead of jumping. The
     // settle ghost lives in a lazily loaded chunk (it carries the Motion
     // runtime), prefetched on idle so the first drop already has it; until
     // the chunk arrives, drops settle instantly, as before.
@@ -454,7 +454,7 @@ export function PublicationCalendar({
             // The occurrence re-keys to its new start on commit; the chip is
             // measured under that key once the moved entry has rendered. The
             // start arrives as a TZDate, whose toISOString renders +00:00;
-            // occurrence keys use the plain-Date Z form, so normalise first.
+            // occurrence keys use the plain-Date Z form, so normalize first.
             setPendingSettle({
                 key: `${info.occurrence.event.id}::${new Date(info.start.getTime()).toISOString()}`,
                 fromRect: info.fromRect,

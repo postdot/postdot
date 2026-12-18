@@ -111,7 +111,7 @@ function wrap(min: number, max: number, value: number): number {
 
 /**
  * The visible bounds of an object-contain image inside its element box. The
- * element fills the stage; the photo is letterboxed inside it, and the shared
+ * element fills the stage; the photo sits centered inside it with empty bands, and the shared
  * flight must land on the photo, not on the empty stage around it.
  */
 function visibleImageRect(img: HTMLImageElement): MediaViewerRect | null {

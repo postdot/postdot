@@ -177,7 +177,7 @@ function SheetContent({
         panel.style.transform = vertical ? `translateY(${latest}px)` : `translateX(${latest}px)`
     })
 
-    // Enter: start exactly at the edge, then spring to rest on the overdamped
+    // Enter: start exactly at the edge, then spring to rest on the heavily damped
     // sheet spring. Runs from the callback ref because the portal can mount
     // the panel a frame after this component; skipped under reduced motion.
     const scheduleEnter = React.useCallback(() => {
