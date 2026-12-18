@@ -230,7 +230,13 @@ function PublicationApprovalRequestRow({
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                         <PublicationReviewLinkAction
                             projectId={projectId}
-                            publicationId={request.publicationId}
+                            destinations={[
+                                {
+                                    publicationId: request.publicationId,
+                                    channelName: channel?.name ?? '',
+                                    ...(channel === undefined ? {} : { channel }),
+                                },
+                            ]}
                             requestId={request.id}
                             timeZone={timeZone}
                         />

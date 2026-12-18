@@ -15,6 +15,7 @@ import { toast } from '@postdot/ui/components/toast'
 import { AltArrowLeftIcon } from '@solar-icons/react/linear/alt-arrow-left'
 import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-minimalistic'
 import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
+import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker, useRouterState } from '@tanstack/react-router'
@@ -35,6 +36,7 @@ import { PostSourceReview } from '@/components/post-source-review'
 import { PublicationActivityTimeline } from '@/components/publication-activity-timeline'
 import { PublicationBulkScheduleDialog } from '@/components/publication-bulk-schedule-dialog'
 import { PublicationEditorStatus } from '@/components/publication-editor-status'
+import type { ReviewLinkDestination } from '@/components/publication-review-link-dialog'
 import { PublicationTargetEditor } from '@/components/publication-target-editor'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
 import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
@@ -83,6 +85,11 @@ import { usePostEditorAccess } from './use-post-editor-access'
 
 const PostChannelPanel = lazy(() =>
     import('./post-channel-panel').then(module => ({ default: module.PostChannelPanel }))
+)
+const PublicationReviewLinkDialog = lazy(() =>
+    import('@/components/publication-review-link-dialog').then(module => ({
+        default: module.PublicationReviewLinkDialog,
+    }))
 )
 
 export function ExistingPostPage(props: {
@@ -149,11 +156,25 @@ function ExistingPostEditor({
     const [cancelAllOpen, setCancelAllOpen] = useState(false)
     const [deleteOpen, setDeleteOpen] = useState(false)
     const [scheduleOpen, setScheduleOpen] = useState(false)
+    const [reviewLinkOpen, setReviewLinkOpen] = useState(false)
     const [scheduling, setScheduling] = useState(false)
     const policy = useProjectPostPolicy(project.id, !readOnly)
     const trash = useTrashedPosts(project.id, deleteOpen)
     const scheduledEditors = data.editors.filter(editor => editor.publication.state === 'scheduled')
     const draftEditors = data.editors.filter(editor => editor.publication.state === 'draft')
+    // Destinations a review link can be shared for: the post's unpublished publications,
+    // in project channel order, each with its provider mark.
+    const reviewDestinations: ReviewLinkDestination[] = data.editors
+        .filter(editor =>
+            (['draft', 'planned', 'scheduled', 'ready', 'failed'] as readonly string[]).includes(
+                editor.publication.state
+            )
+        )
+        .map(editor => ({
+            publicationId: editor.publication.id,
+            channelName: editor.channel.name,
+            channel: editor.channel,
+        }))
     // Nothing on "All channels" can reach a channel any more: show the post, offer reuse.
     const everyChannelLocked =
         composition.publicationTargets.length > 0 &&
@@ -562,6 +583,18 @@ function ExistingPostEditor({
                 belong in the page menu, never beside the next step
                 (ADR-103 §5, audit D4). */}
             <PostPageMenu disabled={blocked || postActions.pending || postChangesPending}>
+                {reviewDestinations.length > 0 ? (
+                    <>
+                        <DropdownMenuItem
+                            data-post-share-review-action
+                            disabled={blocked || postActions.pending}
+                            onClick={() => setReviewLinkOpen(true)}>
+                            <ShareIcon aria-hidden="true" />
+                            {m.approval_share_for_review()}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                ) : null}
                 {scheduledEditors.length > 0 ? (
                     <>
                         <DropdownMenuItem
@@ -671,6 +704,18 @@ function ExistingPostEditor({
                 timeZone={project.timeZone}
                 title={m.publication_new_schedule_settings()}
             />
+            {reviewDestinations.length > 0 ? (
+                <Suspense fallback={null}>
+                    <PublicationReviewLinkDialog
+                        open={reviewLinkOpen}
+                        onOpenChange={setReviewLinkOpen}
+                        projectId={project.id}
+                        destinations={reviewDestinations}
+                        requestId={null}
+                        timeZone={project.timeZone}
+                    />
+                </Suspense>
+            ) : null}
             <PostCancellationDialog
                 open={cancelAllOpen}
                 onOpenChange={setCancelAllOpen}
