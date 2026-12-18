@@ -11,6 +11,7 @@ import {
     isDiscordChannelId,
     readDiscordPoll,
     readDiscordTextContent,
+    type DiscordPollInput,
     type DiscordPublisher,
 } from '@postdot/discord'
 
@@ -85,10 +86,13 @@ async function executeDiscordPublication(input: {
         return permanentFailure('The execution revision does not contain Discord message text')
     }
 
-    const poll =
-        target.content.poll === undefined ? undefined : readDiscordPoll(target.content.poll)
-    if (target.content.poll !== undefined && poll === null) {
-        return permanentFailure('The Discord poll content is invalid')
+    let poll: DiscordPollInput | undefined
+    if (target.content.poll !== undefined) {
+        const parsed = readDiscordPoll(target.content.poll)
+        if (parsed === null) {
+            return permanentFailure('The Discord poll content is invalid')
+        }
+        poll = parsed
     }
 
     const mediaResult = await prepareDiscordMedia({
