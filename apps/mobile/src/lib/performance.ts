@@ -1,3 +1,4 @@
+// cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
 import type { ProjectAnalytics } from './api'
 import { getZonedDateTimeParts } from './date-time'
 import { formatLocaleNumber, localeTag, numberingSystemForLocale } from './dates'

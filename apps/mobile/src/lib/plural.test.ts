@@ -1,3 +1,4 @@
+// cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
 import { describe, expect, it } from 'bun:test'
 
 import { agreedArabicLabel, arabicPluralCategory } from './plural'

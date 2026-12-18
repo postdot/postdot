@@ -1,3 +1,4 @@
+// cspell:ignore أيام آخر ديسمبر فاشل فاشلان فاشلات فاشلة فاشلتان مؤكد مؤكدان مؤكدات مجدولة مجدولتان مجدولات منشور منشورات منشوران يوم يومان يومًا
 import { LegendList, type LegendListRenderItemProps } from '@legendapp/list/react-native'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
