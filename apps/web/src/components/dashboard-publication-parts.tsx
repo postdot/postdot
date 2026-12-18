@@ -29,9 +29,9 @@ import { MenuDotsVerticalIcon } from '@solar-icons/react/linear/menu-dots-vertic
 import { RepeatIcon } from '@solar-icons/react/linear/repeat'
 import { TrashBinMinimalisticIcon } from '@solar-icons/react/linear/trash-bin-minimalistic'
 import { Link } from '@tanstack/react-router'
-import { useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 
-import { StatusText, StatusWordRoll, type StatusTone } from '@/components/status-text'
+import { StatusText, type StatusTone } from '@/components/status-text'
 import { api, type Channel, type PublicationSummary } from '@/lib/api'
 import { useOptionalProjectDashboard } from '@/lib/dashboard-context'
 import { formatProjectDateTime } from '@/lib/date-time'
@@ -446,6 +446,16 @@ function PublicationDueIndicator() {
  * person keeps its own state and takes the attention colour: the delivery mode ("Publish by
  * hand") belongs where a mode is chosen, and due is a time relation, not a state (audit).
  */
+// M3: the rolling word carries the Motion runtime and AnimatePresence, so it
+// loads after first paint like the calendar settle ghost; until the chunk
+// arrives the word swaps without the roll (the Suspense fallback is the plain
+// mark, so nothing reflows either way).
+const StatusWordRoll = lazy(() =>
+    import('@/components/status-word-roll').then(module => ({
+        default: module.StatusWordRoll,
+    }))
+)
+
 export function PublicationStatus({
     due = false,
     state,
@@ -461,7 +471,18 @@ export function PublicationStatus({
     useLanguage()
     const tone = due ? 'attention' : publicationStatusTone(state)
     const label = publicationStateLabel(state)
-    if (roll) return <StatusWordRoll word={label} tone={tone} variant={variant} />
+    if (roll) {
+        return (
+            <Suspense
+                fallback={
+                    <StatusText tone={tone} variant={variant}>
+                        {label}
+                    </StatusText>
+                }>
+                <StatusWordRoll word={label} tone={tone} variant={variant} />
+            </Suspense>
+        )
+    }
     return (
         <StatusText tone={tone} variant={variant}>
             {label}

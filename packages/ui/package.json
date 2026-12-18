@@ -17,6 +17,7 @@
         "./lib/*": "./src/lib/*.ts",
         "./motion": "./src/motion/index.ts",
         "./motion/prefetch": "./src/motion/prefetch.ts",
+        "./motion/springs": "./src/motion/springs.ts",
         "./styles/*": "./src/styles/*",
         "./globals.css": "./src/styles/globals.css",
         "./package.json": "./package.json"

@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { LanguageProvider } from '@/lib/i18n'
 
 import { PublicationStatus, publicationStateLabel } from './dashboard-publication-parts'
-import { StatusWordRoll, statusWordRollMotion } from './status-text'
+import { statusWordRollMotion } from './status-text'
+import { StatusWordRoll } from './status-word-roll'
 
 function render(element: ReactNode) {
     return renderToStaticMarkup(<LanguageProvider>{element}</LanguageProvider>)
@@ -55,11 +56,13 @@ describe('StatusWordRoll', () => {
 })
 
 describe('PublicationStatus', () => {
-    test('the roll is opt-in: a rolling row and a plain mark carry the same word', () => {
+    test('the roll is opt-in and lazy: the static mark never carries the runtime', () => {
         const label = publicationStateLabel('scheduled')
+        // Server markup renders the Suspense fallback, which is the plain mark:
+        // the rolling component only exists in the async chunk.
         const rolled = render(<PublicationStatus state="scheduled" variant="chip" roll />)
         expect(rolled).toContain(label)
-        expect(rolled).toContain('overflow-hidden')
+        expect(rolled).not.toContain('overflow-hidden')
         const plain = render(<PublicationStatus state="scheduled" variant="chip" />)
         expect(plain).toContain(label)
         expect(plain).not.toContain('overflow-hidden')
