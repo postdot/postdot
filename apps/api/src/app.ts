@@ -188,6 +188,7 @@ import type { MediaPublicDelivery } from './modules/media/public-delivery'
 import { createPublicMediaRoutes } from './modules/media/public-routes'
 import type { MediaUrlImporter } from './modules/media/url-import'
 import { createMetricsRoutes } from './modules/metrics/routes'
+import { createReviewPageRoutes } from './modules/review/routes'
 import { createAgentTokenAuthenticator } from './modules/oauth/authentication'
 import { createOAuthRoutes } from './modules/oauth/routes'
 import { createProjectModule, type ProjectModuleOptions } from './modules/projects'
@@ -916,6 +917,15 @@ function createDomainApp({
                 bootstrap,
                 now: manualStoreOptions?.now,
                 singleSignOnLabel: () => oidcSettings?.current()?.buttonLabel,
+            })
+        )
+        .use(
+            createReviewPageRoutes({
+                manualStore,
+                ...(mediaPublicDelivery === undefined
+                    ? {}
+                    : { mediaDelivery: mediaPublicDelivery }),
+                ...(manualStoreOptions?.now === undefined ? {} : { now: manualStoreOptions.now }),
             })
         )
         .use(

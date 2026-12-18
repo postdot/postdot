@@ -94,6 +94,25 @@ export type {
 export type { ProjectMemberApprovalPolicy } from './manual-store/project-approval-policy'
 export type { PendingPublicationApprovalRequest } from './manual-store/publication-approval-store'
 export type {
+    CreatePublicationReviewLinkInput,
+    DecidePublicationReviewLinkInput,
+    PublicationReviewLinkView,
+    ReviewLinkDestination,
+    ReviewLinkExpiryDays,
+    ReviewLinkMedia,
+    ReviewLinkPageIdentity,
+} from './manual-store/publication-review-link-store'
+export {
+    hashReviewLinkToken,
+    isReviewLinkToken,
+    reviewLinkActorSubject,
+    reviewLinkCommentLimit,
+    reviewLinkDefaultExpiryDays,
+    reviewLinkExpiryChoices,
+    reviewLinkReviewerEmailLimit,
+    reviewLinkReviewerNameLimit,
+} from './manual-store/publication-review-link-store'
+export type {
     DeletePublicationComposerDraftInput,
     PublicationComposerDraft,
     PublicationComposerDraftContent,

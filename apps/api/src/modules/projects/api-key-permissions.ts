@@ -894,6 +894,14 @@ export function requiredApiKeyCapability(
         ) {
             return 'publication:approve'
         }
+        // Sharing a post with an outside reviewer delegates that post's decision,
+        // so it stays inside the same ceiling as editing the post.
+        if (detail[1] === 'review-links') {
+            if (detail.length === 2 && normalizedMethod === 'GET') return 'project:read'
+            if (detail.length === 2 && normalizedMethod === 'POST') return 'publication:manage'
+            if (detail.length === 3 && normalizedMethod === 'DELETE') return 'publication:manage'
+            return null
+        }
         if (
             detail.length === 1 &&
             ['schedule', 'cancel', 'bulk-edit'].includes(detail[0] ?? '') &&

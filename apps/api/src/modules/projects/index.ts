@@ -137,6 +137,7 @@ import type { PublicationRemoteRemovalService } from './publication-remote-remov
 import { registerPublicationRepliesRoutes } from './publication-replies-routes'
 import type { PublicationRepliesService } from './publication-replies-service'
 import { registerPublicationRoutes } from './publication-routes'
+import { registerPublicationReviewLinkRoutes } from './publication-review-link-routes'
 import { registerPublisherRoutes } from './publisher-routes'
 import { registerRealtimeRoutes } from './realtime-routes'
 import type { ProjectRealtimeHub, UserRealtimeHub } from './realtime-runtime'
@@ -673,17 +674,21 @@ export function createProjectModule(input: ProjectModuleOptions) {
         options.trashSettings,
         { onWorkScheduled: options.onWorkScheduled }
     )
-    const publicationRoutes = registerPublicationRemoteRemovalRoutes(
-        registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
-            quotes: createQuoteValidation(options.manualStore, options.publisher),
-            onWorkScheduled: options.onWorkScheduled,
-            projectChanges: options.projectChanges,
-            firstComments: options.publicationFirstComments,
-        }),
-        {
-            remoteRemoval: options.publicationRemoteRemoval,
-            access: options.access,
-        }
+    const publicationRoutes = registerPublicationReviewLinkRoutes(
+        registerPublicationRemoteRemovalRoutes(
+            registerPublicationRoutes(postRoutes, options.manualStore, options.access, {
+                quotes: createQuoteValidation(options.manualStore, options.publisher),
+                onWorkScheduled: options.onWorkScheduled,
+                projectChanges: options.projectChanges,
+                firstComments: options.publicationFirstComments,
+            }),
+            {
+                remoteRemoval: options.publicationRemoteRemoval,
+                access: options.access,
+            }
+        ),
+        options.manualStore,
+        options.access
     )
     const editRoutes = registerPublicationRemoteEditRoutes(
         publicationRoutes,

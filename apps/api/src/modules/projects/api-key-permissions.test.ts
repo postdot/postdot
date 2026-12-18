@@ -281,6 +281,21 @@ describe('user API-key capability policy', () => {
         ],
         ['GET', '/api/projects/project-1/publications/approval-requests', 'project:read'],
         [
+            'GET',
+            '/api/projects/project-1/publications/publication-1/review-links',
+            'project:read',
+        ],
+        [
+            'POST',
+            '/api/projects/project-1/publications/publication-1/review-links',
+            'publication:manage',
+        ],
+        [
+            'DELETE',
+            '/api/projects/project-1/publications/publication-1/review-links/link-1',
+            'publication:manage',
+        ],
+        [
             'POST',
             '/api/projects/project-1/publications/publication-1/approval-request/approve',
             'publication:approve',
