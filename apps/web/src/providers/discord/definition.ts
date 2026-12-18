@@ -55,7 +55,7 @@ export const discordProvider = {
                           }),
                           ...(poll.allowMultiselect ? [m.poll_multiple()] : []),
                       ].join('\n')
-                    : '-',
+                    : '-'
             },
         },
     ],

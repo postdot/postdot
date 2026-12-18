@@ -3,9 +3,9 @@ import { expect, test } from 'bun:test'
 import { MISSKEY_POLL_LIMITS, misskeyPollError, readMisskeyPoll } from './poll'
 
 test('readMisskeyPoll accepts a well-formed poll draft', () => {
-    expect(readMisskeyPoll({ choices: ['Yes', 'No'], multiple: true, expiredAfter: 86_400_000 })).toEqual(
-        { choices: ['Yes', 'No'], multiple: true, expiredAfter: 86_400_000 }
-    )
+    expect(
+        readMisskeyPoll({ choices: ['Yes', 'No'], multiple: true, expiredAfter: 86_400_000 })
+    ).toEqual({ choices: ['Yes', 'No'], multiple: true, expiredAfter: 86_400_000 })
     expect(readMisskeyPoll({ choices: ['Yes', 'No'] })).toEqual({ choices: ['Yes', 'No'] })
 })
 
@@ -59,7 +59,5 @@ test('misskeyPollError rejects out-of-range durations', () => {
             expiredAfter: MISSKEY_POLL_LIMITS.maxExpiredAfterMs + 1,
         })
     ).not.toBeNull()
-    expect(
-        misskeyPollError({ choices: ['Yes', 'No'], expiredAfter: 1.5 })
-    ).not.toBeNull()
+    expect(misskeyPollError({ choices: ['Yes', 'No'], expiredAfter: 1.5 })).not.toBeNull()
 })

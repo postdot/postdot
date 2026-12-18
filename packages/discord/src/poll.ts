@@ -64,8 +64,7 @@ export function readDiscordPoll(value: unknown): DiscordPollInput | null {
 export function discordPollError(poll: DiscordPollInput): string | null {
     if (poll === null || typeof poll !== 'object') return 'Enter a valid Discord poll'
     if (Object.keys(poll).some(key => !pollKeys.has(key))) return 'Enter a valid Discord poll'
-    if (typeof poll.question !== 'string' || !poll.question.trim())
-        return 'Enter a poll question'
+    if (typeof poll.question !== 'string' || !poll.question.trim()) return 'Enter a poll question'
     if (poll.question.length > DISCORD_POLL_LIMITS.maxQuestionLength)
         return 'The poll question exceeds the 300 UTF-16 code-unit budget'
     if (!Array.isArray(poll.answers) || !poll.answers.every(a => typeof a === 'string'))
@@ -78,8 +77,7 @@ export function discordPollError(poll: DiscordPollInput): string | null {
     if (poll.answers.some(answer => !answer.trim())) return 'Poll answers must not be blank'
     if (poll.answers.some(answer => answer.length > DISCORD_POLL_LIMITS.maxAnswerLength))
         return 'Poll answers exceed the 55 UTF-16 code-unit budget'
-    if (new Set(poll.answers).size !== poll.answers.length)
-        return 'Poll answers must be distinct'
+    if (new Set(poll.answers).size !== poll.answers.length) return 'Poll answers must be distinct'
     if (
         !Number.isSafeInteger(poll.durationHours) ||
         poll.durationHours < DISCORD_POLL_LIMITS.minDurationHours ||

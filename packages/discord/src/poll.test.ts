@@ -16,15 +16,19 @@ test('readDiscordPoll accepts a well-formed poll draft', () => {
         durationHours: 24,
         allowMultiselect: true,
     })
-    expect(
-        readDiscordPoll({ question: 'Q?', answers: ['A'], durationHours: 1 })
-    ).toEqual({ question: 'Q?', answers: ['A'], durationHours: 1 })
+    expect(readDiscordPoll({ question: 'Q?', answers: ['A'], durationHours: 1 })).toEqual({
+        question: 'Q?',
+        answers: ['A'],
+        durationHours: 1,
+    })
 })
 
 test('readDiscordPoll keeps blank answers so the editor can show a precise message', () => {
-    expect(
-        readDiscordPoll({ question: 'Q?', answers: ['', 'B'], durationHours: 24 })
-    ).toEqual({ question: 'Q?', answers: ['', 'B'], durationHours: 24 })
+    expect(readDiscordPoll({ question: 'Q?', answers: ['', 'B'], durationHours: 24 })).toEqual({
+        question: 'Q?',
+        answers: ['', 'B'],
+        durationHours: 24,
+    })
 })
 
 test('readDiscordPoll rejects malformed shapes', () => {
@@ -43,18 +47,14 @@ test('readDiscordPoll rejects malformed shapes', () => {
             durationHours: 24,
         })
     ).toBeNull()
-    expect(
-        readDiscordPoll({ question: 'Q?', answers: ['A'], durationHours: '24' })
-    ).toBeNull()
+    expect(readDiscordPoll({ question: 'Q?', answers: ['A'], durationHours: '24' })).toBeNull()
     expect(
         readDiscordPoll({ question: 'Q?', answers: ['A'], durationHours: 24, unknown: true })
     ).toBeNull()
 })
 
 test('discordPollError accepts a valid poll', () => {
-    expect(
-        discordPollError({ question: 'Q?', answers: ['A', 'B'], durationHours: 24 })
-    ).toBeNull()
+    expect(discordPollError({ question: 'Q?', answers: ['A', 'B'], durationHours: 24 })).toBeNull()
     expect(
         discordPollError({
             question: 'Q?',
@@ -66,12 +66,8 @@ test('discordPollError accepts a valid poll', () => {
 })
 
 test('discordPollError rejects blank, duplicate, and over-long values', () => {
-    expect(
-        discordPollError({ question: '', answers: ['A'], durationHours: 24 })
-    ).not.toBeNull()
-    expect(
-        discordPollError({ question: '  ', answers: ['A'], durationHours: 24 })
-    ).not.toBeNull()
+    expect(discordPollError({ question: '', answers: ['A'], durationHours: 24 })).not.toBeNull()
+    expect(discordPollError({ question: '  ', answers: ['A'], durationHours: 24 })).not.toBeNull()
     expect(
         discordPollError({
             question: 'x'.repeat(DISCORD_POLL_LIMITS.maxQuestionLength + 1),
@@ -79,9 +75,7 @@ test('discordPollError rejects blank, duplicate, and over-long values', () => {
             durationHours: 24,
         })
     ).not.toBeNull()
-    expect(
-        discordPollError({ question: 'Q?', answers: [''], durationHours: 24 })
-    ).not.toBeNull()
+    expect(discordPollError({ question: 'Q?', answers: [''], durationHours: 24 })).not.toBeNull()
     expect(
         discordPollError({ question: 'Q?', answers: ['Same', 'Same'], durationHours: 24 })
     ).not.toBeNull()
@@ -106,9 +100,7 @@ test('discordPollError rejects wrong answer counts', () => {
 })
 
 test('discordPollError rejects out-of-range durations', () => {
-    expect(
-        discordPollError({ question: 'Q?', answers: ['A'], durationHours: 0 })
-    ).not.toBeNull()
+    expect(discordPollError({ question: 'Q?', answers: ['A'], durationHours: 0 })).not.toBeNull()
     expect(
         discordPollError({
             question: 'Q?',
@@ -116,7 +108,5 @@ test('discordPollError rejects out-of-range durations', () => {
             durationHours: DISCORD_POLL_LIMITS.maxDurationHours + 1,
         })
     ).not.toBeNull()
-    expect(
-        discordPollError({ question: 'Q?', answers: ['A'], durationHours: 1.5 })
-    ).not.toBeNull()
+    expect(discordPollError({ question: 'Q?', answers: ['A'], durationHours: 1.5 })).not.toBeNull()
 })

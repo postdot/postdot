@@ -67,7 +67,7 @@ export const misskeyProvider = {
                               : []),
                           ...(poll.multiple ? [m.poll_multiple()] : []),
                       ].join('\n')
-                    : '-',
+                    : '-'
             },
         },
     ],

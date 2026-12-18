@@ -69,8 +69,7 @@ export function misskeyPollError(poll: MisskeyPollInput): string | null {
     if (poll.choices.some(choice => !choice.trim())) return 'Poll choices must not be blank'
     if (poll.choices.some(choice => choice.length > MISSKEY_POLL_LIMITS.maxOptionLength))
         return 'Poll choices exceed the 100 UTF-16 code-unit budget'
-    if (new Set(poll.choices).size !== poll.choices.length)
-        return 'Poll choices must be distinct'
+    if (new Set(poll.choices).size !== poll.choices.length) return 'Poll choices must be distinct'
     if (poll.multiple !== undefined && typeof poll.multiple !== 'boolean')
         return 'Enter a valid Misskey poll'
     if (

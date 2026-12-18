@@ -102,8 +102,8 @@ export function DiscordPollControl({
                                         value={answer}
                                         maxLength={3000}
                                         aria-invalid={
-                                            answer.length >
-                                                DISCORD_POLL_LIMITS.maxAnswerLength || undefined
+                                            answer.length > DISCORD_POLL_LIMITS.maxAnswerLength ||
+                                            undefined
                                         }
                                         onChange={event =>
                                             patch({

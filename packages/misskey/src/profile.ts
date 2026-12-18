@@ -12,7 +12,12 @@ import {
     misskeyVisibilities,
     type MisskeyVisibility,
 } from './contract'
-import { MISSKEY_POLL_LIMITS, misskeyPollError, readMisskeyPoll, type MisskeyPollInput } from './poll'
+import {
+    MISSKEY_POLL_LIMITS,
+    misskeyPollError,
+    readMisskeyPoll,
+    type MisskeyPollInput,
+} from './poll'
 
 export const misskeyChannelProfile: ChannelProfileDefinition = {
     id: MISSKEY_PROVIDER,
@@ -177,8 +182,7 @@ export const misskeyChannelProfileValidationAdapter: ChannelProfileValidationAda
         }
         if (content.poll !== undefined) {
             const poll = readMisskeyPoll(content.poll)
-            const message =
-                poll === null ? 'Enter a valid Misskey poll' : misskeyPollError(poll)
+            const message = poll === null ? 'Enter a valid Misskey poll' : misskeyPollError(poll)
             if (message !== null) {
                 issues.push(capabilityIssue('/poll', 'misskey.poll_invalid', message))
             }

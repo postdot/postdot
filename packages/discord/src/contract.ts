@@ -1,5 +1,7 @@
 import type { ExternalEffectOutcome } from '@postdot/core'
 
+import type { DiscordPollInput } from './poll'
+
 export const DISCORD_PROVIDER = 'discord' as const
 export const DISCORD_API_BASE_URL = 'https://discord.com' as const
 export const DISCORD_API_VERSION = 'v10' as const
@@ -86,7 +88,7 @@ export interface CreateDiscordMessageInput {
     readonly channelId: string
     readonly content: string
     readonly attachments: readonly DiscordMessageAttachmentInput[]
-    readonly poll?: import('./poll').DiscordPollInput
+    readonly poll?: DiscordPollInput
 }
 
 export interface DiscordPublisher {

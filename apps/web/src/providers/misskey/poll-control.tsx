@@ -83,8 +83,8 @@ export function MisskeyPollControl({
                                         value={choice}
                                         maxLength={3000}
                                         aria-invalid={
-                                            choice.length >
-                                                MISSKEY_POLL_LIMITS.maxOptionLength || undefined
+                                            choice.length > MISSKEY_POLL_LIMITS.maxOptionLength ||
+                                            undefined
                                         }
                                         onChange={event =>
                                             patch({

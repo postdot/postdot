@@ -131,10 +131,7 @@ describe('Discord publisher', () => {
             allowed_mentions: { parse: [] },
             poll: {
                 question: { text: 'Favorite color?' },
-                answers: [
-                    { poll_media: { text: 'Red' } },
-                    { poll_media: { text: 'Blue' } },
-                ],
+                answers: [{ poll_media: { text: 'Red' } }, { poll_media: { text: 'Blue' } }],
                 duration: 24,
                 allow_multiselect: true,
                 layout_type: 1,
