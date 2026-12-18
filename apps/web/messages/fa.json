@@ -3369,6 +3369,7 @@
     "composer_no_free_slot_hint": "همهٔ خانه‌های انتشار در هشت هفتهٔ آینده پر شده‌اند.",
     "composer_best_time_label": "اغلب عملکرد خوبی دارد:",
     "composer_best_time_empty": "هنوز داده کافی برای پیشنهاد زمان وجود ندارد.",
+    "composer_best_time_pick_hint": "برای دیدن بهترین ساعت‌ها یک کانال انتخاب کنید",
     "composer_best_time_set_label": "استفاده از {time}",
     "composer_best_time_note": [
         {

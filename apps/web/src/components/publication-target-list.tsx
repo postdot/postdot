@@ -479,19 +479,24 @@ export function PublicationChannelSettings({
         enabled: freeSlotChannelIds.length > 0,
     })
     const freeSlotAt = freeSlotQuery.data?.slots[0]?.at
-    // The best-time hint reads the channel's own engagement history. It shows
-    // only when exactly one channel is selected: with several channels the
-    // hours rarely agree, and a hint that names one channel's best hour on a
-    // post going to another would mislead.
-    const bestTimeChannelId = freeSlotChannelIds.length === 1 ? freeSlotChannelIds[0] : undefined
-    const bestTimeQuery = useQuery({
-        queryKey: composerBestTimeQueryKey(projectId, bestTimeChannelId ?? ''),
-        queryFn: () => api.getChannelBestTime(projectId, bestTimeChannelId!),
-        enabled: bestTimeChannelId !== undefined && !disabled,
-        retry: 1,
-        staleTime: 60 * 60 * 1000,
+    // The best-time hint reads each selected channel's own engagement history.
+    // Exactly one channel selected: its hint, or the honest "not enough data"
+    // line. Several selected: every channel is asked whether it has a hint;
+    // when at least one does, a single muted line says to pick one channel,
+    // and when none does nothing shows (RC-080 pass 2). A hint naming one
+    // channel's best hour on a post going to several would mislead.
+    const bestTimeQueries = useQueries({
+        queries: freeSlotChannelIds.map(channelId => ({
+            queryKey: composerBestTimeQueryKey(projectId, channelId),
+            queryFn: () => api.getChannelBestTime(projectId, channelId),
+            enabled: !disabled,
+            retry: 1,
+            staleTime: 60 * 60 * 1000,
+        })),
     })
-    const bestTime = bestTimeQuery.data
+    const singleBestTime = freeSlotChannelIds.length === 1 ? bestTimeQueries[0]?.data : undefined
+    const severalChannelsHaveHint =
+        freeSlotChannelIds.length > 1 && bestTimeQueries.some(query => query.data?.status === 'ok')
     // A jump with no word is what made this look broken (QA 0.8.0 P2): the line
     // below names the channel whose posting time the slot is and the weekday it
     // falls on, read from the same cadence the calendar draws its slots with.
@@ -644,22 +649,22 @@ export function PublicationChannelSettings({
                             timeLabel={m.date_time_picker_time()}
                             timeZone={timeZone}
                         />
-                        {bestTime !== undefined && bestTime.status === 'ok' ? (
+                        {singleBestTime !== undefined && singleBestTime.status === 'ok' ? (
                             <p
                                 className="mt-1 text-xs text-muted-foreground"
                                 data-best-time-hint="true">
                                 <span>{m.composer_best_time_label()}</span>{' '}
                                 {(() => {
-                                    const slots = bestTime.slots.flatMap(slot => {
+                                    const slots = singleBestTime.slots.flatMap(slot => {
                                         const instant = nextBestTimeInstant(
                                             Date.now(),
                                             { weekday: slot.weekday, hour: slot.hour },
-                                            bestTime.timeZone
+                                            singleBestTime.timeZone
                                         )
                                         if (instant === null) return []
                                         const label = formatInstant(instant, {
                                             locale,
-                                            timeZone: bestTime.timeZone,
+                                            timeZone: singleBestTime.timeZone,
                                             parts: 'time',
                                             weekday: true,
                                         })
@@ -697,15 +702,27 @@ export function PublicationChannelSettings({
                                     })
                                 })()}{' '}
                                 <span>
-                                    ({m.composer_best_time_note({ count: bestTime.sampleSize })})
+                                    (
+                                    {m.composer_best_time_note({
+                                        count: singleBestTime.sampleSize,
+                                    })}
+                                    )
                                 </span>
                             </p>
                         ) : null}
-                        {bestTime !== undefined && bestTime.status === 'insufficient' ? (
+                        {singleBestTime !== undefined &&
+                        singleBestTime.status === 'insufficient' ? (
                             <p
                                 className="mt-1 text-xs text-muted-foreground"
                                 data-best-time-hint="true">
                                 {m.composer_best_time_empty()}
+                            </p>
+                        ) : null}
+                        {severalChannelsHaveHint ? (
+                            <p
+                                className="mt-1 text-xs text-muted-foreground"
+                                data-best-time-hint="true">
+                                {m.composer_best_time_pick_hint()}
                             </p>
                         ) : null}
                         {defaultPublishesByHand ? (

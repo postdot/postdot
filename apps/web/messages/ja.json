@@ -3368,6 +3368,7 @@
     "composer_no_free_slot_hint": "今後8週間の投稿枠はすべて埋まっています。",
     "composer_best_time_label": "よく反応がある時間:",
     "composer_best_time_empty": "時間を提案するだけのデータがまだありません。",
+    "composer_best_time_pick_hint": "チャンネルを1つ選ぶと、よく反応がある時間を確認できます",
     "composer_best_time_set_label": "{time}を使用",
     "composer_best_time_note": [
         {

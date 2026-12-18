@@ -17,7 +17,7 @@ import { CalendarMinimalisticIcon } from '@solar-icons/react/linear/calendar-min
 import { ForbiddenIcon } from '@solar-icons/react/linear/forbidden'
 import { ShareIcon } from '@solar-icons/react/linear/share'
 import { TrashBinTrashIcon } from '@solar-icons/react/linear/trash-bin-trash'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useBlocker, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useMemo, useState, useEffect, useRef, type SetStateAction } from 'react'
 
@@ -41,6 +41,7 @@ import { PublicationTargetEditor } from '@/components/publication-target-editor'
 import { useProjectLifecycle } from '@/components/resource-lifecycle-section'
 import { UnsavedChangesBar } from '@/components/unsaved-changes-bar'
 import { api, ApiError, formatApiError } from '@/lib/api'
+import { client, unwrap } from '@/lib/api-transport'
 import {
     applyPostToChannel,
     channelVersionFollowsSource,
@@ -133,6 +134,16 @@ function ExistingPostEditor({
 }) {
     const { locale } = useLanguage()
     const { project, channels, connections } = useProjectDashboard()
+    // RC-080 pass 2: the existing-post composer never received the project
+    // signatures, so Insert signature was unreachable here even when the
+    // project has them. Same query the new-post page runs.
+    const signaturesQuery = useQuery({
+        queryKey: ['project-signatures', project.id],
+        queryFn: async () =>
+            unwrap(await client.api.projects({ projectId: project.id }).signatures.get()),
+    })
+    const signatures = signaturesQuery.data?.signatures
+    const defaultSignature = signatures?.find(signature => signature.isDefault)?.text
     const access = usePostEditorAccess(project.id)
     const readOnly = access.role === 'viewer' || archived
     const userId = useDashboardUserId()
@@ -836,6 +847,8 @@ function ExistingPostEditor({
             <PostComposer
                 configuredEditor={configuredEditor}
                 composition={surfaceComposition}
+                signatures={signatures?.map(signature => signature.text)}
+                defaultSignature={defaultSignature}
                 headlineVisible={(activeEditor ? [activeEditor] : data.editors).some(editor =>
                     getTargetEditorFields(editor.profile.profile).some(
                         field => field.semantic === 'headline'

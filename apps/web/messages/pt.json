@@ -3232,6 +3232,7 @@
     "composer_no_free_slot_hint": "Todos os horários das próximas oito semanas estão ocupados.",
     "composer_best_time_label": "Costuma ir bem:",
     "composer_best_time_empty": "Ainda não há dados suficientes para sugerir um horário.",
+    "composer_best_time_pick_hint": "Selecione um canal para ver os seus melhores horários",
     "composer_best_time_set_label": "Usar {time}",
     "composer_best_time_note": [
         {

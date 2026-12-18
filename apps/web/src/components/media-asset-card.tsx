@@ -9,6 +9,12 @@ import {
 import { Field, FieldLabel } from '@postdot/ui/components/field'
 import { IconButton } from '@postdot/ui/components/icon-button'
 import { Input } from '@postdot/ui/components/input'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@postdot/ui/components/tooltip'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { FolderOpenIcon } from '@solar-icons/react/linear/folder-open'
 import { GalleryEditIcon } from '@solar-icons/react/linear/gallery-edit'
@@ -432,6 +438,25 @@ function MediaAssetActions({
     )
 }
 
+/**
+ * RC-080 pass 2: file names sharing a long prefix were indistinguishable when
+ * truncated at the end ("field-notes-cover-…" twice). The name splits into a head
+ * that may truncate (its CSS ellipsis marks the cut) and a tail that always stays
+ * visible, so the distinguishing end — suffix and extension — survives at any
+ * width. Head and tail rejoin seamlessly when the whole name fits.
+ */
+export function splitFilenameForMiddleTruncation(name: string): {
+    readonly head: string
+    readonly tail: string
+} {
+    const tailLength = Math.min(16, Math.floor(name.length / 2))
+    if (tailLength === 0) return { head: name, tail: '' }
+    return {
+        head: name.slice(0, name.length - tailLength),
+        tail: name.slice(name.length - tailLength),
+    }
+}
+
 function AssetDetails({
     asset,
     locale,
@@ -445,11 +470,18 @@ function AssetDetails({
     readonly retentionMs?: number
     readonly restoreAvailable: boolean
 }) {
+    const filename = splitFilenameForMiddleTruncation(asset.asset.originalFilename)
     return (
         <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">
-                {asset.asset.originalFilename}
-            </span>
+            <TooltipProvider delay={450}>
+                <Tooltip>
+                    <TooltipTrigger render={<span className="flex min-w-0 text-sm font-medium" />}>
+                        <span className="min-w-0 truncate">{filename.head}</span>
+                        {filename.tail ? <span className="shrink-0">{filename.tail}</span> : null}
+                    </TooltipTrigger>
+                    <TooltipContent>{asset.asset.originalFilename}</TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
             <span className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 {mediaSummaryParts(asset, representation, locale).map(part => (
                     <span key={part}>{part}</span>
