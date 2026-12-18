@@ -21,7 +21,7 @@ import X from '~icons/logos/x'
 import YouTube from '~icons/logos/youtube-icon'
 
 import { type DocsLanguage, localizePath } from '@/lib/i18n'
-import { latestRelease } from '@/lib/latest-release'
+import { formatReleaseDate, latestRelease } from '@/lib/latest-release'
 import { useSiteCopy } from '@/lib/site-copy'
 
 import { PublicFooter } from './public-footer'
@@ -86,11 +86,13 @@ export function PublicHome({ locale }: { locale: DocsLanguage }) {
                                     className="home-release-pill"
                                     aria-label={copy.hero.releasePillAria(
                                         latestRelease.version,
-                                        latestRelease.released
+                                        formatReleaseDate(latestRelease.released, locale)
                                     )}>
                                     <strong>v{latestRelease.version}</strong>
                                     {latestRelease.released ? (
-                                        <span>{latestRelease.released}</span>
+                                        <span>
+                                            {formatReleaseDate(latestRelease.released, locale)}
+                                        </span>
                                     ) : null}
                                     <ArrowRightIcon size={14} aria-hidden="true" />
                                 </Link>
