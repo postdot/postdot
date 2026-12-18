@@ -649,6 +649,27 @@
     "approval_requests_waiting_hint": "承認権限のある人の判断を待っています。",
     "approval_requests_other_approver_note": "まだ他の誰も承認できません。承認権限のある別の人がこの依頼を確認する必要があります。",
     "approval_requests_open_people": "メンバーを開く",
+    "approval_share_for_review": "確認用に共有",
+    "review_links_title": "確認用に共有",
+    "review_links_intro": "このリンクを持つ人は投稿を読み、一度だけ判断します。アカウントは不要です。",
+    "review_links_reviewer_label": "確認する人の名前",
+    "review_links_email": "メール（任意）",
+    "review_links_validity_label": "リンクの有効期間",
+    "review_links_one_day": "1 日",
+    "review_links_one_week": "1 週間",
+    "review_links_one_month": "1 か月",
+    "review_links_create": "リンクを作成",
+    "review_links_link": "リンク",
+    "review_links_copy": "コピー",
+    "review_links_copied": "コピーしました",
+    "review_links_valid_until": "{date} まで有効",
+    "review_links_state_active": "待機中",
+    "review_links_state_decided": "判断済み",
+    "review_links_state_revoked": "無効",
+    "review_links_state_expired": "期限切れ",
+    "review_links_turn_off": "無効にする",
+    "review_links_name_required": "確認する人の名前を入力してください。",
+    "review_links_failed": "リンクを作成できませんでした。",
     "queue_bulk_actions": "投稿の操作",
     "queue_bulk_draft_actions": "下書きの操作",
     "queue_bulk_selection_actions": "選択項目の操作",
@@ -700,6 +721,23 @@
     "queue_bulk_edit_no_changes_message": "適用する変更を選んでください。",
     "queue_bulk_edit_cannot_title": "この変更を受けられません",
     "queue_bulk_edit_applied_message": "{count} 件の投稿を更新しました。",
+    "queue_bulk_edit_already_tagged_message": "タグ付け済みです",
+    "queue_bulk_edit_already_on_channel": "このチャンネルに配信済みです",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ほか {c} 件"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "タグなし",
+    "queue_bulk_edit_not_on_channel": "このチャンネルにはありません",
     "queue_bulk_edit_reason_published_message": "公開済みです",
     "queue_bulk_edit_reason_approval_message": "先に承認が必要です",
     "queue_bulk_edit_reason_cadence_message": "チャネルの上限を超えます",
@@ -3731,9 +3769,33 @@
     "lifecycle_posts_deleted": "ローカルの投稿はすべて完全に削除されます。公開済みの投稿はオンラインに残ります。",
     "theme_option_system": "システム",
     "overview_status_nothing_next": "予定はまだありません",
-    "overview_status_scheduled": "予約済み",
-    "overview_status_failed": "失敗",
-    "overview_status_unscheduled": "日時未定",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "予約済み"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "失敗"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "日時未定"
+            }
+        }
+    ],
     "delivery_empty_description": "投稿が公開されるとここに結果が表示されます。",
     "api_keys_manage": "{name}を管理",
     "lifecycle_empty_description": "アーカイブしたプロジェクトとワークスペースがここに表示され、復元できます。",
@@ -5584,5 +5646,33 @@
     "provider_setup_test_missing_scope_note": "スコープ不足: トークンに上のスコープが足りません。",
     "provider_setup_test_not_reviewed_note": "審査が必要: プラットフォームはアプリを審査するまで呼び出しを拒否します。",
     "provider_setup_test_detail_address_label": "検出されたアドレス: {detail}",
-    "provider_setup_test_detail_platform_label": "プラットフォームの応答: {detail}"
+    "provider_setup_test_detail_platform_label": "プラットフォームの応答: {detail}",
+    "channel_sets_title": "チャンネルセット",
+    "channel_sets_description": "チャンネルの名前付きグループ。コンポーザーが最初に表示し、1 クリックでそのチャンネルを選択できます。",
+    "channel_sets_add": "セットを追加",
+    "channel_sets_name_label": "名前",
+    "channel_sets_name_placeholder": "週間ニュースレター",
+    "channel_sets_channels_label": "チャンネル",
+    "channel_sets_empty": "セットはまだありません。セットは複数のチャンネルを 1 クリックで選択します。",
+    "channel_sets_delete_confirm": "セットを削除しますか？",
+    "channel_sets_load_error": "セットを読み込めませんでした。",
+    "channel_sets_save_error": "セットを保存できませんでした。",
+    "channel_sets_full": "プロジェクトはすでにセットの最大数に達しています。",
+    "channel_sets_changed": "セットが別の場所で変更されました。読み込み直してください。",
+    "channel_sets_unavailable_channel": "利用できないチャンネル",
+    "channel_set_apply": "セット「{name}」を適用",
+    "signatures_title": "署名",
+    "signatures_description": "新しい投稿の先頭に置ける短いテキスト（ハッシュタグや結びの言葉など）。公開時に追加されることはありません。",
+    "signatures_add": "署名を追加",
+    "signatures_text_label": "テキスト",
+    "signatures_text_placeholder": "#ハッシュタグや結びの言葉",
+    "signatures_default_label": "新しい投稿をこの署名で始める",
+    "signatures_default_badge": "デフォルト",
+    "signatures_empty": "署名はまだありません。",
+    "signatures_delete_confirm": "署名を削除しますか？",
+    "signatures_load_error": "署名を読み込めませんでした。",
+    "signatures_save_error": "署名を保存できませんでした。",
+    "signatures_full": "プロジェクトはすでに署名の最大数に達しています。",
+    "signatures_changed": "署名が別の場所で変更されました。読み込み直してください。",
+    "signatures_insert": "署名を挿入"
 }

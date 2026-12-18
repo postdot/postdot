@@ -1058,7 +1058,15 @@ export function PublicationQueuePage({
                     .filter(channel => channel.state === undefined || channel.state === 'active')
                     .map(channel => ({ id: channel.id, name: channel.name }))}
                 onApply={input => onBulkEditPublications(input)}
-                onApplied={clearPublicationSelection}
+                onApplied={appliedCount => {
+                    clearPublicationSelection()
+                    toast.add({
+                        title: m.queue_bulk_edit_applied_message({
+                            count: formatMessageNumber(appliedCount),
+                        }),
+                        type: 'success',
+                    })
+                }}
             />
             <PublicationBulkScheduleDialog
                 open={scheduleDialogOpen}

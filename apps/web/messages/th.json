@@ -649,6 +649,27 @@
     "approval_requests_waiting_hint": "กำลังรอผู้มีสิทธิ์อนุมัติ",
     "approval_requests_other_approver_note": "ยังไม่มีคนอื่นอนุมัติได้ ต้องให้ผู้มีสิทธิ์อนุมัติคนอื่นตรวจสอบรายการนี้",
     "approval_requests_open_people": "เปิดผู้คน",
+    "approval_share_for_review": "แชร์เพื่อตรวจทาน",
+    "review_links_title": "แชร์เพื่อตรวจทาน",
+    "review_links_intro": "ใครมีลิงก์นี้อ่านโพสต์และตัดสินใจได้ครั้งเดียว ไม่ต้องมีบัญชี",
+    "review_links_reviewer_label": "ชื่อผู้ตรวจทาน",
+    "review_links_email": "อีเมล ไม่บังคับ",
+    "review_links_validity_label": "อายุของลิงก์",
+    "review_links_one_day": "หนึ่งวัน",
+    "review_links_one_week": "หนึ่งสัปดาห์",
+    "review_links_one_month": "หนึ่งเดือน",
+    "review_links_create": "สร้างลิงก์",
+    "review_links_link": "ลิงก์",
+    "review_links_copy": "คัดลอก",
+    "review_links_copied": "คัดลอกแล้ว",
+    "review_links_valid_until": "ใช้ได้ถึง {date}",
+    "review_links_state_active": "รออยู่",
+    "review_links_state_decided": "ตัดสินแล้ว",
+    "review_links_state_revoked": "ปิดแล้ว",
+    "review_links_state_expired": "หมดอายุ",
+    "review_links_turn_off": "ปิด",
+    "review_links_name_required": "ใส่ชื่อผู้ตรวจทาน",
+    "review_links_failed": "สร้างลิงก์ไม่สำเร็จ",
     "queue_bulk_actions": "การกระทำกับการเผยแพร่",
     "queue_bulk_draft_actions": "การกระทำกับฉบับร่าง",
     "queue_bulk_selection_actions": "การกระทำกับรายการที่เลือก",
@@ -700,6 +721,23 @@
     "queue_bulk_edit_no_changes_message": "เลือกการเปลี่ยนแปลงที่จะใช้",
     "queue_bulk_edit_cannot_title": "ไม่สามารถรับการเปลี่ยนแปลงนี้ได้",
     "queue_bulk_edit_applied_message": "อัปเดต {count} โพสต์แล้ว",
+    "queue_bulk_edit_already_tagged_message": "ติดแท็กแล้ว",
+    "queue_bulk_edit_already_on_channel": "อยู่ในช่องนี้แล้ว",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "และอีก {c} รายการ"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "ยังไม่ได้ติดแท็ก",
+    "queue_bulk_edit_not_on_channel": "ไม่ได้อยู่ในช่องนี้",
     "queue_bulk_edit_reason_published_message": "เผยแพร่แล้ว",
     "queue_bulk_edit_reason_approval_message": "ต้องได้รับการอนุมัติก่อน",
     "queue_bulk_edit_reason_cadence_message": "จะเกินขีดจำกัดของช่องทาง",
@@ -3731,9 +3769,33 @@
     "lifecycle_posts_deleted": "โพสต์ในเครื่องทั้งหมดจะถูกลบถาวร โพสต์ที่เผยแพร่แล้วยังออนไลน์",
     "theme_option_system": "ระบบ",
     "overview_status_nothing_next": "ยังไม่มีอะไรตั้งเวลาไว้",
-    "overview_status_scheduled": "ตั้งเวลาแล้ว",
-    "overview_status_failed": "ล้มเหลว",
-    "overview_status_unscheduled": "ยังไม่มีเวลา",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ตั้งเวลาแล้ว"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ล้มเหลว"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=other": "ยังไม่มีเวลา"
+            }
+        }
+    ],
     "delivery_empty_description": "ผลลัพธ์จะปรากฏที่นี่เมื่อโพสต์ออกไปแล้ว",
     "api_keys_manage": "จัดการ {name}",
     "lifecycle_empty_description": "โปรเจกต์และเวิร์กสเปซที่เก็บถาวรจะปรากฏที่นี่ พร้อมกู้คืน",
@@ -5584,5 +5646,33 @@
     "provider_setup_test_missing_scope_note": "ขอบเขตไม่ครบ: โทเคนขาดขอบเขตที่ระบุข้างต้น",
     "provider_setup_test_not_reviewed_note": "ต้องตรวจสอบ: แพลตฟอร์มปฏิเสธการเรียกจนกว่าจะตรวจแอป",
     "provider_setup_test_detail_address_label": "ที่อยู่ที่ตรวจพบ: {detail}",
-    "provider_setup_test_detail_platform_label": "คำตอบจากแพลตฟอร์ม: {detail}"
+    "provider_setup_test_detail_platform_label": "คำตอบจากแพลตฟอร์ม: {detail}",
+    "channel_sets_title": "ชุดช่องทาง",
+    "channel_sets_description": "กลุ่มช่องทางที่มีชื่อ ตัวจัดเรียงจะแสดงก่อน และคลิกเดียวจะเลือกช่องทางของชุดนั้น",
+    "channel_sets_add": "เพิ่มชุด",
+    "channel_sets_name_label": "ชื่อ",
+    "channel_sets_name_placeholder": "จดหมายข่าวรายสัปดาห์",
+    "channel_sets_channels_label": "ช่องทาง",
+    "channel_sets_empty": "ยังไม่มีชุด ชุดหนึ่งเลือกหลายช่องทางได้ในคลิกเดียว",
+    "channel_sets_delete_confirm": "ลบชุดหรือไม่",
+    "channel_sets_load_error": "โหลดชุดไม่สำเร็จ",
+    "channel_sets_save_error": "บันทึกชุดไม่สำเร็จ",
+    "channel_sets_full": "โปรเจกต์มีชุดครบจำนวนสูงสุดแล้ว",
+    "channel_sets_changed": "ชุดเปลี่ยนแปลงที่อื่น อ่านใหม่",
+    "channel_sets_unavailable_channel": "ช่องทางที่ใช้ไม่ได้",
+    "channel_set_apply": "ใช้ชุด {name}",
+    "signatures_title": "ลายเซ็น",
+    "signatures_description": "ข้อความสั้นที่โพสต์ใหม่เริ่มต้นได้ เช่น แฮชแท็กหรือคำลงท้าย ไม่มีการเพิ่มอะไรตอนเผยแพร่",
+    "signatures_add": "เพิ่มลายเซ็น",
+    "signatures_text_label": "ข้อความ",
+    "signatures_text_placeholder": "#แฮชแท็กหรือคำลงท้าย",
+    "signatures_default_label": "เริ่มโพสต์ใหม่ด้วยลายเซ็นนี้",
+    "signatures_default_badge": "ค่าเริ่มต้น",
+    "signatures_empty": "ยังไม่มีลายเซ็น",
+    "signatures_delete_confirm": "ลบลายเซ็นหรือไม่",
+    "signatures_load_error": "โหลดลายเซ็นไม่สำเร็จ",
+    "signatures_save_error": "บันทึกลายเซ็นไม่สำเร็จ",
+    "signatures_full": "โปรเจกต์มีลายเซ็นครบจำนวนสูงสุดแล้ว",
+    "signatures_changed": "ลายเซ็นเปลี่ยนแปลงที่อื่น อ่านใหม่",
+    "signatures_insert": "แทรกลายเซ็น"
 }

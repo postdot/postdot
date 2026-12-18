@@ -649,6 +649,27 @@
     "approval_requests_waiting_hint": "منظوری کے اختیار والے شخص کا انتظار ہے۔",
     "approval_requests_other_approver_note": "ابھی کوئی اور منظوری نہیں دے سکتا۔ منظوری کے اختیار والا کوئی دوسرا شخص اسے دیکھے۔",
     "approval_requests_open_people": "افراد کھولیں",
+    "approval_share_for_review": "جائزے کے لیے شیئر کریں",
+    "review_links_title": "جائزے کے لیے شیئر کریں",
+    "review_links_intro": "جس کے پاس یہ لنک ہو وہ پوسٹ پڑھ کر ایک بار فیصلہ کرتا ہے۔ اکاؤنٹ کی ضرورت نہیں۔",
+    "review_links_reviewer_label": "جائزہ لینے والے کا نام",
+    "review_links_email": "ای میل، اختیاری",
+    "review_links_validity_label": "لنک کی مدت",
+    "review_links_one_day": "ایک دن",
+    "review_links_one_week": "ایک ہفتہ",
+    "review_links_one_month": "ایک ماہ",
+    "review_links_create": "لنک بنائیں",
+    "review_links_link": "لنک",
+    "review_links_copy": "نقل کریں",
+    "review_links_copied": "نقل ہو گیا",
+    "review_links_valid_until": "{date} تک کارآمد",
+    "review_links_state_active": "انتظار میں",
+    "review_links_state_decided": "فیصلہ ہو گیا",
+    "review_links_state_revoked": "بند",
+    "review_links_state_expired": "میعاد ختم",
+    "review_links_turn_off": "بند کریں",
+    "review_links_name_required": "جائزہ لینے والے کا نام لکھیں۔",
+    "review_links_failed": "لنک نہیں بن سکا۔",
     "queue_bulk_actions": "اشاعتی اعمال",
     "queue_bulk_draft_actions": "مسودے کے اعمال",
     "queue_bulk_selection_actions": "انتخاب کے اعمال",
@@ -700,6 +721,24 @@
     "queue_bulk_edit_no_changes_message": "لاگو کرنے کے لیے تبدیلی منتخب کریں۔",
     "queue_bulk_edit_cannot_title": "یہ تبدیلی نہیں لے سکتا",
     "queue_bulk_edit_applied_message": "{count} پوسٹیں اپ ڈیٹ ہو گئیں۔",
+    "queue_bulk_edit_already_tagged_message": "پہلے سے ٹیگ شدہ",
+    "queue_bulk_edit_already_on_channel": "پہلے سے اس چینل پر",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "اور {c} مزید",
+                "countPlural=other": "اور {c} مزید"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "ٹیگ شدہ نہیں",
+    "queue_bulk_edit_not_on_channel": "اس چینل پر نہیں",
     "queue_bulk_edit_reason_published_message": "پہلے ہی شائع شدہ",
     "queue_bulk_edit_reason_approval_message": "پہلے منظوری درکار ہے",
     "queue_bulk_edit_reason_cadence_message": "چینل کی حد سے تجاوز کرے گا",
@@ -3731,9 +3770,36 @@
     "lifecycle_posts_deleted": "تمام مقامی پوسٹیں مستقل حذف ہو جائیں گی۔ شائع شدہ پوسٹیں آن لائن رہیں گی۔",
     "theme_option_system": "سسٹم",
     "overview_status_nothing_next": "ابھی کچھ شیڈول نہیں",
-    "overview_status_scheduled": "شیڈول شدہ",
-    "overview_status_failed": "ناکام",
-    "overview_status_unscheduled": "ابھی کوئی وقت نہیں",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "شیڈول شدہ",
+                "countPlural=other": "شیڈول شدہ"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ناکام",
+                "countPlural=other": "ناکام"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ابھی کوئی وقت نہیں",
+                "countPlural=other": "ابھی کوئی وقت نہیں"
+            }
+        }
+    ],
     "delivery_empty_description": "پوسٹ جانے کے بعد نتائج یہاں آتے ہیں۔",
     "api_keys_manage": "{name} منظم کریں",
     "lifecycle_empty_description": "ارشیو شدہ منصوبے اور کام کی جگہیں یہاں آتی ہیں، بحالی کے لیے تیار۔",
@@ -5584,5 +5650,33 @@
     "provider_setup_test_missing_scope_note": "اسکوپ کم ہے: ٹوکن میں اوپر دیا کوئی اسکوپ نہیں۔",
     "provider_setup_test_not_reviewed_note": "جائزہ درکار: پلیٹ فارم ایپ کے جائزے تک کال مسترد کرتا ہے۔",
     "provider_setup_test_detail_address_label": "ملنے والا پتہ: {detail}",
-    "provider_setup_test_detail_platform_label": "پلیٹ فارم کا جواب: {detail}"
+    "provider_setup_test_detail_platform_label": "پلیٹ فارم کا جواب: {detail}",
+    "channel_sets_title": "چینل سیٹ",
+    "channel_sets_description": "چینلز کے نام والے گروپس۔ کمپوزر انہیں پہلے دکھاتا ہے اور کلک پر ان کے چینلز منتخب ہو جاتے ہیں۔",
+    "channel_sets_add": "سیٹ شامل کریں",
+    "channel_sets_name_label": "نام",
+    "channel_sets_name_placeholder": "ہفتہ وار نیوز لیٹر",
+    "channel_sets_channels_label": "چینلز",
+    "channel_sets_empty": "ابھی کوئی سیٹ نہیں۔ سیٹ کئی چینلز کو ایک ساتھ منتخب کرتا ہے۔",
+    "channel_sets_delete_confirm": "سیٹ حذف کریں؟",
+    "channel_sets_load_error": "سیٹ لوڈ نہیں ہو سکے۔",
+    "channel_sets_save_error": "سیٹ محفوظ نہیں ہو سکا۔",
+    "channel_sets_full": "پروجیکٹ میں پہلے سے زیادہ سے زیادہ سیٹ ہیں۔",
+    "channel_sets_changed": "سیٹ کہیں اور بدل گیا ہے۔ دوبارہ پڑھیں۔",
+    "channel_sets_unavailable_channel": "دستیاب نہیں چینل",
+    "channel_set_apply": "سیٹ {name} لاگو کریں",
+    "signatures_title": "دستخط",
+    "signatures_description": "مختصر متن جس سے نئی پوسٹ شروع ہو سکتی ہے، جیسے ہیش ٹیگ یا اختتامی جملہ۔ شائع کرتے وقت کچھ شامل نہیں ہوتا۔",
+    "signatures_add": "دستخط شامل کریں",
+    "signatures_text_label": "متن",
+    "signatures_text_placeholder": "#ہیش ٹیگ یا اختتامی جملہ",
+    "signatures_default_label": "نئی پوسٹس اس دستخط سے شروع کریں",
+    "signatures_default_badge": "طے شدہ",
+    "signatures_empty": "ابھی کوئی دستخط نہیں۔",
+    "signatures_delete_confirm": "دستخط حذف کریں؟",
+    "signatures_load_error": "دستخط لوڈ نہیں ہو سکے۔",
+    "signatures_save_error": "دستخط محفوظ نہیں ہو سکا۔",
+    "signatures_full": "پروجیکٹ میں پہلے سے زیادہ سے زیادہ دستخط ہیں۔",
+    "signatures_changed": "دستخط کہیں اور بدل گیا ہے۔ دوبارہ پڑھیں۔",
+    "signatures_insert": "دستخط داخل کریں"
 }

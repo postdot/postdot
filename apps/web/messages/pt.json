@@ -665,6 +665,27 @@
     "approval_requests_waiting_hint": "Aguardando alguém com permissão de aprovação.",
     "approval_requests_other_approver_note": "Ninguém mais pode aprovar ainda. Outra pessoa com permissão de aprovação precisa revisar este pedido.",
     "approval_requests_open_people": "Abrir Pessoas",
+    "approval_share_for_review": "Compartilhar para revisão",
+    "review_links_title": "Compartilhar para revisão",
+    "review_links_intro": "Quem tiver este link lê a publicação e decide uma vez. Não é preciso conta.",
+    "review_links_reviewer_label": "Nome de quem revisa",
+    "review_links_email": "E-mail, opcional",
+    "review_links_validity_label": "Duração do link",
+    "review_links_one_day": "Um dia",
+    "review_links_one_week": "Uma semana",
+    "review_links_one_month": "Um mês",
+    "review_links_create": "Criar link",
+    "review_links_link": "Link",
+    "review_links_copy": "Copiar",
+    "review_links_copied": "Copiado",
+    "review_links_valid_until": "Válido até {date}",
+    "review_links_state_active": "Aguardando",
+    "review_links_state_decided": "Decidido",
+    "review_links_state_revoked": "Desativado",
+    "review_links_state_expired": "Expirado",
+    "review_links_turn_off": "Desativar",
+    "review_links_name_required": "Informe o nome de quem revisa.",
+    "review_links_failed": "Não foi possível criar o link.",
     "queue_bulk_actions": "Ações de publicação",
     "queue_bulk_draft_actions": "Ações de rascunho",
     "queue_bulk_selection_actions": "Ações da seleção",
@@ -718,6 +739,25 @@
     "queue_bulk_edit_no_changes_message": "Escolha uma alteração para aplicar.",
     "queue_bulk_edit_cannot_title": "Não pode receber esta alteração",
     "queue_bulk_edit_applied_message": "{count} publicações atualizadas.",
+    "queue_bulk_edit_already_tagged_message": "já etiquetado",
+    "queue_bulk_edit_already_on_channel": "já neste canal",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "e mais {c}",
+                "countPlural=many": "e mais {c}",
+                "countPlural=other": "e mais {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "sem etiqueta",
+    "queue_bulk_edit_not_on_channel": "fora deste canal",
     "queue_bulk_edit_reason_published_message": "já publicada",
     "queue_bulk_edit_reason_approval_message": "precisa de aprovação primeiro",
     "queue_bulk_edit_reason_cadence_message": "excederia o limite do canal",
@@ -3602,9 +3642,39 @@
     "lifecycle_posts_deleted": "Todos os posts locais serão excluídos permanentemente. Posts publicados ficam no ar.",
     "theme_option_system": "Sistema",
     "overview_status_nothing_next": "Nada agendado ainda",
-    "overview_status_scheduled": "Agendada",
-    "overview_status_failed": "Falhou",
-    "overview_status_unscheduled": "Sem hora ainda",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Agendada",
+                "countPlural=many": "Agendada",
+                "countPlural=other": "Agendada"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Falhou",
+                "countPlural=many": "Falhou",
+                "countPlural=other": "Falhou"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Sem hora ainda",
+                "countPlural=many": "Sem hora ainda",
+                "countPlural=other": "Sem hora ainda"
+            }
+        }
+    ],
     "delivery_empty_description": "Resultados aparecem aqui quando um post for publicado.",
     "api_keys_manage": "Gerenciar {name}",
     "lifecycle_empty_description": "Projetos e espaços de trabalho arquivados aparecem aqui, prontos para restaurar.",
@@ -5678,5 +5748,33 @@
     "provider_setup_test_missing_scope_note": "Permissão ausente: o token não tem uma permissão listada acima.",
     "provider_setup_test_not_reviewed_note": "Revisão necessária: a plataforma recusa a chamada até revisar o app.",
     "provider_setup_test_detail_address_label": "Endereço detectado: {detail}",
-    "provider_setup_test_detail_platform_label": "Resposta da plataforma: {detail}"
+    "provider_setup_test_detail_platform_label": "Resposta da plataforma: {detail}",
+    "channel_sets_title": "Conjuntos de canais",
+    "channel_sets_description": "Grupos nomeados de canais. O compositor os oferece primeiro e um clique seleciona seus canais.",
+    "channel_sets_add": "Adicionar conjunto",
+    "channel_sets_name_label": "Nome",
+    "channel_sets_name_placeholder": "Boletim semanal",
+    "channel_sets_channels_label": "Canais",
+    "channel_sets_empty": "Ainda não há conjuntos. Um conjunto seleciona vários canais com um clique.",
+    "channel_sets_delete_confirm": "Excluir conjunto?",
+    "channel_sets_load_error": "Não foi possível carregar os conjuntos.",
+    "channel_sets_save_error": "Não foi possível salvar o conjunto.",
+    "channel_sets_full": "O projeto já tem o número máximo de conjuntos.",
+    "channel_sets_changed": "O conjunto mudou em outro lugar. Leia-o novamente.",
+    "channel_sets_unavailable_channel": "Canal indisponível",
+    "channel_set_apply": "Aplicar conjunto {name}",
+    "signatures_title": "Assinaturas",
+    "signatures_description": "Texto curto com que uma nova publicação pode começar, como hashtags ou uma despedida. Nada é adicionado na hora de publicar.",
+    "signatures_add": "Adicionar assinatura",
+    "signatures_text_label": "Texto",
+    "signatures_text_placeholder": "#hashtags ou uma despedida",
+    "signatures_default_label": "Começar as novas publicações com esta assinatura",
+    "signatures_default_badge": "Padrão",
+    "signatures_empty": "Ainda não há assinaturas.",
+    "signatures_delete_confirm": "Excluir assinatura?",
+    "signatures_load_error": "Não foi possível carregar as assinaturas.",
+    "signatures_save_error": "Não foi possível salvar a assinatura.",
+    "signatures_full": "O projeto já tem o número máximo de assinaturas.",
+    "signatures_changed": "A assinatura mudou em outro lugar. Leia-a novamente.",
+    "signatures_insert": "Inserir assinatura"
 }

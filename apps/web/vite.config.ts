@@ -159,6 +159,9 @@ export default defineConfig(({ mode }) => {
             watch: { ignored: ['**/.i18n/**'] },
             proxy: {
                 '/api': apiOrigin,
+                // A review link is a page the API renders without Studio, so the
+                // dev origin shows it exactly as an installation does.
+                '/review': apiOrigin,
                 '/oauth': {
                     target: apiOrigin,
                     // Studio consent pages share the prefix with API endpoints.

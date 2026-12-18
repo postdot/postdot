@@ -74,6 +74,15 @@ export const fixedPlatformHosts: Readonly<Record<string, PlatformDefinition>> = 
     },
 }
 
+/**
+ * The platform's own name, for a surface that has no provider definition at hand.
+ * The review page renders a destination outside Studio, so it asks here instead of
+ * carrying a second table of platform labels.
+ */
+export function platformLabel(providerId: string): string | null {
+    return fixedPlatformHosts[providerId]?.label ?? instancePlatformHosts.get(providerId) ?? null
+}
+
 export const instancePlatformHosts = new Map<string, string>([
     ['mastodon', 'Mastodon'],
     ['ghost', 'Ghost'],

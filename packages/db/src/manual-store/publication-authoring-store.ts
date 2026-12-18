@@ -38,6 +38,7 @@ import { createPublicationProfileAdoptionStore } from './publication-profile-ado
 import type { PublicationPromotionDependencies } from './publication-promotion-store'
 import { createPublicationPromotionStore } from './publication-promotion-store'
 import { createPublicationReadStore } from './publication-read-store'
+import { createPublicationReviewLinkStore } from './publication-review-link-store'
 
 export interface PublicationAuthoringStoreOptions extends PublicationPromotionDependencies {
     readonly getPost: (projectId: string, postId: string, subjectId: string) => Promise<Post | null>
@@ -73,6 +74,13 @@ export function createPublicationAuthoringStore(
     const publicationApprovalStore = createPublicationApprovalStore(database, {
         ...options,
         promotePublicationDraft: publicationPromotionStore.promotePublicationDraft,
+    })
+    const publicationReviewLinkStore = createPublicationReviewLinkStore(database, {
+        ...options,
+        loadPublicationEditorState: publicationReadStore.loadPublicationEditorState,
+        approvePublicationApprovalRequest:
+            publicationApprovalStore.approvePublicationApprovalRequest,
+        rejectPublicationApprovalRequest: publicationApprovalStore.rejectPublicationApprovalRequest,
     })
     const updatePostSourceStatement = sql.statement<
         { changes: number },
@@ -760,6 +768,7 @@ export function createPublicationAuthoringStore(
         ...publicationReadStore.api,
         ...publicationPromotionStore,
         ...publicationApprovalStore,
+        ...publicationReviewLinkStore,
 
         async savePostComposition(input: SavePostCompositionInput) {
             return savePostCompositionTransaction.immediate({

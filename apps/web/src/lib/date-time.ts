@@ -181,6 +181,33 @@ export function formatProjectDateTime(
 }
 
 /**
+ * The same schedule where the zone word can sit on its own line: the date and clock
+ * time, and the zone words the shared shape appends after the locale's comma. A
+ * queue's date column is narrow in some languages, and a word cut inside "heure"
+ * is not a truncation anyone can read (QA 0.8.0 P10).
+ */
+export function formatProjectDateTimeParts(
+    timestamp: number | null,
+    timeZone: string,
+    locale: string = getLocale(),
+    unscheduledLabel = m.publication_unscheduled(),
+    viewerTimeZone?: string
+): { readonly label: string; readonly zone: string } {
+    if (timestamp === null || !Number.isFinite(timestamp)) {
+        return { label: unscheduledLabel, zone: '' }
+    }
+    const label = formatInstant(timestamp, { locale, timeZone, viewerTimeZone })
+    const withZone = formatInstant(timestamp, {
+        locale,
+        timeZone,
+        viewerTimeZone,
+        zoneName: zoneWords,
+    })
+    // The suffix is exactly what the shared shape added, so one rule keeps both lines.
+    return { label, zone: withZone.slice(label.length).replace(/^[\s,\u060c]+/, '') }
+}
+
+/**
  * A scheduled time is read in the project's zone. When the project's UTC offset at that
  * instant differs from the viewer's, the wall time alone would silently change meaning
  * with the project zone, so it carries its zone (PUB-05) — compared by offset, not by

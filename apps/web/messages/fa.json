@@ -649,6 +649,27 @@
     "approval_requests_waiting_hint": "در انتظار شخصی با اختیار تایید است.",
     "approval_requests_other_approver_note": "هنوز فرد دیگری نمی‌تواند تایید کند. شخص دیگری با اختیار تایید باید این را بررسی کند.",
     "approval_requests_open_people": "باز کردن افراد",
+    "approval_share_for_review": "هم‌رسانی برای بررسی",
+    "review_links_title": "هم‌رسانی برای بررسی",
+    "review_links_intro": "هر کس این پیوند را داشته باشد نوشته را می‌خواند و یک بار تصمیم می‌گیرد. به حساب نیازی نیست.",
+    "review_links_reviewer_label": "نام بررسی‌کننده",
+    "review_links_email": "ایمیل، اختیاری",
+    "review_links_validity_label": "مدت اعتبار پیوند",
+    "review_links_one_day": "یک روز",
+    "review_links_one_week": "یک هفته",
+    "review_links_one_month": "یک ماه",
+    "review_links_create": "ساخت پیوند",
+    "review_links_link": "پیوند",
+    "review_links_copy": "رونوشت",
+    "review_links_copied": "رونوشت شد",
+    "review_links_valid_until": "معتبر تا {date}",
+    "review_links_state_active": "در انتظار",
+    "review_links_state_decided": "تصمیم گرفته شد",
+    "review_links_state_revoked": "غیرفعال",
+    "review_links_state_expired": "منقضی",
+    "review_links_turn_off": "غیرفعال کردن",
+    "review_links_name_required": "نام بررسی‌کننده را بنویسید.",
+    "review_links_failed": "پیوند ساخته نشد.",
     "queue_bulk_actions": "کنش‌های انتشار",
     "queue_bulk_draft_actions": "کنش‌های پیش‌نویس",
     "queue_bulk_selection_actions": "کنش‌های انتخاب",
@@ -700,6 +721,24 @@
     "queue_bulk_edit_no_changes_message": "تغییری برای اعمال انتخاب کنید.",
     "queue_bulk_edit_cannot_title": "این تغییر را نمی‌تواند بپذیرد",
     "queue_bulk_edit_applied_message": "{count} پست به‌روزرسانی شد.",
+    "queue_bulk_edit_already_tagged_message": "از قبل برچسب دارد",
+    "queue_bulk_edit_already_on_channel": "از قبل در این کانال است",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cE = count: number numberingSystem=arabext"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "و {cE} مورد دیگر",
+                "countPlural=other": "و {cE} مورد دیگر"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "برچسب ندارد",
+    "queue_bulk_edit_not_on_channel": "در این کانال نیست",
     "queue_bulk_edit_reason_published_message": "قبلاً منتشر شده",
     "queue_bulk_edit_reason_approval_message": "ابتدا به تأیید نیاز دارد",
     "queue_bulk_edit_reason_cadence_message": "از حد کانال می‌گذرد",
@@ -3731,9 +3770,36 @@
     "lifecycle_posts_deleted": "همه پست‌های محلی برای همیشه حذف می‌شوند. پست‌های منتشرشده آنلاین می‌مانند.",
     "theme_option_system": "سیستم",
     "overview_status_nothing_next": "هنوز چیزی زمان‌بندی نشده",
-    "overview_status_scheduled": "زمان‌بندی‌شده",
-    "overview_status_failed": "ناموفق",
-    "overview_status_unscheduled": "بدون زمان",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "زمان‌بندی‌شده",
+                "countPlural=other": "زمان‌بندی‌شده"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "ناموفق",
+                "countPlural=other": "ناموفق"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "بدون زمان",
+                "countPlural=other": "بدون زمان"
+            }
+        }
+    ],
     "delivery_empty_description": "پس از انتشار یک پست، نتایج اینجا نمایش داده می‌شوند.",
     "api_keys_manage": "مدیریت {name}",
     "lifecycle_empty_description": "پروژه‌ها و فضاهای کاری بایگانی‌شده با آمادگی برای بازیابی اینجا نمایش داده می‌شوند.",
@@ -5584,5 +5650,33 @@
     "provider_setup_test_missing_scope_note": "حوزه ناقص: توکن یکی از حوزه‌های بالا را ندارد.",
     "provider_setup_test_not_reviewed_note": "بازبینی لازم است: پلتفرم تا بازبینی برنامه، فراخوانی را رد می‌کند.",
     "provider_setup_test_detail_address_label": "نشانی یافت‌شده: {detail}",
-    "provider_setup_test_detail_platform_label": "پاسخ پلتفرم: {detail}"
+    "provider_setup_test_detail_platform_label": "پاسخ پلتفرم: {detail}",
+    "channel_sets_title": "مجموعه‌های کانال",
+    "channel_sets_description": "گروه‌های نام‌دار کانال‌ها. ویرایشگر آن‌ها را اول نشان می‌دهد و یک کلیک کانال‌هایشان را انتخاب می‌کند.",
+    "channel_sets_add": "افزودن مجموعه",
+    "channel_sets_name_label": "نام",
+    "channel_sets_name_placeholder": "خبرنامه هفتگی",
+    "channel_sets_channels_label": "کانال‌ها",
+    "channel_sets_empty": "هنوز مجموعه‌ای نیست. یک مجموعه با یک کلیک چند کانال را انتخاب می‌کند.",
+    "channel_sets_delete_confirm": "مجموعه حذف شود؟",
+    "channel_sets_load_error": "مجموعه‌ها بارگیری نشدند.",
+    "channel_sets_save_error": "مجموعه ذخیره نشد.",
+    "channel_sets_full": "پروژه از پیش بیشترین تعداد مجموعه را دارد.",
+    "channel_sets_changed": "مجموعه جای دیگری تغییر کرده است. دوباره بخوانید.",
+    "channel_sets_unavailable_channel": "کانال در دسترس نیست",
+    "channel_set_apply": "اعمال مجموعه {name}",
+    "signatures_title": "امضاها",
+    "signatures_description": "متن کوتاهی که نوشته جدید می‌تواند با آن شروع شود، مانند هشتگ‌ها یا عبارت پایانی. هنگام انتشار چیزی اضافه نمی‌شود.",
+    "signatures_add": "افزودن امضا",
+    "signatures_text_label": "متن",
+    "signatures_text_placeholder": "#هشتگ‌ها یا عبارت پایانی",
+    "signatures_default_label": "نوشته‌های جدید را با این امضا شروع کن",
+    "signatures_default_badge": "پیش‌فرض",
+    "signatures_empty": "هنوز امضایی نیست.",
+    "signatures_delete_confirm": "امضا حذف شود؟",
+    "signatures_load_error": "امضاها بارگیری نشدند.",
+    "signatures_save_error": "امضا ذخیره نشد.",
+    "signatures_full": "پروژه از پیش بیشترین تعداد امضا را دارد.",
+    "signatures_changed": "امضا جای دیگری تغییر کرده است. دوباره بخوانید.",
+    "signatures_insert": "درج امضا"
 }

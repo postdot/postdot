@@ -410,3 +410,63 @@ describe('web localization foundation', () => {
         expect(isRtlLocale('he')).toBe(false)
     })
 })
+
+/**
+ * QA 0.8.0 P6: the strip and the project list named "scheduled" in the masculine while the
+ * counted noun is feminine, and they put the state before the number. Arabic agrees the word
+ * with the count — مجدولة for 11 and up, مجدولات for three to ten, مجدولتان for two — and reads
+ * the number first.
+ */
+describe('Arabic count and state agreement', () => {
+    beforeAll(async () => {
+        await loadLocale('ar')
+    })
+
+    test('a scheduled count agrees with the count it names', () => {
+        const scheduled = (count: number) =>
+            String(m.overview_status_scheduled({ count }, { locale: 'ar' }))
+
+        expect(scheduled(1)).toBe('مجدولة')
+        expect(scheduled(2)).toBe('مجدولتان')
+        expect(scheduled(3)).toBe('مجدولات')
+        expect(scheduled(22)).toBe('مجدولة')
+        expect(scheduled(100)).toBe('مجدولة')
+    })
+
+    test('work with no time yet names what it counts', () => {
+        const unscheduled = (count: number) =>
+            String(m.overview_status_unscheduled({ count }, { locale: 'ar' }))
+
+        expect(unscheduled(1)).toBe('منشور بلا وقت بعد')
+        expect(unscheduled(2)).toBe('منشوران بلا وقت بعد')
+        expect(unscheduled(4)).toBe('منشورات بلا وقت بعد')
+        expect(unscheduled(22)).toBe('منشورًا بلا وقت بعد')
+    })
+
+    test('a failed count agrees too', () => {
+        const failed = (count: number) =>
+            String(m.overview_status_failed({ count }, { locale: 'ar' }))
+
+        expect(failed(2)).toBe('فاشلتان')
+        expect(failed(3)).toBe('فاشلات')
+        expect(failed(22)).toBe('فاشلة')
+    })
+
+    test('the workspace project list uses the same feminine word', () => {
+        // One concept, one word in a locale (ADR-103 §1): the strip and the list cannot
+        // disagree about "scheduled".
+        expect(String(m.common_scheduled_count({ count: 22 }, { locale: 'ar' }))).toContain(
+            'مجدولة'
+        )
+        expect(String(m.common_scheduled_count({ count: 3 }, { locale: 'ar' }))).toContain('مجدولات')
+        expect(String(m.common_scheduled_count({ count: 2 }, { locale: 'ar' }))).toContain(
+            'مجدولتان'
+        )
+    })
+
+    test('a language that does not inflect the state keeps its one word', () => {
+        expect(String(m.overview_status_scheduled({ count: 22 }, { locale: 'fr' }))).toBe(
+            'Programmées'
+        )
+    })
+})

@@ -304,6 +304,25 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     { operationId: 'deleteProjectGuideline', confirm: true, destructive: true },
     { operationId: 'getProjectGuidelineLimits' },
     { operationId: 'saveProjectGuidelineLimits', confirm: true },
+    // Channel sets and signatures: project settings the composer applies, never publish-time
+    // behavior. Reading them before drafting tells the agent which channels a set selects and
+    // which signature a new post starts with.
+    {
+        operationId: 'listChannelSets',
+        guidance:
+            'Read a project’s channel sets before choosing channels. activeChannelIds is what one click on the set selects; a channel archived after the set was written stays in channelIds and is skipped.',
+    },
+    { operationId: 'createChannelSet', confirm: true },
+    { operationId: 'updateChannelSet', confirm: true },
+    { operationId: 'deleteChannelSet', confirm: true, destructive: true },
+    {
+        operationId: 'listSignatures',
+        guidance:
+            'Read a project’s signatures before drafting. The default signature starts a new post in the composer; nothing is appended at publish time.',
+    },
+    { operationId: 'createSignature', confirm: true },
+    { operationId: 'updateSignature', confirm: true },
+    { operationId: 'deleteSignature', confirm: true, destructive: true },
     // Assistant memory: the API key owner's own preferences (ADR-106)
     {
         operationId: 'listAssistantMemories',
@@ -873,6 +892,20 @@ export const mcpToolCatalog: readonly McpToolEntry[] = [
     },
     { operationId: 'listPublicationSummaries' },
     { operationId: 'listPublicationApprovalRequests' },
+    { operationId: 'listPublicationReviewLinks' },
+    {
+        operationId: 'createPublicationReviewLink',
+        confirm: true,
+        guidance:
+            'Shares one pending approval request with a person outside the project through an expiring link. Ask for the reviewer name and how long the link should live, then hand over the returned path. The reviewer decides once and the decision lands on the request.',
+    },
+    {
+        operationId: 'revokePublicationReviewLink',
+        destructive: true,
+        confirm: true,
+        guidance:
+            'Turns a shared review link off so it stops opening the post. The reviewer can no longer decide through it.',
+    },
     { operationId: 'getPublicationEditor' },
     { operationId: 'getPublicationDestination' },
     { operationId: 'getPublicationCadence' },

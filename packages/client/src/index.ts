@@ -320,6 +320,7 @@ export type WebApiRequests = {
     approvePublicationApprovalRequest: Readonly<
         RequestBody<PublicationRoute['approval-request']['approve']['post']>
     >
+    createPublicationReviewLink: Readonly<RequestBody<PublicationRoute['review-links']['post']>>
     savePublicationDraft: RequestBody<PublicationRoute['draft']['patch']>
     resolvePlatformAction: RequestBody<PublicationRoute['platform-review']['post']>
     reconcileAmbiguousPublication: RequestBody<PublicationRoute['reconcile']['post']>

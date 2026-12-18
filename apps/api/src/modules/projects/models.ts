@@ -172,6 +172,27 @@ export const pendingPublicationApprovalRequestSchema = Type.Object({
     requestedByCaller: Type.Boolean(),
     canDecide: Type.Boolean(),
 })
+/**
+ * A shared review link as an editor sees it: who it is for, how long it lives and
+ * what came back. The token itself never leaves the creation response.
+ */
+export const publicationReviewLinkSchema = Type.Object({
+    id: Type.String({ minLength: 1 }),
+    projectId: Type.String({ minLength: 1 }),
+    publicationId: Type.String({ minLength: 1 }),
+    requestId: Type.String({ minLength: 1 }),
+    reviewerName: Type.String({ minLength: 1 }),
+    reviewerEmail: Type.Union([Type.String(), Type.Null()]),
+    expiresAt: Type.Integer({ minimum: 0 }),
+    draftRevision: Type.Integer({ minimum: 1 }),
+    state: Type.Enum(['active', 'decided', 'revoked', 'expired']),
+    decision: Type.Union([Type.Enum(['approved', 'changes_requested']), Type.Null()]),
+    comment: Type.Union([Type.String(), Type.Null()]),
+    decidedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    revokedAt: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+    createdAt: Type.Integer({ minimum: 0 }),
+})
+
 export const publicationApprovalRequestsResponseSchema = Type.Object({
     requests: Type.Array(pendingPublicationApprovalRequestSchema),
     /**

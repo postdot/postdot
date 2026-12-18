@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { join } from 'node:path'
 
 import {
     catalogs,
@@ -141,37 +142,18 @@ describe('mobile catalogs', () => {
         }
     })
 
-    it('reuse the Studio wording for the catalogs Studio already ships', () => {
-        /* cspell:disable */
-        const expected: Record<MobileLocale, readonly [string, string, string]> = {
-            en: ['Queue', 'Cancel', 'Approve & schedule'],
-            fr: ['File d’attente', 'Annuler', 'Approuver et planifier'],
-            de: ['Warteschlange', 'Abbrechen', 'Genehmigen & planen'],
-            es: ['Cola', 'Cancelar', 'Aprobar y programar'],
-            it: ['Coda', 'Annulla', 'Approva e programma'],
-            pt: ['Fila', 'Cancelar', 'Aprovar e agendar'],
-            'pt-pt': ['Fila', 'Cancelar', 'Aprovar e agendar'],
-            nl: ['Wachtrij', 'Annuleren', 'Goedkeuren en plannen'],
-            pl: ['Kolejka', 'Anuluj', 'Zatwierdź i zaplanuj'],
-            ja: ['キュー', 'キャンセル', '承認して予約'],
-            zh: ['队列', '取消', '批准并排期'],
-            ko: ['대기열', '취소', '승인 후 예약'],
-            id: ['Antrean', 'Batal', 'Setujui dan jadwalkan'],
-            ru: ['Очередь', 'Отмена', 'Одобрить и запланировать'],
-            tr: ['Kuyruk', 'İptal', 'Onayla ve zamanla'],
-            vi: ['Hàng đợi', 'Hủy', 'Phê duyệt và lên lịch'],
-            th: ['คิว', 'ยกเลิก', 'อนุมัติและตั้งเวลา'],
-            hi: ['क्यू', 'रद्द करें', 'मंज़ूर करें और शेड्यूल करें'],
-            ar: ['قائمة الانتظار', 'إلغاء', 'موافقة وجدولة'],
-            fa: ['صف', 'انصراف', 'تایید و زمان‌بندی'],
-            ur: ['قطار', 'منسوخ کریں', 'منظور کریں اور شیڈول کریں'],
-        }
-        /* cspell:enable */
+    it('reuse the Studio wording for the catalogs Studio already ships', async () => {
+        // The contract is parity with apps/web/messages, so the expectation is
+        // read from the Studio catalogs instead of being copied here.
+        const webDirectory = join(import.meta.dir, '../../../web')
+        const keys = ['queue_title', 'common_cancel', 'approval_requests_approve'] as const
         for (const locale of supportedLocales) {
-            const [queue, cancel, approve] = expected[locale]
-            expect(translate(locale, 'queue_title')).toBe(queue)
-            expect(translate(locale, 'common_cancel')).toBe(cancel)
-            expect(translate(locale, 'approval_requests_approve')).toBe(approve)
+            const studio = (await Bun.file(
+                join(webDirectory, 'messages', `${locale}.json`)
+            ).json()) as Record<string, string>
+            for (const key of keys) {
+                expect(translate(locale, key), `${locale}.${key}`).toBe(studio[key])
+            }
         }
     })
 

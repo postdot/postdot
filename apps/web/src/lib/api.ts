@@ -1995,6 +1995,42 @@ export const api = {
         )
     },
 
+    async listPublicationReviewLinks(projectId: string, publicationId: string) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links'].get()
+        )
+    },
+
+    async createPublicationReviewLink(
+        projectId: string,
+        publicationId: string,
+        body: WebApiRequests['createPublicationReviewLink']
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links'].post(body)
+        )
+    },
+
+    async revokePublicationReviewLink(
+        projectId: string,
+        publicationId: string,
+        reviewLinkId: string
+    ) {
+        return unwrap(
+            await client.api
+                .projects({ projectId })
+                .publications({ publicationId })
+                ['review-links']({ reviewLinkId })
+                .delete()
+        )
+    },
+
     async rejectPublicationApprovalRequest(projectId: string, publicationId: string) {
         return unwrap(
             await client.api

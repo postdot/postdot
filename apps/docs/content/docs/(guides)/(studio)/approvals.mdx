@@ -1,0 +1,72 @@
+---
+title: Approvals and review links
+description: Ask a project member to approve a post, and share a waiting post with a client who has no account.
+---
+
+A publication can wait for a person's decision before it is scheduled. The
+decision can come from a project member with approval rights, or from a reviewer
+outside the project who opens an expiring link.
+
+## Who decides a request
+
+Nobody decides their own request. The person who submitted it sees the request
+as waiting work, and somebody else decides it.
+
+Approval rights live on each member's grant. A project owner decides every
+request. For everybody else, **People** carries two switches per member: whether
+they may approve other people's requests, and whether their own publications need
+approval before they can be scheduled. A member who holds the project through a
+team keeps the defaults, so the switches appear only on a direct grant.
+
+A request that nobody else can decide stays pending. Studio says so on the row
+and links to **People**.
+
+## Share a waiting post with a reviewer
+
+The reviewer does not need a Postdot account. From a waiting request, choose
+**Share for review**, enter the reviewer's name, optionally their email for your
+own reference, and pick how long the link lives: one day, one week or one month.
+The dialog shows the link once, ready to copy, and lists every link already shared
+for that post with its reviewer, expiry and state.
+
+The link opens a page with the project's name and avatar, the post as the channel
+will publish it, and the scheduled time in the project time zone. The reviewer has
+two choices:
+
+- **Approve** schedules the post at the time the request proposed, exactly as a
+  member approval does.
+- **Request changes** needs a comment. The request is rejected with that comment,
+  and the post returns to its author as a draft.
+
+Each link decides once. Afterwards the page shows the decision and the comment.
+
+## When a link stops working
+
+A link opens nothing beyond its own post, and it dies in four cases:
+
+- It reaches its expiry date.
+- An editor turns it off in the same dialog.
+- Its request is decided, by the reviewer or by a project member.
+- The post changes after the link was created, because the reviewer must judge the
+  text that will publish. The page then says the post changed, and an editor sends
+  a new link.
+
+Only a hash of the link token is stored, the page asks search engines to stay out,
+and the API rate limits link lookups.
+
+## From the API, MCP and the CLI
+
+The same three operations exist outside Studio. `createPublicationReviewLink`
+returns the token and its path once, `listPublicationReviewLinks` lists the links
+of a publication, and `revokePublicationReviewLink` turns one off. An API key
+needs `publication:manage` to create or revoke a link, and `project:read` to list
+them.
+
+```bash
+postdot publications review-links create --project <id> \
+    --publication <id> --request <approval request id> \
+    --reviewer "Camille Roux" --days 7
+```
+
+The returned path is relative to your installation, so the link to send is your
+Studio host followed by that path.

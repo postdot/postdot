@@ -344,6 +344,13 @@ export type {
     PublicationTargetRevision,
     PendingPublicationApprovalRequest,
     ProjectMemberApprovalPolicy,
+    CreatePublicationReviewLinkInput,
+    DecidePublicationReviewLinkInput,
+    PublicationReviewLinkView,
+    ReviewLinkDestination,
+    ReviewLinkExpiryDays,
+    ReviewLinkMedia,
+    ReviewLinkPageIdentity,
     SavePublicationDraftInput,
     SavePostSourceInput,
     SavePostCompositionInput,
@@ -749,6 +756,8 @@ export {
 } from './resumable-upload-checkpoints'
 export { jsonExtractTextSql } from './sql/dialect'
 export * from './project-guideline-store'
+export * from './project-channel-set-store'
+export * from './project-signature-store'
 export * from './post-pending-quote-store'
 export { createPublicationRemoteEditStore } from './publication-remote-edit-store'
 

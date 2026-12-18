@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
 import { useApp } from '../../lib/state'
+import { contentTextStyle } from '../../lib/text-direction'
 import { fontFor } from '../../lib/theme'
 import { SolarIcon } from '../Icon'
 
@@ -70,6 +71,7 @@ export function SettingsRow({
                     color: labelColor,
                     fontFamily: fontFor(destructive ? 500 : 400, locale),
                     fontSize: 15,
+                    ...contentTextStyle(label),
                 }}>
                 {label}
             </Text>
@@ -81,6 +83,7 @@ export function SettingsRow({
                         color: theme.muted,
                         fontFamily: fontFor(400, locale),
                         fontSize: 15,
+                        ...contentTextStyle(value),
                     }}>
                     {value}
                 </Text>

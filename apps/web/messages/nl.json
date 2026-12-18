@@ -649,6 +649,27 @@
     "approval_requests_waiting_hint": "Wacht op iemand met goedkeuringsrecht.",
     "approval_requests_other_approver_note": "Niemand anders kan nog goedkeuren. Iemand anders met goedkeuringsrecht moet dit beoordelen.",
     "approval_requests_open_people": "Personen openen",
+    "approval_share_for_review": "Delen voor beoordeling",
+    "review_links_title": "Delen voor beoordeling",
+    "review_links_intro": "Wie deze link heeft, leest het bericht en beslist één keer. Een account is niet nodig.",
+    "review_links_reviewer_label": "Naam van de beoordelaar",
+    "review_links_email": "E-mail, optioneel",
+    "review_links_validity_label": "Link geldt",
+    "review_links_one_day": "Eén dag",
+    "review_links_one_week": "Eén week",
+    "review_links_one_month": "Eén maand",
+    "review_links_create": "Link maken",
+    "review_links_link": "Link",
+    "review_links_copy": "Kopiëren",
+    "review_links_copied": "Gekopieerd",
+    "review_links_valid_until": "Geldig tot {date}",
+    "review_links_state_active": "Wacht",
+    "review_links_state_decided": "Beslist",
+    "review_links_state_revoked": "Uitgezet",
+    "review_links_state_expired": "Verlopen",
+    "review_links_turn_off": "Uitzetten",
+    "review_links_name_required": "Vul de naam van de beoordelaar in.",
+    "review_links_failed": "De link kon niet worden gemaakt.",
     "queue_bulk_actions": "Publicatieacties",
     "queue_bulk_draft_actions": "Conceptacties",
     "queue_bulk_selection_actions": "Selectieacties",
@@ -700,6 +721,24 @@
     "queue_bulk_edit_no_changes_message": "Kies een wijziging om toe te passen.",
     "queue_bulk_edit_cannot_title": "Kan deze wijziging niet overnemen",
     "queue_bulk_edit_applied_message": "{count} berichten bijgewerkt.",
+    "queue_bulk_edit_already_tagged_message": "al getagd",
+    "queue_bulk_edit_already_on_channel": "al op dit kanaal",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "en nog {c}",
+                "countPlural=other": "en nog {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "niet getagd",
+    "queue_bulk_edit_not_on_channel": "niet op dit kanaal",
     "queue_bulk_edit_reason_published_message": "al gepubliceerd",
     "queue_bulk_edit_reason_approval_message": "eerst goedkeuring nodig",
     "queue_bulk_edit_reason_cadence_message": "zou de kanaallimiet overschrijden",
@@ -3529,9 +3568,36 @@
     "lifecycle_posts_deleted": "Alle lokale berichten worden definitief verwijderd. Gepubliceerde berichten blijven online.",
     "theme_option_system": "Systeem",
     "overview_status_nothing_next": "Nog niets gepland",
-    "overview_status_scheduled": "Gepland",
-    "overview_status_failed": "Mislukt",
-    "overview_status_unscheduled": "Nog geen tijd",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Gepland",
+                "countPlural=other": "Gepland"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Mislukt",
+                "countPlural=other": "Mislukt"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Nog geen tijd",
+                "countPlural=other": "Nog geen tijd"
+            }
+        }
+    ],
     "delivery_empty_description": "Resultaten verschijnen hier zodra een bericht is verzonden.",
     "api_keys_manage": "{name} beheren",
     "lifecycle_empty_description": "Gearchiveerde projecten en werkruimten verschijnen hier, klaar om te herstellen.",
@@ -5584,5 +5650,33 @@
     "provider_setup_test_missing_scope_note": "Ontbrekende scope: het token mist een hierboven genoemde scope.",
     "provider_setup_test_not_reviewed_note": "Beoordeling nodig: het platform weigert de oproep tot het de app beoordeelt.",
     "provider_setup_test_detail_address_label": "Gevonden adres: {detail}",
-    "provider_setup_test_detail_platform_label": "Antwoord van het platform: {detail}"
+    "provider_setup_test_detail_platform_label": "Antwoord van het platform: {detail}",
+    "channel_sets_title": "Kanaalsets",
+    "channel_sets_description": "Benoemde groepen kanalen. De composer biedt ze als eerste aan en één klik selecteert hun kanalen.",
+    "channel_sets_add": "Set toevoegen",
+    "channel_sets_name_label": "Naam",
+    "channel_sets_name_placeholder": "Wekelijkse nieuwsbrief",
+    "channel_sets_channels_label": "Kanalen",
+    "channel_sets_empty": "Nog geen sets. Een set selecteert meerdere kanalen in één klik.",
+    "channel_sets_delete_confirm": "Set verwijderen?",
+    "channel_sets_load_error": "De sets konden niet worden geladen.",
+    "channel_sets_save_error": "De set kon niet worden opgeslagen.",
+    "channel_sets_full": "Het project heeft al het maximumaantal sets.",
+    "channel_sets_changed": "De set is ergens anders gewijzigd. Lees hem opnieuw.",
+    "channel_sets_unavailable_channel": "Niet beschikbaar kanaal",
+    "channel_set_apply": "Set {name} toepassen",
+    "signatures_title": "Handtekeningen",
+    "signatures_description": "Korte tekst waarmee een nieuw bericht kan beginnen, zoals hashtags of een afsluiting. Er wordt niets toegevoegd bij het publiceren.",
+    "signatures_add": "Handtekening toevoegen",
+    "signatures_text_label": "Tekst",
+    "signatures_text_placeholder": "#hashtags of een afsluiting",
+    "signatures_default_label": "Nieuwe berichten met deze handtekening beginnen",
+    "signatures_default_badge": "Standaard",
+    "signatures_empty": "Nog geen handtekeningen.",
+    "signatures_delete_confirm": "Handtekening verwijderen?",
+    "signatures_load_error": "De handtekeningen konden niet worden geladen.",
+    "signatures_save_error": "De handtekening kon niet worden opgeslagen.",
+    "signatures_full": "Het project heeft al het maximumaantal handtekeningen.",
+    "signatures_changed": "De handtekening is ergens anders gewijzigd. Lees hem opnieuw.",
+    "signatures_insert": "Handtekening invoegen"
 }

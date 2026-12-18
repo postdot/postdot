@@ -133,12 +133,12 @@
             ],
             "selectors": ["countPlural"],
             "match": {
-                "countPlural=zero": "{cA} مجدول",
-                "countPlural=one": "{cA} مجدول",
-                "countPlural=two": "{cA} مجدولان",
-                "countPlural=few": "{cA} مجدول",
-                "countPlural=many": "{cA} مجدول",
-                "countPlural=other": "{cA} مجدول"
+                "countPlural=zero": "{cA} مجدولة",
+                "countPlural=one": "{cA} مجدولة",
+                "countPlural=two": "{cA} مجدولتان",
+                "countPlural=few": "{cA} مجدولات",
+                "countPlural=many": "{cA} مجدولة",
+                "countPlural=other": "{cA} مجدولة"
             }
         }
     ],
@@ -713,6 +713,27 @@
     "approval_requests_waiting_hint": "بانتظار شخص لديه صلاحية الموافقة.",
     "approval_requests_other_approver_note": "لا يستطيع أحد آخر الموافقة بعد. يجب أن يراجع هذا الطلب شخص آخر لديه صلاحية الموافقة.",
     "approval_requests_open_people": "فتح الأشخاص",
+    "approval_share_for_review": "مشاركة للمراجعة",
+    "review_links_title": "مشاركة للمراجعة",
+    "review_links_intro": "من لديه هذا الرابط يقرأ المنشور ويقرر مرة واحدة. لا حاجة إلى حساب.",
+    "review_links_reviewer_label": "اسم المراجع",
+    "review_links_email": "البريد الإلكتروني، اختياري",
+    "review_links_validity_label": "مدة صلاحية الرابط",
+    "review_links_one_day": "يوم واحد",
+    "review_links_one_week": "أسبوع واحد",
+    "review_links_one_month": "شهر واحد",
+    "review_links_create": "إنشاء الرابط",
+    "review_links_link": "الرابط",
+    "review_links_copy": "نسخ",
+    "review_links_copied": "تم النسخ",
+    "review_links_valid_until": "صالح حتى {date}",
+    "review_links_state_active": "بانتظار",
+    "review_links_state_decided": "تم القرار",
+    "review_links_state_revoked": "موقوف",
+    "review_links_state_expired": "منتهي",
+    "review_links_turn_off": "إيقاف",
+    "review_links_name_required": "أدخل اسم المراجع.",
+    "review_links_failed": "تعذر إنشاء الرابط.",
     "queue_bulk_actions": "إجراءات الإصدار",
     "queue_bulk_draft_actions": "إجراءات المسودة",
     "queue_bulk_selection_actions": "إجراءات التحديد",
@@ -772,6 +793,28 @@
     "queue_bulk_edit_no_changes_message": "اختر تغييرًا لتطبيقه.",
     "queue_bulk_edit_cannot_title": "لا يمكنه قبول هذا التغيير",
     "queue_bulk_edit_applied_message": "تم تحديث {count} منشورات.",
+    "queue_bulk_edit_already_tagged_message": "موسوم مسبقًا",
+    "queue_bulk_edit_already_on_channel": "موجود مسبقًا على هذه القناة",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local cA = count: number numberingSystem=arab"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "و{cA} أخرى",
+                "countPlural=one": "و{cA} أخرى",
+                "countPlural=two": "و{cA} أخريان",
+                "countPlural=few": "و{cA} أخريات",
+                "countPlural=many": "و{cA} أخرى",
+                "countPlural=other": "و{cA} أخرى"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "غير موسوم",
+    "queue_bulk_edit_not_on_channel": "غير موجود على هذه القناة",
     "queue_bulk_edit_reason_published_message": "منشور بالفعل",
     "queue_bulk_edit_reason_approval_message": "يحتاج إلى موافقة أولاً",
     "queue_bulk_edit_reason_cadence_message": "سيتجاوز حد القناة",
@@ -4023,9 +4066,48 @@
     "lifecycle_posts_deleted": "ستُحذف كل المنشورات المحلية نهائيًا. تبقى المنشورات المنشورة متاحة.",
     "theme_option_system": "النظام",
     "overview_status_nothing_next": "لا شيء مجدول بعد",
-    "overview_status_scheduled": "مجدول",
-    "overview_status_failed": "فشل",
-    "overview_status_unscheduled": "بلا وقت بعد",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "مجدولة",
+                "countPlural=one": "مجدولة",
+                "countPlural=two": "مجدولتان",
+                "countPlural=few": "مجدولات",
+                "countPlural=many": "مجدولة",
+                "countPlural=other": "مجدولة"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "فاشلة",
+                "countPlural=one": "فاشلة",
+                "countPlural=two": "فاشلتان",
+                "countPlural=few": "فاشلات",
+                "countPlural=many": "فاشلة",
+                "countPlural=other": "فاشلة"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=zero": "بلا وقت بعد",
+                "countPlural=one": "منشور بلا وقت بعد",
+                "countPlural=two": "منشوران بلا وقت بعد",
+                "countPlural=few": "منشورات بلا وقت بعد",
+                "countPlural=many": "منشورًا بلا وقت بعد",
+                "countPlural=other": "منشور بلا وقت بعد"
+            }
+        }
+    ],
     "delivery_empty_description": "تظهر النتائج هنا بعد نشر منشور.",
     "api_keys_manage": "إدارة {name}",
     "lifecycle_empty_description": "تظهر هنا المشاريع ومساحات العمل المؤرشفة، جاهزة للاستعادة.",
@@ -5960,5 +6042,33 @@
     "provider_setup_test_missing_scope_note": "نطاق ناقص: ينقص الرمز نطاق مذكور أعلاه.",
     "provider_setup_test_not_reviewed_note": "يلزم مراجعة: ترفض المنصة النداء حتى تراجع التطبيق.",
     "provider_setup_test_detail_address_label": "العنوان المكتشف: {detail}",
-    "provider_setup_test_detail_platform_label": "رد المنصة: {detail}"
+    "provider_setup_test_detail_platform_label": "رد المنصة: {detail}",
+    "channel_sets_title": "مجموعات القنوات",
+    "channel_sets_description": "مجموعات مسمّاة من القنوات. يعرضها المُنشئ أولًا، ونقرة واحدة تختار قنواتها.",
+    "channel_sets_add": "إضافة مجموعة",
+    "channel_sets_name_label": "الاسم",
+    "channel_sets_name_placeholder": "النشرة الأسبوعية",
+    "channel_sets_channels_label": "القنوات",
+    "channel_sets_empty": "لا مجموعات بعد. المجموعة تختار عدة قنوات بنقرة واحدة.",
+    "channel_sets_delete_confirm": "حذف المجموعة؟",
+    "channel_sets_load_error": "تعذّر تحميل المجموعات.",
+    "channel_sets_save_error": "تعذّر حفظ المجموعة.",
+    "channel_sets_full": "وصل المشروع إلى الحد الأقصى من المجموعات.",
+    "channel_sets_changed": "تغيّرت المجموعة في مكان آخر. اقرأها من جديد.",
+    "channel_sets_unavailable_channel": "قناة غير متاحة",
+    "channel_set_apply": "تطبيق المجموعة {name}",
+    "signatures_title": "التوقيعات",
+    "signatures_description": "نص قصير يمكن أن يبدأ به منشور جديد، مثل الوسوم أو عبارة ختامية. لا يُضاف شيء عند النشر.",
+    "signatures_add": "إضافة توقيع",
+    "signatures_text_label": "النص",
+    "signatures_text_placeholder": "#وسوم أو عبارة ختامية",
+    "signatures_default_label": "ابدأ المنشورات الجديدة بهذا التوقيع",
+    "signatures_default_badge": "الافتراضي",
+    "signatures_empty": "لا توقيعات بعد.",
+    "signatures_delete_confirm": "حذف التوقيع؟",
+    "signatures_load_error": "تعذّر تحميل التوقيعات.",
+    "signatures_save_error": "تعذّر حفظ التوقيع.",
+    "signatures_full": "وصل المشروع إلى الحد الأقصى من التوقيعات.",
+    "signatures_changed": "تغيّر التوقيع في مكان آخر. اقرأه من جديد.",
+    "signatures_insert": "إدراج توقيع"
 }

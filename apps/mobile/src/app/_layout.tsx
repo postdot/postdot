@@ -78,6 +78,10 @@ function RootLayout() {
                 <Stack.Screen name="connect" />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="compose" />
+                <Stack.Screen name="media" />
+                <Stack.Screen name="search" />
+                <Stack.Screen name="assistant/index" />
+                <Stack.Screen name="assistant/[conversationId]" />
                 <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
             </Stack>
             <PublicationDeepLinkGate />

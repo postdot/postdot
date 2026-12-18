@@ -681,6 +681,27 @@
     "approval_requests_waiting_hint": "Ожидает человека с правом одобрения.",
     "approval_requests_other_approver_note": "Пока никто больше не может одобрить. Рассмотреть запрос должен другой человек с правом одобрения.",
     "approval_requests_open_people": "Открыть Участники",
+    "approval_share_for_review": "Поделиться для проверки",
+    "review_links_title": "Поделиться для проверки",
+    "review_links_intro": "Тот, у кого есть ссылка, читает пост и решает один раз. Аккаунт не нужен.",
+    "review_links_reviewer_label": "Имя проверяющего",
+    "review_links_email": "Эл. почта, необязательно",
+    "review_links_validity_label": "Срок действия ссылки",
+    "review_links_one_day": "Один день",
+    "review_links_one_week": "Одна неделя",
+    "review_links_one_month": "Один месяц",
+    "review_links_create": "Создать ссылку",
+    "review_links_link": "Ссылка",
+    "review_links_copy": "Копировать",
+    "review_links_copied": "Скопировано",
+    "review_links_valid_until": "Действует до {date}",
+    "review_links_state_active": "Ожидает",
+    "review_links_state_decided": "Решение принято",
+    "review_links_state_revoked": "Отключена",
+    "review_links_state_expired": "Истекла",
+    "review_links_turn_off": "Отключить",
+    "review_links_name_required": "Укажите имя проверяющего.",
+    "review_links_failed": "Не удалось создать ссылку.",
     "queue_bulk_actions": "Действия с публикациями",
     "queue_bulk_draft_actions": "Действия с черновиками",
     "queue_bulk_selection_actions": "Действия с выбором",
@@ -736,6 +757,26 @@
     "queue_bulk_edit_no_changes_message": "Выберите изменение для применения.",
     "queue_bulk_edit_cannot_title": "Не может принять это изменение",
     "queue_bulk_edit_applied_message": "Обновлено публикаций: {count}.",
+    "queue_bulk_edit_already_tagged_message": "уже с этой меткой",
+    "queue_bulk_edit_already_on_channel": "уже в этом канале",
+    "queue_bulk_edit_more_posts": [
+        {
+            "declarations": [
+                "input count",
+                "local countPlural = count: plural",
+                "local c = count: number numberingSystem=latn"
+            ],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "и ещё {c}",
+                "countPlural=few": "и ещё {c}",
+                "countPlural=many": "и ещё {c}",
+                "countPlural=other": "и ещё {c}"
+            }
+        }
+    ],
+    "queue_bulk_edit_not_tagged_message": "без этой метки",
+    "queue_bulk_edit_not_on_channel": "не в этом канале",
     "queue_bulk_edit_reason_published_message": "уже опубликована",
     "queue_bulk_edit_reason_approval_message": "сначала требуется подтверждение",
     "queue_bulk_edit_reason_cadence_message": "превысит лимит канала",
@@ -3877,9 +3918,42 @@
     "lifecycle_posts_deleted": "Все локальные посты будут удалены навсегда. Опубликованные посты останутся в сети.",
     "theme_option_system": "Системная",
     "overview_status_nothing_next": "Пока ничего не запланировано",
-    "overview_status_scheduled": "Запланировано",
-    "overview_status_failed": "Не удалось",
-    "overview_status_unscheduled": "Пока без времени",
+    "overview_status_scheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Запланировано",
+                "countPlural=few": "Запланировано",
+                "countPlural=many": "Запланировано",
+                "countPlural=other": "Запланировано"
+            }
+        }
+    ],
+    "overview_status_failed": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Не удалось",
+                "countPlural=few": "Не удалось",
+                "countPlural=many": "Не удалось",
+                "countPlural=other": "Не удалось"
+            }
+        }
+    ],
+    "overview_status_unscheduled": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Пока без времени",
+                "countPlural=few": "Пока без времени",
+                "countPlural=many": "Пока без времени",
+                "countPlural=other": "Пока без времени"
+            }
+        }
+    ],
     "delivery_empty_description": "Результаты появятся здесь, когда пост выйдет.",
     "api_keys_manage": "Управление {name}",
     "lifecycle_empty_description": "Проекты и рабочие пространства в архиве появятся здесь, готовые к восстановлению.",
@@ -5772,5 +5846,33 @@
     "provider_setup_test_missing_scope_note": "Не хватает scope: токену не хватает scope из списка выше.",
     "provider_setup_test_not_reviewed_note": "Нужна проверка: платформа отклоняет запрос, пока не проверит приложение.",
     "provider_setup_test_detail_address_label": "Обнаруженный адрес: {detail}",
-    "provider_setup_test_detail_platform_label": "Ответ платформы: {detail}"
+    "provider_setup_test_detail_platform_label": "Ответ платформы: {detail}",
+    "channel_sets_title": "Наборы каналов",
+    "channel_sets_description": "Именованные группы каналов. Компоновщик предлагает их первыми, и один щелчок выбирает их каналы.",
+    "channel_sets_add": "Добавить набор",
+    "channel_sets_name_label": "Название",
+    "channel_sets_name_placeholder": "Еженедельная рассылка",
+    "channel_sets_channels_label": "Каналы",
+    "channel_sets_empty": "Наборов пока нет. Набор выбирает несколько каналов одним щелчком.",
+    "channel_sets_delete_confirm": "Удалить набор?",
+    "channel_sets_load_error": "Не удалось загрузить наборы.",
+    "channel_sets_save_error": "Не удалось сохранить набор.",
+    "channel_sets_full": "В проекте уже максимальное число наборов.",
+    "channel_sets_changed": "Набор изменился в другом месте. Прочитайте его заново.",
+    "channel_sets_unavailable_channel": "Недоступный канал",
+    "channel_set_apply": "Применить набор «{name}»",
+    "signatures_title": "Подписи",
+    "signatures_description": "Короткий текст, с которого может начинаться новая публикация, например хештеги или прощальная фраза. При публикации ничего не добавляется.",
+    "signatures_add": "Добавить подпись",
+    "signatures_text_label": "Текст",
+    "signatures_text_placeholder": "#хештеги или прощальная фраза",
+    "signatures_default_label": "Начинать новые публикации с этой подписи",
+    "signatures_default_badge": "По умолчанию",
+    "signatures_empty": "Подписей пока нет.",
+    "signatures_delete_confirm": "Удалить подпись?",
+    "signatures_load_error": "Не удалось загрузить подписи.",
+    "signatures_save_error": "Не удалось сохранить подпись.",
+    "signatures_full": "В проекте уже максимальное число подписей.",
+    "signatures_changed": "Подпись изменилась в другом месте. Прочитайте её заново.",
+    "signatures_insert": "Вставить подпись"
 }

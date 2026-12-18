@@ -61,6 +61,7 @@ import {
 import { invalidateProjectQueries, queryKeys } from '../lib/query-cache'
 import type { QueuePublication } from '../lib/queue'
 import { useApp } from '../lib/state'
+import { contentTextStyle } from '../lib/text-direction'
 import { fontFor, RADIUS_SM } from '../lib/theme'
 import { useCachedQuery } from '../lib/use-query'
 import { PublicationSheet } from './PublicationSheet'
@@ -606,6 +607,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 color: theme.ink,
                                 fontFamily: fontFor(600, locale),
                                 fontSize: 15,
+                                ...contentTextStyle(channelName),
                             }}>
                             {channelName}
                         </Text>
@@ -615,6 +617,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 color: theme.muted,
                                 fontFamily: fontFor(400, locale),
                                 fontSize: 13,
+                                ...contentTextStyle(proposedText),
                             }}>
                             {proposedText}
                         </Text>
@@ -633,6 +636,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                 fontFamily: fontFor(600, locale),
                                 fontSize: 16,
                                 lineHeight: 21,
+                                ...contentTextStyle(headline),
                             }}>
                             {headline}
                         </Text>
@@ -644,6 +648,7 @@ const ApprovalCard = memo(function ApprovalCard({
                                     fontFamily: fontFor(400, locale),
                                     fontSize: 14,
                                     lineHeight: 19,
+                                    ...contentTextStyle(excerpt),
                                 }}>
                                 {excerpt}
                             </Text>

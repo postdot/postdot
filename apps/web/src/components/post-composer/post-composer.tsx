@@ -32,6 +32,7 @@ import {
     PublicationChannelSettings,
     PublicationChannelTabs,
     publicationSharedTabId,
+    type ComposerChannelSet,
 } from '@/components/publication-target-list'
 import { PublicationTextCount } from '@/components/publication-text-count'
 import { PublicationTextEditor } from '@/components/publication-text-editor'
@@ -64,6 +65,10 @@ export interface PostComposerProps {
     readonly composition: PostComposition
     readonly project: { readonly id: string; readonly timeZone: string }
     readonly activeChannels: readonly ChannelListItem[]
+    /** Named channel sets offered first in the picker; one click selects their channels. */
+    readonly channelSets?: readonly ComposerChannelSet[]
+    /** Reusable text blocks offered in the editor toolbar, inserted at the caret. */
+    readonly signatures?: readonly string[]
     readonly connections: readonly PublisherConnection[]
     readonly pending: boolean
     readonly disabled?: boolean
@@ -120,6 +125,8 @@ export function PostComposer({
     composition,
     project,
     activeChannels,
+    channelSets,
+    signatures,
     connections,
     pending,
     disabled = false,
@@ -381,6 +388,7 @@ export function PostComposer({
                             createChannel={createChannel}
                             activeTabId={resolvedActiveContentScopeId}
                             channels={activeChannels}
+                            channelSets={channelSets}
                             defaultDeliveryMode={defaultDeliveryMode}
                             defaultScheduledAt={defaultScheduledAt}
                             disabled={pending}
@@ -557,6 +565,7 @@ export function PostComposer({
                                                                             ? setMediaToolbar
                                                                             : undefined
                                                                     }
+                                                                    signatures={signatures}
                                                                     id={
                                                                         visible
                                                                             ? 'new-post-content'
@@ -608,6 +617,7 @@ export function PostComposer({
                                             appearance="composer"
                                             onToolbarMount={setMediaToolbar}
                                             id="new-post-content"
+                                            signatures={signatures}
                                             aria-label={
                                                 activeContentTarget === undefined
                                                     ? m.publication_new_source_content()

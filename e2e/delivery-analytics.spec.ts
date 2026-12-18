@@ -89,6 +89,7 @@ test('reports real manual outcomes, filters periods and destinations, and preser
     await page.goto(`/dashboard/projects/${project.id}/performance`)
     await page.getByRole('tab', { name: 'Publishing', exact: true }).click()
     const dashboard = page.locator('[data-delivery-dashboard]')
+    await expect(dashboard).toBeVisible()
     await expect(dashboard.locator('[data-delivery-counter="published"]')).toHaveText('2')
     await expect(dashboard.locator('[data-delivery-counter="failed"]')).toHaveCount(0)
     await expect(dashboard.locator('[data-delivery-counter="ambiguous"]')).toHaveCount(0)
@@ -195,7 +196,9 @@ test('warns about incomplete history and suppresses misleading period changes', 
     await publishManually(page, base, channels[0]!.id)
     await page.route(`**${base}/analytics?*`, async route => {
         await fulfillEditedJson(route, report => {
-            report.coverage.skippedFactCount = 1
+            // Spread over the real answer: a read that raced another one can carry a
+            // body without this section, and the fake must stay the shape it edits.
+            report.coverage = { ...report.coverage, skippedFactCount: 1 }
         })
     })
     await page.goto(`/dashboard/projects/${project.id}/performance`)
@@ -262,10 +265,12 @@ test('hides destination filter for a single channel, adapts non-zero counters, a
     await page.route(`**${base}/analytics?*`, async route => {
         if (new URL(route.request().url()).searchParams.has('from')) return route.continue()
         await fulfillEditedJson(route, report => {
-            report.historical.publications.published = 0
-            report.historical.publications.failed = 2
-            report.historical.retries.scheduled = 1
-            report.historical.buckets = []
+            report.historical = {
+                ...report.historical,
+                publications: { ...report.historical?.publications, published: 0, failed: 2 },
+                retries: { ...report.historical?.retries, scheduled: 1 },
+                buckets: [],
+            }
         })
     })
 
