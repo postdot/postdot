@@ -2055,7 +2055,7 @@
     "api_keys_never_used": "Не использовался",
     "api_keys_last_used": "Последнее использование {date}",
     "api_keys_origin_quick_start": "Ключ быстрого старта",
-    "oauth_consent_unverified": "Непроверенный клиент",
+    "oauth_consent_name_self_declared_label": "Имя, указанное клиентом",
     "oauth_consent_redirect_host": "После одобрения вы вернётесь на {host}.",
     "oauth_consent_resource_api": "Это подключение может использовать весь API Postdot, а не только инструменты MCP.",
     "oauth_consent_done_title": "Подключение одобрено",

@@ -1954,7 +1954,7 @@
     "api_keys_never_used": "Chưa dùng lần nào",
     "api_keys_last_used": "Dùng lần cuối {date}",
     "api_keys_origin_quick_start": "Khóa khởi động nhanh",
-    "oauth_consent_unverified": "Ứng dụng chưa xác minh",
+    "oauth_consent_name_self_declared_label": "Tên do ứng dụng tự khai",
     "oauth_consent_redirect_host": "Sau khi bạn phê duyệt, bạn sẽ được đưa về {host}.",
     "oauth_consent_resource_api": "Kết nối này dùng được toàn bộ API Postdot, không chỉ công cụ MCP.",
     "oauth_consent_done_title": "Đã phê duyệt kết nối",

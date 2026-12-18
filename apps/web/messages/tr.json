@@ -1955,7 +1955,7 @@
     "api_keys_never_used": "Hiç kullanılmadı",
     "api_keys_last_used": "Son kullanım {date}",
     "api_keys_origin_quick_start": "Hızlı başlangıç anahtarı",
-    "oauth_consent_unverified": "Doğrulanmamış istemci",
+    "oauth_consent_name_self_declared_label": "İstemcinin bildirdiği ad",
     "oauth_consent_redirect_host": "Onayladıktan sonra {host} adresine geri gönderileceksiniz.",
     "oauth_consent_resource_api": "Bu bağlantı yalnızca MCP araçlarını değil, Postdot API’sinin tamamını kullanabilir.",
     "oauth_consent_done_title": "Bağlantı onaylandı",

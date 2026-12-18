@@ -1954,7 +1954,7 @@
     "api_keys_never_used": "从未使用",
     "api_keys_last_used": "上次使用 {date}",
     "api_keys_origin_quick_start": "快速开始密钥",
-    "oauth_consent_unverified": "未验证的客户端",
+    "oauth_consent_name_self_declared_label": "客户端自报的名称",
     "oauth_consent_redirect_host": "批准后，你会被带回 {host}。",
     "oauth_consent_resource_api": "此连接可以使用完整的 Postdot API，而不仅是 MCP 工具。",
     "oauth_consent_done_title": "连接已批准",

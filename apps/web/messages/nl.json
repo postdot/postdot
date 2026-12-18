@@ -1798,7 +1798,7 @@
     "api_keys_never_used": "Nooit gebruikt",
     "api_keys_last_used": "Laatst gebruikt {date}",
     "api_keys_origin_quick_start": "Snelstartsleutel",
-    "oauth_consent_unverified": "Niet-geverifieerde client",
+    "oauth_consent_name_self_declared_label": "Naam opgegeven door de client",
     "oauth_consent_redirect_host": "Na goedkeuring word je teruggestuurd naar {host}.",
     "oauth_consent_resource_api": "Deze verbinding kan de volledige Postdot-API gebruiken, niet alleen MCP-tools.",
     "oauth_consent_done_title": "Verbinding goedgekeurd",

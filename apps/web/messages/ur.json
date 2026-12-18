@@ -1955,7 +1955,7 @@
     "api_keys_never_used": "کبھی استعمال نہیں ہوئی",
     "api_keys_last_used": "آخری استعمال {date}",
     "api_keys_origin_quick_start": "فوری آغاز کی کلید",
-    "oauth_consent_unverified": "غیر تصدیق شدہ کلائنٹ",
+    "oauth_consent_name_self_declared_label": "کلائنٹ کا بتایا ہوا نام",
     "oauth_consent_redirect_host": "منظوری کے بعد آپ کو {host} پر واپس بھیجا جائے گا۔",
     "oauth_consent_resource_api": "یہ کنکشن مکمل Postdot API استعمال کر سکتا ہے، صرف MCP اوزار نہیں۔",
     "oauth_consent_done_title": "کنکشن منظور ہو گیا",

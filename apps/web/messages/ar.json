@@ -2155,7 +2155,7 @@
     "api_keys_never_used": "لم يُستخدم أبدًا",
     "api_keys_last_used": "آخر استخدام {date}",
     "api_keys_origin_quick_start": "مفتاح البدء السريع",
-    "oauth_consent_unverified": "عميل غير موثّق",
+    "oauth_consent_name_self_declared_label": "اسم يعلنه العميل",
     "oauth_consent_redirect_host": "بعد الموافقة ستُعاد إلى {host}.",
     "oauth_consent_resource_api": "يمكن لهذا الاتصال استخدام API الكامل لـ Postdot، وليس أدوات MCP فقط.",
     "oauth_consent_done_title": "تمت الموافقة على الاتصال",

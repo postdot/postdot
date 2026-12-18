@@ -2005,7 +2005,7 @@
     "api_keys_never_used": "Mai utilizzata",
     "api_keys_last_used": "Ultimo utilizzo il {date}",
     "api_keys_origin_quick_start": "Chiave di avvio rapido",
-    "oauth_consent_unverified": "Client non verificato",
+    "oauth_consent_name_self_declared_label": "Nome dichiarato dal client",
     "oauth_consent_redirect_host": "Dopo la tua approvazione, verrai rimandato a {host}.",
     "oauth_consent_resource_api": "Questa connessione può usare tutta l’API di Postdot, non solo gli strumenti MCP.",
     "oauth_consent_done_title": "Connessione approvata",

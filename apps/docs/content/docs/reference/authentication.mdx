@@ -46,7 +46,9 @@ Three ways, in the order a client tries them:
 - A metadata document at the client's own HTTPS address. The client sends that
   address as its client ID and Postdot reads its name and callback from it. The
   address must use HTTPS, must not redirect, and must answer within five seconds
-  and under 64 KB. No registration is needed.
+  and under 64 KB. No registration is needed. Postdot reads the document again
+  on every connection, so a client that changes its callback or name is taken at
+  its word, and a client whose document stops answering can no longer connect.
 - Dynamic registration. The client asks Postdot for a client ID at
   `/oauth/register`. Nothing to do on your side either.
 - A client registered by hand. Some clients need their exact callback URL on
@@ -66,10 +68,22 @@ curl -sS https://postdot.example.com/api/oauth/clients \
        "tokenEndpointAuthMethod":"client_secret_post"}'
 ```
 
-`GET /api/oauth/clients` lists the clients registered this way, and
+`GET /api/oauth/clients` lists every client the installation has seen, newest
+first, with a `kind`: `registered` for the ones made this way, `dynamic` for the
+ones that registered themselves, and `metadata_document` for the ones identified
+by a document. The consent screen always shows the host a name comes from, and
+marks a name the client declares itself, because a document may call itself
+anything.
+
 `DELETE /api/oauth/clients/{clientId}` revokes the client and every connection
-it made. The secret never appears again after the response that created it.
-`tokenEndpointAuthMethod` is `none` for a public client, which needs no secret.
+it made. A metadata document client can be removed too, but it publishes its own
+document, so it reappears the next time it connects; disconnect it in the client
+to stop it for good. The secret never appears again after the response that
+created it. `tokenEndpointAuthMethod` is `none` for a public client, which needs
+no secret.
+
+A client row that has no connection, no live token and no trace of use in the
+last 30 days is deleted automatically.
 
 ## Use an API key
 

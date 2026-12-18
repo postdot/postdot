@@ -334,8 +334,24 @@ export function createClientMetadataResolver(
     }
 }
 
+/**
+ * Whether this client identifies itself with a metadata document URL rather than
+ * a registration. Only the shape is decided here; whether the document answers is
+ * the resolver's call.
+ */
+export function isClientMetadataDocumentId(clientId: string): boolean {
+    try {
+        return new URL(clientId).protocol === 'https:'
+    } catch {
+        return false
+    }
+}
+
 /** The stored-client shape a metadata document stands in for. */
-export function clientRecordFromDocument(document: ClientMetadataDocument): OAuthClientRecord {
+export function clientRecordFromDocument(
+    document: ClientMetadataDocument,
+    now: number
+): OAuthClientRecord {
     return {
         clientId: document.clientId,
         clientSecretHash: null,
@@ -345,30 +361,35 @@ export function clientRecordFromDocument(document: ClientMetadataDocument): OAut
         responseTypes: document.responseTypes,
         tokenEndpointAuthMethod: 'none',
         registrationTokenHash: null,
-        createdAt: 0,
+        createdAt: now,
     }
 }
 
 /**
- * One client lookup for every surface that needs a client: a stored registration
- * first (dynamic or registered by an operator), then a metadata document. Consent
- * uses the same lookup, so a document client's name appears on the approval screen.
+ * One client lookup for every surface that needs a client. A client identified by
+ * a metadata document is re-read on every use, so the name and redirect URIs on the
+ * consent screen and in the token request are the ones the client publishes now: a
+ * republished document is picked up, and a document that stops answering ends the
+ * connection instead of leaving its last row behind to be trusted forever. The
+ * resolver caches successes for its TTL and never caches a refusal. Other clients
+ * are registrations (dynamic, or made by an operator) and come from the row.
  */
 export function createClientLookup(
     store: OAuthStore,
-    resolver?: ClientMetadataResolver
+    resolver?: ClientMetadataResolver,
+    now: () => number = Date.now
 ): (clientId: string) => Promise<OAuthClientRecord | null> {
     return async (clientId: string) => {
-        const stored = await store.getClient(clientId)
-        if (stored !== null) return stored
-        if (resolver === undefined) return null
-        const resolved = await resolver.resolve(clientId)
-        if (!resolved.ok) return null
-        const client = clientRecordFromDocument(resolved.client)
-        // The consent and token surfaces read a client row, and the schema keeps
-        // authorization requests tied to one, so a document becomes a row on first
-        // use. Rate limiting on the authorize endpoint bounds how many can appear.
-        await store.registerClient(client)
-        return client
+        if (resolver !== undefined && isClientMetadataDocumentId(clientId)) {
+            const resolved = await resolver.resolve(clientId)
+            if (!resolved.ok) return null
+            const client = clientRecordFromDocument(resolved.client, now())
+            // The consent and token surfaces read a client row, and the schema keeps
+            // authorization requests tied to one, so a document becomes a row on first
+            // use. The insert updates the row on conflict, so the latest document wins.
+            await store.registerClient(client)
+            return client
+        }
+        return store.getClient(clientId)
     }
 }

@@ -33,13 +33,19 @@ const errorResponse = Type.Object({
 
 const consentDetailSchema = Type.Object({
     clientName: Type.String({ minLength: 1 }),
+    /**
+     * Host of the client id when the client identifies itself with a URL, so the
+     * screen can say where the name it declares comes from. Null for a client
+     * identified by a registration.
+     */
+    clientHost: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
     requestedScopes: Type.Array(Type.String()),
     defaultCapabilities: Type.Array(Type.String()),
     consentCapabilities: Type.Array(Type.String()),
     expiresAt: Type.Integer({ minimum: 0 }),
     /** Host the browser returns to after approval; null for the device flow. */
     redirectUriHost: Type.Union([Type.String({ minLength: 1 }), Type.Null()]),
-    /** Dynamically registered clients are never vetted by the installation. */
+    /** The name is the client's own claim; no operator vetted it. */
     unverified: Type.Boolean(),
     /** RFC 8707 resource the grant will be issued for. */
     resource: Type.String(),
@@ -186,6 +192,14 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
             return null
         }
     }
+    const clientHostOf = (clientId: string): string | null => {
+        try {
+            const url = new URL(clientId)
+            return url.protocol === 'https:' ? url.host : null
+        } catch {
+            return null
+        }
+    }
 
     const buildGrant = (input: {
         readonly userId: string
@@ -259,6 +273,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                 const requestedScopes = parseOAuthScope(request.scope)
                 return {
                     clientName: client.name,
+                    clientHost: clientHostOf(request.clientId),
                     requestedScopes,
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
                     consentCapabilities: [...oauthConsentCapabilities],
@@ -471,6 +486,7 @@ export function registerOAuthConsentRoutes<const Routes extends Record<string, u
                 const requestedScopes = parseOAuthScope(request.scope)
                 return {
                     clientName: request.clientName,
+                    clientHost: clientHostOf(request.clientId),
                     requestedScopes,
                     defaultCapabilities: defaultConsentCapabilities(requestedScopes),
                     consentCapabilities: [...oauthConsentCapabilities],

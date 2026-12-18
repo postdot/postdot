@@ -1955,7 +1955,7 @@
     "api_keys_never_used": "Nie verwendet",
     "api_keys_last_used": "Zuletzt verwendet am {date}",
     "api_keys_origin_quick_start": "Schnellstart-Schlüssel",
-    "oauth_consent_unverified": "Nicht verifizierter Client",
+    "oauth_consent_name_self_declared_label": "Vom Client angegebener Name",
     "oauth_consent_redirect_host": "Nach Ihrer Zustimmung werden Sie zu {host} zurückgeleitet.",
     "oauth_consent_resource_api": "Diese Verbindung kann die gesamte Postdot-API nutzen, nicht nur MCP-Werkzeuge.",
     "oauth_consent_done_title": "Verbindung zugelassen",
