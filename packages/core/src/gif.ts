@@ -230,18 +230,19 @@ export function applyGifToTargetContent(input: GifTargetContentInput): GifTarget
             omittedReason: 'provider_not_supported',
         }
 
-    const current = readJsonPointer(input.content, targets.text)
+    const textPath = targets.text
+    const current = readJsonPointer(input.content, textPath)
     // The platform's own limit for the field that carries the text, when the profile states
     // one. Null means the native maximum is unknown, so the conservative default applies.
     const textField = input.profile.capabilities.textFields.find(
-        field => field.bindingId === textBindingIdOf(input.profile, targets.text)
+        field => field.bindingId === textBindingIdOf(input.profile, textPath)
     )
     const limit = textField?.maxLength ?? 2_000
     const next = appendGifLink(typeof current === 'string' ? current : '', input.gif.url, limit)
     if (next === null)
         return { content: input.content, delivery: 'omitted', omittedReason: 'no_room' }
     return {
-        content: withJsonPointer(input.content, targets.text, next),
+        content: withJsonPointer(input.content, textPath, next),
         delivery: 'link',
         omittedReason: null,
     }

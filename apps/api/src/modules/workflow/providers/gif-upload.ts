@@ -27,12 +27,16 @@ export function gifUploadFile(gif: ProviderGifInput): {
     readonly size: number
     readonly stream: ReadableStream<Uint8Array>
 } {
+    // A copy with its own buffer, so the blob part is a plain array buffer the platform upload
+    // can take and the downloaded view is never shared with it.
+    const copy = new Uint8Array(gif.bytes.byteLength)
+    copy.set(gif.bytes)
     return {
-        bytes: gif.bytes,
+        bytes: copy,
         contentType: gif.contentType,
         filename: gif.filename,
         accessibilityText: gif.accessibilityText,
-        size: gif.bytes.byteLength,
-        stream: new Blob([gif.bytes]).stream(),
+        size: copy.byteLength,
+        stream: new Blob([copy]).stream(),
     }
 }
