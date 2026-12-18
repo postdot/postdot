@@ -532,6 +532,16 @@ export function requiredApiKeyCapability(
             }
             return null
         }
+        if (segments[3] === 'clients') {
+            if (segments.length === 4 && normalizedMethod === 'GET') return 'project:read'
+            if (segments.length === 4 && normalizedMethod === 'POST') return 'workspace:manage'
+            if (
+                segments.length === 5 &&
+                (normalizedMethod === 'PATCH' || normalizedMethod === 'DELETE')
+            )
+                return 'workspace:manage'
+            return null
+        }
         if (segments[3] === 'invitations') {
             if (
                 segments.length === 4 &&
@@ -616,6 +626,10 @@ export function requiredApiKeyCapability(
 
     if (resource === 'website') {
         return detail.length === 0 && normalizedMethod === 'PUT' ? 'project:manage' : null
+    }
+
+    if (resource === 'client') {
+        return detail.length === 0 && normalizedMethod === 'PATCH' ? 'project:manage' : null
     }
 
     if (resource === 'image') {
