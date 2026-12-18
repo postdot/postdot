@@ -141,8 +141,8 @@ function StatusFigure({
             params={{ projectId }}
             search={{ filter, sort: undefined, tagIds: undefined }}
             to="/dashboard/projects/$projectId/queue">
-            {/* Arabic, Persian and Urdu read a count before the state it counts — "٢٢ مجدولة" —
-                so the figure leads there and the agreeing words follow it (QA 0.8.0 P6). */}
+            {/* Arabic, Persian and Urdu read a count before the state it counts, so the figure
+                leads there and the agreeing words follow it (QA 0.8.0 P6). */}
             {isRtlLocale(locale) ? (
                 <>
                     <strong

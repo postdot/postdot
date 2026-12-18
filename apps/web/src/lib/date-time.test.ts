@@ -19,6 +19,8 @@ import {
 } from './date-time'
 import { usesTwelveHourClock } from './format'
 
+/* cspell:disable — the zone and count words this file asserts are French and Arabic. */
+
 describe('local date-time helpers', () => {
     it('round-trips a timestamp through the datetime-local representation', () => {
         const timestamp = Date.UTC(2026, 0, 2, 12, 34)

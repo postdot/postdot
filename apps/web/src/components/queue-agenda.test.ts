@@ -5,6 +5,8 @@ import { agendaSections } from '@/lib/publication-queue'
 
 import { queueRowTimeLabel, queueRowTimeParts } from './queue-agenda'
 
+/* cspell:disable — the zone and count words this file asserts are French and Arabic. */
+
 // Wednesday 2 December 2026, 10:00 UTC.
 const now = Date.UTC(2026, 11, 2, 10)
 // The plan the seeded data carries: work planned for March 2035.
