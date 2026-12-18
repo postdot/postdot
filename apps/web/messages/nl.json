@@ -3167,6 +3167,7 @@
     "composer_no_free_slot_hint": "Alle tijdslots van de komende acht weken zijn bezet.",
     "composer_best_time_label": "Doet het vaak goed:",
     "composer_best_time_empty": "Nog niet genoeg gegevens om een tijd voor te stellen.",
+    "composer_best_time_pick_hint": "Selecteer één kanaal om de beste tijden te zien",
     "composer_best_time_set_label": "Gebruik {time}",
     "composer_best_time_note": [
         {

@@ -3368,6 +3368,7 @@
     "composer_no_free_slot_hint": "다음 8주간의 모든 게시 슬롯이 찼습니다.",
     "composer_best_time_label": "반응이 좋은 시간:",
     "composer_best_time_empty": "시간을 제안할 데이터가 아직 충분하지 않습니다.",
+    "composer_best_time_pick_hint": "채널 하나를 선택하면 가장 반응이 좋은 시간을 볼 수 있습니다",
     "composer_best_time_set_label": "{time} 사용",
     "composer_best_time_note": [
         {

@@ -3370,6 +3370,7 @@
     "composer_no_free_slot_hint": "Alle Zeitfenster der nächsten acht Wochen sind belegt.",
     "composer_best_time_label": "Läuft oft gut:",
     "composer_best_time_empty": "Noch nicht genug Daten für einen Zeitvorschlag.",
+    "composer_best_time_pick_hint": "Wählen Sie einen Kanal, um dessen beste Zeiten zu sehen",
     "composer_best_time_set_label": "{time} verwenden",
     "composer_best_time_note": [
         {
