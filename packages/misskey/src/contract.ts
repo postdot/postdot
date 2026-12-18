@@ -73,6 +73,7 @@ export interface PublishMisskeyNoteInput {
     readonly visibility?: MisskeyVisibility
     readonly cw?: string
     readonly localOnly?: boolean
+    readonly poll?: import('./poll').MisskeyPollInput
 }
 
 export interface VerifyMisskeyConnectionInput {

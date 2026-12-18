@@ -39,6 +39,7 @@
         "@postdot/linkedin": "workspace:*",
         "@postdot/mastodon": "workspace:*",
         "@postdot/medium": "workspace:*",
+        "@postdot/misskey": "workspace:*",
         "@postdot/reddit": "workspace:*",
         "@postdot/telegram": "workspace:*",
         "@postdot/threads": "workspace:*",
