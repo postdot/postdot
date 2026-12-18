@@ -88,6 +88,83 @@ describe('event journal store', () => {
         }
     })
 
+    it('starts a fresh stream inside the recent window, bounded by the batch size', async () => {
+        const database = (await openTestDatabase()).database
+        try {
+            const project = await seedProject(database, 'window')
+            const otherProject = await seedProject(database, 'window-other')
+            let nextId = 0
+            const store = createEventJournalStore(database, {
+                createId: () => `window-event-${++nextId}`,
+            })
+            const since = 1_800_000_000_000
+            const append = (suffix: string, occurredAt: number, target = project) =>
+                store.append({ ...eventInput(target, suffix), occurredAt })
+
+            await append('anchored', since)
+            await append('old', since - 1)
+            const recent = await append('recent', since)
+            const newest = await append('newest', since + 1)
+            const other = await append('other', since + 2, otherProject)
+
+            // Project scope: the start sits just before the contiguous
+            // in-window run at the head, so the replay covers the window, skips
+            // older history, and skips an in-window entry separated from the
+            // head by an out-of-window one.
+            const start = await store.recentReplayCursor({
+                projectId: project.projectId,
+                since,
+                limit: 100,
+            })
+            expect(start).not.toBeNull()
+            const replayed = await store.readAfter({ projectId: project.projectId, after: start })
+            expect(replayed.map(entry => entry.id)).toEqual([recent.id, newest.id])
+
+            // The all-events scope (the user stream) replays every project's
+            // in-window entries.
+            const globalStart = await store.recentReplayCursor({ since, limit: 100 })
+            const globalReplayed = await store.readAllAfter({ after: globalStart })
+            expect(globalReplayed.map(entry => entry.id)).toEqual([recent.id, newest.id, other.id])
+
+            // The batch size caps the replay to the newest in-window entries.
+            const cappedStart = await store.recentReplayCursor({
+                projectId: project.projectId,
+                since,
+                limit: 1,
+            })
+            const capped = await store.readAfter({
+                projectId: project.projectId,
+                after: cappedStart,
+            })
+            expect(capped.map(entry => entry.id)).toEqual([newest.id])
+
+            // No entry inside the window: the stream starts at the scope head
+            // and replays nothing old.
+            const quietStart = await store.recentReplayCursor({
+                projectId: project.projectId,
+                since: since + 10_000,
+                limit: 100,
+            })
+            expect(quietStart).toBe(newest.cursor)
+            expect(
+                await store.readAfter({ projectId: project.projectId, after: quietStart })
+            ).toEqual([])
+
+            // A scope without entries reads from the beginning and still picks
+            // up future appends.
+            const emptyProject = await seedProject(database, 'window-empty')
+            expect(
+                await store.recentReplayCursor({
+                    projectId: emptyProject.projectId,
+                    since,
+                    limit: 100,
+                })
+            ).toBeNull()
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
     it('validates envelopes before persistence', async () => {
         const database = (await openTestDatabase()).database
         try {

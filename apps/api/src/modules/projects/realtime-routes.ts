@@ -145,6 +145,15 @@ const defaultStreamOptions: Required<ProjectEventStreamOptions> = {
 }
 
 /**
+ * How far back a connection without a resume cursor replays. Long enough to
+ * cover an event written between the client's REST read and the stream
+ * connect (web clients do not refetch on stream open), short enough that the
+ * catch-up stays a bounded read; the replay is additionally capped at the
+ * stream batch size by recentReplayCursor.
+ */
+const cursorlessReplayWindowMs = 60_000
+
+/**
  * A comment frame with no event name and no data. It carries no business
  * event, does not move the durable cursor, and is ignored by every SSE client,
  * but it flushes the response so the connection is established immediately
@@ -201,7 +210,7 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 responses: {
                     200: {
                         description:
-                            'A reconnectable project event stream. Without a Last-Event-ID resume cursor the stream starts at the journal head; a resume cursor replays every event after it.',
+                            'A reconnectable project event stream. Without a Last-Event-ID resume cursor the stream replays the recent window (the last 60 seconds, capped at one batch) so events written during connect are not missed; a resume cursor replays every event after it.',
                         content: {
                             'text/event-stream': {
                                 schema: {
@@ -240,13 +249,22 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
             ) {
                 return status(409, cursorAheadResponse)
             }
-            // A connection without a resume cursor starts at the journal head.
-            // Replaying the whole history on every fresh connect is an unbounded
-            // read: the events carry no payload, they only hint refetches the
-            // client has already done over REST, and at scale the replay kept
-            // the entire server busy for tens of seconds on each Studio page
-            // load. A resume cursor still replays everything after it.
-            if (after === null) after = latestCursor
+            // A connection without a resume cursor replays the recent window
+            // instead of the whole history: an event written between the
+            // client's REST read and this connect is still delivered (web
+            // clients do not refetch on stream open), while the catch-up stays
+            // bounded by the batch size. Replaying the whole history on every
+            // fresh connect was an unbounded read: the events carry no payload,
+            // they only hint refetches, and at scale it kept the entire server
+            // busy for tens of seconds on each Studio page load. A resume
+            // cursor still replays everything after it.
+            if (after === null) {
+                after = await journal.recentReplayCursor({
+                    projectId: params.projectId,
+                    since: Date.now() - cursorlessReplayWindowMs,
+                    limit: defaultStreamOptions.batchSize,
+                })
+            }
 
             return new Response(
                 createProjectEventStream({
@@ -297,7 +315,7 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 responses: {
                     200: {
                         description:
-                            'A reconnectable user notification event stream. Without a Last-Event-ID resume cursor the stream starts at the journal head; a resume cursor replays every event after it.',
+                            'A reconnectable user notification event stream. Without a Last-Event-ID resume cursor the stream replays the recent window (the last 60 seconds, capped at one batch) so events written during connect are not missed; a resume cursor replays every event after it.',
                         content: {
                             'text/event-stream': {
                                 schema: {
@@ -330,8 +348,14 @@ export function registerRealtimeRoutes<const Routes extends Record<string, unkno
                 return status(409, cursorAheadResponse)
             }
             // Same rule as the project stream: no resume cursor means the
-            // journal head, not the whole history (see above).
-            if (after === null) after = latestCursor
+            // recent window over every event (this stream reads the global
+            // journal), not the whole history (see above).
+            if (after === null) {
+                after = await journal.recentReplayCursor({
+                    since: Date.now() - cursorlessReplayWindowMs,
+                    limit: defaultStreamOptions.batchSize,
+                })
+            }
 
             return new Response(
                 createUserEventStream({

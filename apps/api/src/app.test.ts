@@ -3519,7 +3519,7 @@ describe('Postdot API', () => {
         }
     })
 
-    it('streams authenticated project updates from the journal head, with durable cursor replay and safe payloads', async () => {
+    it('streams authenticated project updates with durable cursor replay and safe payloads', async () => {
         const { app, database } = await createFixture({ allowAdditionalSignups: true })
 
         try {
@@ -3552,7 +3552,7 @@ describe('Postdot API', () => {
                     refreshToken: 'provider-refresh-token-must-not-leak',
                     providerResponse: 'provider-response-must-not-leak',
                 },
-                occurredAt: now,
+                occurredAt: Date.now() - 120_000,
             })
 
             const unauthenticatedResponse = await app.handle(
@@ -3560,10 +3560,10 @@ describe('Postdot API', () => {
             )
             expect(unauthenticatedResponse.status).toBe(401)
 
-            // A connection without a resume cursor starts at the journal head:
-            // the opening comment arrives and no history is replayed, because
-            // the events carry no payload and a fresh client has just read its
-            // state over REST.
+            // A connection without a resume cursor replays only the recent
+            // window: this event is older than the window, so the opening
+            // comment arrives and no history is replayed. The window delivery
+            // itself is covered by the cursor-less window test below.
             const firstResponse = await jsonRequest(
                 app,
                 `/api/projects/${projectId}/events`,
@@ -3576,7 +3576,7 @@ describe('Postdot API', () => {
             if (firstReader === undefined) throw new Error('The response body is not readable')
             const opening = await firstReader.read()
             expect(new TextDecoder().decode(opening.value)).toBe(': connected\n\n')
-            // No event frame follows while the stream idles at the head.
+            // No event frame follows: the only event is older than the window.
             const idle = await Promise.race([
                 firstReader.read(),
                 new Promise<null>(resolve => setTimeout(() => resolve(null), 2_000)),
@@ -3692,6 +3692,66 @@ describe('Postdot API', () => {
                 tokenBody.token
             )
             expect(bearerResponse.status).toBe(403)
+        } finally {
+            await closeTestDatabase(database)
+        }
+    })
+
+    it('delivers events written just before a cursor-less connect and skips events older than the replay window', async () => {
+        const { app, database } = await createFixture()
+
+        try {
+            const cookie = await signUp(app, 'realtime-window@postdot.local')
+            const projectResponse = await jsonRequest(app, '/api/projects', cookie, {
+                method: 'POST',
+                body: JSON.stringify({ name: 'Realtime window project' }),
+            })
+            expect(projectResponse.status).toBe(201)
+            const project = (await projectResponse.json()) as { project: { id: string } }
+            const projectId = project.project.id
+            const actor = await database.sql
+                .statement<{ id: string }, [string]>(
+                    `select id from actors where project_id = ?1 and kind = 'human'`
+                )
+                .get(projectId)
+            if (actor === null) throw new Error('The test human actor is missing')
+
+            const journal = createEventJournalStore(database)
+            const oldEvent = await journal.append({
+                id: 'realtime-window-old',
+                projectId,
+                actorId: actor.id,
+                name: 'publication.execution.failed',
+                version: 1,
+                subject: { type: 'publication', id: 'publication-old' },
+                payload: {},
+                occurredAt: Date.now() - 120_000,
+            })
+            const recentEvent = await journal.append({
+                id: 'realtime-window-recent',
+                projectId,
+                actorId: actor.id,
+                name: 'publication.execution.failed',
+                version: 1,
+                subject: { type: 'publication', id: 'publication-recent' },
+                payload: {},
+                occurredAt: Date.now(),
+            })
+
+            // A cursor-less connect replays the recent window on both streams:
+            // the event written just before the connect is delivered, the event
+            // older than the window is not.
+            const projectChunk = await readStreamChunk(
+                await jsonRequest(app, `/api/projects/${projectId}/events`, cookie)
+            )
+            expect(projectChunk.text).toContain(`id: ${recentEvent.cursor}`)
+            expect(projectChunk.text).not.toContain(`id: ${oldEvent.cursor}`)
+
+            const userChunk = await readStreamChunk(
+                await jsonRequest(app, '/api/notifications/events', cookie)
+            )
+            expect(userChunk.text).toContain(`id: ${recentEvent.cursor}`)
+            expect(userChunk.text).not.toContain(`id: ${oldEvent.cursor}`)
         } finally {
             await closeTestDatabase(database)
         }
