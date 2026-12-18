@@ -135,6 +135,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Anda dapat meminta akses, koreksi, atau penghapusan data tentang Anda, dan menolak pemrosesannya, melalui saluran kontak di atas. Jika Anda berada di Uni Eropa, Anda juga dapat mengadu kepada otoritas perlindungan data Anda (di Prancis, CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Bantu tingkatkan situs ini?',
+            body: 'Hitungan kunjungan bersifat anonim dan selalu aktif. Dengan izin Anda, kami juga mempelajari sampel kunjungan, dengan menyembunyikan apa pun yang Anda ketik.',
+            privacyLink: 'Privasi',
+            allow: 'Izinkan',
+            decline: 'Tolak',
+            choose: 'Pilih',
+        },
+        settings: {
+            title: 'Privasi Anda',
+            body: 'Pilih apa yang boleh berjalan di situs ini. Anda dapat mengubahnya kapan saja.',
+            privacyLink: 'Kebijakan privasi',
+            save: 'Simpan pilihan',
+        },
+        categories: {
+            essential: {
+                label: 'Esensial',
+                description: 'Menjaga situs tetap berjalan dan mengingat pilihan Anda.',
+                details:
+                    'Menyimpan pilihan ini dalam cookie bernama postdot-consent selama 12 bulan, serta tema dan rating halaman di browser Anda. Tidak ada yang meninggalkan perangkat Anda.',
+            },
+            analytics: {
+                label: 'Analitik',
+                description:
+                    'Membantu kami melihat bagaimana pembaca bergerak di situs, untuk meningkatkannya.',
+                details:
+                    'Menganalisis sampel kunjungan di server analitik kami sendiri, dengan menyembunyikan semua teks yang diketik. Hitungan kunjungan anonim tidak memerlukan persetujuan atau cookie; tetap aktif dalam kedua kasus.',
+            },
+        },
+    },
 }
 
 export default copy

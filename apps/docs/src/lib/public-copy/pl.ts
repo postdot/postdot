@@ -131,6 +131,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Możesz poprosić o dostęp do danych dotyczących Ciebie, ich sprostowanie lub usunięcie oraz sprzeciwić się ich przetwarzaniu za pośrednictwem powyższego kanału kontaktu. Jeśli jesteś w Unii Europejskiej, możesz także złożyć skargę do swojego organu ochrony danych (we Francji CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Pomóż ulepszyć tę stronę?',
+            body: 'Liczenie odwiedzin jest anonimowe i zawsze włączone. Za Twoją zgodą badamy również próbkę odwiedzin, maskując wszystko, co wpisujesz.',
+            privacyLink: 'Prywatność',
+            allow: 'Zezwól',
+            decline: 'Odmów',
+            choose: 'Wybierz',
+        },
+        settings: {
+            title: 'Twoja prywatność',
+            body: 'Wybierz, co może działać na tej stronie. Możesz to zmienić w każdej chwili.',
+            privacyLink: 'Polityka prywatności',
+            save: 'Zapisz wybór',
+        },
+        categories: {
+            essential: {
+                label: 'Niezbędne',
+                description: 'Utrzymuje działanie strony i zapamiętuje Twoje wybory.',
+                details:
+                    'Zapisuje ten wybór w ciasteczku o nazwie postdot-consent na 12 miesięcy oraz Twój motyw i oceny stron w Twojej przeglądarce. Nic nie opuszcza Twojego urządzenia.',
+            },
+            analytics: {
+                label: 'Analityka',
+                description:
+                    'Pomaga nam zobaczyć, jak czytelnicy poruszają się po stronie, aby ją ulepszyć.',
+                details:
+                    'Analizuje próbkę odwiedzin na naszym własnym serwerze analitycznym, maskując cały wpisywany tekst. Anonimowe liczenie odwiedzin nie wymaga zgody ani ciasteczek; pozostaje włączone w obu przypadkach.',
+            },
+        },
+    },
 }
 
 export default copy

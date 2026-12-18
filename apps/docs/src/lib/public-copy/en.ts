@@ -134,6 +134,36 @@ const copy: PublicCopy = {
         rightsBody:
             'You can ask for access to, correction of or deletion of data about you, and object to its processing, through the contact channel above. If you are in the European Union you may also complain to your data protection authority (in France, the CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Help improve this site?',
+            body: 'Visit counts are anonymous and always on. With your permission we also study a sample of visits, with anything you type hidden.',
+            privacyLink: 'Privacy',
+            allow: 'Allow',
+            decline: 'Decline',
+            choose: 'Choose',
+        },
+        settings: {
+            title: 'Your privacy',
+            body: 'Choose what may run on this site. You can change it at any time.',
+            privacyLink: 'Privacy policy',
+            save: 'Save choices',
+        },
+        categories: {
+            essential: {
+                label: 'Essential',
+                description: 'Keeps the site working and remembers your choices.',
+                details:
+                    'Stores this choice in a cookie named postdot-consent for 12 months, and your theme and page ratings in your browser. Nothing leaves your device.',
+            },
+            analytics: {
+                label: 'Analytics',
+                description: 'Helps us see how readers move through the site, to improve it.',
+                details:
+                    'Analyses a sample of visits on our own analytics server, with all typed text hidden. Anonymous visit counts need no consent and use no cookies; they stay on either way.',
+            },
+        },
+    },
 }
 
 export default copy

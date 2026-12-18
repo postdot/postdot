@@ -134,6 +134,37 @@ const copy: PublicCopy = {
         rightsBody:
             'Có thể yêu cầu truy cập, chỉnh sửa hoặc xóa dữ liệu về mình, và phản đối việc xử lý dữ liệu, qua kênh liên hệ ở trên. Nếu đang ở Liên minh châu Âu, bạn cũng có thể khiếu nại lên cơ quan bảo vệ dữ liệu (ở Pháp là CNIL).',
     },
+    consent: {
+        intro: {
+            title: 'Giúp chúng tôi cải thiện trang web này?',
+            body: 'Lượt đếm truy cập là ẩn danh và luôn bật. Với sự cho phép của bạn, chúng tôi cũng nghiên cứu mẫu truy cập, ẩn mọi thứ bạn nhập.',
+            privacyLink: 'Quyền riêng tư',
+            allow: 'Cho phép',
+            decline: 'Từ chối',
+            choose: 'Chọn',
+        },
+        settings: {
+            title: 'Quyền riêng tư của bạn',
+            body: 'Chọn những gì có thể chạy trên trang web này. Bạn có thể thay đổi bất cứ lúc nào.',
+            privacyLink: 'Chính sách quyền riêng tư',
+            save: 'Lưu lựa chọn',
+        },
+        categories: {
+            essential: {
+                label: 'Thiết yếu',
+                description: 'Giữ trang web hoạt động và ghi nhớ lựa chọn của bạn.',
+                details:
+                    'Lưu lựa chọn này trong cookie có tên postdot-consent trong 12 tháng, cùng với chủ đề và đánh giá trang trong trình duyệt của bạn. Không có gì rời khỏi thiết bị của bạn.',
+            },
+            analytics: {
+                label: 'Phân tích',
+                description:
+                    'Giúp chúng tôi xem độc giả di chuyển trong trang web như thế nào, để cải thiện.',
+                details:
+                    'Phân tích mẫu truy cập trên máy chủ phân tích riêng của chúng tôi, ẩn toàn bộ văn bản đã nhập. Lượt đếm truy cập ẩn danh không cần sự đồng ý hay cookie; chúng vẫn bật trong cả hai trường hợp.',
+            },
+        },
+    },
 }
 
 export default copy
