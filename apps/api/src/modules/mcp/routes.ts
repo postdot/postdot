@@ -9,13 +9,22 @@ import {
     type AuthenticatedUserApiKey,
 } from '../access/user-api-key-authentication'
 import { mcpDispatchHeader, mcpDispatchMarker } from '../oauth/crypto'
+import { oauthDraftCapabilities } from '../oauth/scopes'
 import {
     apiKeyHasCapability,
     canApiKeyAccessRequest,
     type PostdotApiKeyCapability,
 } from '../projects/api-key-permissions'
 import { buildMcpTools, type McpTool } from './openapi-tools'
-import { handleMcpMessage, type McpServerContext } from './server'
+import {
+    declaredBodyVersion,
+    handleMcpMessage,
+    headerMismatchBody,
+    mcpModernProtocolVersions,
+    mcpProtocolVersions,
+    type McpServerContext,
+    unsupportedProtocolVersionBody,
+} from './server'
 import { sharedAssistantMcpOperationIds } from './tool-catalog'
 
 const sharedConversationsFeature = 'shared-assistant-conversations'
@@ -96,13 +105,17 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                       })
             if (token === null || key === null) {
                 const issuer = options.issuer?.replace(/\/+$/u, '')
+                // Clients that spot a `scope` request exactly these; without it
+                // they ask for every scope in the resource metadata, which the
+                // consent ceiling then silently narrows.
+                const scope = oauthDraftCapabilities.join(' ')
                 return problem(
                     401,
                     'A valid Postdot API key or connected-agent token is required',
                     issuer === undefined
                         ? {}
                         : {
-                              'www-authenticate': `Bearer resource_metadata="${issuer}/.well-known/oauth-protected-resource/mcp"`,
+                              'www-authenticate': `Bearer resource_metadata="${issuer}/.well-known/oauth-protected-resource/mcp", scope="${scope}"`,
                           }
                 )
             }
@@ -123,6 +136,20 @@ export function createMcpRoutes(options: McpRoutesOptions) {
             }
 
             const requestOrigin = new URL(request.url).origin
+            const declared = request.headers.get('mcp-protocol-version')
+            if (
+                declared !== null &&
+                !(mcpProtocolVersions as readonly string[]).includes(declared)
+            ) {
+                return Response.json(unsupportedProtocolVersionBody(declared), { status: 400 })
+            }
+            const bodyVersion = declaredBodyVersion(payload)
+            if (declared !== null && bodyVersion !== null && bodyVersion !== declared) {
+                return Response.json(headerMismatchBody(), { status: 400 })
+            }
+            const modern =
+                declared !== null &&
+                (mcpModernProtocolVersions as readonly string[]).includes(declared)
             const sharedVisible =
                 options.labsEnabled === undefined
                     ? true
@@ -131,6 +158,7 @@ export function createMcpRoutes(options: McpRoutesOptions) {
                 tools: await loadTools(requestOrigin),
                 ...(sharedVisible ? {} : { hiddenOperationIds: sharedAssistantMcpOperationIds }),
                 serverVersion: options.serverVersion ?? '0.1.0',
+                modern,
                 allows: (capability: PostdotApiKeyCapability, tool?: McpTool) =>
                     tool === undefined
                         ? apiKeyHasCapability(key.permissions, capability)
@@ -205,7 +233,10 @@ export function createMcpRoutes(options: McpRoutesOptions) {
             for (const message of messages) replies.push(await handleMcpMessage(message, context))
             const bodies = replies.flatMap(reply => (reply.kind === 'response' ? [reply.body] : []))
             if (bodies.length === 0) return new Response(null, { status: 202 })
-            return Response.json(Array.isArray(payload) ? bodies : bodies[0])
+            const status =
+                replies.find(reply => reply.kind === 'response' && reply.status !== undefined)
+                    ?.status ?? 200
+            return Response.json(Array.isArray(payload) ? bodies : bodies[0], { status })
         })
         .get('/mcp', hidden(), () =>
             problem(405, 'This server does not offer a stream', { allow: 'POST' })
