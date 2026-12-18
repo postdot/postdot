@@ -150,6 +150,14 @@ const REPOSITORY_GUARDS: readonly {
             'scripts/i18n-copy-length-baseline.json',
         ],
     },
+    {
+        test: 'scripts/api-parity.test.ts',
+        patterns: [
+            'apps/api/src/**/*.ts',
+            'packages/cli/src/**/*.ts',
+            'scripts/api-parity.test.ts',
+        ],
+    },
 ]
 
 function isGuidance(path: string) {
