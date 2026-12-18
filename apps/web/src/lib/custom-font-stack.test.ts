@@ -147,4 +147,18 @@ describe('custom font stacks', () => {
         ).toEqual([])
         expect(scriptFaceProblems(reviewStylesheet, ['--font-body'])).toEqual([])
     })
+
+    it('reaches an Arabic face in every locale, since Arabic posts appear in any UI', () => {
+        const missing: string[] = []
+        for (const [sheet, tokens] of [
+            [designSystemCss, ['--font-body', '--font-display', '--font-preview']],
+            [reviewStylesheet, ['--font-body']],
+        ] as const) {
+            const base = fontTokens(blocksOf(readFileSync(sheet, 'utf8'), ':root'))
+            for (const token of tokens)
+                if (!base.get(token)?.includes('Noto Sans Arabic'))
+                    missing.push(`${relative(repositoryRoot, sheet)} ${token}`)
+        }
+        expect(missing).toEqual([])
+    })
 })

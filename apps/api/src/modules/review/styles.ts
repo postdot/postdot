@@ -29,7 +29,7 @@ ${reviewFontFacesCss}
     --action-foreground: #ffffff;
     --focus: #2457d6;
     --radius: 3px;
-    --font-body: 'Host Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Host Grotesk', 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
     :root {
