@@ -40,19 +40,30 @@ describe('motion token contract', () => {
         expect(reducedMotion).toContain('transition-duration: 0.01ms !important')
     })
 
-    test('neither workspace reintroduces a motion library', () => {
-        for (const workspace of ['packages/ui', 'apps/web']) {
-            const manifest = JSON.parse(
-                readFileSync(join(repoRoot, workspace, 'package.json'), 'utf8')
-            ) as { dependencies?: Record<string, string> }
-            expect(Object.keys(manifest.dependencies ?? {})).not.toContain('motion')
-            expect(Object.keys(manifest.dependencies ?? {})).not.toContain('framer-motion')
+    test('motion stays behind the accepted lazy boundary', () => {
+        // ADR-100 accepts Motion for four scoped interactions, loaded only
+        // through @postdot/ui/motion (LazyMotion + async domMax). The contract
+        // keeps the runtime out of app manifests and out of every module
+        // except the sanctioned wrapper in packages/ui/src/motion.
+        const uiManifest = JSON.parse(
+            readFileSync(join(repoRoot, 'packages/ui/package.json'), 'utf8')
+        ) as { dependencies?: Record<string, string> }
+        expect(Object.keys(uiManifest.dependencies ?? {})).toContain('motion')
+        const webManifest = JSON.parse(
+            readFileSync(join(repoRoot, 'apps/web/package.json'), 'utf8')
+        ) as { dependencies?: Record<string, string> }
+        expect(Object.keys(webManifest.dependencies ?? {})).not.toContain('motion')
+        expect(Object.keys(webManifest.dependencies ?? {})).not.toContain('framer-motion')
 
+        const wrapperDir = join(repoRoot, 'packages/ui/src/motion')
+        for (const workspace of ['packages/ui', 'apps/web']) {
             for (const file of sourceFiles(join(repoRoot, workspace, 'src'))) {
+                if (file.startsWith(wrapperDir)) continue
                 const source = readFileSync(file, 'utf8')
-                expect(source, `${workspace}/${file} imports a motion library`).not.toMatch(
-                    /from\s+['"](?:framer-motion|motion)(?:\/|['"])/
-                )
+                expect(
+                    source,
+                    `${workspace}/${file} imports a motion library directly`
+                ).not.toMatch(/from\s+['"](?:framer-motion|motion)(?:\/|['"])/)
             }
         }
     })

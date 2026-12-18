@@ -1,6 +1,6 @@
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog'
 import { CloseIcon } from '@solar-icons/react/linear/close'
-import { animate, useMotionValue, useMotionValueEvent } from 'motion/react'
+import { animate, useMotionValue, useMotionValueEvent } from '../motion'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
