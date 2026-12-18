@@ -47,7 +47,8 @@ export interface GifDownloaderOptions {
 const imageTypes = new Set(['image/gif', 'image/webp', 'image/png', 'image/jpeg'])
 
 function filenameOf(gif: GifReference, contentType: string): string {
-    const extension = contentType === 'image/gif' ? 'gif' : (contentType.split('/')[1] ?? 'gif')
+    const [family, subtype] = contentType.split('/')
+    const extension = family === 'image' && subtype !== undefined ? subtype : 'gif'
     let candidate = ''
     try {
         const path = new URL(gif.url).pathname
@@ -87,8 +88,7 @@ export function createGifDownloader(options: GifDownloaderOptions = {}): GifDown
             )
         if (response.bodyTruncated || response.body.byteLength > gifDownloadLimits.maxBytes)
             throw new GifDownloadError('too_large', 'The GIF exceeds the download limit')
-        const contentType = (response.headers['content-type'] ?? '')
-            .split(';')[0]
+        const contentType = ((response.headers['content-type'] ?? '').split(';')[0] ?? '')
             .trim()
             .toLowerCase()
         if (!imageTypes.has(contentType))
